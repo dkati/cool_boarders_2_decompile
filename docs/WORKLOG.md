@@ -824,6 +824,18 @@ git clone --depth 1 https://github.com/simonlindholm/asm-differ.git third_party/
 - Parked `func_80017CFC` (`_card_load`, read the card directory): one register held across calls.
 - Result: `game: 94/163 functions in C, 0 mismatching`; all 15 binaries OK.
 
+### 58. Save board design → 95/163
+- `func_8001A900(slot, kind, clut, pixels)`: **save a board design** (slot 0-6) to the
+  card as `BOARD1`..`BOARD7`. Allocates a 0x4000-byte buffer on the heap, creates the
+  file (`func_8001AAD0`), stores the kind at +0x208 and the 256-colour image
+  (`func_8001ADC8`) at +0x210, checksums 0x2200 bytes into +0x20C, writes 16 KB.
+  Matched on the first try using the same pattern as the other card functions.
+- Parked `func_8001E6F4` (**debug BMP writer**: uploads VRAM rows with `StoreImage`,
+  converts 15-bit to 24-bit BGR, writes to the PC through `PCcreat`/`PCwrite`/`PCclose`).
+  Everything matches except `x` and the file handle sit in swapped saved registers.
+  Found: the file size must be written as `w * (h + h + h)`.
+- Result: `game: 95/163 functions in C, 0 mismatching`; all 15 binaries OK.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.

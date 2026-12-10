@@ -211,7 +211,8 @@ extern s16 D_80058F74, D_80058F76;
 extern char D_800102E8[];      /* "bu00:BASCUS-94358SAVE0" */
 extern CardName D_80010C2C;
 extern CardName D_80010A00;
-extern void func_8001E6F4(char *name, s32 x, s32 y, s32 w, s32 h, s32 arg5);
+extern s32 func_8001E6F4(char *name, s32 x, s32 y, s32 w, s32 h, u8 *buf);
+extern int func_80044860(int fd, void *buf, int len); /* PCwrite */
 extern s32 func_80018968(char *name, u8 *buf);
 extern void func_80018CC0(u8 *body);
 extern s32 D_80057118;    /* 8 records of 0xA8 bytes start around here */
@@ -223,7 +224,10 @@ typedef struct CardResults4 { s32 v[4]; } CardResults4;
 extern CardResults4 D_80010238;
 typedef struct SpriteTile { SpriteRect r; u16 tpage; } SpriteTile;
 typedef struct SpriteTile2 { SpriteTile t[2]; } SpriteTile2;
-extern SpriteTile2 D_8001125C; /* {0, -1, -2, 1, -3}: ok, error, timeout, new card (ok), new card (error) */    /* card file name, byte 22 = slot digit */    /* "bu00:BASCUS-94358BOARDn" */
+extern SpriteTile2 D_8001125C;
+extern CardName D_80010A24;    /* "bu00:BASCUS-94358BOARDn" for writing */
+extern s32 func_8001AAD0(char *name, u8 *buf, s32 slot);
+extern void func_8001ADC8(Image8 *dst, u16 *clut, u8 *pixels); /* {0, -1, -2, 1, -3}: ok, error, timeout, new card (ok), new card (error) */    /* card file name, byte 22 = slot digit */    /* "bu00:BASCUS-94358BOARDn" */
 extern char D_8001006C[]; /* "\\INIT.BIN;1" */
 extern s16 D_80058C0A;   /* GsDISPENV.screen.y? */
 extern s16 D_80058C0E;   /* GsDISPENV.screen.h? */
@@ -1365,7 +1369,50 @@ s32 func_8001A608(u8 *data, s32 check_body) {
 
 INCLUDE_ASM("asm/nonmatchings/game", func_8001A6B8);
 
-INCLUDE_ASM("asm/nonmatchings/game", func_8001A900);
+/* Save board design `slot` (0-6) to the memory card */
+s32 func_8001A900(u32 slot, s16 kind, u16 *clut, u8 *pixels) {
+    s32 events[8];
+    CardName name;
+    u8 *buf;
+    s32 fd;
+    s32 r;
+    s32 result;
+
+    name = D_80010A24;
+    if (slot >= 7) {
+        return -6;
+    }
+    name.s[22] = slot + '1';
+    buf = func_8001F1A0(0x4000);
+    func_800178CC(events);
+    if (func_80017B64(events) >= 0) {
+        r = func_80017CFC(events);
+        if (r == 0) {
+            fd = func_8001AAD0(name.s, buf, slot);
+            if (fd >= 0) {
+                *(s32 *)(buf + 0x208) = kind;
+                func_8001ADC8((Image8 *)(buf + 0x200), clut, pixels);
+                *(s32 *)(buf + 0x20C) = func_800181D4(buf + 0x210, 0x2200);
+                lseek(fd, 0, 0);
+                write(fd, buf, 0x4000);
+                result = (func_80017A58(events) > 0) ? -6 : 0;
+                close(fd);
+            } else {
+                result = -3;
+            }
+        } else {
+            result = -6;
+            if (r == 1) {
+                result = -2;
+            }
+        }
+    } else {
+        result = -1;
+    }
+    func_80017A00(events);
+    func_8001F378(buf);
+    return result;
+}
 
 INCLUDE_ASM("asm/nonmatchings/game", func_8001AAD0);
 
@@ -1876,7 +1923,7 @@ s32 func_8001E5AC(s32 y) {
     dst[1] = n / 10 % 10 + '0';
     dst[0] = n / 10 / 10 + '0';
     DrawSync(0);
-    func_8001E6F4(name, 0, y << 8, 320, 240, D_80058C40);
+    func_8001E6F4(name, 0, y << 8, 320, 240, (u8 *)D_80058C40);
     D_8005AB54++;
     return 0;
 }

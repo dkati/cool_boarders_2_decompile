@@ -133,6 +133,7 @@ typedef struct {
 extern DRAWENV *SetDefDrawEnv(DRAWENV *env, int x, int y, int w, int h);
 extern void SetDrawEnv(DR_ENV *dr_env, DRAWENV *env);
 extern int LoadImage(RECT *rect, u_long *p);
+extern int StoreImage(RECT *rect, u_long *p);
 extern DISPENV *SetDefDispEnv(DISPENV *env, int x, int y, int w, int h);
 
 typedef struct {
@@ -229,6 +230,8 @@ extern long EnableEvent(unsigned long event);
 extern long _card_info(long chan);
 extern long _card_clear(long chan);
 extern long _card_load(long chan);
+extern int PCcreat(char *name, int perms);
+extern int PCclose(int fd);
 extern void EnterCriticalSection(void);
 extern void ExitCriticalSection(void);
 
