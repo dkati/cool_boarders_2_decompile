@@ -117,3 +117,50 @@ Versions: splat64 0.50.1, spimdisasm 1.43.0, rabbitizer 1.16.2.
   run both from the app and from a normal PowerShell terminal: registration logs
   `E_UNEXPECTED` twice, then "Installation successful", but the distro still can't start.
 - Conclusion: creating/starting new distros is broken on this WSL version. Not yet resolved.
+
+### 13. WSL updated, Ubuntu working
+- User ran `wsl --update` (admin). Now WSL 3.0.5.0, kernel 6.18.58.1-1.
+- The `Ubuntu` distro registered in step 12 now starts: Ubuntu 26.04.1 LTS.
+
+### 14. Build tools installed in Ubuntu
+```
+wsl -d Ubuntu -u root -- apt-get install -y binutils-mips-linux-gnu make python3-venv python3-pip
+```
+- GNU assembler 2.45.90, GNU Make 4.4.1, Python 3.14.4.
+- Python venv at `~/.venvs/cb2` *inside* Ubuntu (faster than on `/mnt/c`):
+  ```
+  python3 -m venv ~/.venvs/cb2
+  ~/.venvs/cb2/bin/pip install -r requirements.txt
+  ```
+  Same versions as Windows: splat64 0.50.1, spimdisasm 1.43.0, rabbitizer 1.16.2.
+- Note: when calling `wsl` from Git Bash, set `MSYS_NO_PATHCONV=1`, otherwise
+  `/mnt/c/...` paths get rewritten and WSL reports `ERROR_PATH_NOT_FOUND`.
+
+### 15. First build: mismatch, then matching ✅
+- Re-ran `make split` under Linux (so generated files have LF endings), then `make`.
+- **First result: FAILED.** Built exe was 266256 bytes vs 266240 (16 bytes larger).
+  First differences at file offset ~0x1470 (rodata): code pointers off by exactly 4.
+- **Cause:** splat's linker script put `. = ALIGN(., 16)` after each section. The
+  original text section starts at `0x8001203C` (not 16-aligned), so padding shifted
+  all code by 4 bytes, and later sections further.
+- **Fix** in `scus_943.58.yaml`:
+  ```yaml
+  ld_align_section_vram_end: False
+  ld_align_segment_vram_end: False
+  ```
+- Also added `--no-warn-rwx-segments` to `LD_FLAGS` (RWX warning is meaningless for a PS1 exe).
+- **Result:** `build/SCUS_943.58: OK`. Clean rebuild is byte-identical to the original
+  (SHA1 `0f49672190fead08b59abdcb0122a83864fefe32`).
+- Build command used:
+  ```
+  wsl -d Ubuntu -u root -- bash -c 'cd "<repo>" && make split PYTHON=~/.venvs/cb2/bin/python && make PYTHON=~/.venvs/cb2/bin/python'
+  ```
+- Remaining harmless assembler warning: `include/macro.inc:14: Warning: missing .end`
+  (around `main_entry`, which splat ends with `enddlabel`). To clean up later.
+
+### Next steps
+1. Fix the code/data boundary (text really starts after the jump tables at `0x80012040`).
+2. Apply splat's suggested rodata splits (`0x1554`, `0x1A88`, `0x2024`, `0x22E0`).
+3. Identify PsyQ 4.0 library functions by signature and name them.
+4. Find the overlay loader and the overlays' load addresses; add them as segments.
+5. Pick the compiler (PsyQ 4.0 era GCC) and set up `maspsx` for C matching.

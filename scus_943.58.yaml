@@ -15,6 +15,9 @@ options:
 
   ld_script_path: scus_943.58.ld
   ld_dependencies: True
+  # PSX sections are not 16-byte aligned in the original exe; padding shifts everything
+  ld_align_section_vram_end: False
+  ld_align_segment_vram_end: False
 
   find_file_boundaries: False
   gp_value: 0x80050274

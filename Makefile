@@ -14,7 +14,7 @@ OBJCOPY   := $(CROSS)objcopy
 PYTHON    ?= python3
 
 AS_FLAGS  := -EL -march=r3000 -mtune=r3000 -mabi=32 -no-pad-sections -G0 -Iinclude -Iasm
-LD_FLAGS  := -EL --no-check-sections -nostdlib \
+LD_FLAGS  := -EL --no-check-sections -nostdlib --no-warn-rwx-segments \
              -T $(BASENAME).ld -T undefined_syms_auto.txt -T undefined_funcs_auto.txt \
              -Map $(BUILD)/$(BASENAME).map
 
