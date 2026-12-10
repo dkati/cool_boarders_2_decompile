@@ -697,6 +697,20 @@ git clone --depth 1 https://github.com/simonlindholm/asm-differ.git third_party/
 - Skipped as sound: `func_80016928` (sound queue push with pitch).
 - Result: `game: 77/163 functions in C, 0 mismatching`; all 15 binaries OK.
 
+### 50. 2 more functions → 79/163
+- `func_800129E8(ot, p, x, y, rect, rgb, semi)`: add a free-size `SPRT` coloured by `rgb`
+  (neutral grey 0x80 when NULL), optionally semi-transparent. Same `sprt = p++` pattern.
+- `func_80019058(data)`: validate a save block: 7-byte magic at `D_80010508` ("CB..."),
+  byte 7 = version (stored in `D_80045370`), checksums over the 16-byte header and the
+  0x998-byte body. Returns -1/-2 = bad, 1 = OK, 0x10000 = body checksum wrong.
+- Parked `func_8001EC78` (upload a TIM image plus optional CLUT with `LoadImage`) and
+  `func_8001EEE0` (same for the game's own CLUT-rect + pixel-rect image header, used by
+  `func_8001EB28`): the original walks the header with a pointer that goes up 2 bytes
+  per field, while GCC folds my versions into fixed offsets.
+- Note: a function that only shows as "moved" in check_funcs is not proven to match.
+  Always re-check after the size problem in front of it is fixed.
+- Result: `game: 79/163 functions in C, 0 mismatching`; all 15 binaries OK.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.

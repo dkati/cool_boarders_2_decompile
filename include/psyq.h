@@ -132,6 +132,7 @@ typedef struct {
 
 extern DRAWENV *SetDefDrawEnv(DRAWENV *env, int x, int y, int w, int h);
 extern void SetDrawEnv(DR_ENV *dr_env, DRAWENV *env);
+extern int LoadImage(RECT *rect, u_long *p);
 extern DISPENV *SetDefDispEnv(DISPENV *env, int x, int y, int w, int h);
 
 typedef struct {

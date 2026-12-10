@@ -159,7 +159,7 @@ extern void func_800178AC(void);
 extern void func_8001BF08(void);
 extern void func_8003D10C(void);
 extern s32 func_8001E968(char *name, void **out, s32 high);
-extern s32 func_8001EEE0(s32);
+extern s32 func_8001EEE0(u32 *img);
 extern void *func_8001EA54(char *name, void *buf, s32 sector, s32 count);
 extern u32 func_800181D4(u8 *data, u32 size);
 extern s32 File_Read(s32 index, void *dest, void *arg2, s32 arg3);
@@ -170,6 +170,8 @@ extern s16 D_80047D10;
 extern s32 D_80047D14;
 extern s32 D_80047D18[];
 extern s32 D_8005802C;
+extern u8 D_80010508[]; /* save magic, byte 7 = version */
+extern s32 D_80045370;
 extern s32 D_80057FDC;
 extern Unk16 D_80057FE0[2];
 extern s16 D_80057FC2, D_80057FC4, D_80057FC6, D_80057FC8, D_80057FCA, D_80057FCC;
@@ -394,7 +396,26 @@ SPRT *func_80012950(u_long *ot, SPRT *sprt, s16 x, s16 y, SpriteRect *rect, u8 s
     return sprt + 1;
 }
 
-INCLUDE_ASM("asm/nonmatchings/game", func_800129E8);
+/* Add a free-size sprite, coloured by rgb (or neutral grey), optionally semi-transparent */
+SPRT *func_800129E8(u_long *ot, SPRT *p, s16 x, s16 y, SpriteRect *rect, u8 *rgb, s32 semi) {
+    SPRT *sprt = p++;
+
+    setSprt(sprt);
+    sprt->w = rect->w;
+    sprt->h = rect->h;
+    if (rgb != NULL) {
+        setRGB0(sprt, rgb[0], rgb[1], rgb[2]);
+    } else {
+        sprt->r0 = sprt->g0 = sprt->b0 = 0x80;
+    }
+    setXY0(sprt, x, y);
+    sprt->u0 = rect->u;
+    sprt->v0 = rect->v;
+    sprt->clut = rect->clut;
+    setSemiTrans(sprt, semi);
+    addPrim(ot, sprt);
+    return p;
+}
 
 /* Add a 16x16 sprite at (x, y), shaded grey by `shade` */
 SPRT_16 *func_80012AE8(u_long *ot, SPRT_16 *sprt, s16 x, s16 y, SpriteUV *uv, u8 shade) {
@@ -890,7 +911,36 @@ INCLUDE_ASM("asm/nonmatchings/game", func_80018CC0);
 
 INCLUDE_ASM("asm/nonmatchings/game", func_80018F44);
 
-INCLUDE_ASM("asm/nonmatchings/game", func_80019058);
+/* Check a save block with a version byte: -1/-2 bad, 1 = OK, 0x10000 = body bad */
+s32 func_80019058(u8 *data) {
+    s32 i;
+    s32 ret = 0;
+    u8 *magic = D_80010508;
+    u8 *save = data;
+    u8 *body = save + *(s32 *)(save + 0xC);
+
+    for (i = 0; i < 7; i++) {
+        if (data[i] != magic[i]) {
+            return -1;
+        }
+    }
+    if (save[7] != magic[7]) {
+        D_80045370 = save[7];
+        if (D_80045370 <= 0) {
+            D_80045370 = 1;
+        }
+    }
+    if (func_800181D4(save + 0xC, 0x10) != *(u32 *)(save + 8)) {
+        return -2;
+    }
+    if (*(s32 *)(save + 0xC) != 0) {
+        ret = 0x10000;
+        if (func_800181D4(body, 0x998) == *(u32 *)(save + 0x14)) {
+            ret = 1;
+        }
+    }
+    return ret;
+}
 
 INCLUDE_ASM("asm/nonmatchings/game", func_80019154);
 
@@ -1425,7 +1475,7 @@ s32 func_8001EB28(char *name) {
     if (func_8001E968(name, &buf, 0) < 0) {
         return -1;
     }
-    ret = func_8001EEE0((s32)buf);
+    ret = func_8001EEE0(buf);
     DrawSync(0);
     func_8001F378((s32)buf);
     if (ret == 0) {
