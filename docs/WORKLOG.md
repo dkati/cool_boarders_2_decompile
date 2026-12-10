@@ -364,6 +364,25 @@ Score on `SCUS_943.58` (rodata+text+data from file offset `0x800`):
   state struct passed to the entry.
 - Added the names to `symbol_addrs.txt` / `ovl/init.symbols.txt`. Rebuilt: all 15 OK.
 
+### 30. Code shared between overlays
+- `tools/find_shared_funcs.py`: normalises each function's asm (keeps mnemonics,
+  registers, constants; replaces `func_`/`D_`/`jtbl_`/`.L` names and `%hi/%lo(...)`
+  with a placeholder, since the same code lands at different addresses), hashes it,
+  and groups identical bodies across main + all overlays. `--csv` lists every group.
+- **Bug hit:** first run only read one overlay with a blank name (Windows `glob`
+  returns backslash paths). Then branch labels were not masked: `\b` before `.L` never
+  matches. Fixed with `(?<![\w.])`. Before the fix it reported only 89 shared bodies.
+- **Result** (functions with ≥ 4 instructions):
+  - 4422 functions → **2087 distinct bodies** (2335 are copies).
+  - **312,040 distinct instructions** to decompile, out of 637,029 in total (49%).
+  - 189 bodies are in all 9 race overlays (BP, COMB, FREE, HP, OMT, SBC1, SBC2, TM, VS).
+  - Functions unique to each race overlay: OMT 15, SBC1 14, COMB 22, FREE 24, BP 32,
+    VS 38, TM 58, HP 88, SBC2 97. The rest of each (~230–325) is shared.
+  - Non-race binaries are mostly unique: main 1009/1022, BDEDIT 82/82, INIT 8/8,
+    MAIN_SEL 104/126, MODE_SEL 70/112, ENDING 22/62.
+- Takeaway: the race engine is one codebase linked into each race mode. Decompile it
+  once (e.g. from COMB, which has the most shared bodies) and reuse the C for the rest.
+
 ### Next steps (as of step 28)
 1. Find shared code between overlays (same functions linked into several overlays).
 2. Find how non-INIT overlays are loaded (`func_800142F0`).
