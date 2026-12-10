@@ -783,6 +783,25 @@ git clone --depth 1 https://github.com/simonlindholm/asm-differ.git third_party/
   local once. Ternary vs if/else changes which register is used.
 - Result: `game: 91/163 functions in C, 0 mismatching`; all 15 binaries OK.
 
+### 56. Memory card status check → 92/163
+- `func_80017B64(events)`: **check the card in slot 1** with the BIOS: clear the
+  4 software events, call `_card_info(0)` and wait for one of them (retry up to 16
+  times). On "new card" it clears the hardware events and runs `_card_clear(0)`. The
+  answer comes from the table `D_80010224` = {0, -1, -2, 1, -3}: OK, error, timeout,
+  new card, new card failed.
+  Matching needed a single exit (`return results.v[r]`; early returns turn into direct
+  stack loads) and `break` + a test after the second loop.
+- Skipped as music: `func_80016EE4` (scans `\CDDA\` for the CD audio tracks and builds
+  the track position table).
+- The image-uploader family is now 4 functions (`func_8001EC78`, `func_8001ED74`,
+  `func_8001EEE0`, `func_8001EFE4`; TIM/image upload, the last two with x/y
+  overrides). All are parked for the same reason: the original steps its read pointer
+  2 bytes at a time and never folds the steps into offsets. Tried -O1, cse/strength-
+  reduce flags, an inline helper, a volatile pointer and a register variable; none
+  reproduce it. Maybe this was a different source file with other flags. Needs more
+  research.
+- Result: `game: 92/163 functions in C, 0 mismatching`; all 15 binaries OK.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.

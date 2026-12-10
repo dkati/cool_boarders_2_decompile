@@ -216,7 +216,9 @@ extern s32 func_80018968(char *name, u8 *buf);
 extern void func_80018CC0(u8 *body);
 extern s32 D_80057118;    /* 8 records of 0xA8 bytes start around here */
 extern u16 D_80057124[];
-extern s16 D_800570EC, D_800570EE, D_800570F2;    /* card file name, byte 22 = slot digit */    /* "bu00:BASCUS-94358BOARDn" */
+extern s16 D_800570EC, D_800570EE, D_800570F2;
+typedef struct CardResults { s32 v[5]; } CardResults;
+extern CardResults D_80010224; /* {0, -1, -2, 1, -3}: ok, error, timeout, new card (ok), new card (error) */    /* card file name, byte 22 = slot digit */    /* "bu00:BASCUS-94358BOARDn" */
 extern char D_8001006C[]; /* "\\INIT.BIN;1" */
 extern s16 D_80058C0A;   /* GsDISPENV.screen.y? */
 extern s16 D_80058C0E;   /* GsDISPENV.screen.h? */
@@ -893,7 +895,77 @@ void func_80017B18(s32 *events) {
     }
 }
 
-INCLUDE_ASM("asm/nonmatchings/game", func_80017B64);
+/* Check the memory card in slot 1. Returns 0 OK, 1 new card, -1 error, -2 timeout, -3 bad new card */
+s32 func_80017B64(s32 *events) {
+    CardResults results;
+    s32 i;
+    s32 j;
+    s32 r;
+    s32 retry;
+    s32 *p;
+    s32 *q;
+
+    results = D_80010224;
+    for (i = 0, p = events; i < 4; i++) {
+        TestEvent(*p++);
+    }
+    retry = 0;
+    do {
+        _card_info(0);
+        j = 0;
+    wait1:
+        q = events;
+        while (TestEvent(*q) == 0) {
+            j++;
+            q++;
+            if (j >= 4) {
+                j = 0;
+                goto wait1;
+            }
+        }
+        r = j;
+        if (r == 0) {
+            break;
+        }
+        if (r == 3) {
+            goto newcard;
+        }
+        retry++;
+    } while (retry < 16);
+    if (r != 3) {
+        goto end;
+    }
+newcard:
+    for (i = 0, p = events + 4; i < 4; i++) {
+        TestEvent(*p++);
+    }
+    retry = 0;
+    events += 4;
+    do {
+        _card_clear(0);
+        i = 0;
+    wait2:
+        p = events;
+        while (TestEvent(*p) == 0) {
+            i++;
+            p++;
+            if (i >= 4) {
+                i = 0;
+                goto wait2;
+            }
+        }
+        if (i == 0) {
+            break;
+        }
+        retry++;
+    } while (retry < 16);
+    r = 3;
+    if (i != 0) {
+        r = 4;
+    }
+end:
+    return results.v[r];
+}
 
 INCLUDE_ASM("asm/nonmatchings/game", func_80017CFC);
 
