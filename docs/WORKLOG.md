@@ -753,6 +753,19 @@ git clone --depth 1 https://github.com/simonlindholm/asm-differ.git third_party/
   `D_800570C8` is now declared as an `s16[]` array.
 - Result: `game: 85/163 functions in C, 0 mismatching`; all 15 binaries OK.
 
+### 54. Card events, screen restore, card record read → 88/163
+- `func_800178CC(events)`: open and enable the **8 memory card events** (BIOS software
+  `0xF4000001` and hardware `0xF0000011` card events, each for IOE/ERROR/TIMEOUT/NEWCARD).
+  `func_80017A00` closes them again.
+- `func_8001263C()`: restore the screen settings saved by `func_80012508`.
+- `func_8001A4D4(slot, out)`: open card file `D_80010A00` with slot digit `'1'+slot`,
+  read the 0x80 bytes at offset 0x100, validate with `func_8001A608`, copy a 16-byte
+  record (the offset is stored at +0xC) to `out`.
+- Parked `func_8001F4A8` (**heap resize in place**: shrink, or grow into a free next
+  block, splitting off the rest): two differences left. The original returns
+  `b + 1` computed from the header pointer rather than the argument, and swaps 2 registers.
+- Result: `game: 88/163 functions in C, 0 mismatching`; all 15 binaries OK.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.

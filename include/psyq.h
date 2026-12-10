@@ -224,6 +224,8 @@ extern int lseek(int fd, unsigned int offset, int flag);
 /* ---- libapi ---- */
 extern long TestEvent(unsigned long event);
 extern long CloseEvent(unsigned long event);
+extern long OpenEvent(unsigned long desc, long spec, long mode, long (*func)());
+extern long EnableEvent(unsigned long event);
 extern void EnterCriticalSection(void);
 extern void ExitCriticalSection(void);
 

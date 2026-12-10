@@ -161,7 +161,7 @@ extern void func_8001263C(void);
 extern void func_80044938(void);
 extern void *func_8001F1A0(s32 size); /* heap alloc */
 extern void *func_8001F28C(s32 size);
-extern void func_8001F4A8(void *buf, s32 size);
+extern void *func_8001F4A8(void *ptr, u32 size);
 extern s32 func_80018768(u8 *data);
 extern void func_8001B228(void);
 extern void func_8001F824(void);
@@ -209,7 +209,8 @@ extern u8 D_80058C10;
 extern s32 D_80058E10, D_80058E18;
 extern s16 D_80058F74, D_80058F76;
 extern char D_800102E8[];      /* "bu00:BASCUS-94358SAVE0" */
-extern CardName D_80010C2C;    /* "bu00:BASCUS-94358BOARDn" */
+extern CardName D_80010C2C;
+extern CardName D_80010A00;    /* card file name, byte 22 = slot digit */    /* "bu00:BASCUS-94358BOARDn" */
 extern char D_8001006C[]; /* "\\INIT.BIN;1" */
 extern s16 D_80058C0A;   /* GsDISPENV.screen.y? */
 extern s16 D_80058C0E;   /* GsDISPENV.screen.h? */
@@ -375,7 +376,16 @@ void func_80012508(void) {
     D_80058B02 = D_80058036;
 }
 
-INCLUDE_ASM("asm/nonmatchings/game", func_8001263C);
+/* Restore the screen settings saved by func_80012508 */
+void func_8001263C(void) {
+    D_80058BA0 = D_80058E68;
+    D_80058C00 = D_80058EC8;
+    D_80058F70 = D_8005AA90;
+    D_80058030 = D_80058ADC;
+    D_80058032 = D_80058ADE;
+    D_80058034 = D_80058B00;
+    D_80058036 = D_80058B02;
+}
 
 /* Set the screen resolution (interlaced if taller than 256) */
 void func_80012770(s32 w, s32 h) {
@@ -815,7 +825,24 @@ void func_800178AC(void) {
     StopCARD();
 }
 
-INCLUDE_ASM("asm/nonmatchings/game", func_800178CC);
+/* Open and enable the 8 memory card events (software and hardware, 4 kinds each) */
+void func_800178CC(s32 *events) {
+    s32 i;
+
+    EnterCriticalSection();
+    events[0] = OpenEvent(0xF4000001, 4, 0x2000, NULL);
+    events[1] = OpenEvent(0xF4000001, 0x8000, 0x2000, NULL);
+    events[2] = OpenEvent(0xF4000001, 0x100, 0x2000, NULL);
+    events[3] = OpenEvent(0xF4000001, 0x2000, 0x2000, NULL);
+    events[4] = OpenEvent(0xF0000011, 4, 0x2000, NULL);
+    events[5] = OpenEvent(0xF0000011, 0x8000, 0x2000, NULL);
+    events[6] = OpenEvent(0xF0000011, 0x100, 0x2000, NULL);
+    events[7] = OpenEvent(0xF0000011, 0x2000, 0x2000, NULL);
+    ExitCriticalSection();
+    for (i = 0; i < 8; i++) {
+        EnableEvent(events[i]);
+    }
+}
 
 void func_80017A00(s32 *events) {
     s32 i;
@@ -1106,7 +1133,27 @@ void func_8001A3DC(u8 *dst, u8 *src, u32 size) {
 
 INCLUDE_ASM("asm/nonmatchings/game", func_8001A410);
 
-INCLUDE_ASM("asm/nonmatchings/game", func_8001A4D4);
+/* Read a 16-byte record from card file `slot`'s header */
+s32 func_8001A4D4(s32 slot, u8 *out) {
+    u8 buf[0x80];
+    CardName name;
+    s32 fd;
+    s32 result;
+
+    name = D_80010A00;
+    result = -1;
+    name.s[22] = slot + '1';
+    fd = open(name.s, 1);
+    if (fd >= 0) {
+        lseek(fd, 0x100, 0);
+        if (read(fd, buf, 0x80) == 0x80 && func_8001A608(buf, 0) == 0) {
+            result = 0;
+            *(Unk16 *)out = *(Unk16 *)(buf + *(s32 *)(buf + 0xC));
+        }
+        close(fd);
+    }
+    return result;
+}
 
 /* Check a "GHOSTDAT" block: -1 bad, -2 bad header checksum, 0 OK */
 s32 func_8001A608(u8 *data, s32 check_body) {
