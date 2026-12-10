@@ -665,6 +665,23 @@ git clone --depth 1 https://github.com/simonlindholm/asm-differ.git third_party/
   {cur, dest, arg2, flags, index, size, lba, remaining}.
 - Result: `game: 72/163 functions in C, 0 mismatching`; all 15 binaries OK.
 
+### 48. Heap and memory card reads → 74/163
+- **Heap allocator understood** (parked): blocks have a 16-byte `HeapBlock` header
+  {prev, next, size, used}; head `D_80058F7C`, tail `D_8005AB1C`, allocation count
+  `D_80058C14`. `func_8001F1A0` = alloc from the front (first fit, split), `func_8001F28C`
+  = alloc from the back. Both have a `break 1` trap instruction on the out-of-memory
+  path (probably an inline-asm debug assert) and an unrotated `goto` loop; parked.
+- `func_8001E968(name, &buf, high)`: **load a whole CD file into a new heap block**,
+  rounded up to whole sectors, returns the file size. `func_8001EB28(name)` = load file,
+  process with `func_8001EEE0`, free it (`func_8001F378` = heap free).
+- `func_8001AEE0(slot)`: read the header of **saved board design** `slot` from the card
+  (`bu00:BASCUS-94358BOARD1`..`7`; the name template `D_80010C2C` is copied by value,
+  so it's a `char[24]` struct, giving `lwl/lwr` copies).
+- Main save file name: `D_800102E8` = `"bu00:BASCUS-94358SAVE0"`.
+- Parked `func_80018678` (read main save header): one extra register copy before a
+  sign test.
+- Result: `game: 74/163 functions in C, 0 mismatching`; all 15 binaries OK.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.

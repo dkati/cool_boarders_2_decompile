@@ -212,6 +212,8 @@ extern void ResetCallback(void);
 extern void ChangeClearPAD(long val);
 extern int open(char *name, int mode);
 extern int close(int fd);
+extern int read(int fd, void *buf, int n);
+extern int lseek(int fd, unsigned int offset, int flag);
 
 /* ---- libapi ---- */
 extern long TestEvent(unsigned long event);

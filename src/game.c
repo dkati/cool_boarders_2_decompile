@@ -78,13 +78,18 @@ typedef struct {
     u8 pixels[0x2000];
 } Image8;
 
-/* Header written at the start of the heap (func_8001F150) */
-typedef struct {
-    s32 unk0;
-    s32 unk4;
-    s32 size;
-    s32 unkC;
+/* Heap block header (16 bytes); the block's data follows it */
+typedef struct HeapBlock {
+    struct HeapBlock *prev;
+    struct HeapBlock *next;
+    u32 size; /* data bytes, multiple of 16 */
+    s32 used;
 } HeapBlock;
+
+/* Memory card file name, copied by value (char array, so unaligned copy) */
+typedef struct {
+    char s[24];
+} CardName;
 
 typedef struct {
     s32 unk0;
@@ -132,6 +137,9 @@ extern void func_8001B64C(void);
 extern void func_8001263C(void);
 extern void func_80044938(void);
 extern void *func_8001F1A0(s32 size); /* heap alloc */
+extern void *func_8001F28C(s32 size);
+extern void func_8001F4A8(void *buf, s32 size);
+extern s32 func_80018768(u8 *data);
 extern void func_8001B228(void);
 extern void func_8001F824(void);
 extern void func_8001E8C0(void);
@@ -150,7 +158,7 @@ extern void func_800143E0(s32, void *);
 extern void func_800178AC(void);
 extern void func_8001BF08(void);
 extern void func_8003D10C(void);
-extern s32 func_8001E968(s32, s32 *, s32);
+extern s32 func_8001E968(char *name, void **out, s32 high);
 extern s32 func_8001EEE0(s32);
 extern void *func_8001EA54(char *name, void *buf, s32 sector, s32 count);
 extern u32 func_800181D4(u8 *data, u32 size);
@@ -162,6 +170,8 @@ extern s16 D_80047D10;
 extern s32 D_80047D14;
 extern s32 D_80047D18[];
 extern s32 D_8005802C;
+extern char D_800102E8[];      /* "bu00:BASCUS-94358SAVE0" */
+extern CardName D_80010C2C;    /* "bu00:BASCUS-94358BOARDn" */
 extern char D_8001006C[]; /* "\\INIT.BIN;1" */
 extern s16 D_80058C0A;   /* GsDISPENV.screen.y? */
 extern s16 D_80058C0E;   /* GsDISPENV.screen.h? */
@@ -221,12 +231,12 @@ extern u8 D_80010300[]; /* "CB2ASAVE" */
 extern u8 D_80010A18[]; /* "GHOSTDAT" */
 extern s32 D_80058000;
 extern Unk16 D_80058004[2];
-extern s32 D_80058C14;
+extern s32 D_80058C14; /* number of allocations */
 extern s32 D_80058C40;
 extern char D_80058D10[256];
-extern s32 D_80058F7C;
+extern HeapBlock *D_80058F7C; /* first heap block */
 extern s32 D_8005A7C0;
-extern s32 D_8005AB1C;
+extern HeapBlock *D_8005AB1C; /* last heap block */
 extern s32 D_8005AB54;
 extern s32 D_8005AB5C;
 extern s32 D_80058B10;
@@ -905,7 +915,26 @@ void func_8001ADC8(Image8 *dst, u16 *clut, u8 *pixels) {
 
 INCLUDE_ASM("asm/nonmatchings/game", func_8001AE14);
 
-INCLUDE_ASM("asm/nonmatchings/game", func_8001AEE0);
+/* Read a word from the header of saved board design `slot` (BOARD1..BOARD7) */
+s16 func_8001AEE0(s32 slot) {
+    u8 buf[0x80];
+    CardName name;
+    s32 fd;
+    s32 result;
+
+    name = D_80010C2C;
+    result = -1;
+    name.s[22] = slot + '1';
+    fd = open(name.s, 1);
+    if (fd >= 0) {
+        lseek(fd, 0x200, 0);
+        if (read(fd, buf, 0x80) == 0x80) {
+            result = *(s32 *)(buf + 8);
+        }
+        close(fd);
+    }
+    return result;
+}
 
 INCLUDE_ASM("asm/nonmatchings/game", func_8001AFD0);
 
@@ -1239,7 +1268,35 @@ s32 func_8001E8E0(char *name, u_long *buf) {
     return file.size;
 }
 
-INCLUDE_ASM("asm/nonmatchings/game", func_8001E968);
+/* Load a whole CD file into a new heap block (from the back if `high`).
+ * Returns the file size, or -1. */
+s32 func_8001E968(char *name, void **out, s32 high) {
+    CdlFILE file;
+    u_char result[8];
+    s32 size;
+    void *buf;
+
+    if (CdSearchFile(&file, name) == 0) {
+        return -1;
+    }
+    size = (file.size + 0x7FF) & ~0x7FF;
+    if (high) {
+        buf = func_8001F28C(size);
+    } else {
+        buf = func_8001F1A0(size);
+    }
+    *out = buf;
+    if (buf == NULL) {
+        return -1;
+    }
+    do {
+        while (CdControlB(CdlSetloc, (u_char *)&file.pos, 0) == 0) {
+        }
+        CdRead(size / 2048, buf, CdlModeSpeed);
+    } while (CdReadSync(0, result) != 0);
+    func_8001F4A8(buf, file.size);
+    return file.size;
+}
 
 /* Read `count` sectors of file `name` starting `offset` sectors in.
  * buf == NULL: allocate it. Returns buf, or 0. */
@@ -1269,16 +1326,17 @@ void *func_8001EA54(char *name, void *buf, s32 offset, s32 count) {
     return dest;
 }
 
-s32 func_8001EB28(s32 arg0) {
-    s32 handle;
+/* Load file `name` into the heap, process it with func_8001EEE0, then free it */
+s32 func_8001EB28(char *name) {
+    void *buf;
     s32 ret;
 
-    if (func_8001E968(arg0, &handle, 0) < 0) {
+    if (func_8001E968(name, &buf, 0) < 0) {
         return -1;
     }
-    ret = func_8001EEE0(handle);
+    ret = func_8001EEE0((s32)buf);
     DrawSync(0);
-    func_8001F378(handle);
+    func_8001F378((s32)buf);
     if (ret == 0) {
         return -1;
     }
@@ -1312,13 +1370,13 @@ void func_8001F150(s32 start, s32 end) {
     start &= ~15;
     end &= ~15;
     D_8005A7C0 = end;
-    D_8005AB1C = start;
-    D_80058F7C = start;
+    D_8005AB1C = (HeapBlock *)start;
+    D_80058F7C = (HeapBlock *)start;
     block = (HeapBlock *)start;
-    block->unk0 = 0;
-    block->unk4 = 0;
+    block->prev = NULL;
+    block->next = NULL;
     block->size = end - start - 16;
-    block->unkC = 0;
+    block->used = 0;
     D_80058C14 = 0;
 }
 
