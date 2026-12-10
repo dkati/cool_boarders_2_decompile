@@ -1,0 +1,12 @@
+# Copyrighted game data: never commit
+original_rom/
+disc/
+# Generated
+build/
+asm/
+assets/
+*.ld
+undefined_*_auto.txt
+.venv/
+__pycache__/
+*.d

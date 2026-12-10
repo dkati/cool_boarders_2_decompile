@@ -1,0 +1,44 @@
+# Cool Boarders 2 decompilation
+
+A work-in-progress decompilation of **Cool Boarders 2** (PlayStation, 1997, UEP Systems),
+US release **SCUS-94358**. The goals:
+
+1. A **matching** decompilation: C source that compiles to the original executable
+   byte for byte.
+2. Later, a **native PC port** built from that source.
+
+This repository contains **no game data**. You need your own copy of the game.
+
+## Status
+
+- [x] Disc extraction tool
+- [x] Initial split of the main executable (801 functions, all still assembly)
+- [ ] Matching rebuild of the main executable
+- [ ] Identify PsyQ library functions
+- [ ] Split the 15 overlays
+- [ ] Decompile functions to C
+
+## Setup
+
+Requirements: WSL Ubuntu (or Linux), `binutils-mips-linux-gnu`, `make`, Python 3.
+
+1. Put your disc image in `original_rom/` (the BIN/CUE set; Track 01 is the data track).
+2. Extract the disc:
+   ```
+   python3 tools/extract_disc.py "original_rom/Cool Boarders 2 (Track 01).bin" disc
+   ```
+   `disc/SCUS_943.58` must have SHA1 `0f49672190fead08b59abdcb0122a83864fefe32`.
+3. Install splat and split:
+   ```
+   python3 -m venv .venv && . .venv/bin/activate
+   pip install "splat64[mips]"
+   make split
+   ```
+4. Build and verify:
+   ```
+   make
+   ```
+
+## Project log
+
+Every step taken so far is recorded in [docs/WORKLOG.md](docs/WORKLOG.md).
