@@ -46,7 +46,26 @@ typedef struct {
     s32 unkC;
 } Unk16;
 
+/* 8-byte record, 16 of them at D_80058C48 (func_80016804) */
+typedef struct {
+    s32 unk0;
+    u8 unk4;
+    u8 unk5;
+    u8 pad6[2];
+} Unk8;
+
+/* 0x22-byte record, 2 of them at D_80058F00 (func_8001B64C) */
+typedef struct {
+    u8 unk0;
+    u8 unk1;
+    u8 unk2;
+    u8 pad3[0x1F];
+} Unk22;
+
 extern void func_80018808(void);
+extern s32 func_80013C70(void);
+extern void func_8001B320(s32, s32);
+extern void func_8001F378(s32);
 extern void func_8003D714(s32, s32, s32);
 extern s32 File_Read(s32 index, void *dest, void *arg2, s32 arg3);
 
@@ -59,7 +78,13 @@ extern s32 D_8005802C;
 extern s16 D_80058B14;
 extern s16 D_80058B16;
 extern CdlLOC D_80050570[];
-extern s16 D_80050568;
+extern s32 D_80047CF4;
+extern volatile u16 D_80050568; /* changed by an interrupt callback */
+extern s32 D_80058B0C;
+extern Unk8 D_80058C48[16];
+extern Unk22 D_80058F00[2];
+extern s32 D_8005A7AC;
+extern s32 D_8005AB2C;
 extern s32 D_80050680;
 extern s32 D_80050688;
 extern s32 D_8005068C;
@@ -155,7 +180,20 @@ INCLUDE_ASM("asm/nonmatchings/game", func_800140A0);
 
 INCLUDE_ASM("asm/nonmatchings/game", LoadingScreen_Show);
 
-INCLUDE_ASM("asm/nonmatchings/game", func_80014388);
+/* Default loading screen: wait frames until func_80013C70 runs out */
+void func_80014388(void) {
+    s32 remaining;
+
+    for (;;) {
+        remaining = func_80013C70() - 1;
+        func_8001B320(0, 0);
+        if (remaining < 0) {
+            break;
+        }
+        rand();
+        VSync(0);
+    }
+}
 
 INCLUDE_ASM("asm/nonmatchings/game", func_800143E0);
 
@@ -210,7 +248,13 @@ void func_80015FC8(void) {
 
 INCLUDE_ASM("asm/nonmatchings/game", func_80016010);
 
-INCLUDE_ASM("asm/nonmatchings/game", func_80016220);
+s16 func_80016220(void) {
+    if (D_80050568 == 0 && D_80047CF4 != 0) {
+        func_8001F378(D_80047CF4);
+        D_80047CF4 = 0;
+    }
+    return D_80050568;
+}
 
 INCLUDE_ASM("asm/nonmatchings/game", func_80016278);
 
@@ -229,11 +273,33 @@ void func_800166A4(void) {
     }
 }
 
-INCLUDE_ASM("asm/nonmatchings/game", func_800166DC);
+/* Push a byte into the 64-slot ring buffer (0xFF = empty slot) */
+s32 func_800166DC(u8 value) {
+    u8 *slot;
+
+    slot = &D_80058CC8[D_8005A7B8];
+    if (*slot != 0xFF) {
+        return -1;
+    }
+    *slot = value;
+    D_8005A7B8 = (D_8005A7B8 + 1) % 64;
+    return 0;
+}
 
 INCLUDE_ASM("asm/nonmatchings/game", func_80016748);
 
-INCLUDE_ASM("asm/nonmatchings/game", func_80016804);
+void func_80016804(void) {
+    s32 i;
+
+    D_8005A7AC = 0;
+    D_80058B0C = 0;
+    for (i = 0; i < 16; i++) {
+        D_80058C48[i].unk0 = 0xFF;
+        D_80058C48[i].unk4 = 0xFF;
+        D_80058C48[i].unk5 = 0;
+    }
+    D_8005AB2C = 0;
+}
 
 INCLUDE_ASM("asm/nonmatchings/game", func_80016860);
 
@@ -282,11 +348,40 @@ void func_800178AC(void) {
 
 INCLUDE_ASM("asm/nonmatchings/game", func_800178CC);
 
-INCLUDE_ASM("asm/nonmatchings/game", func_80017A00);
+void func_80017A00(s32 *events) {
+    s32 i;
 
-INCLUDE_ASM("asm/nonmatchings/game", func_80017A58);
+    EnterCriticalSection();
+    for (i = 0; i < 8; i++) {
+        CloseEvent(events[i]);
+    }
+    ExitCriticalSection();
+}
 
-INCLUDE_ASM("asm/nonmatchings/game", func_80017AC0);
+/* Wait until one of 4 events fires; returns its index */
+s32 func_80017A58(s32 *events) {
+    s32 i;
+
+    for (;;) {
+        for (i = 0; i < 4; i++) {
+            if (TestEvent(events[i]) != 0) {
+                return i;
+            }
+        }
+    }
+}
+
+/* Index of the first of 4 events that has fired, or -1 */
+s32 func_80017AC0(s32 *events) {
+    s32 i;
+
+    for (i = 0; i < 4; i++) {
+        if (TestEvent(events[i]) != 0) {
+            return i;
+        }
+    }
+    return -1;
+}
 
 void func_80017B18(s32 *events) {
     s32 i;
@@ -306,7 +401,19 @@ INCLUDE_ASM("asm/nonmatchings/game", func_80018044);
 
 INCLUDE_ASM("asm/nonmatchings/game", func_80018150);
 
-INCLUDE_ASM("asm/nonmatchings/game", func_800181D4);
+/* Checksum of a block of data (probably for memory card saves) */
+u32 func_800181D4(u8 *data, u32 size) {
+    u32 sum;
+    u32 i;
+
+    sum = 0x6B383658;
+    for (i = 0; i < size; i++) {
+        s32 c = *data++;
+
+        sum ^= (c << (i & 31)) | (c << ((32 - i) & 31));
+    }
+    return sum;
+}
 
 void func_80018230(void) {
     D_80047D10 = 1;
@@ -406,7 +513,16 @@ s32 func_8001B5B4(s32 index, s32 value) {
 
 INCLUDE_ASM("asm/nonmatchings/game", func_8001B5D0);
 
-INCLUDE_ASM("asm/nonmatchings/game", func_8001B64C);
+void func_8001B64C(void) {
+    s32 i;
+
+    for (i = 0; i < 2; i++) {
+        D_80058F00[i].unk0 = 1;
+        D_80058F00[i].unk1 = 0x40;
+        D_80058F00[i].unk2 = 0;
+        D_80047D18[i] = 0;
+    }
+}
 
 INCLUDE_ASM("asm/nonmatchings/game", func_8001B6A8);
 

@@ -523,6 +523,27 @@ git clone --depth 1 https://github.com/simonlindholm/asm-differ.git third_party/
   `SpuSetKey`/`SpuOff`, `TestEvent`.
 - Result: `game: 31/163 functions in C, 0 mismatching`; all 15 binaries OK.
 
+### 41. 9 more functions → 40/163 in C, all matching
+- `func_80014388` (wait loop: rand + VSync until a counter runs out),
+  `func_80016220` (returns the CD/sound busy flag), `func_80017A00` (close 8 events in a
+  critical section), `func_80017AC0` / `func_80017A58` (first fired of 4 events / wait
+  for one), `func_80016804` (reset 16 8-byte records), `func_800181D4` (**checksum**,
+  seed `0x6B383658`, probably for memory card saves), `func_8001B64C`,
+  `func_800166DC` (push a byte into the 64-slot ring buffer at `D_80058CC8`,
+  `% 64` compiles to the sign-fixup sequence).
+- Fixes found with asm-differ and scratch compiles:
+  - `D_80050568` must be `volatile u16`: the original re-reads it with `lhu` + manual
+    sign extension; non-volatile gets folded into `lh`. It's changed by an interrupt
+    callback, so volatile is the true type.
+  - `Unk8.unk0` is an `s32` (`sw` of 0xFF), not a byte.
+  - `func_80017A58` is `for (;;) { for (i = 0; i < 4; i++) if (...) return i; }`.
+  - Checksum masks both shift counts: `(c << (i & 31)) | (c << ((32 - i) & 31))`,
+    with `c` an `s32` (a `u8` local adds an extra `andi 0xff`).
+- Put back to `INCLUDE_ASM`: `func_800139C4` (swaps bytes to mirror two 4096-byte
+  rows). Logic and instruction order match, but register allocation differs
+  (target keeps the left pointer in `a0`, the counter in `a1`). 12 variants tried; later.
+- Result: `game: 40/163 functions in C, 0 mismatching`; all 15 binaries OK.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.

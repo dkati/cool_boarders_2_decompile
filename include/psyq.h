@@ -40,6 +40,13 @@ extern void SpuSetKey(long on_off, unsigned long voice_bit);
 
 /* ---- libapi ---- */
 extern long TestEvent(unsigned long event);
+extern long CloseEvent(unsigned long event);
+extern void EnterCriticalSection(void);
+extern void ExitCriticalSection(void);
+
+/* ---- libetc / libc ---- */
+extern int VSync(int mode);
+extern int rand(void);
 
 /* ---- libcard / libapi ---- */
 extern void InitCARD(long val);
