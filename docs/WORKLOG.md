@@ -383,6 +383,18 @@ Score on `SCUS_943.58` (rodata+text+data from file offset `0x800`):
 - Takeaway: the race engine is one codebase linked into each race mode. Decompile it
   once (e.g. from COMB, which has the most shared bodies) and reuse the C for the rest.
 
+### 31. Main exe text split into crt0 / game / psyq
+- Correction to step 17: PsyQ's `__main` (`jr $ra; nop`, from 2MBYTE.OBJ) is at
+  `0x800120F4`, so **text starts at `0x800120F4`** (file `0x28F4`), 8 bytes before the
+  entry point. The jump table before it belongs to PsyQ `sprintf`.
+- New text subsegments in `scus_943.58.yaml`:
+  - `[0x28F4, asm, crt0]` → `asm/crt0.s` (2MBYTE.OBJ: `__main`, `__SN_ENTRY_POINT`)
+  - `[0x29B8, asm, game]` → `asm/game.s` (game code, `main` … `0x8001F5DC`)
+  - `[0xFDDC, asm, psyq]` → `asm/psyq.s` (PsyQ 3.7 libraries, from `rsin`)
+- `tools/find_shared_funcs.py` updated to read the three files.
+- Rebuilt: all 15 OK. Known harmless warning: `asm/crt0.s: missing .end` (crt0 ends
+  with data words, see step 16).
+
 ### Next steps (as of step 28)
 1. Find shared code between overlays (same functions linked into several overlays).
 2. Find how non-INIT overlays are loaded (`func_800142F0`).

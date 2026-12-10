@@ -48,15 +48,15 @@ def main():
     ap.add_argument("--min-insns", type=int, default=4)
     a = ap.parse_args()
 
-    units = {"main": "asm/28FC.s"}
+    units = {"main": [os.path.join("asm", n) for n in ("crt0.s", "game.s", "psyq.s")]}
     for d in sorted(glob.glob(os.path.join("asm", "ovl", "*", "4.s"))):
-        units[os.path.basename(os.path.dirname(d))] = d
+        units[os.path.basename(os.path.dirname(d))] = [d]
 
     groups = collections.defaultdict(list)
     sizes = {}
     per_unit = collections.Counter()
-    for unit, path in units.items():
-        for u, name, addr, body in functions(path, unit):
+    for unit, paths in units.items():
+        for u, name, addr, body in (fn for p in paths for fn in functions(p, unit)):
             if len(body) < a.min_insns:
                 continue
             h = hashlib.sha1("\n".join(body).encode()).hexdigest()[:16]

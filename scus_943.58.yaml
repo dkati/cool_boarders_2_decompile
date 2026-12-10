@@ -66,6 +66,8 @@ segments:
       - [0x1A88, rodata]
       - [0x2024, rodata]
       - [0x22E0, rodata]
-      - [0x28FC, asm]      # text starts at the entry point (crt0)
+      - [0x28F4, asm, crt0]   # PsyQ 2MBYTE.OBJ: __main, __SN_ENTRY_POINT
+      - [0x29B8, asm, game]   # game code: main .. 0x8001F5DC
+      - [0xFDDC, asm, psyq]   # PsyQ 3.7 libraries from rsin (LIBGTE) to end of text
       - [0x35B4C, data]
   - [0x41000]
