@@ -1,1 +1,4 @@
-main_entry = 0x800120FC; // type:func
+// PsyQ startup (crt0): clears BSS 0x80050278-0x8006AB68, sets gp, calls InitHeap then main
+__SN_ENTRY_POINT = 0x800120FC; // type:func
+main = 0x800121B8; // type:func
+InitHeap = 0x8003CA4C; // type:func

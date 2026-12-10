@@ -158,9 +158,51 @@ wsl -d Ubuntu -u root -- apt-get install -y binutils-mips-linux-gnu make python3
 - Remaining harmless assembler warning: `include/macro.inc:14: Warning: missing .end`
   (around `main_entry`, which splat ends with `enddlabel`). To clean up later.
 
-### Next steps
+### Next steps (as of step 15)
 1. Fix the code/data boundary (text really starts after the jump tables at `0x80012040`).
 2. Apply splat's suggested rodata splits (`0x1554`, `0x1A88`, `0x2024`, `0x22E0`).
 3. Identify PsyQ 4.0 library functions by signature and name them.
 4. Find the overlay loader and the overlays' load addresses; add them as segments.
 5. Pick the compiler (PsyQ 4.0 era GCC) and set up `maspsx` for C matching.
+
+---
+
+## 2026-12-10 — Session 1 (cont.): section boundaries
+
+### 16. Startup code (crt0) analysed
+The entry point `0x800120FC` is the PsyQ startup stub. Reading its instructions:
+- Clears memory `0x80050278`–`0x8006AB68` → **BSS**, size `0x1A8F0` (the exe header
+  says bss = 0; the startup code clears it itself).
+- Sets `gp = 0x80050274`, stack top from `0x80050278`/`SYSTEM.CNF`.
+- `jal 0x8003CA4C` → **InitHeap**, then `jal 0x800121B8` → **main**.
+- Words at `0x800121A4`–`0x800121B4` (`0x4D`, `0x00200000` ×4) are crt0 data inside
+  the stub, not instructions.
+
+### 17. Real section boundaries
+- `0x80012040`–`0x800120FC` is a jump table (entries point at `0x80044D08`… inside code),
+  and `0x8001203C` is rodata padding. PsyQ's layout is rodata → text → data, so
+  **text starts at the entry point** `0x800120FC` (file `0x28FC`), not `0x283C`.
+- Last code: `func_80045300` returns at `0x80045344`; what follows is tables.
+  **Data starts at `0x8004534C`** (file `0x35B4C`), not `0x35BA8`.
+
+| Section | File offset | VRAM |
+|---|---|---|
+| rodata | `0x800` | `0x80010000` |
+| text | `0x28FC` | `0x800120FC` |
+| data | `0x35B4C` | `0x8004534C` |
+| bss | (not in file) | `0x80050278`–`0x8006AB68` |
+
+- File bytes `0x40A78`–`0x41000` are zero padding to a 2048-byte boundary that overlaps
+  the start of BSS. Kept inside the data subsegment for now so the file still matches;
+  `bss_size` not set yet.
+
+### 18. Config changes
+- `scus_943.58.yaml` subsegments now `[0x800 rodata] [0x28FC asm] [0x35B4C data]`.
+- Applied splat's rodata file-split suggestions: `0x1554`, `0x1A88`, `0x2024`, `0x22E0`
+  (rodata now in 5 files, matching source-file boundaries).
+- `symbol_addrs.txt`: `main_entry` renamed `__SN_ENTRY_POINT`; added `main`
+  (`0x800121B8`) and `InitHeap` (`0x8003CA4C`).
+- Rebuilt after each change: `build/SCUS_943.58: OK` (still byte-identical).
+- splat now notes "rodata segment may belong to the text segment 28FC" for all 5
+  pieces; expected, since everything is still one big asm file. Resolves as text gets
+  split into files.

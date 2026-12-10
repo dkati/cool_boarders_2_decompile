@@ -60,7 +60,11 @@ segments:
     vram: 0x80010000
     # bss_size: Please fill out this value when you figure out the bss size
     subsegments:
-      - [0x800, rodata, 800]
-      - [0x283C, asm, 283C] # estimated
-      - [0x35BA8, data, 35BA8] # estimated
+      - [0x800, rodata]
+      - [0x1554, rodata]
+      - [0x1A88, rodata]
+      - [0x2024, rodata]
+      - [0x22E0, rodata]
+      - [0x28FC, asm]      # text starts at the entry point (crt0)
+      - [0x35B4C, data]
   - [0x41000]
