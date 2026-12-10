@@ -79,6 +79,23 @@ typedef struct {
 #define setTile(p) setlen(p, 3), setcode(p, 0x60)
 #define setSprt16(p) setlen(p, 3), setcode(p, 0x7C)
 #define setSprt(p) setlen(p, 4), setcode(p, 0x64)
+#define setTile16(p) setlen(p, 2), setcode(p, 0x78)
+#define getcode(p) (u_char)(((P_TAG *)(p))->code)
+#define setSemiTrans(p, abe) \
+    ((abe) ? setcode(p, getcode(p) | 0x02) : setcode(p, getcode(p) & ~0x02))
+
+typedef struct {
+    u_long tag;
+    u_char r0, g0, b0, code;
+    short x0, y0;
+} TILE_16;
+
+typedef struct {
+    u_long tag;
+    u_long code[1];
+} DR_TPAGE;
+
+extern int GetGraphType(void);
 
 typedef struct {
     u_long tag;

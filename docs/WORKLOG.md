@@ -605,6 +605,25 @@ git clone --depth 1 https://github.com/simonlindholm/asm-differ.git third_party/
   decompiled; sound gets done at the final (PC port) stage.
 - Result: `game: 61/163 functions in C, 0 mismatching`; all 15 binaries OK.
 
+### 45. 2 more functions → 63/163; File_Read understood but parked
+- Batch picker (scratch `pick.sh N`) now skips parked and sound functions (Spu*, Ss*,
+  CdMix, the volume globals), per the user's decision.
+- `func_80012B6C`: add a **texture-page change** (`DR_TPAGE`, GP0 `0xE1`). Mask is
+  `0x27FF` if `GetGraphType()` is 1 or 2, else `0x9FF`, written as one `?:` expression;
+  matched only with `DR_TPAGE *tp = p++; ... return p;`.
+- `func_8001DD60`: semi-transparent 16x16 `TILE_16` at menu grid (col, row) at
+  x = col*16 + 120, y = (row+1)*22 + 60, followed by a tpage prim.
+- psyq.h: `TILE_16`, `DR_TPAGE`, `setTile16`, `getcode`, `setSemiTrans`, `GetGraphType`.
+- **`File_Read` is a request queue**, not a direct read: 20 `FileRequest` slots of 32
+  bytes at `D_800502EC` (dest, arg2, flags (0 = free), file index, size); the last
+  used slot is `D_80045364`. It takes slot `(last + 1) % 20`, returns -1 if busy,
+  else the file's size from `g_FileTable`. Same size as the original with direct
+  `D_800502EC[next].x` indexing, but load/store order differs. Parked.
+- Also parked (logic right, scheduling/registers differ): `func_8001A410` (check both
+  memory card slots), `func_8001D8B4`, `func_8001EB94` (sets texture page/CLUT
+  globals for 2D drawing).
+- Result: `game: 63/163 functions in C, 0 mismatching`; all 15 binaries OK.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.

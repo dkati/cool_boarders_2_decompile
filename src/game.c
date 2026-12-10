@@ -40,6 +40,26 @@ typedef struct {
     u16 clut;
 } SpriteRect;
 
+/* One queued file read, 20 of them at D_800502EC (File_Read) */
+typedef struct {
+    void *dest;
+    void *arg2;
+    s32 flags; /* 0 = free slot */
+    s32 index; /* file number in g_FileTable */
+    s32 size;
+    s32 pad[3];
+} FileRequest;
+
+/* Menu/state entry read by func_8001D8B4 */
+typedef struct {
+    s32 active;
+    s32 unk4;
+    u8 unk8;
+    u8 unk9;
+    s16 unkA;
+    s16 unkC;
+} UnkD8B4;
+
 /* Image with a 256-colour palette and 8-bit pixels (func_8001ADC8) */
 typedef struct {
     u8 unk0[0x10];
@@ -85,6 +105,11 @@ extern void func_8001F378(s32);
 extern s32 func_8003D714(s32, s32, s32);
 extern void func_8001C6EC(GameState *state);
 extern void func_8001BA78(void);
+extern DR_TPAGE *func_80012B6C(u_long *ot, DR_TPAGE *p, s32 tpage);
+extern void func_800178CC(s32 *events);
+extern s32 func_80017B64(s32 *events);
+extern s32 func_80017CFC(s32 *events);
+extern s32 func_8001A4D4(s32 slot, u8 *buf);
 extern void func_80015508(void);
 extern void func_80014388(void);
 extern void func_800143E0(s32, void *);
@@ -103,6 +128,19 @@ extern s16 D_80047D10;
 extern s32 D_80047D14;
 extern s32 D_80047D18[];
 extern s32 D_8005802C;
+extern s32 D_80045364; /* last used FileRequest slot */
+extern FileRequest D_800502EC[20];
+extern s16 D_800570D2[];
+extern u16 D_800570D4;
+extern s16 D_800570D6;
+extern s16 D_800570D8;
+extern s16 D_80058F68;
+extern s16 D_8005A7B0;
+extern u8 D_8005AB20;
+extern u8 D_8005AB21;
+extern u8 D_8005AB22;
+extern s32 D_8005AB28;
+extern s32 D_8005AB30;
 extern s16 D_80058B14;
 extern s16 D_80058B16;
 extern CdlLOC D_80050570[];
@@ -212,7 +250,16 @@ SPRT_16 *func_80012AE8(u_long *ot, SPRT_16 *sprt, s16 x, s16 y, SpriteUV *uv, u8
     return sprt + 1;
 }
 
-INCLUDE_ASM("asm/nonmatchings/game", func_80012B6C);
+/* Add a texture-page change (GP0 0xE1) to the ordering table */
+DR_TPAGE *func_80012B6C(u_long *ot, DR_TPAGE *p, s32 tpage) {
+    DR_TPAGE *tp = p++;
+
+    setlen(tp, 1);
+    tp->code[0] = 0xE1000000 |
+                  ((GetGraphType() == 1 || GetGraphType() == 2) ? tpage & 0x27FF : tpage & 0x9FF);
+    addPrim(ot, tp);
+    return p;
+}
 
 INCLUDE_ASM("asm/nonmatchings/game", func_80012C30);
 
@@ -944,7 +991,15 @@ s32 func_8001DAD4(Unk12 *arg0, u32 arg1) {
 
 INCLUDE_ASM("asm/nonmatchings/game", func_8001DB10);
 
-INCLUDE_ASM("asm/nonmatchings/game", func_8001DD60);
+/* Draw a semi-transparent 16x16 cell at grid (col, row) of a menu */
+void func_8001DD60(u_long *ot, TILE_16 *tile, s32 row, s32 col, u8 *rgb) {
+    setTile16(tile);
+    setXY0(tile, col * 16 + 120, (row + 1) * 22 + 60);
+    setRGB0(tile, rgb[0], rgb[1], rgb[2]);
+    setSemiTrans(tile, 1);
+    addPrim(ot, tile);
+    func_80012B6C(ot, (DR_TPAGE *)(tile + 1), 0x20);
+}
 
 INCLUDE_ASM("asm/nonmatchings/game", func_8001DE20);
 
