@@ -206,3 +206,16 @@ The entry point `0x800120FC` is the PsyQ startup stub. Reading its instructions:
 - splat now notes "rodata segment may belong to the text segment 28FC" for all 5
   pieces; expected, since everything is still one big asm file. Resolves as text gets
   split into files.
+
+### 19. BIOS call stubs named (47 functions)
+- PsyQ BIOS wrappers have a fixed 3-instruction shape:
+  `addiu $t2, $zero, 0xA0|0xB0|0xC0` / `jr $t2` / `addiu $t1, $zero, <n>`.
+- Found all 47 with a regex over `asm/28FC.s` (one-off Python, run from the repo root).
+- Named each from the table + function number (psx-spx BIOS function list), using
+  PsyQ's library names: e.g. A0:39 `InitHeap`, A0:44 `FlushCache`, A0:3F `printf`,
+  A0:2A `memcpy`, B0:08 `OpenEvent`, B0:15 `PAD_init`, B0:16 `PAD_dr`, B0:32–36
+  `open/lseek/read/write/close`, B0:4A–4C `InitCARD2/StartCARD2/StopCARD2`,
+  C0:02/03 `SysEnqIntRP/SysDeqIntRP`. Full list in `symbol_addrs.txt`.
+- Library code region: the stubs sit between `0x8003CA4C` and `0x80045284`, so the
+  PsyQ libraries are most likely linked from about `0x8003C000` to the end of text.
+- Rebuilt: `build/SCUS_943.58: OK`.
