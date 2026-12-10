@@ -14,3 +14,4 @@ ovl/*.undefined_*_auto.txt
 
 # Downloaded third-party data (PsyQ signatures)
 third_party/
+expected/

@@ -458,6 +458,47 @@ Eight small game functions written in C in `src/game.c`, all **matching on the f
 - This confirms the toolchain guess: **GCC 2.7.2 + ASPSX 2.56 + `-O2 -G0`**.
 - Progress: main game code 8 / 163 functions in C. Overlays: 0 (still asm).
 
+### 36. m2c and asm-differ installed (user approved)
+```
+git clone --depth 1 https://github.com/matt-kempster/m2c.git third_party/m2c            # c632946
+git clone --depth 1 https://github.com/simonlindholm/asm-differ.git third_party/asm-differ  # 0dd09af
+~/.venvs/cb2/bin/pip install colorama watchdog levenshtein cxxfilt graphviz
+```
+(deps also added to `requirements.txt`; `expected/` added to `.gitignore`.)
+- `diff_settings.py` (repo root): asm-differ compares `disc/SCUS_943.58` with
+  `build/SCUS_943.58` using `build/scus_943.58.map`, arch `mipsel`, objdump
+  `mips-linux-gnu-objdump`. Main exe only for now.
+  `~/.venvs/cb2/bin/python third_party/asm-differ/diff.py --format plain <func>`
+- `tools/m2c.sh <func>...`: m2c first draft for functions in `asm/nonmatchings/`.
+- `tools/check_funcs.py [unit]`: compares every game function original vs built (bytes
+  and address, via the map), lists mismatches and "N/163 in C". The first function
+  reported as *moved* is the one whose size changed.
+- Gotcha: `wsl -- bash -c "..."` passes through another shell that expands `$var`;
+  loops go in a script file instead.
+
+### 37. Workflow test: File_InitTable
+- m2c draft was close. First C version used `CdlLOC` struct assignment → compiler
+  emitted unaligned `lwl/lwr/swl/swr`; original uses `lw/sw`. → `FileEntry.pos` is a
+  `u32` and the copy is `*(u32 *)&file.pos`. Then it matched.
+- Added `include/psyq.h` (CdlLOC, CdlFILE, Cdl command numbers, libcd/libcard prototypes).
+
+### 38. 11 more functions → 20/163 in C, all matching
+- Batch from m2c drafts: `func_8001728C` (CdlPause), `func_80013B30` (seek to file
+  `index`), `func_80015F68`/`func_80015F98` (set/clear a u16 flag), `func_80017044`
+  (CdlSeekP), `func_8001787C` (InitCARD/StartCARD/_bu_init), `func_80018230`,
+  `func_8001A3DC` (byte copy), `func_8001C0F4` (GameState init: clear 16 words, set
+  `unk8` to -1/0, return 3), `func_8001DA98`/`func_8001DAD4` (search 3 records).
+- First build FAILED. `check_funcs.py`: `func_80015F68` was 4 bytes short (compiler
+  hoisted `li -1` into a delay slot). Tried 3 variants with a scratch compile script;
+  the early-return form (`if (flag != 0) return -1; flag = 1; return 0;`) matches.
+- Next: `func_8001DA98` moved. Diff showed the record is **12 bytes** (stride `0xC`,
+  m2c's `+= 0xC` was bytes, I misread it as elements) and the original uses a
+  `result = -1` variable with `break`, not `return` inside the loop. Fixed both.
+- Result: `game: 20/163 functions in C, 0 mismatching`; all 15 binaries OK.
+- `GameState` (main's struct passed to overlays) introduced with `mode`, `unk4`, `unk8`.
+- Skipped `func_800166A4`: it writes a BSS array (`0x80058CC8`) that has no symbol yet
+  (BSS isn't a splat segment). Needs `bss_size` / BSS symbols first.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.

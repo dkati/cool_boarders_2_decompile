@@ -1,16 +1,41 @@
 #include "common.h"
+#include "psyq.h"
 
-/* PsyQ library functions */
-extern long StopCARD(void);
-extern void CdInit(void);
+/* One entry per disc file, filled by File_InitTable (see docs/overlays.md) */
+typedef struct {
+    u32 pos;     /* CdlLOC, copied as one word */
+    u32 size;
+} FileEntry;
+
+extern FileEntry g_FileTable[];
+
+/* Shared state passed from main() to every overlay entry */
+typedef struct {
+    s32 mode;    /* overlay/mode to run next (see docs/overlays.md) */
+    s32 unk4;
+    s32 unk8;
+    s32 unkC[13];
+} GameState;
+
+/* 12-byte record searched by func_8001DA98 / func_8001DAD4 (3 entries) */
+typedef struct {
+    u32 unk0;
+    s32 unk4;
+    s32 unk8;
+} Unk12;
+
+extern void func_80018808(void);
 
 /* Globals (names to come as their purpose becomes clear) */
+extern u16 D_800478D0;
 extern s16 D_80047D10;
 extern s32 D_80047D14;
 extern s32 D_80047D18[];
 extern s32 D_8005802C;
 extern s16 D_80058B14;
 extern s16 D_80058B16;
+extern CdlLOC D_80050570[];
+extern s32 D_80050680;
 
 INCLUDE_ASM("asm/nonmatchings/game", main);
 
@@ -52,9 +77,23 @@ INCLUDE_ASM("asm/nonmatchings/game", func_800139C4);
 
 INCLUDE_ASM("asm/nonmatchings/game", func_80013A20);
 
-INCLUDE_ASM("asm/nonmatchings/game", File_InitTable);
+/* Look up every file name once and remember where it is on the disc.
+   Entry 0 (INIT.BIN) is filled by main() before INIT runs. */
+void File_InitTable(char **names, s32 count) {
+    CdlFILE file;
+    s32 i;
 
-INCLUDE_ASM("asm/nonmatchings/game", func_80013B30);
+    for (i = 1; i < count; i++) {
+        CdSearchFile(&file, names[i]);
+        g_FileTable[i].pos = *(u32 *)&file.pos;
+        g_FileTable[i].size = file.size;
+    }
+}
+
+/* Seek to the start of file `index` in g_FileTable */
+void func_80013B30(s32 index) {
+    CdControlF(CdlSeekL, (u_char *)&g_FileTable[index]);
+}
 
 INCLUDE_ASM("asm/nonmatchings/game", File_Read);
 
@@ -94,9 +133,23 @@ INCLUDE_ASM("asm/nonmatchings/game", func_80015E18);
 
 INCLUDE_ASM("asm/nonmatchings/game", func_80015EC8);
 
-INCLUDE_ASM("asm/nonmatchings/game", func_80015F68);
+/* Take a lock/flag: fails (-1) if already set */
+s32 func_80015F68(void) {
+    if (D_800478D0 != 0) {
+        return -1;
+    }
+    D_800478D0 = 1;
+    return 0;
+}
 
-INCLUDE_ASM("asm/nonmatchings/game", func_80015F98);
+/* Release the flag: fails (-1) if it wasn't set */
+s32 func_80015F98(void) {
+    if (D_800478D0 == 0) {
+        return -1;
+    }
+    D_800478D0 = 0;
+    return 0;
+}
 
 INCLUDE_ASM("asm/nonmatchings/game", func_80015FC8);
 
@@ -126,11 +179,16 @@ INCLUDE_ASM("asm/nonmatchings/game", func_80016AEC);
 
 INCLUDE_ASM("asm/nonmatchings/game", func_80016EE4);
 
-INCLUDE_ASM("asm/nonmatchings/game", func_80017044);
+void func_80017044(s32 index) {
+    CdControlF(CdlSeekP, (u_char *)&D_80050570[index]);
+}
 
 INCLUDE_ASM("asm/nonmatchings/game", func_80017074);
 
-INCLUDE_ASM("asm/nonmatchings/game", func_8001728C);
+void func_8001728C(void) {
+    CdControlF(CdlPause, 0);
+    D_80050680 = 0;
+}
 
 INCLUDE_ASM("asm/nonmatchings/game", func_800172B8);
 
@@ -140,7 +198,11 @@ INCLUDE_ASM("asm/nonmatchings/game", func_8001742C);
 
 INCLUDE_ASM("asm/nonmatchings/game", func_80017470);
 
-INCLUDE_ASM("asm/nonmatchings/game", func_8001787C);
+void func_8001787C(void) {
+    InitCARD(1);
+    StartCARD();
+    _bu_init();
+}
 
 void func_800178AC(void) {
     StopCARD();
@@ -168,7 +230,11 @@ INCLUDE_ASM("asm/nonmatchings/game", func_80018150);
 
 INCLUDE_ASM("asm/nonmatchings/game", func_800181D4);
 
-INCLUDE_ASM("asm/nonmatchings/game", func_80018230);
+void func_80018230(void) {
+    D_80047D10 = 1;
+    D_80047D14 = 0;
+    func_80018808();
+}
 
 void func_80018264(void) {
     D_80047D10 = 0;
@@ -205,7 +271,13 @@ INCLUDE_ASM("asm/nonmatchings/game", func_80019748);
 
 INCLUDE_ASM("asm/nonmatchings/game", func_80019920);
 
-INCLUDE_ASM("asm/nonmatchings/game", func_8001A3DC);
+void func_8001A3DC(u8 *dst, u8 *src, u32 size) {
+    u32 i;
+
+    for (i = 0; i < size; i++) {
+        *dst++ = *src++;
+    }
+}
 
 INCLUDE_ASM("asm/nonmatchings/game", func_8001A410);
 
@@ -277,7 +349,21 @@ void func_8001C0D4(s32 *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/nonmatchings/game", func_8001C0F4);
+s32 func_8001C0F4(GameState *state, s32 arg1) {
+    s32 i;
+
+    for (i = 15; i >= 0; i--) {
+        ((s32 *)state)[i] = 0;
+    }
+    state->mode = 0;
+    state->unk4 = 0;
+    if (arg1 != 0) {
+        state->unk8 = -1;
+    } else {
+        state->unk8 = 0;
+    }
+    return 3;
+}
 
 INCLUDE_ASM("asm/nonmatchings/game", func_8001C130);
 
@@ -301,9 +387,31 @@ INCLUDE_ASM("asm/nonmatchings/game", func_8001D8B4);
 
 INCLUDE_ASM("asm/nonmatchings/game", func_8001D968);
 
-INCLUDE_ASM("asm/nonmatchings/game", func_8001DA98);
+s32 func_8001DA98(Unk12 *arg0, u32 arg1) {
+    s32 result = -1;
+    s32 i;
 
-INCLUDE_ASM("asm/nonmatchings/game", func_8001DAD4);
+    for (i = 0; i < 3; i++, arg0++) {
+        if (arg1 < arg0->unk0) {
+            result = i;
+            break;
+        }
+    }
+    return result;
+}
+
+s32 func_8001DAD4(Unk12 *arg0, u32 arg1) {
+    s32 result = -1;
+    s32 i;
+
+    for (i = 0; i < 3; i++, arg0++) {
+        if (arg0->unk0 < arg1) {
+            result = i;
+            break;
+        }
+    }
+    return result;
+}
 
 INCLUDE_ASM("asm/nonmatchings/game", func_8001DB10);
 

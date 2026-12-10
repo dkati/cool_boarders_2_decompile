@@ -17,7 +17,7 @@ This repository contains **no game data**. You need your own copy of the game.
 - [x] Identify PsyQ library functions (PsyQ 3.7, 978 names from signatures)
 - [x] Split and rebuild all 14 code overlays (3428 functions), all matching
 - [x] C toolchain: GCC 2.7.2 + maspsx (ASPSX 2.56), `-O2 -G0`
-- [ ] Decompile functions to C (main game code: 8 / 163)
+- [ ] Decompile functions to C (main game code: 20 / 163)
 
 ## Setup
 
@@ -51,6 +51,16 @@ Requirements: WSL Ubuntu (or Linux), `binutils-mips-linux-gnu`, `make`, Python 3
    ```
    make PYTHON=~/.venvs/cb2/bin/python
    ```
+
+## Decompiling a function
+
+Inside WSL, from the repo root (tools need `third_party/m2c` and `third_party/asm-differ`):
+
+1. `sh tools/m2c.sh func_XXXXXXXX`: first-draft C from the function's assembly.
+2. Replace its `INCLUDE_ASM(...)` line in `src/game.c` with the cleaned-up C.
+3. `make`, then `python3 tools/check_funcs.py` lists any function that doesn't match.
+4. `~/.venvs/cb2/bin/python third_party/asm-differ/diff.py --format plain func_XXXXXXXX`
+   shows original vs ours side by side.
 
 ## Project log
 
