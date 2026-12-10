@@ -90,5 +90,21 @@ Versions: splat64 0.50.1, spimdisasm 1.43.0, rabbitizer 1.16.2.
   asm keep Unix line endings when built under WSL.
 - Added `requirements.txt` pinning the splat/spimdisasm/rabbitizer versions above.
 - Added `*.d` (splat dependency file) to `.gitignore`.
-- First commit `a573121`. Verified no game data is tracked.
+- Verified no game data is tracked.
 - From here on, every step gets a WORKLOG entry and a commit.
+
+### 10. Repository moved to GitHub
+- Project moved to `cool_boarders_2_decompile/`, remote
+  `https://github.com/dkati/cool_boarders_2_decompile.git` (commits `9dd4fa8`, `324202b`).
+- Re-checked: only source/config files tracked, no game data.
+
+### 11. WSL Ubuntu setup (blocked)
+- `wsl --install -d Ubuntu --no-launch` → "Ubuntu is already installed" (app package
+  present, distro not registered).
+- `ubuntu.exe install --root` → registered distro `Ubuntu` (WSL 2) with root as default
+  user, so packages can be installed without an interactive password.
+- Next command (`apt-get install binutils-mips-linux-gnu make python3-venv`) failed before
+  running: `Wsl/Service/E_UNEXPECTED` ("Catastrophic failure"). `wsl --shutdown` fails with
+  the same error.
+- Restarting `WslService` needs an elevated shell. Waiting on the user to restart it
+  (or reboot).
