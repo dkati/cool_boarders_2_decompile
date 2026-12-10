@@ -49,6 +49,7 @@ options:
 
   symbol_addrs_path:
     - symbol_addrs.txt
+    - symbols_psyq.txt
     - ovl/{name}.symbols.txt
   reloc_addrs_path: []
   undefined_funcs_auto_path: ovl/{name}.undefined_funcs_auto.txt

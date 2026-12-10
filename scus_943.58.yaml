@@ -31,6 +31,7 @@ options:
 
   symbol_addrs_path:
     - symbol_addrs.txt
+    - symbols_psyq.txt
   reloc_addrs_path:
     - reloc_addrs.txt
 

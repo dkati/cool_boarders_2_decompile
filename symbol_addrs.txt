@@ -1,52 +1,9 @@
-// PsyQ startup (crt0): clears BSS 0x80050278-0x8006AB68, sets gp, calls InitHeap then main
-__SN_ENTRY_POINT = 0x800120FC; // type:func
-main = 0x800121B8; // type:func
-InitHeap = 0x8003CA4C; // type:func
+// Hand-identified symbols. Library names are generated into symbols_psyq.txt
+// (tools/match_psyq_sigs.py); only names the signatures don't cover go here.
 
-// BIOS call stubs (A0/B0/C0 tables, function number in $t1). Names per PsyQ / psx-spx.
-FlushCache = 0x8003CA5C; // type:func
-GPU_cw = 0x8003CA6C; // type:func
+// Game code
+main = 0x800121B8; // type:func
+
+// BIOS call stubs not in the PsyQ 3.7 signatures (A0:72, B0:3F)
 CdRemove = 0x8003CA94; // type:func
-OpenEvent = 0x8003CAAC; // type:func
-CloseEvent = 0x8003CABC; // type:func
-TestEvent = 0x8003CACC; // type:func
-EnableEvent = 0x8003CADC; // type:func
-PAD_dr = 0x8003CAEC; // type:func
-ReturnFromException = 0x8003CAFC; // type:func
-ResetEntryInt = 0x8003CB0C; // type:func
-HookEntryInt = 0x8003CB1C; // type:func
-open = 0x8003CB4C; // type:func
-lseek = 0x8003CB5C; // type:func
-read = 0x8003CB6C; // type:func
-write = 0x8003CB7C; // type:func
-close = 0x8003CB8C; // type:func
-format = 0x8003CB9C; // type:func
-ChangeClearPad = 0x8003CBAC; // type:func
-ChangeClearRCnt = 0x8003CBBC; // type:func
-InitPAD = 0x8003CEC4; // type:func
-StartPAD = 0x8003CED4; // type:func
-StopPAD = 0x8003CEE4; // type:func
-PAD_init = 0x8003CEF4; // type:func
-SysEnqIntRP = 0x8003CF04; // type:func
-SysDeqIntRP = 0x8003CF14; // type:func
-DeliverEvent = 0x8003E300; // type:func
-AddDrv = 0x8003E310; // type:func
-DelDrv = 0x8003E320; // type:func
-DisableEvent = 0x8003F110; // type:func
-_card_info = 0x800444AC; // type:func
-_card_load = 0x800444BC; // type:func
-_card_write = 0x80044504; // type:func
-_new_card = 0x80044514; // type:func
-InitCARD2 = 0x800445E0; // type:func
-StartCARD2 = 0x800445F0; // type:func
-StopCARD2 = 0x80044600; // type:func
 puts = 0x80044950; // type:func
-setjmp = 0x80044968; // type:func
-strcmp = 0x80044988; // type:func
-strncmp = 0x80044998; // type:func
-strlen = 0x800449B8; // type:func
-memcpy = 0x800449D8; // type:func
-memset = 0x800449E8; // type:func
-rand = 0x800449F8; // type:func
-printf = 0x80044A18; // type:func
-memchr = 0x80045284; // type:func

@@ -25,6 +25,7 @@ options:
 
   symbol_addrs_path:
     - symbol_addrs.txt
+    - symbols_psyq.txt
     - ovl/tm.symbols.txt
   reloc_addrs_path: []
   undefined_funcs_auto_path: ovl/tm.undefined_funcs_auto.txt

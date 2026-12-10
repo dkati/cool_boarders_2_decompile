@@ -14,7 +14,7 @@ This repository contains **no game data**. You need your own copy of the game.
 - [x] Disc extraction tool
 - [x] Initial split of the main executable (798 functions, all still assembly)
 - [x] Matching rebuild of the main executable (all assembly)
-- [ ] Identify PsyQ library functions (47 BIOS stubs done)
+- [x] Identify PsyQ library functions (PsyQ 3.7, 978 names from signatures)
 - [x] Split and rebuild all 14 code overlays (3428 functions), all matching
 - [ ] Decompile functions to C
 
@@ -28,13 +28,18 @@ Requirements: WSL Ubuntu (or Linux), `binutils-mips-linux-gnu`, `make`, Python 3
    python3 tools/extract_disc.py "original_rom/Cool Boarders 2 (Track 01).bin" disc
    ```
    `disc/SCUS_943.58` must have SHA1 `0f49672190fead08b59abdcb0122a83864fefe32`.
-3. Install splat (inside Linux/WSL) and split:
+3. Get the PsyQ signatures (only needed to regenerate `symbols_psyq.txt`):
+   ```
+   git clone --depth 1 https://github.com/lab313ru/psx_psyq_signatures.git third_party/psx_psyq_signatures
+   python3 tools/match_psyq_sigs.py match disc/SCUS_943.58 --version 370 --out symbols_psyq.txt
+   ```
+4. Install splat (inside Linux/WSL) and split:
    ```
    python3 -m venv ~/.venvs/cb2
    ~/.venvs/cb2/bin/pip install -r requirements.txt
    make split PYTHON=~/.venvs/cb2/bin/python
    ```
-4. Build and verify (prints `build/SCUS_943.58: OK` when it matches):
+5. Build and verify (prints `OK` for the main exe and each overlay when they match):
    ```
    make PYTHON=~/.venvs/cb2/bin/python
    ```

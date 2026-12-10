@@ -272,3 +272,76 @@ the total.
 2. Find shared code between overlays (same functions linked into several overlays).
 3. Find how non-INIT overlays are loaded (`func_800142F0`).
 4. Pick the compiler (PsyQ 4.0 era GCC) and set up `maspsx` for C matching.
+
+---
+
+## 2026-12-11 — Session 1 (cont.): PsyQ library identification
+
+### 24. PsyQ signatures downloaded (user approved)
+- Source: https://github.com/lab313ru/psx_psyq_signatures ("Signatures for Playstation 1
+  PsyQ LIB/OBJ files in JSON form"), commit `e9e46e7`. Masked byte patterns per library
+  object + label offsets; PsyQ versions 2.6 to 4.7.
+  ```
+  git clone --depth 1 https://github.com/lab313ru/psx_psyq_signatures.git third_party/psx_psyq_signatures
+  ```
+- `third_party/` added to `.gitignore` (not republished in this repo).
+
+### 25. Signature matcher
+- `tools/match_psyq_sigs.py`:
+  - `score`: tries every PsyQ version on a binary, reports objects/bytes matched.
+  - `match --out FILE`: writes symbol_addrs lines for one version.
+- Rules: skip signatures with < 16 fixed bytes; matches must be 4-aligned and unique in
+  the binary; on overlap keep the longer signature; equal-length different objects at
+  one spot are skipped as ambiguous; `loc_*` labels ignored.
+- Naming: file-static helpers (`text_B4`…) and duplicate names (`memclr` in three
+  LIBETC objects, LIBCD's private `memcpy`, LIBGPU's `memset`) get the object name as
+  prefix (`intr_vb_memclr`, `iso9660_memcpy`, `sys_memset`); LIBC keeps plain names.
+  Object names starting with a digit get a `_` (`_2mbyte_text_B4`): first attempt
+  produced `2mbyte_text_B4`, which the assembler rejects.
+- crt0 aliases (`stup0/1/2`) dropped in favour of `__main` / `__SN_ENTRY_POINT`.
+
+### 26. Library version: **PsyQ 3.7** (not 4.0)
+Score on `SCUS_943.58` (rodata+text+data from file offset `0x800`):
+
+| PsyQ | objects | bytes |
+|---|---|---|
+| 3.5 | 131 | 33160 |
+| 3.6 | 137 | 35212 |
+| **3.7** | **250** | **144076** |
+| 4.0 | 232 | 115320 |
+| 4.1–4.7 | 110–130 | ≤ 30620 |
+
+- Every 4.0 match is also a 3.7 match (same place, same object), and 3.7 has 18 more
+  (LIBCD 5, LIBGPU 3, LIBGTE/LIBGS/LIBAPI/LIBSPU/LIBCARD 2 each). → linked with **3.7**,
+  consistent with the Dec 1996 RCS dates. Earlier "probably 4.0" guess was wrong.
+- Matched by library (3.7): LIBGTE 100 objects (67 KB), LIBGS 38 (19 KB), LIBGPU 5
+  (24 KB), LIBCD 16 (16 KB), LIBSPU 18, LIBAPI 36, LIBC 15, LIBCARD 11, LIBETC 6,
+  LIBSN 3, LIBSND 1, 2MBYTE.OBJ (crt0).
+- Overlays: almost no library code (INIT/MAIN_SEL/BDEDIT/BP: 0; MODE_SEL, ENDING:
+  3 small objects each, the hand-written asm seen in step 22).
+
+### 27. Names applied
+- `symbols_psyq.txt` (generated, 978 symbols) added to `symbol_addrs_path` of the main
+  config and every overlay config (overlay calls into the libraries get names too).
+- Signatures agreed with 41 of the 49 hand-named symbols. 5 differed; took the library's
+  real names: `ChangeClearPAD`, `InitPAD2`, `StartPAD2`, `StopPAD2`, `PAD_init2`.
+  `func_800424DC` confirmed as `CdSearchFile` (guess in step 21).
+- `symbol_addrs.txt` now only holds names the signatures don't cover: `main`,
+  `CdRemove` (A0:72), `puts` (B0:3F).
+- Rebuilt: main exe + all 14 overlays **OK**.
+
+### 28. Map of the main executable
+- splat now finds 1175 functions in main (signature labels split out file-static ones):
+  980 named, 195 unnamed.
+- **Game code: `0x8001228C`–`0x8001F5DC`, 163 functions (~53 KB).**
+- **PsyQ libraries: `0x8001F5DC` (`rsin`, LIBGTE) to end of text.** ~32 unnamed functions
+  sit between matched objects; likely library code not in the signature set.
+- So the game's own logic is mostly in the overlays; the main exe is a small core
+  (main loop, overlay loading, shared helpers) plus the SDK.
+
+### Next steps (as of step 28)
+1. Find shared code between overlays (same functions linked into several overlays).
+2. Find how non-INIT overlays are loaded (`func_800142F0`).
+3. Split the main exe's text into game code vs library files in the splat config.
+4. Set up the compiler for PsyQ 3.7 (GCC 2.7.2-era `cc1psx`) and `maspsx`, then try
+   decompiling a first small game function.
