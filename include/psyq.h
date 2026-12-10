@@ -20,13 +20,26 @@ typedef struct {
 } CdlFILE;
 
 /* CD-ROM primitive commands (libcd.h) */
+#define CdlSetmode 0x0E
 #define CdlPause 0x09
 #define CdlSeekL 0x15
 #define CdlSeekP 0x16
 
+/* CdlSetmode mode bits */
+#define CdlModeSize1 0x20
+#define CdlModeSpeed 0x80
+
 extern int CdInit(void);
 extern CdlFILE *CdSearchFile(CdlFILE *fp, char *name);
+extern int CdControl(u_char com, u_char *param, u_char *result);
 extern int CdControlF(u_char com, u_char *param);
+
+/* ---- libspu ---- */
+#define SpuOff 0
+extern void SpuSetKey(long on_off, unsigned long voice_bit);
+
+/* ---- libapi ---- */
+extern long TestEvent(unsigned long event);
 
 /* ---- libcard / libapi ---- */
 extern void InitCARD(long val);

@@ -499,6 +499,30 @@ git clone --depth 1 https://github.com/simonlindholm/asm-differ.git third_party/
 - Skipped `func_800166A4`: it writes a BSS array (`0x80058CC8`) that has no symbol yet
   (BSS isn't a splat segment). Needs `bss_size` / BSS symbols first.
 
+### 39. BSS array named; func_800166A4 decompiled
+- `func_800166A4` fills a 64-byte BSS array backwards from `0x80058D07` (its last byte,
+  the only address the asm references), so the array start had no symbol.
+  → `D_80058CC8 = 0x80058CC8; // size:0x40` in `symbol_addrs.txt`; splat then writes
+  it to `undefined_syms_auto.txt`. (splat never overwrites an existing `src/*.c`.)
+- Took 3 tries: indexing the array → address recomputed each pass; pointer walk →
+  right instructions but wrong order/registers. Compiled 9 variants with a scratch
+  script (cpp | cc1 | maspsx | as | objdump on a snippet). Match = a `u8 value = 0xFF`
+  variable assigned first, and `for (i = 63, p = &arr[63]; ...)`.
+
+### 40. 10 more functions → 31/163 in C, all matching
+- `func_8001BF08`, `func_8001742C` (`x == 1 || x == 2` compiles to `(x - 1) < 2U`),
+  `func_80015FC8` (all SPU voices off, `CdlSetmode` speed|size1),
+  `func_80013C24` (retry `CdlSetmode` until it succeeds), `func_80017B18` (TestEvent ×4),
+  `func_8001ADC8` (copy 256-colour CLUT + 8 KB of 8-bit pixels into an `Image8`),
+  `func_8001E560` (copy a string up to 256 bytes), `func_8001F150` (**heap setup**:
+  align start/end to 16, write the first `HeapBlock` header, size = end - start - 16),
+  `func_8001C628` (GameState init for mode 3, reads file 0x56), `func_8001E414`.
+- 9 matched first try. `func_8001F150` differed only in instruction order; 10 variants
+  later: the original rounds in two statements, `start += 15; start &= ~15;`.
+- `include/psyq.h` grew: `CdlSetmode`, `CdlModeSpeed`, `CdlModeSize1`, `CdControl`,
+  `SpuSetKey`/`SpuOff`, `TestEvent`.
+- Result: `game: 31/163 functions in C, 0 mismatching`; all 15 binaries OK.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.

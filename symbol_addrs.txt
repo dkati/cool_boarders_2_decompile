@@ -17,3 +17,6 @@ g_OverlayLoadAddr = 0x80010030; // size:0x4
 g_OverlayFileIds = 0x80010078; // size:0x38
 g_OverlayEnds = 0x800100B0; // size:0x38
 g_FileTable = 0x800580A8; // size:0xA20
+
+// BSS (zeroed at boot, 0x80050278-0x8005AB68)
+D_80058CC8 = 0x80058CC8; // size:0x40
