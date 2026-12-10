@@ -738,6 +738,21 @@ git clone --depth 1 https://github.com/simonlindholm/asm-differ.git third_party/
   couldn't reproduce yet.
 - Result: `game: 83/163 functions in C, 0 mismatching`; all 15 binaries OK.
 
+### 53. Heap free and screen settings backup → 85/163
+- `func_8001F378(ptr)`: **heap free**. Marks the block's header unused and merges it
+  with a free previous and/or next block (adding 0x10 per header removed), updates the
+  tail `D_8005AB1C` and the allocation count `D_80058C14`. The heap is now understood:
+  init `func_8001F150`, alloc front/back `func_8001F1A0`/`func_8001F28C` (parked),
+  free `func_8001F378`, load-file-into-heap `func_8001E968`.
+- `func_80012508()`: back up the current screen settings: struct copies of
+  `D_80058BA0` (0x5C bytes), `D_80058C00` (0x14 bytes of shorts) and `D_80058F70` (a
+  RECT), plus 4 shorts. Plain struct assignment gives exactly the original copy loops
+  and `lwl/lwr` pairs.
+- Parked `func_8001D968` (load the next of 3 rotating files, read its header into
+  `D_800570C8`..): the original keeps `&D_800570C8` in a saved register for 2 stores.
+  `D_800570C8` is now declared as an `s16[]` array.
+- Result: `game: 85/163 functions in C, 0 mismatching`; all 15 binaries OK.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.

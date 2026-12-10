@@ -117,7 +117,7 @@ typedef struct {
 extern void func_80018808(void);
 extern s32 func_80013C70(void);
 extern void func_8001B320(s32, s32);
-extern void func_8001F378(s32);
+extern s32 func_8001F378(void *ptr);
 extern s32 func_8003D714(s32, s32, s32);
 extern void func_8001C6EC(GameState *state);
 extern void func_8001BA78(void);
@@ -133,6 +133,15 @@ extern s32 func_800195F8(u8 *data, u8 *out);
 extern void func_8001F150(s32 start, s32 end);
 extern u8 D_80010514[]; /* "bu00:BASCUS-94358SAVE0" */
 extern u8 D_800104F0[]; /* card file name of the second save */
+extern char *D_80047D5C[3];
+extern s32 D_80047D68;
+extern s16 D_800570DC;
+typedef struct Blob5C { s32 v[23]; } Blob5C;
+typedef struct Blob14 { s16 v[10]; } Blob14;
+extern Blob5C D_80058BA0, D_80058E68;
+extern Blob14 D_80058C00, D_80058EC8;
+extern RECT D_80058F70, D_8005AA90;
+extern s16 D_80058ADC, D_80058ADE, D_80058B00, D_80058B02;
 extern s32 func_80019154(u8 *data, u8 *out);
 extern s32 func_8001BF48(s32 tries);
 extern s32 func_8001BFFC(void);
@@ -238,7 +247,7 @@ extern s32 D_80050698; /* memory card file handles, -1 = closed */
 extern s32 D_8005069C;
 extern s32 D_800506B0;
 extern s32 D_800506B4;
-extern s16 D_800570C8;
+extern s16 D_800570C8[];
 extern s16 D_800570CA;
 extern s16 D_800570CC;
 extern s16 D_800570CE;
@@ -355,7 +364,16 @@ s32 Overlay_Load(s32 mode, s32 size) {
     return heapEnd;
 }
 
-INCLUDE_ASM("asm/nonmatchings/game", func_80012508);
+/* Save a copy of the current screen/GS settings */
+void func_80012508(void) {
+    D_80058E68 = D_80058BA0;
+    D_80058EC8 = D_80058C00;
+    D_8005AA90 = D_80058F70;
+    D_80058ADC = D_80058030;
+    D_80058ADE = D_80058032;
+    D_80058B00 = D_80058034;
+    D_80058B02 = D_80058036;
+}
 
 INCLUDE_ASM("asm/nonmatchings/game", func_8001263C);
 
@@ -690,7 +708,7 @@ INCLUDE_ASM("asm/nonmatchings/game", func_80016010);
 
 s16 func_80016220(void) {
     if (D_80050568 == 0 && D_80047CF4 != 0) {
-        func_8001F378(D_80047CF4);
+        func_8001F378((void *)D_80047CF4);
         D_80047CF4 = 0;
     }
     return D_80050568;
@@ -1398,7 +1416,7 @@ void func_8001C67C(GameState *state) {
     s32 i;
 
     if (D_800570E0 == 6) {
-        D_800570C8 = 0;
+        D_800570C8[0] = 0;
         D_800570CA = 0;
         D_800570CC = 0;
         D_800570CE = 0;
@@ -1610,7 +1628,7 @@ s32 func_8001EB28(char *name) {
     }
     ret = func_8001EEE0(buf);
     DrawSync(0);
-    func_8001F378((s32)buf);
+    func_8001F378(buf);
     if (ret == 0) {
         return -1;
     }
@@ -1658,6 +1676,51 @@ INCLUDE_ASM("asm/nonmatchings/game", func_8001F1A0);
 
 INCLUDE_ASM("asm/nonmatchings/game", func_8001F28C);
 
-INCLUDE_ASM("asm/nonmatchings/game", func_8001F378);
+/* Heap free: mark the block unused and merge it with free neighbours */
+s32 func_8001F378(void *ptr) {
+    HeapBlock *b;
+    HeapBlock *prev;
+    HeapBlock *next;
+
+    if (ptr == NULL) {
+        return -1;
+    }
+    prev = ((HeapBlock *)ptr)[-1].prev;
+    next = ((HeapBlock *)ptr)[-1].next;
+    b = (HeapBlock *)ptr - 1;
+    if (prev != NULL && prev->used == 0) {
+        if (next != NULL && next->used == 0) {
+            prev->next = next->next;
+            prev->size += 0x20 + (b->size + next->size);
+            if (next->next != NULL) {
+                next->next->prev = prev;
+            } else {
+                D_8005AB1C = prev;
+            }
+        } else {
+            prev->next = next;
+            prev->size += 0x10 + b->size;
+            if (next != NULL) {
+                next->prev = prev;
+            } else {
+                D_8005AB1C = prev;
+            }
+        }
+        prev->used = 0;
+    } else {
+        if (next != NULL && next->used == 0) {
+            b->next = next->next;
+            b->size += 0x10 + next->size;
+            if (next->next != NULL) {
+                next->next->prev = b;
+            } else {
+                D_8005AB1C = b;
+            }
+        }
+        b->used = 0;
+    }
+    D_80058C14--;
+    return 0;
+}
 
 INCLUDE_ASM("asm/nonmatchings/game", func_8001F4A8);
