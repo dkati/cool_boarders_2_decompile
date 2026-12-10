@@ -7,3 +7,13 @@ main = 0x800121B8; // type:func
 // BIOS call stubs not in the PsyQ 3.7 signatures (A0:72, B0:3F)
 CdRemove = 0x8003CA94; // type:func
 puts = 0x80044950; // type:func
+
+// Overlay / file system (see docs/overlays.md)
+Overlay_Load = 0x800123F8; // type:func
+File_InitTable = 0x80013AA0; // type:func
+File_Read = 0x80013B60; // type:func
+LoadingScreen_Show = 0x800142F0; // type:func
+g_OverlayLoadAddr = 0x80010030; // size:0x4
+g_OverlayFileIds = 0x80010078; // size:0x38
+g_OverlayEnds = 0x800100B0; // size:0x38
+g_FileTable = 0x800580A8; // size:0xA20

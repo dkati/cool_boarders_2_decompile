@@ -339,6 +339,31 @@ Score on `SCUS_943.58` (rodata+text+data from file offset `0x800`):
 - So the game's own logic is mostly in the overlays; the main exe is a small core
   (main loop, overlay loading, shared helpers) plus the SDK.
 
+### 29. How overlays are loaded (written up in `docs/overlays.md`)
+- `func_800142F0` (first guess for the loader) is a **loading screen** dispatcher:
+  `VSync`, then style 3 → `func_80015508`, 7 → `func_800143E0`, else `func_80014388`
+  (all draw with LIBGPU and call `rand`). Named `LoadingScreen_Show`.
+- `func_80013C70`, shared by those three, works on a table of 32-byte records with
+  `DrawSync`; a screen-effect helper, not a loader. Dead end.
+- Worked back from the CD library instead: `CdSearchFile` callers are `main`,
+  `func_80013AA0`, `func_80016EE4`, `func_8001E8E0`, `func_8001E968`, `func_8001EA54`.
+- `INIT.BIN` data holds every overlay name, plus a 324-entry name pointer table at
+  `0x8005F280`. INIT's entry calls `func_80013AA0(table, 0x144)`, which runs
+  `CdSearchFile` on names 1..323 and stores `{pos, size}` at `0x800580A8 + i*8`.
+  → `File_InitTable`, `g_FileTable`, `g_InitFileNames`.
+- `func_800123F8(mode, …)` (first call in main's loop) copies two 14-word tables from
+  rodata `0x80010078` / `0x800100B0`, then calls `func_80013B60(ids[mode],
+  *(0x80010030) = 0x8005AB68, 0, 1)`. → `Overlay_Load`, `File_Read`,
+  `g_OverlayFileIds`, `g_OverlayEnds`, `g_OverlayLoadAddr`.
+- Decoded the tables (one-off Python reading `disc/`): mode n → file n → the overlay
+  whose first word is n (0 INIT, 1 MODE_SEL, 2 MAIN_SEL, 3 BDEDIT, 4 VS, 5 SBC1, 6 SBC2,
+  7 FREE, 8 COMB, 9 OMT, 10 TM, 11 HP, 12 BP, 13 ENDING). `g_OverlayEnds[n]` = load
+  address + overlay size (matches the file sizes).
+- **Correction:** the overlay entry's return value is the loading-screen style, not
+  the next mode (INIT returns 6 = default style). The next mode goes through the
+  state struct passed to the entry.
+- Added the names to `symbol_addrs.txt` / `ovl/init.symbols.txt`. Rebuilt: all 15 OK.
+
 ### Next steps (as of step 28)
 1. Find shared code between overlays (same functions linked into several overlays).
 2. Find how non-INIT overlays are loaded (`func_800142F0`).

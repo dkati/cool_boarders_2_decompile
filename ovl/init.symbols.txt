@@ -1,2 +1,3 @@
 // Symbols local to INIT.BIN (loaded at 0x8005ab68)
 ovl_init_entry = 0x8005ab6c; // type:func
+g_InitFileNames = 0x8005F280; // size:0x510
