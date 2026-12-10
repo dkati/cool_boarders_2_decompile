@@ -17,7 +17,7 @@ This repository contains **no game data**. You need your own copy of the game.
 - [x] Identify PsyQ library functions (PsyQ 3.7, 978 names from signatures)
 - [x] Split and rebuild all 14 code overlays (3428 functions), all matching
 - [x] C toolchain: GCC 2.7.2 + maspsx (ASPSX 2.56), `-O2 -G0`
-- [ ] Decompile functions to C (main game code: 81 / 163)
+- [ ] Decompile functions to C (main game code: 83 / 163)
 
 ## Setup
 

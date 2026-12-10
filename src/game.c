@@ -132,6 +132,13 @@ extern void *g_OverlayLoadAddr;
 extern s32 func_800195F8(u8 *data, u8 *out);
 extern void func_8001F150(s32 start, s32 end);
 extern u8 D_80010514[]; /* "bu00:BASCUS-94358SAVE0" */
+extern u8 D_800104F0[]; /* card file name of the second save */
+extern s32 func_80019154(u8 *data, u8 *out);
+extern s32 func_8001BF48(s32 tries);
+extern s32 func_8001BFFC(void);
+extern u8 D_800506A7[]; /* last byte of the 8-byte link cable send buffer */
+extern u8 D_800506A8[8]; /* link cable receive buffer */
+#define LINK_SEND (D_800506A7 - 7)
 extern s32 func_8005AB6C(GameState *state); /* entry point of the loaded overlay */
 extern void func_8001228C(void);
 extern void func_80015814(void);
@@ -926,7 +933,46 @@ INCLUDE_ASM("asm/nonmatchings/game", func_80018968);
 
 INCLUDE_ASM("asm/nonmatchings/game", func_80018CC0);
 
-INCLUDE_ASM("asm/nonmatchings/game", func_80018F44);
+/* Read the second save file from the memory card; sets D_80047D10 when it's loaded */
+s32 func_80018F44(void) {
+    u8 buf[0xA80];
+    s32 events[8];
+    s32 fd;
+    s32 r;
+    s32 result = 0;
+
+    func_800178CC(events);
+    if (func_80017B64(events) >= 0) {
+        r = func_80017CFC(events);
+        if (r == 0) {
+            fd = open(D_800104F0, 1);
+            if (fd >= 0) {
+                lseek(fd, 0x200, 0);
+                if (read(fd, buf, 0xA80) == 0xA80) {
+                    r = func_80019058(buf);
+                    if (r >= 0 && (r & 1)) {
+                        result = func_80019154(buf, buf + 0x1C) == 0;
+                    } else {
+                        result = -4;
+                    }
+                } else {
+                    result = -6;
+                }
+                close(fd);
+            }
+        } else {
+            result = -6;
+            if (r == 1) {
+                result = -2;
+            }
+        }
+    } else {
+        result = -1;
+    }
+    func_80017A00(events);
+    D_80047D10 = result > 0;
+    return result;
+}
 
 /* Check a save block with a version byte: -1/-2 bad, 1 = OK, 0x10000 = body bad */
 s32 func_80019058(u8 *data) {
@@ -1203,7 +1249,39 @@ INCLUDE_ASM("asm/nonmatchings/game", func_8001BAFC);
 
 INCLUDE_ASM("asm/nonmatchings/game", func_8001BCB4);
 
-INCLUDE_ASM("asm/nonmatchings/game", func_8001BDD8);
+/* Link cable: try to connect; decides which console is master */
+s32 func_8001BDD8(s32 timeout) {
+    if (timeout < 0) {
+        timeout = 500000;
+    }
+    switch (D_8005AB5C) {
+        case 0:
+            D_8005AB5C = 3;
+            if ((func_8003D714(0, 0, 0) & 0x180) == 0x180) {
+                func_8003D714(1, 1, 2);
+                func_8001BF48(timeout);
+            } else if ((func_8003D714(0, 0, 0) & 0x180) == 0x100) {
+                func_8003D714(1, 1, 1);
+                func_8001BFFC();
+            } else {
+                D_8005AB5C = 0;
+                func_8003D714(1, 1, 3);
+            }
+            break;
+        case 3:
+            if ((func_8003D714(0, 0, 0) & 0x180) == 0x80) {
+                func_8001BF48(timeout);
+            }
+            break;
+        default:
+            if ((func_8003D714(0, 0, 0) & 0x180) == 0x180) {
+                D_8005AB5C = 0;
+                func_8003D714(1, 1, 3);
+            }
+            break;
+    }
+    return D_8005AB5C;
+}
 
 void func_8001BF08(void) {
     D_8005AB5C = 0;

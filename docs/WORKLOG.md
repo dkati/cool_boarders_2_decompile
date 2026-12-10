@@ -725,6 +725,19 @@ git clone --depth 1 https://github.com/simonlindholm/asm-differ.git third_party/
 - Skipped as sound/music: `func_800172B8` (pauses CD audio and remembers its position).
 - Result: `game: 81/163 functions in C, 0 mismatching`; all 15 binaries OK.
 
+### 52. Second save reader and link cable connect → 83/163
+- `func_80018F44()`: same flow as the SAVE0 reader, but for the second card file
+  (`D_800104F0`), validated with `func_80019058` and unpacked by `func_80019154`;
+  sets `D_80047D10` = "save loaded".
+- `func_8001BDD8(timeout)`: **link cable connect**. Reads the serial status through
+  `func_8003D714` (bits 0x180 = DSR/CTS-style lines). Whichever console sees the other
+  first becomes master (`func_8001BF48`), the other answers (`func_8001BFFC`);
+  `D_8005AB5C` = link state (0 idle, 1/2 = side, 3 = waiting).
+- Parked `func_8001BCB4` (swap one byte over the link cable using an 8-byte packet that
+  ends in 0xDD). The original switch compiles to a range check (`< 3`, `> 0`) that I
+  couldn't reproduce yet.
+- Result: `game: 83/163 functions in C, 0 mismatching`; all 15 binaries OK.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.
