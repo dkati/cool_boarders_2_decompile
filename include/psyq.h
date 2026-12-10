@@ -23,6 +23,7 @@ typedef struct {
 #define CdlNop 0x01
 #define CdlPlay 0x03
 #define CdlSetloc 0x02
+#define CdlReadN 0x06
 #define CdlSetmode 0x0E
 #define CdlPause 0x09
 #define CdlSeekL 0x15
@@ -42,6 +43,8 @@ extern int CdControlF(u_char com, u_char *param);
 extern int CdControlB(u_char com, u_char *param, u_char *result);
 extern int CdRead(int sectors, u_long *buf, int mode);
 extern int CdReadSync(int mode, u_char *result);
+extern int CdPosToInt(CdlLOC *p);
+extern CdlLOC *CdIntToPos(int i, CdlLOC *p);
 extern void CdFlush(void);
 
 typedef struct {
@@ -150,6 +153,13 @@ typedef struct {
 extern int DrawSync(int mode);
 extern void SetDispMask(int mask);
 extern int ResetGraph(int mode);
+extern int SetVideoMode(long mode);
+extern int ClearImage(RECT *rect, u_char r, u_char g, u_char b);
+extern void GsInitGraph(unsigned short x, unsigned short y, unsigned short intmode,
+                        unsigned short dith, unsigned short varmmode);
+extern void GsDefDispBuff(unsigned short x0, unsigned short y0, unsigned short x1,
+                          unsigned short y1);
+extern void GsInit3D(void);
 extern int DrawSyncCallback(void (*func)());
 
 /* ---- libspu ---- */
@@ -198,6 +208,8 @@ extern void SpuSetKeyOnWithAttr(SpuVoiceAttr *attr);
 extern void PadStop(void);
 extern void StopPAD(void);
 extern void StopCallback(void);
+extern void ResetCallback(void);
+extern void ChangeClearPAD(long val);
 extern int open(char *name, int mode);
 extern int close(int fd);
 

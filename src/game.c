@@ -40,15 +40,26 @@ typedef struct {
     u16 clut;
 } SpriteRect;
 
-/* One queued file read, 20 of them at D_800502EC (File_Read) */
+/* One queued file read, 20 of them at D_800502E8 (File_Read) */
 typedef struct {
+    void *cur;     /* where the next sector goes */
     void *dest;
     void *arg2;
-    s32 flags; /* 0 = free slot */
-    s32 index; /* file number in g_FileTable */
+    s32 flags;     /* 0 = free slot */
+    s32 index;     /* file number in g_FileTable */
     s32 size;
-    s32 pad[3];
+    s32 lba;       /* start sector */
+    s32 remaining; /* bytes left */
 } FileRequest;
+
+/* One of the two display buffers (func_80012868) */
+typedef struct {
+    DRAWENV draw;
+    DISPENV disp;
+    s32 unk70;
+    void *unk74;
+    s32 unk78;
+} DisplayBuffer;
 
 /* Menu/state entry read by func_8001D8B4 */
 typedef struct {
@@ -105,6 +116,26 @@ extern void func_8001F378(s32);
 extern s32 func_8003D714(s32, s32, s32);
 extern void func_8001C6EC(GameState *state);
 extern void func_8001BA78(void);
+extern void __main(void);
+extern void LoadingScreen_Show(s32 type);
+extern void func_8001787C(void);
+extern s32 Overlay_Load(s32 mode, s32 arg1);
+extern s32 func_8005AB6C(GameState *state); /* entry point of the loaded overlay */
+extern void func_8001228C(void);
+extern void func_80015814(void);
+extern void func_80016EE4(void);
+extern void func_8001B9A4(void);
+extern s32 func_8001C0F4(GameState *state, s32 arg1);
+extern void func_80012508(void);
+extern void func_8001B59C(void);
+extern void func_8001B64C(void);
+extern void func_8001263C(void);
+extern void func_80044938(void);
+extern void *func_8001F1A0(s32 size); /* heap alloc */
+extern void func_8001B228(void);
+extern void func_8001F824(void);
+extern void func_8001E8C0(void);
+extern void func_800140A0();
 extern s16 func_8001AEE0(s32 slot);
 extern void func_8003D0D4(void);
 extern s32 func_8001C068(s32 which);
@@ -121,7 +152,7 @@ extern void func_8001BF08(void);
 extern void func_8003D10C(void);
 extern s32 func_8001E968(s32, s32 *, s32);
 extern s32 func_8001EEE0(s32);
-extern void func_8001EA54(char *name, s32, s32 sector, s32 count);
+extern void *func_8001EA54(char *name, void *buf, s32 sector, s32 count);
 extern u32 func_800181D4(u8 *data, u32 size);
 extern s32 File_Read(s32 index, void *dest, void *arg2, s32 arg3);
 
@@ -131,10 +162,15 @@ extern s16 D_80047D10;
 extern s32 D_80047D14;
 extern s32 D_80047D18[];
 extern s32 D_8005802C;
+extern char D_8001006C[]; /* "\\INIT.BIN;1" */
+extern s16 D_80058C0A;   /* GsDISPENV.screen.y? */
+extern s16 D_80058C0E;   /* GsDISPENV.screen.h? */
+extern s32 D_80045350;
+extern s32 D_80045354;
 extern u8 D_8001052C[]; /* "CB2ASAVE" */
 extern char D_80010C50[]; /* "sio:" (link cable serial port) */
 extern s32 D_80045364; /* last used FileRequest slot */
-extern FileRequest D_800502EC[20];
+extern FileRequest D_800502E8[20];
 extern s16 D_800570D2[];
 extern u16 D_800570D4;
 extern s16 D_800570D6;
@@ -197,9 +233,60 @@ extern s32 D_80058B10;
 extern u8 D_80058CC8[64];
 extern s32 D_8005A7B8;
 
-INCLUDE_ASM("asm/nonmatchings/game", main);
+void main(void) {
+    GameState state;
+    CdlFILE file;
+    s32 next;
 
-INCLUDE_ASM("asm/nonmatchings/game", func_8001228C);
+    /* GCC inserts the __main() call (static constructors) itself */
+    next = 6;
+    func_8001228C();
+    func_80015814();
+    func_80016EE4();
+    func_8001B9A4();
+    CdSearchFile(&file, D_8001006C);
+    g_FileTable[0].pos = *(u32 *)&file.pos;
+    g_FileTable[0].size = file.size;
+    func_8001C0F4(&state, 1);
+    do {
+        state.unk4 = Overlay_Load(state.mode, state.unk4);
+        LoadingScreen_Show(next);
+        func_80012508();
+        func_8001B59C();
+        next = func_8005AB6C(&state);
+        func_8001B64C();
+        func_8001263C();
+    } while (next != -1);
+    func_80044938();
+}
+
+/* Boot-time hardware and graphics init */
+void func_8001228C(void) {
+    RECT rect;
+
+    EnterCriticalSection();
+    SetVideoMode(0);
+    ResetCallback();
+    func_8001B228();
+    ChangeClearPAD(0);
+    ResetGraph(0);
+    func_8001F824();
+    func_8001787C();
+    rect.w = 1024;
+    rect.x = 0;
+    rect.y = 0;
+    rect.h = 512;
+    ClearImage(&rect, 0, 0, 0);
+    DrawSync(0);
+    GsInitGraph(320, 240, 4, 1, 0);
+    D_80058C0A = 0;
+    D_80058C0E = 239;
+    GsDefDispBuff(0, 0, 0, 240);
+    GsInit3D();
+    func_8001E8C0();
+    ExitCriticalSection();
+    SetDispMask(1);
+}
 
 /* Shut down all hardware callbacks and libraries */
 void func_80012378(void) {
@@ -225,7 +312,22 @@ INCLUDE_ASM("asm/nonmatchings/game", func_8001263C);
 
 INCLUDE_ASM("asm/nonmatchings/game", func_80012770);
 
-INCLUDE_ASM("asm/nonmatchings/game", func_80012868);
+void func_80012868(DisplayBuffer *db, s32 size) {
+    SetDefDrawEnv(&db[0].draw, 0, 256, 320, 240);
+    SetDefDrawEnv(&db[1].draw, 0, 0, 320, 240);
+    db[0].draw.r0 = db[0].draw.g0 = db[0].draw.b0 = 0;
+    db[1].draw.r0 = db[1].draw.g0 = db[1].draw.b0 = 0;
+    db[0].draw.isbg = 1;
+    db[1].draw.isbg = 1;
+    SetDefDispEnv(&db[0].disp, 0, 0, 320, 240);
+    SetDefDispEnv(&db[1].disp, 0, 256, 320, 240);
+    db[0].disp.screen.h = 239;
+    db[1].disp.screen.h = 239;
+    db[0].disp.screen.y = 0;
+    db[1].disp.screen.y = 0;
+    db[0].unk74 = func_8001F1A0(size);
+    db[1].unk74 = func_8001F1A0(size);
+}
 
 /* Add a free-size sprite at (x, y), shaded grey by `shade` */
 SPRT *func_80012950(u_long *ot, SPRT *sprt, s16 x, s16 y, SpriteRect *rect, u8 shade) {
@@ -313,7 +415,16 @@ void func_80013C24(void) {
 
 INCLUDE_ASM("asm/nonmatchings/game", func_80013C70);
 
-INCLUDE_ASM("asm/nonmatchings/game", func_80013FB8);
+/* Start reading the file of request `slot` */
+void func_80013FB8(s32 slot) {
+    D_800502E8[slot].lba = CdPosToInt((CdlLOC *)&g_FileTable[D_800502E8[slot].index]);
+    D_800502E8[slot].cur = D_800502E8[slot].dest;
+    D_800502E8[slot].remaining = D_800502E8[slot].size;
+    D_80045354 = CdPosToInt((CdlLOC *)&g_FileTable[D_800502E8[slot].index]);
+    CdReadyCallback(func_800140A0);
+    CdControl(CdlReadN, (u_char *)&g_FileTable[D_800502E8[slot].index], 0);
+    D_80045350 = VSync(-1);
+}
 
 INCLUDE_ASM("asm/nonmatchings/game", func_800140A0);
 
@@ -974,7 +1085,22 @@ s32 func_8001C0F4(GameState *state, s32 arg1) {
     return 3;
 }
 
-INCLUDE_ASM("asm/nonmatchings/game", func_8001C130);
+s32 func_8001C130(GameState *state, s16 arg1) {
+    s32 i;
+
+    for (i = 15; i >= 0; i--) {
+        ((s32 *)state)[i] = 0;
+    }
+    state->mode = 1;
+    File_Read(0x5B, 0, NULL, 0x104);
+    File_Read(0x5C, 0, &state->unk8, 1);
+    File_Read(0x13, 0, &state->unkC[0], 1);
+    File_Read(0x14, 0, &state->unkC[1], 1);
+    state->unkC[2] = arg1;
+    File_Read(0x17, 0, &state->unkC[3], 1);
+    File_Read(0x18, 0, &state->unkC[4], 1);
+    return 6;
+}
 
 INCLUDE_ASM("asm/nonmatchings/game", func_8001C208);
 
@@ -1115,7 +1241,33 @@ s32 func_8001E8E0(char *name, u_long *buf) {
 
 INCLUDE_ASM("asm/nonmatchings/game", func_8001E968);
 
-INCLUDE_ASM("asm/nonmatchings/game", func_8001EA54);
+/* Read `count` sectors of file `name` starting `offset` sectors in.
+ * buf == NULL: allocate it. Returns buf, or 0. */
+void *func_8001EA54(char *name, void *buf, s32 offset, s32 count) {
+    CdlFILE file;
+    u_char result[8];
+    CdlLOC loc;
+    void *dest;
+
+    if (buf == NULL) {
+        dest = func_8001F1A0(count << 11);
+        if (dest == NULL) {
+            return NULL;
+        }
+    } else {
+        dest = buf;
+    }
+    if (CdSearchFile(&file, name) == 0) {
+        return NULL;
+    }
+    CdIntToPos(CdPosToInt(&file.pos) + offset, &loc);
+    do {
+        while (CdControlB(CdlSetloc, (u_char *)&loc, 0) == 0) {
+        }
+        CdRead(count, dest, CdlModeSpeed);
+    } while (CdReadSync(0, result) != 0);
+    return dest;
+}
 
 s32 func_8001EB28(s32 arg0) {
     s32 handle;

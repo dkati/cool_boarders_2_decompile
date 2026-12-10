@@ -641,6 +641,30 @@ git clone --depth 1 https://github.com/simonlindholm/asm-differ.git third_party/
   `s3`. Solve the pair together later.
 - Result: `game: 66/163 functions in C, 0 mismatching`; all 15 binaries OK.
 
+### 47. main and boot init → 72/163
+- **`main`** is now C. Boot sequence: `func_8001228C` (hardware/graphics init),
+  `func_80015814`, `func_80016EE4`, `func_8001B9A4` (link cable), then file 0 of the
+  table is set to `\INIT.BIN;1` (rodata `D_8001006C`), `func_8001C0F4(&state, 1)`, and the
+  game loop:
+  `state.unk4 = Overlay_Load(state.mode, state.unk4); LoadingScreen_Show(next);
+  ...; next = <overlay entry 0x8005AB6C>(&state); ...` until the overlay returns -1.
+  The overlay's return value is the next loading-screen type.
+- Gotcha: GCC inserts the `__main()` call into `main` by itself. Writing it out gave
+  two calls.
+- `func_8001228C`: EnterCriticalSection, SetVideoMode(NTSC), ResetCallback, pad/graphics
+  reset, clear all of VRAM (1024x512), `GsInitGraph(320, 240, 4, 1, 0)`, `GsDefDispBuff`,
+  `GsInit3D`, then display on.
+- `func_8001EA54(name, buf, offset, count)`: read `count` sectors of a file from
+  `offset` (allocates buf via `func_8001F1A0` = heap alloc if NULL). Used for LOAD.DAT.
+- `func_80012868`: double buffer setup with `DisplayBuffer` {DRAWENV, DISPENV, ...,
+  heap buffer at +0x74 (OT/packet area?)}.
+- `func_8001C130`: GameState init that queues files 0x5B, 0x5C, 0x13, 0x14, 0x17, 0x18.
+- `func_80013FB8(slot)`: start the CD read of a queued request (`CdlReadN` with
+  `func_800140A0` as the ready callback).
+- **FileRequest corrected:** the array starts at `D_800502E8`, 32 bytes each:
+  {cur, dest, arg2, flags, index, size, lba, remaining}.
+- Result: `game: 72/163 functions in C, 0 mismatching`; all 15 binaries OK.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.
