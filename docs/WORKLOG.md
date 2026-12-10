@@ -544,6 +544,28 @@ git clone --depth 1 https://github.com/simonlindholm/asm-differ.git third_party/
   (target keeps the left pointer in `a0`, the counter in `a1`). 12 variants tried; later.
 - Result: `game: 40/163 functions in C, 0 mismatching`; all 15 binaries OK.
 
+### 42. 8 more functions → 48/163 in C, all matching
+- Found in rodata: `D_80010C44` = `"ORGBOARD"` (save-file magic), `D_80010200` =
+  `"\LOAD\LOAD.DAT;1"`.
+- `func_8001579C`: shows one of **11 random loading screens** from LOAD.DAT
+  (`rand() % 11`, 0x26 sectors each) via `func_8001EA54(name, 0, sector, count)`.
+- `func_8001B1AC`: **save check**: 0 = OK, -1 = no "ORGBOARD" header, -2 = checksum
+  (`func_800181D4` over 0x2200 bytes from +0x10) differs from the word at +0xC.
+- `func_80018604`: adds a black 320x240 `TILE` to an ordering table. Matched first try
+  with the real PsyQ libgpu macros (`setTile`, `setRGB0`, `setXY0`, `setWH`, `addPrim`
+  on the `P_TAG` bitfield struct), now in `include/psyq.h`.
+- `func_800173C0` (when CD audio stops, `CdlPlay` again from `D_80050690`),
+  `func_8001BFFC`, `func_8001C068` (count down one of two counters),
+  `func_8001EB28`, `func_8001C67C`.
+- Fixes: `func_8001579C` needs the `rand() % 11` result in a local; the save check
+  matched only with `u8 *magic = D_80010C44; u8 *save = data;` locals;
+  `func_8001E968` takes 3 args (arg0 passed straight through); `func_8001C6EC`
+  takes the `GameState *`. Rule of thumb: if `a0` survives untouched to a call, the
+  callee receives it.
+- Gotcha: a `\"` inside a Python heredoc string broke the edit script; edit
+  scripts now go in a scratch .py file.
+- Result: `game: 48/163 functions in C, 0 mismatching`; all 15 binaries OK.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.

@@ -20,10 +20,15 @@ typedef struct {
 } CdlFILE;
 
 /* CD-ROM primitive commands (libcd.h) */
+#define CdlNop 0x01
+#define CdlPlay 0x03
 #define CdlSetmode 0x0E
 #define CdlPause 0x09
 #define CdlSeekL 0x15
 #define CdlSeekP 0x16
+
+/* CdlNop status bits */
+#define CdlStatPlay 0x80
 
 /* CdlSetmode mode bits */
 #define CdlModeSize1 0x20
@@ -33,6 +38,33 @@ extern int CdInit(void);
 extern CdlFILE *CdSearchFile(CdlFILE *fp, char *name);
 extern int CdControl(u_char com, u_char *param, u_char *result);
 extern int CdControlF(u_char com, u_char *param);
+
+/* ---- libgpu ---- */
+typedef struct {
+    unsigned addr : 24;
+    unsigned len : 8;
+    u_char r0, g0, b0, code;
+} P_TAG;
+
+typedef struct {
+    u_long tag;
+    u_char r0, g0, b0, code;
+    short x0, y0;
+    short w, h;
+} TILE;
+
+#define setlen(p, _len) (((P_TAG *)(p))->len = (u_char)(_len))
+#define setaddr(p, _addr) (((P_TAG *)(p))->addr = (u_long)(_addr))
+#define setcode(p, _code) (((P_TAG *)(p))->code = (u_char)(_code))
+#define getaddr(p) (u_long)(((P_TAG *)(p))->addr)
+#define addPrim(ot, p) setaddr(p, getaddr(ot)), setaddr(ot, p)
+#define setRGB0(p, _r0, _g0, _b0) (p)->r0 = _r0, (p)->g0 = _g0, (p)->b0 = _b0
+#define setXY0(p, _x0, _y0) (p)->x0 = (_x0), (p)->y0 = (_y0)
+#define setWH(p, _w, _h) (p)->w = _w, (p)->h = _h
+#define setTile(p) setlen(p, 3), setcode(p, 0x60)
+
+extern int DrawSync(int mode);
+extern void SetDispMask(int mask);
 
 /* ---- libspu ---- */
 #define SpuOff 0

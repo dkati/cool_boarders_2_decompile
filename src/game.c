@@ -66,7 +66,12 @@ extern void func_80018808(void);
 extern s32 func_80013C70(void);
 extern void func_8001B320(s32, s32);
 extern void func_8001F378(s32);
-extern void func_8003D714(s32, s32, s32);
+extern s32 func_8003D714(s32, s32, s32);
+extern void func_8001C6EC(GameState *state);
+extern s32 func_8001E968(s32, s32 *, s32);
+extern s32 func_8001EEE0(s32);
+extern void func_8001EA54(char *name, s32, s32 sector, s32 count);
+extern u32 func_800181D4(u8 *data, u32 size);
 extern s32 File_Read(s32 index, void *dest, void *arg2, s32 arg3);
 
 /* Globals (names to come as their purpose becomes clear) */
@@ -86,6 +91,18 @@ extern Unk22 D_80058F00[2];
 extern s32 D_8005A7AC;
 extern s32 D_8005AB2C;
 extern s32 D_80050680;
+extern CdlLOC D_80050690;
+extern s32 D_80050694;
+extern s32 D_800506B0;
+extern s32 D_800506B4;
+extern s16 D_800570C8;
+extern s16 D_800570CA;
+extern s16 D_800570CC;
+extern s16 D_800570CE;
+extern s16 D_800570D0;
+extern s32 D_800570E0;
+extern char D_80010200[]; /* "\\LOAD\\LOAD.DAT;1" */
+extern u8 D_80010C44[];   /* "ORGBOARD" save magic */
 extern s32 D_80050688;
 extern s32 D_8005068C;
 extern s16 D_80057FB8;
@@ -203,7 +220,12 @@ INCLUDE_ASM("asm/nonmatchings/game", func_8001514C);
 
 INCLUDE_ASM("asm/nonmatchings/game", func_80015508);
 
-INCLUDE_ASM("asm/nonmatchings/game", func_8001579C);
+/* Show one of 11 random loading screens from LOAD.DAT (0x26 sectors each) */
+void func_8001579C(void) {
+    s32 screen = rand() % 11;
+
+    func_8001EA54(D_80010200, 0, screen * 0x26, 0x26);
+}
 
 INCLUDE_ASM("asm/nonmatchings/game", func_80015814);
 
@@ -324,7 +346,18 @@ void func_8001728C(void) {
 
 INCLUDE_ASM("asm/nonmatchings/game", func_800172B8);
 
-INCLUDE_ASM("asm/nonmatchings/game", func_800173C0);
+/* When the CD stops playing, resume at D_80050690 */
+void func_800173C0(void) {
+    u_char status;
+
+    if (D_80050680 == 6) {
+        CdControl(CdlNop, 0, &status);
+        if (!(status & CdlStatPlay)) {
+            D_80050680 = D_80050694;
+            CdControlF(CdlPlay, (u_char *)&D_80050690);
+        }
+    }
+}
 
 void func_8001742C(s32 arg0) {
     if (D_80050680 == 1 || D_80050680 == 2) {
@@ -428,7 +461,15 @@ void func_80018264(void) {
 
 INCLUDE_ASM("asm/nonmatchings/game", func_8001827C);
 
-INCLUDE_ASM("asm/nonmatchings/game", func_80018604);
+/* Add a black full-screen (320x240) rectangle to the ordering table */
+TILE *func_80018604(u_long *ot, TILE *tile) {
+    setTile(tile);
+    setRGB0(tile, 0, 0, 0);
+    setXY0(tile, 0, 0);
+    setWH(tile, 320, 240);
+    addPrim(ot, tile);
+    return tile + 1;
+}
 
 INCLUDE_ASM("asm/nonmatchings/game", func_80018678);
 
@@ -493,7 +534,19 @@ INCLUDE_ASM("asm/nonmatchings/game", func_8001AEE0);
 
 INCLUDE_ASM("asm/nonmatchings/game", func_8001AFD0);
 
-INCLUDE_ASM("asm/nonmatchings/game", func_8001B1AC);
+/* Check a save block: 0 = OK, -1 = no 'ORGBOARD' header, -2 = bad checksum */
+s32 func_8001B1AC(u8 *data) {
+    s32 i;
+    u8 *magic = D_80010C44;
+    u8 *save = data;
+
+    for (i = 0; i < 8; i++) {
+        if (data[i] != magic[i]) {
+            return -1;
+        }
+    }
+    return (func_800181D4(save + 0x10, 0x2200) != *(u32 *)(save + 0xC)) ? -2 : 0;
+}
 
 INCLUDE_ASM("asm/nonmatchings/game", func_8001B228);
 
@@ -544,9 +597,33 @@ void func_8001BF08(void) {
 
 INCLUDE_ASM("asm/nonmatchings/game", func_8001BF48);
 
-INCLUDE_ASM("asm/nonmatchings/game", func_8001BFFC);
+s32 func_8001BFFC(void) {
+    while (func_8003D714(0, 0, 0) & 0x100) {
+    }
+    func_8003D714(1, 1, 0);
+    func_8003D714(5, 0, 0);
+    SetDispMask(1);
+    VSync(0);
+    D_8005AB5C = 2;
+    return 0;
+}
 
-INCLUDE_ASM("asm/nonmatchings/game", func_8001C068);
+s32 func_8001C068(s32 which) {
+    s32 ret = 1;
+
+    if (which == 1) {
+        if (--D_800506B0 == 0) {
+            D_8005AB5C = -1;
+            ret = 0;
+        }
+    } else if (which == 2) {
+        if (--D_800506B4 == 0) {
+            D_8005AB5C = -1;
+            ret = 0;
+        }
+    }
+    return ret;
+}
 
 void func_8001C0D4(s32 *arg0) {
     s32 i;
@@ -590,7 +667,21 @@ s32 func_8001C628(GameState *state) {
     return 3;
 }
 
-INCLUDE_ASM("asm/nonmatchings/game", func_8001C67C);
+void func_8001C67C(GameState *state) {
+    s32 i;
+
+    if (D_800570E0 == 6) {
+        D_800570C8 = 0;
+        D_800570CA = 0;
+        D_800570CC = 0;
+        D_800570CE = 0;
+        D_800570D0 = 0;
+    }
+    for (i = 15; i >= 0; i--) {
+        ((s32 *)state)[i] = 0;
+    }
+    func_8001C6EC(state);
+}
 
 INCLUDE_ASM("asm/nonmatchings/game", func_8001C6EC);
 
@@ -679,7 +770,21 @@ INCLUDE_ASM("asm/nonmatchings/game", func_8001E968);
 
 INCLUDE_ASM("asm/nonmatchings/game", func_8001EA54);
 
-INCLUDE_ASM("asm/nonmatchings/game", func_8001EB28);
+s32 func_8001EB28(s32 arg0) {
+    s32 handle;
+    s32 ret;
+
+    if (func_8001E968(arg0, &handle, 0) < 0) {
+        return -1;
+    }
+    ret = func_8001EEE0(handle);
+    DrawSync(0);
+    func_8001F378(handle);
+    if (ret == 0) {
+        return -1;
+    }
+    return ret;
+}
 
 INCLUDE_ASM("asm/nonmatchings/game", func_8001EB94);
 
