@@ -228,6 +228,7 @@ extern long OpenEvent(unsigned long desc, long spec, long mode, long (*func)());
 extern long EnableEvent(unsigned long event);
 extern long _card_info(long chan);
 extern long _card_clear(long chan);
+extern long _card_load(long chan);
 extern void EnterCriticalSection(void);
 extern void ExitCriticalSection(void);
 

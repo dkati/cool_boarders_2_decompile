@@ -802,6 +802,28 @@ git clone --depth 1 https://github.com/simonlindholm/asm-differ.git third_party/
   research.
 - Result: `game: 92/163 functions in C, 0 mismatching`; all 15 binaries OK.
 
+### 57. Link cable data exchange → 94/163
+- `func_8001BAFC(n, buf, tag)`: **link cable block exchange**. Copies `n` bytes into
+  the 8-byte send buffer (padded with 0), puts `tag` in byte 7, then the master writes
+  first and reads, while the slave reads first and writes. Copies the received bytes
+  back to `buf` and returns the other side's tag. If not connected, it zeroes `buf`.
+- `func_8001BCB4(timeout, value)` (was parked): swap one byte, packet ends in 0xDD.
+- Matching lessons:
+  - The `slti 3` / `blez` range check comes from **nested ifs**
+    (`if (x < 3) { if (x > 0) ...`). A combined condition gets folded into one
+    unsigned compare.
+  - Signed `slt` pointer compares in loops come from **index loops** (`buf[i]`) that
+    GCC turned into pointers.
+  - An `andi 0xFF` at the return means the result went through a promoted `u8`
+    **parameter** being reused as the return variable.
+  - `func_80012950` (sprite helper) is an **old-style K&R definition**: its callers pass
+    x/y as plain ints without narrowing them. Changing it keeps it matching and lets
+    callers match.
+- Parked `func_8001DE20` (tiled background, 4x5 + 2x5 grid of 64x48 sprites from
+  `D_8001125C`): loop-invariant hoisting differs.
+- Parked `func_80017CFC` (`_card_load`, read the card directory): one register held across calls.
+- Result: `game: 94/163 functions in C, 0 mismatching`; all 15 binaries OK.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.

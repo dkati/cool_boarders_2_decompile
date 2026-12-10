@@ -218,7 +218,12 @@ extern s32 D_80057118;    /* 8 records of 0xA8 bytes start around here */
 extern u16 D_80057124[];
 extern s16 D_800570EC, D_800570EE, D_800570F2;
 typedef struct CardResults { s32 v[5]; } CardResults;
-extern CardResults D_80010224; /* {0, -1, -2, 1, -3}: ok, error, timeout, new card (ok), new card (error) */    /* card file name, byte 22 = slot digit */    /* "bu00:BASCUS-94358BOARDn" */
+extern CardResults D_80010224;
+typedef struct CardResults4 { s32 v[4]; } CardResults4;
+extern CardResults4 D_80010238;
+typedef struct SpriteTile { SpriteRect r; u16 tpage; } SpriteTile;
+typedef struct SpriteTile2 { SpriteTile t[2]; } SpriteTile2;
+extern SpriteTile2 D_8001125C; /* {0, -1, -2, 1, -3}: ok, error, timeout, new card (ok), new card (error) */    /* card file name, byte 22 = slot digit */    /* "bu00:BASCUS-94358BOARDn" */
 extern char D_8001006C[]; /* "\\INIT.BIN;1" */
 extern s16 D_80058C0A;   /* GsDISPENV.screen.y? */
 extern s16 D_80058C0E;   /* GsDISPENV.screen.h? */
@@ -443,7 +448,15 @@ void func_80012868(DisplayBuffer *db, s32 size) {
 }
 
 /* Add a free-size sprite at (x, y), shaded grey by `shade` */
-SPRT *func_80012950(u_long *ot, SPRT *sprt, s16 x, s16 y, SpriteRect *rect, u8 shade) {
+/* Old-style (K&R) definition: callers pass x, y, shade as plain ints */
+SPRT *func_80012950(ot, sprt, x, y, rect, shade)
+    u_long *ot;
+    SPRT *sprt;
+    s16 x;
+    s16 y;
+    SpriteRect *rect;
+    u8 shade;
+{
     setSprt(sprt);
     sprt->w = rect->w;
     sprt->h = rect->h;
@@ -1484,9 +1497,90 @@ void func_8001BA78(void) {
     ExitCriticalSection();
 }
 
-INCLUDE_ASM("asm/nonmatchings/game", func_8001BAFC);
+/* Link cable: send up to 8 bytes (last byte = tag), receive the other side's 8 */
+u8 func_8001BAFC(u8 n, u8 *buf, u8 tag) {
+    u8 ret = 0;
+    s32 i;
+    u8 *s;
 
-INCLUDE_ASM("asm/nonmatchings/game", func_8001BCB4);
+    if (D_8005AB5C < 3) {
+        if (D_8005AB5C > 0) {
+            for (i = 0; i < 8; i++) {
+                if (i < n) {
+                    LINK_SEND[i] = buf[i];
+                } else {
+                    LINK_SEND[i] = 0;
+                }
+            }
+            s = D_800506A7;
+            *s = tag;
+            D_800506B0 = 500000;
+            D_800506B4 = 500000;
+            if (D_8005AB5C == 1) {
+                write(D_8005069C, s - 7, 8);
+                if (D_8005AB5C != -1) {
+                    read(D_80050698, D_800506A8, 8);
+                }
+            } else {
+                read(D_80050698, D_800506A8, 8);
+                if (D_8005AB5C != -1) {
+                    write(D_8005069C, s - 7, 8);
+                }
+            }
+            for (i = 0; i < n; i++) {
+                buf[i] = D_800506A8[i];
+            }
+            ret = D_800506A8[7];
+            goto end;
+        }
+    }
+    for (i = 0; i < n; i++) {
+        buf[i] = 0;
+    }
+end:
+    return ret;
+}
+
+/* Link cable: swap one byte with the other console (sender writes first) */
+u8 func_8001BCB4(s32 timeout, u8 value) {
+    s32 i;
+    u8 *s;
+    u8 *q;
+
+    if (timeout < 0) {
+        timeout = 5000000;
+    }
+    i = 7;
+    q = D_800506A7;
+    do {
+        *q-- = value;
+        i--;
+    } while (i >= 0);
+    s = D_800506A7;
+    *s = 0xDD;
+    D_800506B0 = timeout;
+    D_800506B4 = timeout;
+    if (D_8005AB5C < 3) {
+        if (D_8005AB5C > 0) {
+            if (D_8005AB5C == 1) {
+                write(D_8005069C, s - 7, 8);
+                if (D_8005AB5C != -1) {
+                    read(D_80050698, D_800506A8, 8);
+                }
+            } else {
+                read(D_80050698, D_800506A8, 8);
+                if (D_8005AB5C != -1) {
+                    write(D_8005069C, s - 7, 8);
+                }
+            }
+            value = D_800506A8[0];
+            goto end;
+        }
+    }
+    value = 0;
+end:
+    return value;
+}
 
 /* Link cable: try to connect; decides which console is master */
 s32 func_8001BDD8(s32 timeout) {
