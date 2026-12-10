@@ -1,0 +1,365 @@
+#include "common.h"
+
+/* PsyQ library functions */
+extern long StopCARD(void);
+extern void CdInit(void);
+
+/* Globals (names to come as their purpose becomes clear) */
+extern s16 D_80047D10;
+extern s32 D_80047D14;
+extern s32 D_80047D18[];
+extern s32 D_8005802C;
+extern s16 D_80058B14;
+extern s16 D_80058B16;
+
+INCLUDE_ASM("asm/nonmatchings/game", main);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_8001228C);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_80012378);
+
+INCLUDE_ASM("asm/nonmatchings/game", Overlay_Load);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_80012508);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_8001263C);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_80012770);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_80012868);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_80012950);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_800129E8);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_80012AE8);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_80012B6C);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_80012C30);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_80012EA0);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_800130F0);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_80013340);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_80013654);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_800138D0);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_800139C4);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_80013A20);
+
+INCLUDE_ASM("asm/nonmatchings/game", File_InitTable);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_80013B30);
+
+INCLUDE_ASM("asm/nonmatchings/game", File_Read);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_80013C24);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_80013C70);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_80013FB8);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_800140A0);
+
+INCLUDE_ASM("asm/nonmatchings/game", LoadingScreen_Show);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_80014388);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_800143E0);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_8001507C);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_8001514C);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_80015508);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_8001579C);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_80015814);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_80015948);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_80015B70);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_80015C8C);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_80015D84);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_80015E18);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_80015EC8);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_80015F68);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_80015F98);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_80015FC8);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_80016010);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_80016220);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_80016278);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_80016354);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_800166A4);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_800166DC);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_80016748);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_80016804);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_80016860);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_80016928);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_80016A24);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_80016AEC);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_80016EE4);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_80017044);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_80017074);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_8001728C);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_800172B8);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_800173C0);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_8001742C);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_80017470);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_8001787C);
+
+void func_800178AC(void) {
+    StopCARD();
+}
+
+INCLUDE_ASM("asm/nonmatchings/game", func_800178CC);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_80017A00);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_80017A58);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_80017AC0);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_80017B18);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_80017B64);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_80017CFC);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_80017DE8);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_80018044);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_80018150);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_800181D4);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_80018230);
+
+void func_80018264(void) {
+    D_80047D10 = 0;
+    D_80047D14 = 0;
+}
+
+INCLUDE_ASM("asm/nonmatchings/game", func_8001827C);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_80018604);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_80018678);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_80018768);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_80018808);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_80018968);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_80018CC0);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_80018F44);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_80019058);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_80019154);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_80019428);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_80019530);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_800195F8);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_80019748);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_80019920);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_8001A3DC);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_8001A410);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_8001A4D4);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_8001A608);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_8001A6B8);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_8001A900);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_8001AAD0);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_8001ADC8);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_8001AE14);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_8001AEE0);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_8001AFD0);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_8001B1AC);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_8001B228);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_8001B320);
+
+void func_8001B59C(void) {
+    D_80047D18[0] = 0;
+    D_80047D18[1] = 0;
+}
+
+s32 func_8001B5B4(s32 index, s32 value) {
+    s32 old = D_80047D18[index];
+
+    D_80047D18[index] = value;
+    return old;
+}
+
+INCLUDE_ASM("asm/nonmatchings/game", func_8001B5D0);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_8001B64C);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_8001B6A8);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_8001B9A4);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_8001BA78);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_8001BAFC);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_8001BCB4);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_8001BDD8);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_8001BF08);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_8001BF48);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_8001BFFC);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_8001C068);
+
+void func_8001C0D4(s32 *arg0) {
+    s32 i;
+
+    for (i = 15; i >= 0; i--) {
+        arg0[i] = 0;
+    }
+}
+
+INCLUDE_ASM("asm/nonmatchings/game", func_8001C0F4);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_8001C130);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_8001C208);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_8001C3C4);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_8001C628);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_8001C67C);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_8001C6EC);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_8001CC14);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_8001D0EC);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_8001D5C8);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_8001D8B4);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_8001D968);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_8001DA98);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_8001DAD4);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_8001DB10);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_8001DD60);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_8001DE20);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_8001DFCC);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_8001E414);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_8001E468);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_8001E560);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_8001E5AC);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_8001E6F4);
+
+void func_8001E8C0(void) {
+    CdInit();
+}
+
+INCLUDE_ASM("asm/nonmatchings/game", func_8001E8E0);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_8001E968);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_8001EA54);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_8001EB28);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_8001EB94);
+
+void func_8001EC50(s32 arg0, s32 arg1) {
+    D_80058B14 = arg0;
+    D_80058B16 = arg1;
+}
+
+void func_8001EC68(s32 arg0) {
+    D_8005802C = arg0;
+}
+
+INCLUDE_ASM("asm/nonmatchings/game", func_8001EC78);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_8001ED74);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_8001EEE0);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_8001EFE4);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_8001F150);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_8001F1A0);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_8001F28C);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_8001F378);
+
+INCLUDE_ASM("asm/nonmatchings/game", func_8001F4A8);

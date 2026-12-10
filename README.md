@@ -16,7 +16,8 @@ This repository contains **no game data**. You need your own copy of the game.
 - [x] Matching rebuild of the main executable (all assembly)
 - [x] Identify PsyQ library functions (PsyQ 3.7, 978 names from signatures)
 - [x] Split and rebuild all 14 code overlays (3428 functions), all matching
-- [ ] Decompile functions to C
+- [x] C toolchain: GCC 2.7.2 + maspsx (ASPSX 2.56), `-O2 -G0`
+- [ ] Decompile functions to C (main game code: 8 / 163)
 
 ## Setup
 
@@ -33,13 +34,20 @@ Requirements: WSL Ubuntu (or Linux), `binutils-mips-linux-gnu`, `make`, Python 3
    git clone --depth 1 https://github.com/lab313ru/psx_psyq_signatures.git third_party/psx_psyq_signatures
    python3 tools/match_psyq_sigs.py match disc/SCUS_943.58 --version 370 --out symbols_psyq.txt
    ```
-4. Install splat (inside Linux/WSL) and split:
+4. Get the C toolchain (git-ignored, into `third_party/`):
+   ```
+   gh release download 0.17 -R decompals/old-gcc -p gcc-2.7.2-psx.tar.gz -D third_party
+   mkdir -p third_party/gcc-2.7.2-psx && tar -xzf third_party/gcc-2.7.2-psx.tar.gz -C third_party/gcc-2.7.2-psx
+   git clone --depth 1 https://github.com/mkst/maspsx.git third_party/maspsx
+   ```
+   and the host preprocessor: `sudo apt install cpp`.
+5. Install splat (inside Linux/WSL) and split:
    ```
    python3 -m venv ~/.venvs/cb2
    ~/.venvs/cb2/bin/pip install -r requirements.txt
    make split PYTHON=~/.venvs/cb2/bin/python
    ```
-5. Build and verify (prints `OK` for the main exe and each overlay when they match):
+6. Build and verify (prints `OK` for the main exe and each overlay when they match):
    ```
    make PYTHON=~/.venvs/cb2/bin/python
    ```

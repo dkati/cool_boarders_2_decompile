@@ -395,6 +395,76 @@ Score on `SCUS_943.58` (rodata+text+data from file offset `0x800`):
 - Rebuilt: all 15 OK. Known harmless warning: `asm/crt0.s: missing .end` (crt0 ends
   with data words, see step 16).
 
+### 32. C toolchain downloaded (user approved)
+- **GCC 2.7.2 for PSX**: `gcc-2.7.2-psx.tar.gz` (3,424,149 bytes) from
+  https://github.com/decompals/old-gcc release `0.17`, extracted to
+  `third_party/gcc-2.7.2-psx/` (`cc1`, `cpp`, `gcc`, …; static i386 Linux binaries).
+  sha256 of the archive `500a459b3485e885a8d302cac23c2a4632f3900e03a09153f6190699fd723571`.
+  ```
+  gh release download 0.17 -R decompals/old-gcc -p gcc-2.7.2-psx.tar.gz -D third_party
+  mkdir -p third_party/gcc-2.7.2-psx && tar -xzf third_party/gcc-2.7.2-psx.tar.gz -C third_party/gcc-2.7.2-psx
+  ```
+  `cc1` banner: "GNU C 2.7.2 [AL 1.1, MM 40] Sony Playstation".
+- **maspsx** (ASPSX emulation for GNU as): https://github.com/mkst/maspsx, commit `2ef6e9c`.
+  ```
+  git clone --depth 1 https://github.com/mkst/maspsx.git third_party/maspsx
+  ```
+- Both live in `third_party/` (git-ignored).
+
+### 33. Toolchain settings
+- **`-G0`**: neither `asm/game.s` nor the race overlays use `$gp` (0 hits), so no
+  small-data section.
+- **`--aspsx-version=2.56`**: the game loads small constants with `addiu` (`li`
+  0..32767 → `addiu` starts at ASPSX 2.56 per the maspsx table); fits PsyQ 3.7.
+  2.67 is the fallback if something won't match.
+- cc1 flags: `-quiet -O2 -G0 -mcpu=3000 -mgas -msoft-float -fno-builtin`.
+- No maspsx INCLUDE_ASM reordering hack needed (only matters with non-zero `-G`).
+
+### 34. C build pipeline
+- Makefile rule: `cpp | cc1 | maspsx | mips-linux-gnu-as` for `src/*.c`; C objects
+  rebuild when any `include/*.h` changes.
+- `scus_943.58.yaml`: game subsegment changed from `asm` to `c` → splat generated
+  `src/game.c` (163 `INCLUDE_ASM` lines) and `asm/nonmatchings/game/*.s`.
+- New `include/common.h`: PsyQ-style types (`s8`…`u32`, `u_char`…`u_long`) and
+  `INCLUDE_ASM_USE_MACRO_INC`.
+- **Problems hit and fixes:**
+  1. `parse error before string constant` on every `INCLUDE_ASM` line. Cause: the 1997
+     32-bit `cpp` can't stat files on `/mnt/c` ("Value too large for defined data
+     type", EOVERFLOW from 64-bit inode numbers), so `common.h` was never read.
+     → use the host `cpp` (GCC 15.2) with `-nostdinc -undef`; cc1 is still 2.7.2.
+  2. Link errors: rodata jump tables reference `.L` labels inside functions that are
+     now `INCLUDE_ASM`'d. `labels.inc` declares `jlabel` local, `macro.inc` global.
+     → `#define INCLUDE_ASM_USE_MACRO_INC 1` in `common.h`.
+  3. Stale `game.o` after editing `common.h` → added header dependency to the C rule.
+- With every game function still `INCLUDE_ASM`: all 15 binaries OK.
+
+### 35. First functions decompiled to C ✅
+Eight small game functions written in C in `src/game.c`, all **matching on the first try**:
+
+| Function | C |
+|---|---|
+| `func_8001EC68(s32)` | `D_8005802C = arg0;` |
+| `func_80018264()` | `D_80047D10 = 0; D_80047D14 = 0;` (s16, s32) |
+| `func_8001B59C()` | `D_80047D18[0] = 0; D_80047D18[1] = 0;` |
+| `func_8001EC50(s32, s32)` | `D_80058B14 = arg0; D_80058B16 = arg1;` (s16 globals) |
+| `func_8001B5B4(s32, s32)` | swap value into `D_80047D18[index]`, return the old one |
+| `func_800178AC()` | `StopCARD();` |
+| `func_8001E8C0()` | `CdInit();` |
+| `func_8001C0D4(s32 *)` | `for (i = 15; i >= 0; i--) arg0[i] = 0;` |
+
+- Checked the C really is compiled (not `INCLUDE_ASM`): 155 placeholders left, and
+  cc1's output for `func_8001C0D4` is the original loop (`li 15`, `addu 60`, `bgez`).
+- Clean rebuild: all 15 binaries OK.
+- This confirms the toolchain guess: **GCC 2.7.2 + ASPSX 2.56 + `-O2 -G0`**.
+- Progress: main game code 8 / 163 functions in C. Overlays: 0 (still asm).
+
+### Next steps (as of step 35)
+1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
+   becomes clear.
+2. Set up m2c (asm → C first draft) and a diff tool (asm-differ) to speed this up.
+3. Switch one race overlay (COMB: most shared code) to `c` so the shared race engine
+   can be decompiled once.
+
 ### Next steps (as of step 28)
 1. Find shared code between overlays (same functions linked into several overlays).
 2. Find how non-INIT overlays are loaded (`func_800142F0`).

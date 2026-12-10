@@ -1,5 +1,6 @@
 # Cool Boarders 2 (US, SCUS-94358) decompilation build
 # Requires (Linux / WSL): binutils-mips-linux-gnu, python3 + splat64
+# C needs third_party/gcc-2.7.2-psx (decompals/old-gcc) and third_party/maspsx
 
 BASENAME  := scus_943.58
 BUILD     := build
@@ -16,10 +17,21 @@ OBJCOPY   := $(CROSS)objcopy
 PYTHON    ?= python3
 
 AS_FLAGS  := -EL -march=r3000 -mtune=r3000 -mabi=32 -no-pad-sections -G0 -Iinclude -Iasm
+
+# PsyQ 3.7 era C toolchain: cpp -> cc1 (GCC 2.7.2) -> maspsx (ASPSX emulation) -> as
+GCC_DIR   := third_party/gcc-2.7.2-psx
+# Modern host cpp: the 1997 32-bit cpp can't stat files on /mnt/c (EOVERFLOW)
+CPP       := cpp
+CC1       := $(GCC_DIR)/cc1
+MASPSX    := $(PYTHON) third_party/maspsx/maspsx.py --aspsx-version=2.56
+CPP_FLAGS := -nostdinc -undef -Iinclude -Isrc -Dmips -D__GNUC__=2 -D__OPTIMIZE__ \
+             -D_LANGUAGE_C -DLANGUAGE_C -DPSX
+CC1_FLAGS := -quiet -O2 -G0 -mcpu=3000 -mgas -msoft-float -fno-builtin
 LD_COMMON := -EL --no-check-sections -nostdlib --no-warn-rwx-segments
 
-MAIN_S    := $(shell find asm -maxdepth 2 -name '*.s' -not -path 'asm/ovl/*' 2>/dev/null)
-MAIN_O    := $(patsubst %.s,$(BUILD)/%.o,$(MAIN_S))
+MAIN_S    := $(shell find asm -maxdepth 2 -name '*.s' -not -path 'asm/ovl/*' -not -path 'asm/nonmatchings/*' 2>/dev/null)
+MAIN_C    := $(wildcard src/*.c)
+MAIN_O    := $(patsubst %.s,$(BUILD)/%.o,$(MAIN_S)) $(patsubst %.c,$(BUILD)/%.o,$(MAIN_C))
 
 OVL_BINS  := $(foreach o,$(OVERLAYS),$(BUILD)/ovl/$(shell echo $(o) | tr a-z A-Z).BIN)
 
@@ -38,6 +50,10 @@ split-ovl:
 $(BUILD)/%.o: %.s
 	@mkdir -p $(dir $@)
 	$(AS) $(AS_FLAGS) -o $@ $<
+
+$(BUILD)/%.o: %.c $(wildcard include/*.h)
+	@mkdir -p $(dir $@)
+	$(CPP) $(CPP_FLAGS) $< | $(CC1) $(CC1_FLAGS) | $(MASPSX) | $(AS) $(AS_FLAGS) -o $@
 
 # Raw byte blobs extracted by splat (assets/*.bin) -> linkable objects
 $(BUILD)/assets/%.o: assets/%.bin
