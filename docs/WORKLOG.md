@@ -766,6 +766,23 @@ git clone --depth 1 https://github.com/simonlindholm/asm-differ.git third_party/
   `b + 1` computed from the header pointer rather than the argument, and swaps 2 registers.
 - Result: `game: 88/163 functions in C, 0 mismatching`; all 15 binaries OK.
 
+### 55. Save write, save unpack, debug screenshots → 91/163
+- `func_80018808()`: **write the main save** to the card. Builds a 0x2000-byte card
+  file in a stack buffer (`func_80018968` creates/opens the file and fills the header,
+  `func_80018CC0` packs the 0x998-byte body at +0x21C), writes the two checksums
+  (`func_800181D4`) at +0x208 and +0x214, writes it all, and checks the card events.
+  Returns 0 OK, -1 no card, -7 card error, -2 unformatted, -3 can't create, -6 write error.
+- `func_800195F8(data, body)`: **unpack the main save**: size word 0xC4, checksum,
+  then options (`D_800570C8`..`D_800570D0`, `D_800570EC`/`EE`) and 8 records of 0xA8
+  bytes starting at `D_80057118` (one u16 plus 10 u16 each, probably per-rider or
+  per-course records). Needed 4 separate pointers in the exact original order.
+- `func_8001E5AC(y)`: **debug screenshot**: saves the screen as `<prefix>NNN.bmp`
+  (up to 1000) through `func_8001E6F4`. A leftover developer tool.
+- `D_80047D10` ("save is loaded") is a `u16`.
+- Matching lessons: stores through `char *` can alias a global, so read the global into a
+  local once. Ternary vs if/else changes which register is used.
+- Result: `game: 91/163 functions in C, 0 mismatching`; all 15 binaries OK.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.

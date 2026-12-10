@@ -114,7 +114,7 @@ typedef struct {
     u8 pad3[0x1F];
 } Unk22;
 
-extern void func_80018808(void);
+extern s32 func_80018808(void);
 extern s32 func_80013C70(void);
 extern void func_8001B320(s32, s32);
 extern s32 func_8001F378(void *ptr);
@@ -189,7 +189,7 @@ extern s32 File_Read(s32 index, void *dest, void *arg2, s32 arg3);
 
 /* Globals (names to come as their purpose becomes clear) */
 extern u16 D_800478D0;
-extern s16 D_80047D10;
+extern u16 D_80047D10;
 extern s32 D_80047D14;
 extern s32 D_80047D18[];
 extern s32 D_8005802C;
@@ -210,7 +210,13 @@ extern s32 D_80058E10, D_80058E18;
 extern s16 D_80058F74, D_80058F76;
 extern char D_800102E8[];      /* "bu00:BASCUS-94358SAVE0" */
 extern CardName D_80010C2C;
-extern CardName D_80010A00;    /* card file name, byte 22 = slot digit */    /* "bu00:BASCUS-94358BOARDn" */
+extern CardName D_80010A00;
+extern void func_8001E6F4(char *name, s32 x, s32 y, s32 w, s32 h, s32 arg5);
+extern s32 func_80018968(char *name, u8 *buf);
+extern void func_80018CC0(u8 *body);
+extern s32 D_80057118;    /* 8 records of 0xA8 bytes start around here */
+extern u16 D_80057124[];
+extern s16 D_800570EC, D_800570EE, D_800570F2;    /* card file name, byte 22 = slot digit */    /* "bu00:BASCUS-94358BOARDn" */
 extern char D_8001006C[]; /* "\\INIT.BIN;1" */
 extern s16 D_80058C0A;   /* GsDISPENV.screen.y? */
 extern s16 D_80058C0E;   /* GsDISPENV.screen.h? */
@@ -972,7 +978,56 @@ s32 func_80018768(u8 *data) {
     return ret;
 }
 
-INCLUDE_ASM("asm/nonmatchings/game", func_80018808);
+/* Write the main save (SAVE0) to the memory card */
+s32 func_80018808(void) {
+    u8 buf[0x2000];
+    s32 events[8];
+    s32 r;
+    s32 fd;
+    s32 result = 0;
+
+    if (D_80047D10 == 0) {
+        return 0;
+    }
+    D_80047D10 = 0;
+    func_800178CC(events);
+    r = func_80017B64(events);
+    if (r == 0) {
+        r = func_80017CFC(events);
+        if (r == 0) {
+            fd = func_80018968(D_800102E8, buf);
+            if (fd >= 0) {
+                *(s32 *)(buf + 0x20C) = 0x1C;
+                func_80018CC0(buf + 0x21C);
+                *(s32 *)(buf + 0x214) = func_800181D4(buf + 0x21C, 0x998);
+                *(s32 *)(buf + 0x208) = func_800181D4(buf + 0x20C, 0x10);
+                lseek(fd, 0, 0);
+                write(fd, buf, 0x2000);
+                if (func_80017A58(events) > 0) {
+                    result = -6;
+                } else {
+                    D_80047D10 = 1;
+                    D_80047D14 = 0;
+                }
+                close(fd);
+            } else {
+                result = -3;
+            }
+        } else {
+            result = -6;
+            if (r == 1) {
+                result = -2;
+            }
+        }
+    } else {
+        result = -1;
+        if (r == 1) {
+            result = -7;
+        }
+    }
+    func_80017A00(events);
+    return result;
+}
 
 INCLUDE_ASM("asm/nonmatchings/game", func_80018968);
 
@@ -1117,7 +1172,54 @@ s32 func_80019530(u8 *data) {
     return ret;
 }
 
-INCLUDE_ASM("asm/nonmatchings/game", func_800195F8);
+/* Unpack the main save body (0xC4 bytes) into the game's globals */
+s32 func_800195F8(u8 *data, u8 *body) {
+    s32 i;
+    s32 j;
+    s32 off;
+    s32 *base;
+    u8 *p;
+    u8 *q;
+    u8 *r;
+    u16 *src;
+    u16 *dst;
+
+    if (*(s32 *)body != 0xC4) {
+        return -1;
+    }
+    if (func_800181D4(body, 0xC4) != *(u32 *)(data + 0x18)) {
+        return -2;
+    }
+    base = &D_80057118;
+    *base = *(s16 *)(body + 4);
+    D_800570EC = *(u16 *)(body + 0x10);
+    D_800570EE = *(u16 *)(body + 0x12);
+    D_800570C8[0] = *(u16 *)(body + 6);
+    i = 0;
+    D_800570CA = *(u16 *)(body + 8);
+    p = body;
+    D_800570CC = *(u16 *)(p + 0xA);
+    off = 0;
+    D_800570CE = *(u16 *)(p + 0xC);
+    r = (u8 *)base + 0xA0;
+    D_800570D0 = *(u16 *)(p + 0xE);
+    q = p;
+    for (; i < 8; p += 0x14, r += 0xA8, off += 0xA8, i++, q += 2) {
+        *(u16 *)((u8 *)D_80057124 + off) = *(u16 *)(q + 0x14);
+        j = 0;
+        dst = (u16 *)r;
+        src = (u16 *)(p + 0x24);
+        for (; j < 10; j++) {
+            *dst++ = *src++;
+        }
+    }
+    if (D_800570EC != 0) {
+        D_800570F2 = 10;
+    } else {
+        D_800570F2 = 9;
+    }
+    return 0;
+}
 
 INCLUDE_ASM("asm/nonmatchings/game", func_80019748);
 
@@ -1583,7 +1685,35 @@ void func_8001E560(char *str, s32 arg1) {
     D_8005AB54 = 0;
 }
 
-INCLUDE_ASM("asm/nonmatchings/game", func_8001E5AC);
+/* Debug: save a 320x240 screenshot as <D_80058D10>NNN.bmp (up to 1000) */
+s32 func_8001E5AC(s32 y) {
+    char name[256];
+    s32 n;
+    char *src;
+    char *dst;
+
+    if ((u32)D_8005AB54 >= 1000) {
+        return 1;
+    }
+    src = D_80058D10;
+    dst = name;
+    while (*src != 0) {
+        *dst++ = *src++;
+    }
+    n = D_8005AB54;
+    dst[3] = '.';
+    dst[4] = 'b';
+    dst[7] = 0;
+    dst[5] = 'm';
+    dst[6] = 'p';
+    dst[2] = n % 10 + '0';
+    dst[1] = n / 10 % 10 + '0';
+    dst[0] = n / 10 / 10 + '0';
+    DrawSync(0);
+    func_8001E6F4(name, 0, y << 8, 320, 240, D_80058C40);
+    D_8005AB54++;
+    return 0;
+}
 
 INCLUDE_ASM("asm/nonmatchings/game", func_8001E6F4);
 
