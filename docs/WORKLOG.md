@@ -682,6 +682,21 @@ git clone --depth 1 https://github.com/simonlindholm/asm-differ.git third_party/
   sign test.
 - Result: `game: 74/163 functions in C, 0 mismatching`; all 15 binaries OK.
 
+### 49. 3 more functions → 77/163
+- `func_80012770(w, h)`: **set screen resolution**; interlaced when h > 256; fills the
+  GsOT/GsDISPENV-style globals around `0x80058BA4`-`0x80058C10` and calls `GsInit3D`.
+  Params must be `s32` (s16 adds sign-extension).
+- `func_800138D0(ot, dr, x, y, w, h)`: add a `DR_ENV` (SetDrawEnv) that moves the drawing
+  offset to the centre of a rectangle. Same `d = dr++; ... return dr;` pattern as the
+  tpage function: this seems to be how the team wrote "add a primitive" helpers.
+- `func_8001E468(player, kind, idx)`: count an event per player (`D_80057FDC` /
+  `D_80058000`) and in counter `kind` (0-3) of entry `idx` of a 16-byte record table.
+- Parked `func_8001B228` (controller init: InitPAD/SendPAD/StartPAD, default analog or
+  config values at `D_80057FC2`-`D_80057FDA`): chained assignments fixed most of it,
+  but the original loads `0x80` before `0x18`.
+- Skipped as sound: `func_80016928` (sound queue push with pitch).
+- Result: `game: 77/163 functions in C, 0 mismatching`; all 15 binaries OK.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.

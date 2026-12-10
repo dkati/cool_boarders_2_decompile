@@ -170,6 +170,19 @@ extern s16 D_80047D10;
 extern s32 D_80047D14;
 extern s32 D_80047D18[];
 extern s32 D_8005802C;
+extern s32 D_80057FDC;
+extern Unk16 D_80057FE0[2];
+extern s16 D_80057FC2, D_80057FC4, D_80057FC6, D_80057FC8, D_80057FCA, D_80057FCC;
+extern s16 D_80057FCE, D_80057FD0, D_80057FD2, D_80057FD4, D_80057FD6, D_80057FD8;
+extern s16 D_80057FDA;
+extern char D_80058B58[0x44]; /* controller receive buffers (2 x 0x22) */
+extern s16 D_80058030, D_80058032, D_80058034, D_80058036;
+extern s16 D_80058BA4, D_80058BA6, D_80058BA8, D_80058BAA;
+extern u8 D_80058BB6, D_80058BB7;
+extern s16 D_80058C04, D_80058C06;
+extern u8 D_80058C10;
+extern s32 D_80058E10, D_80058E18;
+extern s16 D_80058F74, D_80058F76;
 extern char D_800102E8[];      /* "bu00:BASCUS-94358SAVE0" */
 extern CardName D_80010C2C;    /* "bu00:BASCUS-94358BOARDn" */
 extern char D_8001006C[]; /* "\\INIT.BIN;1" */
@@ -320,7 +333,35 @@ INCLUDE_ASM("asm/nonmatchings/game", func_80012508);
 
 INCLUDE_ASM("asm/nonmatchings/game", func_8001263C);
 
-INCLUDE_ASM("asm/nonmatchings/game", func_80012770);
+/* Set the screen resolution (interlaced if taller than 256) */
+void func_80012770(s32 w, s32 h) {
+    s32 noninterlaced = h < 257;
+
+    D_80058C0E = 239;
+    D_80058BA8 = w / 2;
+    D_80058BAA = h / 2;
+    D_80058C04 = w;
+    D_80058C06 = h;
+    D_80058C0A = 0;
+    D_80058C10 = !noninterlaced;
+    D_80058BA4 = w;
+    D_80058BA6 = h;
+    D_80058BB6 = 1;
+    D_80058BB7 = 0;
+    D_80058E10 = w;
+    D_80058E18 = h;
+    D_80058F74 = w;
+    D_80058F76 = h;
+    D_80058032 = 0;
+    D_80058030 = 0;
+    D_80058034 = 0;
+    if (noninterlaced) {
+        D_80058036 = 256;
+    } else {
+        D_80058036 = 0;
+    }
+    GsInit3D();
+}
 
 void func_80012868(DisplayBuffer *db, s32 size) {
     SetDefDrawEnv(&db[0].draw, 0, 256, 320, 240);
@@ -388,7 +429,30 @@ INCLUDE_ASM("asm/nonmatchings/game", func_80013340);
 
 INCLUDE_ASM("asm/nonmatchings/game", func_80013654);
 
-INCLUDE_ASM("asm/nonmatchings/game", func_800138D0);
+/* Add a DR_ENV that sets the drawing offset to the centre of (x, y, w, h) */
+DR_ENV *func_800138D0(u_long *ot, DR_ENV *dr, s16 x, s16 y, s32 w, s32 h) {
+    DRAWENV env;
+    DR_ENV *d = dr++;
+
+    env.clip.x = x;
+    env.clip.y = y;
+    env.clip.x = 0;
+    env.clip.y = 0;
+    env.tpage = 0;
+    env.dtd = 0;
+    env.dfe = 0;
+    env.isbg = 0;
+    env.r0 = env.g0 = env.b0 = 0;
+    env.clip.w = w;
+    env.ofs[0] = x + w / 2;
+    env.clip.h = h;
+    env.ofs[1] = y + h / 2;
+    env.clip.w = 0;
+    env.clip.h = 0;
+    SetDrawEnv(d, &env);
+    addPrim(ot, d);
+    return dr;
+}
 
 INCLUDE_ASM("asm/nonmatchings/game", func_800139C4);
 
@@ -1229,7 +1293,34 @@ void func_8001E414(void) {
     }
 }
 
-INCLUDE_ASM("asm/nonmatchings/game", func_8001E468);
+/* Count an event: per-player total, plus counter `kind` (0-3) of entry `idx` */
+void func_8001E468(s32 player, s32 kind, s32 idx) {
+    Unk16 *t;
+
+    if (player == 0) {
+        t = D_80057FE0;
+        D_80057FDC++;
+    } else {
+        t = D_80058004;
+        D_80058000++;
+    }
+    if (idx >= 0) {
+        switch (kind) {
+            case 0:
+                t[idx].unk0++;
+                break;
+            case 1:
+                t[idx].unk4++;
+                break;
+            case 2:
+                t[idx].unk8++;
+                break;
+            case 3:
+                t[idx].unkC++;
+                break;
+        }
+    }
+}
 
 void func_8001E560(char *str, s32 arg1) {
     s32 i;

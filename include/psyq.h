@@ -131,6 +131,7 @@ typedef struct {
 } DISPENV;
 
 extern DRAWENV *SetDefDrawEnv(DRAWENV *env, int x, int y, int w, int h);
+extern void SetDrawEnv(DR_ENV *dr_env, DRAWENV *env);
 extern DISPENV *SetDefDispEnv(DISPENV *env, int x, int y, int w, int h);
 
 typedef struct {
@@ -210,6 +211,9 @@ extern void StopPAD(void);
 extern void StopCallback(void);
 extern void ResetCallback(void);
 extern void ChangeClearPAD(long val);
+extern void InitPAD(char *bufA, long lenA, char *bufB, long lenB);
+extern void SendPAD(char *bufA, long lenA, char *bufB, long lenB);
+extern void StartPAD(void);
 extern int open(char *name, int mode);
 extern int close(int fd);
 extern int read(int fd, void *buf, int n);
