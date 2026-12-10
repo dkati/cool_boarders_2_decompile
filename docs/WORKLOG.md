@@ -711,6 +711,20 @@ git clone --depth 1 https://github.com/simonlindholm/asm-differ.git third_party/
   Always re-check after the size problem in front of it is fixed.
 - Result: `game: 79/163 functions in C, 0 mismatching`; all 15 binaries OK.
 
+### 51. Overlay loader and SAVE0 read → 81/163
+- `Overlay_Load(mode, size)`: copies the two 14-entry tables `g_OverlayFileIds` and
+  `g_OverlayEnds` to the stack (struct copy), reads the mode's overlay to
+  `g_OverlayLoadAddr` via `File_Read`, then gives the memory from the overlay's end up to
+  `0x801F1E00 - size` to the heap (`func_8001F150`). Returns the heap end.
+- `func_80019428()`: open the card (event set of 8), read the whole main save
+  `bu00:BASCUS-94358SAVE0` (0xA80 bytes after the 0x200-byte card header), validate it
+  (`func_80019530`) and unpack it (`func_800195F8`). Returns 1 OK, -1 no card,
+  -2 unformatted, -4 bad data, -6 read error.
+- Parked `func_80018044` (build a memory card file header: "SC", icon frame count,
+  Shift-JIS title, 16-colour CLUT, icon bitmaps): only register choices differ.
+- Skipped as sound/music: `func_800172B8` (pauses CD audio and remembers its position).
+- Result: `game: 81/163 functions in C, 0 mismatching`; all 15 binaries OK.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.

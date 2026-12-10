@@ -125,6 +125,13 @@ extern void __main(void);
 extern void LoadingScreen_Show(s32 type);
 extern void func_8001787C(void);
 extern s32 Overlay_Load(s32 mode, s32 arg1);
+typedef struct OverlayTable { s32 v[14]; } OverlayTable;
+extern OverlayTable g_OverlayFileIds; /* File_Read index per game mode */
+extern OverlayTable g_OverlayEnds;    /* end of each overlay = start of free heap */
+extern void *g_OverlayLoadAddr;
+extern s32 func_800195F8(u8 *data, u8 *out);
+extern void func_8001F150(s32 start, s32 end);
+extern u8 D_80010514[]; /* "bu00:BASCUS-94358SAVE0" */
 extern s32 func_8005AB6C(GameState *state); /* entry point of the loaded overlay */
 extern void func_8001228C(void);
 extern void func_80015814(void);
@@ -329,7 +336,17 @@ void func_80012378(void) {
     StopCallback();
 }
 
-INCLUDE_ASM("asm/nonmatchings/game", Overlay_Load);
+/* Load the overlay for game mode `mode`, give the memory after it to the heap */
+s32 Overlay_Load(s32 mode, s32 size) {
+    OverlayTable ids = g_OverlayFileIds;
+    OverlayTable ends = g_OverlayEnds;
+    s32 heapEnd;
+
+    File_Read(ids.v[mode], g_OverlayLoadAddr, NULL, 1);
+    heapEnd = 0x801F1E00 - size;
+    func_8001F150(ends.v[mode], heapEnd);
+    return heapEnd;
+}
 
 INCLUDE_ASM("asm/nonmatchings/game", func_80012508);
 
@@ -944,7 +961,45 @@ s32 func_80019058(u8 *data) {
 
 INCLUDE_ASM("asm/nonmatchings/game", func_80019154);
 
-INCLUDE_ASM("asm/nonmatchings/game", func_80019428);
+/* Read the main save (SAVE0) from the memory card */
+s32 func_80019428(void) {
+    u8 buf[0xA80];
+    s32 events[8];
+    s32 fd;
+    s32 r;
+    s32 result = 0;
+
+    func_800178CC(events);
+    if (func_80017B64(events) >= 0) {
+        r = func_80017CFC(events);
+        if (r == 0) {
+            fd = open(D_80010514, 1);
+            if (fd >= 0) {
+                lseek(fd, 0x200, 0);
+                if (read(fd, buf, 0xA80) == 0xA80) {
+                    r = func_80019530(buf);
+                    if (r >= 0 && (r & 2)) {
+                        result = func_800195F8(buf, buf + 0x9B4) == 0;
+                    } else {
+                        result = -4;
+                    }
+                } else {
+                    result = -6;
+                }
+                close(fd);
+            }
+        } else {
+            result = -6;
+            if (r == 1) {
+                result = -2;
+            }
+        }
+    } else {
+        result = -1;
+    }
+    func_80017A00(events);
+    return result;
+}
 
 /* Check a "CB2ASAVE" block with an extra body: -1/-2 bad, 2 = OK, 0x20000 = body bad */
 s32 func_80019530(u8 *data) {
