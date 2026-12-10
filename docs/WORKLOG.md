@@ -587,6 +587,24 @@ git clone --depth 1 https://github.com/simonlindholm/asm-differ.git third_party/
 - New scratch helper `d.sh <func>...` runs asm-differ through WSL without `$` quoting
   problems.
 
+### 44. 7 more functions → 61/163 in C, all matching
+- More save formats in rodata: `D_80010300` = "CB2ASAVE" (main save, 7 bytes compared),
+  `D_80010A18` = "GHOSTDAT" (ghost replay), next to `"bu00:BASCUS-94358BOARDn"`.
+  - `func_80018768`: check CB2ASAVE (checksum of 0x10 bytes at +0xC vs +8).
+  - `func_8001A608`: check GHOSTDAT header (0xC bytes) and optionally the body
+    (offset at +0xC, size at +0x10, checksum at +0x14).
+- `LoadingScreen_Show(type)`: set CD mode, VSync(3), then type 3 → `func_80015508`,
+  7 → `func_800143E0(0, D_80058090)`, anything else → default wait loop.
+- `func_80012950`: free-size `SPRT` (code 0x64); `func_8001BF48`: wait up to `tries`
+  frames for a display status, then enable the display.
+- Sound (done before the user asked to skip sound): `func_80015D84` (voice volume)
+  and `func_80015E18` (play sound effect `id`). Lessons: `x * 32` loads with `lh`
+  where `x << 5` uses `lhu`; `right = left = left` copies through memory.
+- Parked `func_80015EC8` (CdMix volumes): parameter register copies don't match.
+- **User decision:** skip music/sound functions until the rest of the game is
+  decompiled; sound gets done at the final (PC port) stage.
+- Result: `game: 61/163 functions in C, 0 mismatching`; all 15 binaries OK.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.

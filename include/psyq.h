@@ -43,6 +43,14 @@ extern int CdControlB(u_char com, u_char *param, u_char *result);
 extern int CdRead(int sectors, u_long *buf, int mode);
 extern int CdReadSync(int mode, u_char *result);
 extern void CdFlush(void);
+
+typedef struct {
+    u_char val0; /* CD left -> SPU left */
+    u_char val1; /* CD left -> SPU right */
+    u_char val2; /* CD right -> SPU right */
+    u_char val3; /* CD right -> SPU left */
+} CdlATV;
+extern int CdMix(CdlATV *vol);
 extern void *CdSyncCallback(void (*func)());
 extern void *CdReadyCallback(void (*func)());
 
@@ -70,6 +78,16 @@ typedef struct {
 #define setWH(p, _w, _h) (p)->w = _w, (p)->h = _h
 #define setTile(p) setlen(p, 3), setcode(p, 0x60)
 #define setSprt16(p) setlen(p, 3), setcode(p, 0x7C)
+#define setSprt(p) setlen(p, 4), setcode(p, 0x64)
+
+typedef struct {
+    u_long tag;
+    u_char r0, g0, b0, code;
+    short x0, y0;
+    u_char u0, v0;
+    u_short clut;
+    u_short w, h;
+} SPRT;
 
 typedef struct {
     u_long tag;
@@ -88,6 +106,43 @@ extern int DrawSyncCallback(void (*func)());
 #define SpuOff 0
 extern void SpuSetKey(long on_off, unsigned long voice_bit);
 extern void SpuQuit(void);
+
+typedef struct {
+    short left;
+    short right;
+} SpuVolume;
+
+typedef struct {
+    unsigned long voice;
+    unsigned long mask;
+    SpuVolume volume;
+    SpuVolume volmode;
+    SpuVolume volumex;
+    unsigned short pitch;
+    unsigned short note;
+    unsigned short sample_note;
+    short envx;
+    unsigned long addr;
+    unsigned long loop_addr;
+    long a_mode;
+    long s_mode;
+    long r_mode;
+    unsigned short ar;
+    unsigned short dr;
+    unsigned short sr;
+    unsigned short rr;
+    unsigned short sl;
+    unsigned short adsr1;
+    unsigned short adsr2;
+} SpuVoiceAttr;
+
+#define SPU_VOICE_VOLL (1 << 0)
+#define SPU_VOICE_VOLR (1 << 1)
+#define SPU_VOICE_PITCH (1 << 4)
+#define SPU_VOICE_WDSA (1 << 7)
+
+extern void SpuSetVoiceAttr(SpuVoiceAttr *arg);
+extern void SpuSetKeyOnWithAttr(SpuVoiceAttr *attr);
 
 /* ---- libpad / libapi ---- */
 extern void PadStop(void);

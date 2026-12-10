@@ -31,6 +31,15 @@ typedef struct {
     u16 clut;
 } SpriteUV;
 
+/* Source rectangle of a free-size sprite (func_80012950) */
+typedef struct {
+    u8 u;
+    u8 v;
+    u16 w;
+    u16 h;
+    u16 clut;
+} SpriteRect;
+
 /* Image with a 256-colour palette and 8-bit pixels (func_8001ADC8) */
 typedef struct {
     u8 unk0[0x10];
@@ -76,6 +85,9 @@ extern void func_8001F378(s32);
 extern s32 func_8003D714(s32, s32, s32);
 extern void func_8001C6EC(GameState *state);
 extern void func_8001BA78(void);
+extern void func_80015508(void);
+extern void func_80014388(void);
+extern void func_800143E0(s32, void *);
 extern void func_800178AC(void);
 extern void func_8001BF08(void);
 extern void func_8003D10C(void);
@@ -118,7 +130,16 @@ extern char D_80010200[]; /* "\\LOAD\\LOAD.DAT;1" */
 extern u8 D_80010C44[];   /* "ORGBOARD" save magic */
 extern s32 D_80050688;
 extern s32 D_8005068C;
-extern s16 D_80057FB8;
+extern s16 D_80057FB8; /* CD audio volume */
+extern s16 D_80057FBA; /* sound effect volume */
+extern s16 D_80057FBC;
+extern s16 D_80057FBE;
+extern u16 D_80057FC0;
+extern s32 D_80058090[];
+extern s32 D_80058F98;  /* SPU address of the sound bank */
+extern s32 *D_80058FA0; /* offsets of each sound in the bank */
+extern u8 D_80010300[]; /* "CB2ASAVE" */
+extern u8 D_80010A18[]; /* "GHOSTDAT" */
 extern s32 D_80058000;
 extern Unk16 D_80058004[2];
 extern s32 D_80058C14;
@@ -163,7 +184,19 @@ INCLUDE_ASM("asm/nonmatchings/game", func_80012770);
 
 INCLUDE_ASM("asm/nonmatchings/game", func_80012868);
 
-INCLUDE_ASM("asm/nonmatchings/game", func_80012950);
+/* Add a free-size sprite at (x, y), shaded grey by `shade` */
+SPRT *func_80012950(u_long *ot, SPRT *sprt, s16 x, s16 y, SpriteRect *rect, u8 shade) {
+    setSprt(sprt);
+    sprt->w = rect->w;
+    sprt->h = rect->h;
+    sprt->r0 = sprt->g0 = sprt->b0 = shade;
+    setXY0(sprt, x, y);
+    sprt->u0 = rect->u;
+    sprt->v0 = rect->v;
+    sprt->clut = rect->clut;
+    addPrim(ot, sprt);
+    return sprt + 1;
+}
 
 INCLUDE_ASM("asm/nonmatchings/game", func_800129E8);
 
@@ -232,7 +265,22 @@ INCLUDE_ASM("asm/nonmatchings/game", func_80013FB8);
 
 INCLUDE_ASM("asm/nonmatchings/game", func_800140A0);
 
-INCLUDE_ASM("asm/nonmatchings/game", LoadingScreen_Show);
+void LoadingScreen_Show(s32 type) {
+    func_80013C24();
+    VSync(3);
+    switch (type) {
+        case 3:
+            func_80015508();
+            break;
+        case 7:
+            func_800143E0(0, D_80058090);
+            break;
+        case 6:
+        default:
+            func_80014388();
+            break;
+    }
+}
 
 /* Default loading screen: wait frames until func_80013C70 runs out */
 void func_80014388(void) {
@@ -272,9 +320,46 @@ INCLUDE_ASM("asm/nonmatchings/game", func_80015B70);
 
 INCLUDE_ASM("asm/nonmatchings/game", func_80015C8C);
 
-INCLUDE_ASM("asm/nonmatchings/game", func_80015D84);
+/* Set a voice's volume, scaled by the music or effects master volume */
+void func_80015D84(s32 voice, s32 vol) {
+    SpuVoiceAttr attr;
+    s16 v;
 
-INCLUDE_ASM("asm/nonmatchings/game", func_80015E18);
+    attr.voice = voice;
+    attr.mask = SPU_VOICE_VOLL | SPU_VOICE_VOLR;
+    v = ((vol * ((voice == 0x800000) ? D_80057FBE : D_80057FBC)) >> 2) - 1;
+    if (v > 0) {
+        if (v >= 0x4000) {
+            v = 0x3FFF;
+        }
+        attr.volume.left = v;
+    } else {
+        attr.volume.left = 0;
+    }
+    attr.volume.right = attr.volume.left = attr.volume.left;
+    SpuSetVoiceAttr(&attr);
+}
+
+/* Play sound effect `id` on `voice` at the effects volume */
+void func_80015E18(s32 voice, s32 id) {
+    SpuVoiceAttr attr;
+    s16 v;
+
+    if (D_80050568 == 0) {
+        attr.voice = voice;
+        attr.mask = SPU_VOICE_VOLL | SPU_VOICE_VOLR | SPU_VOICE_PITCH | SPU_VOICE_WDSA;
+        attr.pitch = D_80057FC0;
+        v = D_80057FBA * 32 - 1;
+        if (v > 0) {
+            attr.volume.left = (v >= 0x4000) ? 0x3FFF : v;
+        } else {
+            attr.volume.left = 0;
+        }
+        attr.volume.right = attr.volume.left = attr.volume.left;
+        attr.addr = D_80058F98 + D_80058FA0[id];
+        SpuSetKeyOnWithAttr(&attr);
+    }
+}
 
 INCLUDE_ASM("asm/nonmatchings/game", func_80015EC8);
 
@@ -525,7 +610,26 @@ TILE *func_80018604(u_long *ot, TILE *tile) {
 
 INCLUDE_ASM("asm/nonmatchings/game", func_80018678);
 
-INCLUDE_ASM("asm/nonmatchings/game", func_80018768);
+/* Check a "CB2ASAVE" block: -1 bad header, -2 bad checksum, else 0/1 */
+s32 func_80018768(u8 *data) {
+    s32 i;
+    s32 ret = 0;
+    u8 *magic = D_80010300;
+    u8 *save = data;
+
+    for (i = 0; i < 7; i++) {
+        if (data[i] != magic[i]) {
+            return -1;
+        }
+    }
+    if (func_800181D4(save + 0xC, 0x10) != *(u32 *)(save + 8)) {
+        return -2;
+    }
+    if (*(s32 *)(save + 0xC) != 0) {
+        ret = 1;
+    }
+    return ret;
+}
 
 INCLUDE_ASM("asm/nonmatchings/game", func_80018808);
 
@@ -561,7 +665,26 @@ INCLUDE_ASM("asm/nonmatchings/game", func_8001A410);
 
 INCLUDE_ASM("asm/nonmatchings/game", func_8001A4D4);
 
-INCLUDE_ASM("asm/nonmatchings/game", func_8001A608);
+/* Check a "GHOSTDAT" block: -1 bad, -2 bad header checksum, 0 OK */
+s32 func_8001A608(u8 *data, s32 check_body) {
+    s32 i;
+    u8 *magic = D_80010A18;
+    u8 *save = data;
+    u8 *body = save + *(s32 *)(save + 0xC);
+
+    for (i = 0; i < 8; i++) {
+        if (data[i] != magic[i]) {
+            return -1;
+        }
+    }
+    if (func_800181D4(save + 0xC, 0xC) != *(u32 *)(save + 8)) {
+        return -2;
+    }
+    if (check_body && func_800181D4(body, *(u32 *)(save + 0x10)) != *(u32 *)(save + 0x14)) {
+        return -1;
+    }
+    return 0;
+}
 
 INCLUDE_ASM("asm/nonmatchings/game", func_8001A6B8);
 
@@ -675,7 +798,25 @@ void func_8001BF08(void) {
     func_8003D714(1, 1, 3);
 }
 
-INCLUDE_ASM("asm/nonmatchings/game", func_8001BF48);
+s32 func_8001BF48(s32 tries) {
+    s32 ret;
+    s32 i;
+
+    ret = -1;
+    for (i = tries; i > 0; i--) {
+        if ((func_8003D714(0, 0, 0) & 0x180) == 0x80) {
+            func_8003D714(1, 1, 0);
+            func_8003D714(1, 1, 0);
+            func_8003D714(5, 0, 0);
+            SetDispMask(1);
+            VSync(0);
+            D_8005AB5C = 1;
+            ret = 0;
+            break;
+        }
+    }
+    return ret;
+}
 
 s32 func_8001BFFC(void) {
     while (func_8003D714(0, 0, 0) & 0x100) {
