@@ -108,3 +108,12 @@ Versions: splat64 0.50.1, spimdisasm 1.43.0, rabbitizer 1.16.2.
   the same error.
 - Restarting `WslService` needs an elevated shell. Waiting on the user to restart it
   (or reboot).
+
+### 12. WSL Ubuntu still failing after service restart
+- User restarted `WslService`. `apt-get install` in Ubuntu still fails with `E_UNEXPECTED`.
+- Diagnosis: `wsl --version` = WSL 2.3.24.0, kernel 5.15.153.1-2. The `docker-desktop`
+  distro starts fine (`uname -r` works), so the WSL VM is OK; only the Ubuntu distro fails.
+- `wsl --unregister Ubuntu` + `ubuntu.exe install --root` (empty distro, nothing lost),
+  run both from the app and from a normal PowerShell terminal: registration logs
+  `E_UNEXPECTED` twice, then "Installation successful", but the distro still can't start.
+- Conclusion: creating/starting new distros is broken on this WSL version. Not yet resolved.
