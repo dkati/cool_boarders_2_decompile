@@ -1,0 +1,2 @@
+// Symbols local to HP.BIN (loaded at 0x8005ab68)
+ovl_hp_entry = 0x8005ab6c; // type:func

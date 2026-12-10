@@ -1,0 +1,48 @@
+name: MODE_SEL.BIN
+sha1: fad07af8be0e8f6867adee86d69179e95511b139
+options:
+  basename: mode_sel
+  target_path: disc/MODE_SEL.BIN
+  elf_path: build/ovl/mode_sel.elf
+  base_path: ..
+  platform: psx
+  compiler: PSYQ
+
+  asm_path: asm/ovl/mode_sel
+  data_path: data
+  build_path: build
+  ld_script_path: ovl/mode_sel.ld
+  ld_dependencies: False
+  ld_align_section_vram_end: False
+  ld_align_segment_vram_end: False
+
+  find_file_boundaries: False
+  gp_value: 0x80050274
+
+  o_as_suffix: True
+  use_legacy_include_asm: False
+  section_order: [".rodata", ".text", ".data", ".bss"]
+
+  symbol_addrs_path:
+    - symbol_addrs.txt
+    - ovl/mode_sel.symbols.txt
+  reloc_addrs_path: []
+  undefined_funcs_auto_path: ovl/mode_sel.undefined_funcs_auto.txt
+  undefined_syms_auto_path: ovl/mode_sel.undefined_syms_auto.txt
+
+  subalign: 2
+  string_encoding: ASCII
+  data_string_encoding: ASCII
+  rodata_string_guesser_level: 2
+  data_string_guesser_level: 2
+
+segments:
+  - name: mode_sel
+    type: code
+    start: 0x0
+    vram: 0x8005ab68
+    subsegments:
+      - [0x0, rodata]  # overlay ID word (must stay first)
+      - [0x4, asm]     # entry point = 0x8005ab6c
+      - [0x15018, data]
+  - [0x28118]

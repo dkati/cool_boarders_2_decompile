@@ -2,10 +2,12 @@
 # Requires (Linux / WSL): binutils-mips-linux-gnu, python3 + splat64
 
 BASENAME  := scus_943.58
-TARGET    := disc/SCUS_943.58
 BUILD     := build
 ELF       := $(BUILD)/$(BASENAME).elf
 EXE       := $(BUILD)/SCUS_943.58
+
+# Code overlays, all loaded at 0x8005AB68 (see tools/gen_overlay_configs.py)
+OVERLAYS  := init mode_sel main_sel bdedit bp comb ending free hp omt sbc1 sbc2 tm vs
 
 CROSS     ?= mips-linux-gnu-
 AS        := $(CROSS)as
@@ -14,32 +16,61 @@ OBJCOPY   := $(CROSS)objcopy
 PYTHON    ?= python3
 
 AS_FLAGS  := -EL -march=r3000 -mtune=r3000 -mabi=32 -no-pad-sections -G0 -Iinclude -Iasm
-LD_FLAGS  := -EL --no-check-sections -nostdlib --no-warn-rwx-segments \
-             -T $(BASENAME).ld -T undefined_syms_auto.txt -T undefined_funcs_auto.txt \
-             -Map $(BUILD)/$(BASENAME).map
+LD_COMMON := -EL --no-check-sections -nostdlib --no-warn-rwx-segments
 
-S_FILES   := $(shell find asm -name '*.s' -not -path '*nonmatchings*')
-O_FILES   := $(patsubst %.s,$(BUILD)/%.o,$(S_FILES))
+MAIN_S    := $(shell find asm -maxdepth 2 -name '*.s' -not -path 'asm/ovl/*' 2>/dev/null)
+MAIN_O    := $(patsubst %.s,$(BUILD)/%.o,$(MAIN_S))
 
-.PHONY: all split check clean
+OVL_BINS  := $(foreach o,$(OVERLAYS),$(BUILD)/ovl/$(shell echo $(o) | tr a-z A-Z).BIN)
+
+.PHONY: all split split-main split-ovl check clean
 
 all: check
 
-split:
+split: split-main split-ovl
+
+split-main:
 	$(PYTHON) -m splat split $(BASENAME).yaml
+
+split-ovl:
+	@for o in $(OVERLAYS); do $(PYTHON) -m splat split ovl/$$o.yaml || exit 1; done
 
 $(BUILD)/%.o: %.s
 	@mkdir -p $(dir $@)
 	$(AS) $(AS_FLAGS) -o $@ $<
 
-$(ELF): $(O_FILES) $(BASENAME).ld
-	$(LD) $(LD_FLAGS) -o $@
+# Raw byte blobs extracted by splat (assets/*.bin) -> linkable objects
+$(BUILD)/assets/%.o: assets/%.bin
+	@mkdir -p $(dir $@)
+	$(LD) -EL -r -b binary -o $@ $<
+
+# ---- main executable ----
+$(ELF): $(MAIN_O) $(BASENAME).ld
+	$(LD) $(LD_COMMON) -T $(BASENAME).ld -T undefined_syms_auto.txt -T undefined_funcs_auto.txt \
+		-Map $(BUILD)/$(BASENAME).map -o $@
 
 $(EXE): $(ELF)
 	$(OBJCOPY) -O binary $< $@
 
-check: $(EXE)
-	@sha1sum -c $(BASENAME).sha1
+# ---- overlays ----
+define OVERLAY_RULES
+$(1)_S   := $$(shell find asm/ovl/$(1) -name '*.s' 2>/dev/null)
+$(1)_B   := $$(wildcard assets/$(1)_*.bin)
+$(1)_O   := $$(patsubst %.s,$(BUILD)/%.o,$$($(1)_S)) $$(patsubst %.bin,$(BUILD)/%.o,$$($(1)_B))
+$(1)_UP  := $$(shell echo $(1) | tr a-z A-Z)
+
+$(BUILD)/ovl/$(1).elf: $$($(1)_O) ovl/$(1).ld
+	@mkdir -p $(BUILD)/ovl
+	$(LD) $(LD_COMMON) -T ovl/$(1).ld -T ovl/$(1).undefined_syms_auto.txt \
+		-T ovl/$(1).undefined_funcs_auto.txt -Map $(BUILD)/ovl/$(1).map -o $$@
+
+$(BUILD)/ovl/$$($(1)_UP).BIN: $(BUILD)/ovl/$(1).elf
+	$(OBJCOPY) -O binary $$< $$@
+endef
+$(foreach o,$(OVERLAYS),$(eval $(call OVERLAY_RULES,$(o))))
+
+check: $(EXE) $(OVL_BINS)
+	@sha1sum -c $(BASENAME).sha1 ovl/overlays.sha1
 
 clean:
 	rm -rf $(BUILD)

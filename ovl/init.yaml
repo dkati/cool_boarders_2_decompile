@@ -1,0 +1,48 @@
+name: INIT.BIN
+sha1: 95001d77cb82fa9b91cd9fd251b9293fa47f5749
+options:
+  basename: init
+  target_path: disc/INIT.BIN
+  elf_path: build/ovl/init.elf
+  base_path: ..
+  platform: psx
+  compiler: PSYQ
+
+  asm_path: asm/ovl/init
+  data_path: data
+  build_path: build
+  ld_script_path: ovl/init.ld
+  ld_dependencies: False
+  ld_align_section_vram_end: False
+  ld_align_segment_vram_end: False
+
+  find_file_boundaries: False
+  gp_value: 0x80050274
+
+  o_as_suffix: True
+  use_legacy_include_asm: False
+  section_order: [".rodata", ".text", ".data", ".bss"]
+
+  symbol_addrs_path:
+    - symbol_addrs.txt
+    - ovl/init.symbols.txt
+  reloc_addrs_path: []
+  undefined_funcs_auto_path: ovl/init.undefined_funcs_auto.txt
+  undefined_syms_auto_path: ovl/init.undefined_syms_auto.txt
+
+  subalign: 2
+  string_encoding: ASCII
+  data_string_encoding: ASCII
+  rodata_string_guesser_level: 2
+  data_string_guesser_level: 2
+
+segments:
+  - name: init
+    type: code
+    start: 0x0
+    vram: 0x8005ab68
+    subsegments:
+      - [0x0, rodata]  # overlay ID word (must stay first)
+      - [0x4, asm]     # entry point = 0x8005ab6c
+      - [0x2020, data]
+  - [0x4c28]

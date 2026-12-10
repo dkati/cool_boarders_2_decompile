@@ -1,0 +1,49 @@
+name: MAIN_SEL.BIN
+sha1: 238c3ee1b8c2bbce6b01685e83ee567e8a70c0aa
+options:
+  basename: main_sel
+  target_path: disc/MAIN_SEL.BIN
+  elf_path: build/ovl/main_sel.elf
+  base_path: ..
+  platform: psx
+  compiler: PSYQ
+
+  asm_path: asm/ovl/main_sel
+  data_path: data
+  build_path: build
+  ld_script_path: ovl/main_sel.ld
+  ld_dependencies: False
+  ld_align_section_vram_end: False
+  ld_align_segment_vram_end: False
+
+  find_file_boundaries: False
+  gp_value: 0x80050274
+
+  o_as_suffix: True
+  use_legacy_include_asm: False
+  section_order: [".rodata", ".text", ".data", ".bss"]
+
+  symbol_addrs_path:
+    - symbol_addrs.txt
+    - ovl/main_sel.symbols.txt
+  reloc_addrs_path: []
+  undefined_funcs_auto_path: ovl/main_sel.undefined_funcs_auto.txt
+  undefined_syms_auto_path: ovl/main_sel.undefined_syms_auto.txt
+
+  subalign: 2
+  string_encoding: ASCII
+  data_string_encoding: ASCII
+  rodata_string_guesser_level: 2
+  data_string_guesser_level: 2
+
+segments:
+  - name: main_sel
+    type: code
+    start: 0x0
+    vram: 0x8005ab68
+    subsegments:
+      - [0x0, rodata]  # overlay ID word (must stay first)
+      - [0x4, asm]     # entry point = 0x8005ab6c
+      - [0x1f2e0, data]
+      - [0x22248, bin, main_sel_tail]
+  - [0x2224a]

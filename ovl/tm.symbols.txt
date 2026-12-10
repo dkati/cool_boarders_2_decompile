@@ -1,0 +1,2 @@
+// Symbols local to TM.BIN (loaded at 0x8005ab68)
+ovl_tm_entry = 0x8005ab6c; // type:func

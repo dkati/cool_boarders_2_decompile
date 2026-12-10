@@ -10,3 +10,4 @@ undefined_*_auto.txt
 .venv/
 __pycache__/
 *.d
+ovl/*.undefined_*_auto.txt

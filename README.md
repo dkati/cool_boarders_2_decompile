@@ -12,10 +12,10 @@ This repository contains **no game data**. You need your own copy of the game.
 ## Status
 
 - [x] Disc extraction tool
-- [x] Initial split of the main executable (801 functions, all still assembly)
+- [x] Initial split of the main executable (798 functions, all still assembly)
 - [x] Matching rebuild of the main executable (all assembly)
-- [ ] Identify PsyQ library functions
-- [ ] Split the 15 overlays
+- [ ] Identify PsyQ library functions (47 BIOS stubs done)
+- [x] Split and rebuild all 14 code overlays (3428 functions), all matching
 - [ ] Decompile functions to C
 
 ## Setup

@@ -1,0 +1,2 @@
+// Symbols local to SBC2.BIN (loaded at 0x8005ab68)
+ovl_sbc2_entry = 0x8005ab6c; // type:func

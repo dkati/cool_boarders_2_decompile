@@ -219,3 +219,56 @@ The entry point `0x800120FC` is the PsyQ startup stub. Reading its instructions:
 - Library code region: the stubs sit between `0x8003CA4C` and `0x80045284`, so the
   PsyQ libraries are most likely linked from about `0x8003C000` to the end of text.
 - Rebuilt: `build/SCUS_943.58: OK`.
+
+### 20. Correction to step 16 (BSS size)
+- Misread the crt0 end address: `lui $v1, 0x8006` + `addiu $v1, 0xAB68` sign-extends
+  `0xAB68` (= -0x5498), so the end is **`0x8005AB68`**, not `0x8006AB68`.
+- **BSS is `0x80050278`–`0x8005AB68` (size `0xA8F0`)**, and that end address is exactly
+  where overlays are loaded (step 21).
+
+### 21. Overlay load address found
+- `main()` (`0x800121B8`) calls `func_800424DC(&file, "\INIT.BIN;1")` (looks like
+  PsyQ `CdSearchFile`), stores the result in `D_800580A8`/`D_800580AC`, then loops:
+  `func_800142F0(mode)` (probably loads the mode's overlay) and `jal 0x8005AB6C`.
+- `0x8005AB6C` is past the end of the exe, i.e. inside a loaded overlay: **all overlays
+  load at `0x8005AB68`**, ID word at +0, entry at +4.
+- Verified by placing each overlay at `0x8005AB68` and checking every `jal`: they land
+  inside the overlay itself or in main's text (a few "other" hits are data words).
+- Only `INIT.BIN` is named in the main exe; the others are loaded some other way
+  (by sector or from names inside overlays). To investigate.
+
+### 22. Overlays added to the build
+- `tools/gen_overlay_configs.py disc` writes `ovl/<name>.yaml` for all 14 overlays,
+  `ovl/<name>.symbols.txt` (per-overlay symbols, created once, never overwritten) and
+  `ovl/overlays.sha1`. Layout per overlay: `[0x0 rodata]` (ID word) `[0x4 asm]`
+  `[text_end data]`.
+- **Problems hit and fixes:**
+  1. ID word came out after the code (data sections link last) → made it `rodata`.
+  2. `data_path` is relative to `asm_path` → `data_path: data`.
+  3. Data at the end of 10 overlays disassembled as 64-bit MIPS ops (`dsra32`, `daddu`),
+     which the R3000 assembler rejects; also undefined `D_` symbols at link time.
+     → split data off at **text end = last `jr $ra` + 8**. "First invalid instruction"
+     is not reliable: `MODE_SEL` and `ENDING` contain hand-written asm with an inline
+     constant (`0x00FFFFFF`) in the middle of code.
+  4. `MAIN_SEL.BIN` is `0x2224A` bytes (not a multiple of 4); splat dropped the last 2
+     bytes → added a raw `bin` subsegment for the partial word, plus a Makefile rule
+     (`ld -r -b binary`) to link `assets/*.bin`.
+- Makefile: `make split` splits main + all overlays; `make` builds and checks all 15.
+- `.gitignore`: added `ovl/*.undefined_*_auto.txt` (generated).
+
+### 23. Result: everything matches ✅
+```
+build/SCUS_943.58: OK
+build/ovl/{INIT,MODE_SEL,MAIN_SEL,BDEDIT,BP,COMB,ENDING,FREE,HP,OMT,SBC1,SBC2,TM,VS}.BIN: OK
+```
+Function counts (all still asm): main 798; overlays 3428 (init 8, mode_sel 113,
+main_sel 126, bdedit 82, bp 345, comb 349, ending 63, free 341, hp 334, omt 326,
+sbc1 316, sbc2 330, tm 349, vs 346). The big race-mode overlays have very similar
+counts, so they likely share most of their source files; unique code is much less than
+the total.
+
+### Next steps (as of step 23)
+1. Identify the remaining PsyQ library functions (needs PsyQ 4.0 signatures).
+2. Find shared code between overlays (same functions linked into several overlays).
+3. Find how non-INIT overlays are loaded (`func_800142F0`).
+4. Pick the compiler (PsyQ 4.0 era GCC) and set up `maspsx` for C matching.

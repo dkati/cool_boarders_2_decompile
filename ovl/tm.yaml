@@ -1,0 +1,48 @@
+name: TM.BIN
+sha1: 66c620b602a715f70994bc2019fbc1587cc7cf8b
+options:
+  basename: tm
+  target_path: disc/TM.BIN
+  elf_path: build/ovl/tm.elf
+  base_path: ..
+  platform: psx
+  compiler: PSYQ
+
+  asm_path: asm/ovl/tm
+  data_path: data
+  build_path: build
+  ld_script_path: ovl/tm.ld
+  ld_dependencies: False
+  ld_align_section_vram_end: False
+  ld_align_segment_vram_end: False
+
+  find_file_boundaries: False
+  gp_value: 0x80050274
+
+  o_as_suffix: True
+  use_legacy_include_asm: False
+  section_order: [".rodata", ".text", ".data", ".bss"]
+
+  symbol_addrs_path:
+    - symbol_addrs.txt
+    - ovl/tm.symbols.txt
+  reloc_addrs_path: []
+  undefined_funcs_auto_path: ovl/tm.undefined_funcs_auto.txt
+  undefined_syms_auto_path: ovl/tm.undefined_syms_auto.txt
+
+  subalign: 2
+  string_encoding: ASCII
+  data_string_encoding: ASCII
+  rodata_string_guesser_level: 2
+  data_string_guesser_level: 2
+
+segments:
+  - name: tm
+    type: code
+    start: 0x0
+    vram: 0x8005ab68
+    subsegments:
+      - [0x0, rodata]  # overlay ID word (must stay first)
+      - [0x4, asm]     # entry point = 0x8005ab6c
+      - [0x372a0, data]
+  - [0x47268]

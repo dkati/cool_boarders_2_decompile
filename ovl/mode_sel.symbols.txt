@@ -1,0 +1,2 @@
+// Symbols local to MODE_SEL.BIN (loaded at 0x8005ab68)
+ovl_mode_sel_entry = 0x8005ab6c; // type:func

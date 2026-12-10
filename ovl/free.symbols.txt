@@ -1,0 +1,2 @@
+// Symbols local to FREE.BIN (loaded at 0x8005ab68)
+ovl_free_entry = 0x8005ab6c; // type:func
