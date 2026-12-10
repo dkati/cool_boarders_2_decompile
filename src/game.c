@@ -24,6 +24,13 @@ typedef struct {
     s32 unk8;
 } Unk12;
 
+/* Texture page coordinates of a 16x16 sprite (func_80012AE8) */
+typedef struct {
+    u8 u;
+    u8 v;
+    u16 clut;
+} SpriteUV;
+
 /* Image with a 256-colour palette and 8-bit pixels (func_8001ADC8) */
 typedef struct {
     u8 unk0[0x10];
@@ -68,6 +75,10 @@ extern void func_8001B320(s32, s32);
 extern void func_8001F378(s32);
 extern s32 func_8003D714(s32, s32, s32);
 extern void func_8001C6EC(GameState *state);
+extern void func_8001BA78(void);
+extern void func_800178AC(void);
+extern void func_8001BF08(void);
+extern void func_8003D10C(void);
 extern s32 func_8001E968(s32, s32 *, s32);
 extern s32 func_8001EEE0(s32);
 extern void func_8001EA54(char *name, s32, s32 sector, s32 count);
@@ -93,6 +104,8 @@ extern s32 D_8005AB2C;
 extern s32 D_80050680;
 extern CdlLOC D_80050690;
 extern s32 D_80050694;
+extern s32 D_80050698; /* memory card file handles, -1 = closed */
+extern s32 D_8005069C;
 extern s32 D_800506B0;
 extern s32 D_800506B4;
 extern s16 D_800570C8;
@@ -124,7 +137,21 @@ INCLUDE_ASM("asm/nonmatchings/game", main);
 
 INCLUDE_ASM("asm/nonmatchings/game", func_8001228C);
 
-INCLUDE_ASM("asm/nonmatchings/game", func_80012378);
+/* Shut down all hardware callbacks and libraries */
+void func_80012378(void) {
+    CdSyncCallback(0);
+    CdReadyCallback(0);
+    DrawSyncCallback(0);
+    SpuSetKey(SpuOff, 0xFFFFFF);
+    SpuQuit();
+    func_8001BA78();
+    ResetGraph(3);
+    CdFlush();
+    StopPAD();
+    func_800178AC();
+    PadStop();
+    StopCallback();
+}
 
 INCLUDE_ASM("asm/nonmatchings/game", Overlay_Load);
 
@@ -140,7 +167,17 @@ INCLUDE_ASM("asm/nonmatchings/game", func_80012950);
 
 INCLUDE_ASM("asm/nonmatchings/game", func_800129E8);
 
-INCLUDE_ASM("asm/nonmatchings/game", func_80012AE8);
+/* Add a 16x16 sprite at (x, y), shaded grey by `shade` */
+SPRT_16 *func_80012AE8(u_long *ot, SPRT_16 *sprt, s16 x, s16 y, SpriteUV *uv, u8 shade) {
+    setSprt16(sprt);
+    setXY0(sprt, x, y);
+    sprt->r0 = sprt->g0 = sprt->b0 = shade;
+    sprt->u0 = uv->u;
+    sprt->v0 = uv->v;
+    sprt->clut = uv->clut;
+    addPrim(ot, sprt);
+    return sprt + 1;
+}
 
 INCLUDE_ASM("asm/nonmatchings/game", func_80012B6C);
 
@@ -432,7 +469,22 @@ INCLUDE_ASM("asm/nonmatchings/game", func_80017DE8);
 
 INCLUDE_ASM("asm/nonmatchings/game", func_80018044);
 
-INCLUDE_ASM("asm/nonmatchings/game", func_80018150);
+/* Open a memory card file for writing, creating it (`blocks` long) if needed */
+s32 func_80018150(char *name, s32 blocks) {
+    s32 fd;
+
+    fd = open(name, 1);
+    if (fd < 0) {
+        fd = open(name, (blocks << 16) | 0x200);
+    }
+    if (fd >= 0) {
+        close(fd);
+        if (fd >= 0) {
+            fd = open(name, 0x8002);
+        }
+    }
+    return fd;
+}
 
 /* Checksum of a block of data (probably for memory card saves) */
 u32 func_800181D4(u8 *data, u32 size) {
@@ -564,7 +616,22 @@ s32 func_8001B5B4(s32 index, s32 value) {
     return old;
 }
 
-INCLUDE_ASM("asm/nonmatchings/game", func_8001B5D0);
+void func_8001B5D0(void) {
+    s32 i;
+
+    for (i = 0; i < 2; i++) {
+        if (--D_80047D18[i] >= 0) {
+            D_80058F00[i].unk0 = 1;
+            D_80058F00[i].unk1 = 0x40;
+            D_80058F00[i].unk2 = 1;
+        } else {
+            D_80058F00[i].unk0 = 1;
+            D_80058F00[i].unk1 = 0x40;
+            D_80058F00[i].unk2 = 0;
+            D_80047D18[i] = 0;
+        }
+    }
+}
 
 void func_8001B64C(void) {
     s32 i;
@@ -581,7 +648,20 @@ INCLUDE_ASM("asm/nonmatchings/game", func_8001B6A8);
 
 INCLUDE_ASM("asm/nonmatchings/game", func_8001B9A4);
 
-INCLUDE_ASM("asm/nonmatchings/game", func_8001BA78);
+void func_8001BA78(void) {
+    EnterCriticalSection();
+    func_8001BF08();
+    if (D_80050698 != -1) {
+        close(D_80050698);
+        D_80050698 = -1;
+    }
+    if (D_8005069C != -1) {
+        close(D_8005069C);
+        D_8005069C = -1;
+    }
+    func_8003D10C();
+    ExitCriticalSection();
+}
 
 INCLUDE_ASM("asm/nonmatchings/game", func_8001BAFC);
 
@@ -764,7 +844,21 @@ void func_8001E8C0(void) {
     CdInit();
 }
 
-INCLUDE_ASM("asm/nonmatchings/game", func_8001E8E0);
+/* Read a whole file from the CD into buf; returns its size, or -1 */
+s32 func_8001E8E0(char *name, u_long *buf) {
+    CdlFILE file;
+    u_char result[8];
+
+    if (CdSearchFile(&file, name) == 0) {
+        return -1;
+    }
+    do {
+        while (CdControlB(CdlSetloc, (u_char *)&file.pos, 0) == 0) {
+        }
+        CdRead((file.size + 0x7FF) >> 11, buf, CdlModeSpeed);
+    } while (CdReadSync(0, result) != 0);
+    return file.size;
+}
 
 INCLUDE_ASM("asm/nonmatchings/game", func_8001E968);
 

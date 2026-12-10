@@ -22,6 +22,7 @@ typedef struct {
 /* CD-ROM primitive commands (libcd.h) */
 #define CdlNop 0x01
 #define CdlPlay 0x03
+#define CdlSetloc 0x02
 #define CdlSetmode 0x0E
 #define CdlPause 0x09
 #define CdlSeekL 0x15
@@ -38,6 +39,12 @@ extern int CdInit(void);
 extern CdlFILE *CdSearchFile(CdlFILE *fp, char *name);
 extern int CdControl(u_char com, u_char *param, u_char *result);
 extern int CdControlF(u_char com, u_char *param);
+extern int CdControlB(u_char com, u_char *param, u_char *result);
+extern int CdRead(int sectors, u_long *buf, int mode);
+extern int CdReadSync(int mode, u_char *result);
+extern void CdFlush(void);
+extern void *CdSyncCallback(void (*func)());
+extern void *CdReadyCallback(void (*func)());
 
 /* ---- libgpu ---- */
 typedef struct {
@@ -62,13 +69,32 @@ typedef struct {
 #define setXY0(p, _x0, _y0) (p)->x0 = (_x0), (p)->y0 = (_y0)
 #define setWH(p, _w, _h) (p)->w = _w, (p)->h = _h
 #define setTile(p) setlen(p, 3), setcode(p, 0x60)
+#define setSprt16(p) setlen(p, 3), setcode(p, 0x7C)
+
+typedef struct {
+    u_long tag;
+    u_char r0, g0, b0, code;
+    short x0, y0;
+    u_char u0, v0;
+    u_short clut;
+} SPRT_16;
 
 extern int DrawSync(int mode);
 extern void SetDispMask(int mask);
+extern int ResetGraph(int mode);
+extern int DrawSyncCallback(void (*func)());
 
 /* ---- libspu ---- */
 #define SpuOff 0
 extern void SpuSetKey(long on_off, unsigned long voice_bit);
+extern void SpuQuit(void);
+
+/* ---- libpad / libapi ---- */
+extern void PadStop(void);
+extern void StopPAD(void);
+extern void StopCallback(void);
+extern int open(char *name, int mode);
+extern int close(int fd);
 
 /* ---- libapi ---- */
 extern long TestEvent(unsigned long event);

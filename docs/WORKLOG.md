@@ -566,6 +566,27 @@ git clone --depth 1 https://github.com/simonlindholm/asm-differ.git third_party/
   scripts now go in a scratch .py file.
 - Result: `game: 48/163 functions in C, 0 mismatching`; all 15 binaries OK.
 
+### 43. 6 more functions → 54/163 in C, all matching
+- `func_80012378`: **shutdown** (clear CD/draw callbacks, all SPU voices off, SpuQuit,
+  close card files, ResetGraph(3), CdFlush, StopPAD, PadStop, StopCallback). Probably
+  run before leaving the game / loading an executable.
+- `func_8001E8E0`: **read a whole CD file** into a buffer (CdSearchFile, CdlSetloc,
+  CdRead of `(size + 0x7FF) >> 11` sectors at double speed, retry until CdReadSync OK).
+- `func_80018150`: open a memory card file for writing, creating it with `blocks`
+  (`open(name, (blocks << 16) | 0x200)`) if it doesn't exist.
+- `func_8001BA78`: close both card file handles (`D_80050698`/`D_8005069C`, -1 = closed).
+- `func_80012AE8`: add a 16x16 sprite (`SPRT_16`, code 0x7C) shaded by one grey value.
+  Colours are written b, g, r: `r0 = g0 = b0 = shade` (right to left).
+- `func_8001B5D0`: per-player countdown in `D_80047D18[2]`.
+- Fixes: delay slot in `func_80018150` matched with the structured
+  `if (fd < 0) fd = create...; if (fd >= 0) { close; ... }` form.
+- Parked `func_80013A20` (mirror of 4-bit pixel rows, nibbles swapped): the sibling of
+  `func_800139C4` with the same register-allocation mismatch. Both stay asm for now.
+- psyq.h: libcd read functions, callbacks, `SPRT_16`, `ResetGraph`, `SpuQuit`,
+  `PadStop`/`StopPAD`/`StopCallback`, `open`/`close`.
+- New scratch helper `d.sh <func>...` runs asm-differ through WSL without `$` quoting
+  problems.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.
