@@ -624,6 +624,23 @@ git clone --depth 1 https://github.com/simonlindholm/asm-differ.git third_party/
   globals for 2D drawing).
 - Result: `game: 63/163 functions in C, 0 mismatching`; all 15 binaries OK.
 
+### 46. 3 more functions → 66/163
+- **Link cable found:** rodata `D_80010C50` = `"sio:"`. `func_8001B9A4` opens the serial
+  port twice (read + write handles `D_80050698`/`D_8005069C`), sets it up through
+  `func_8003D714` (looks like PsyQ `_sio_control(cmd, sub, arg)`: 2073600 and 8 as
+  settings, and `func_8001C068` as a callback), and sets both timeout counters to
+  500000. So 2-player VS over the PlayStation link cable is in the main executable.
+- `func_8001507C`: **double-buffered display** setup, 320x240 buffers at VRAM y = 0 and
+  y = 256, black background clear (`DRAWENV`/`DISPENV` now in psyq.h).
+- `func_80019530`: check another "CB2ASAVE" block variant (`D_8001052C`) with a 0xC4-byte
+  body checksum; next to it in rodata: `"bu00:BASCUS-94358GHOSTn"` (ghost save name).
+- Skipped as sound: `func_80016860`, `func_80016A24` (push into the 16-slot sound queue
+  at `D_80058C48`).
+- Parked `func_8001AE14` (status of 7 card slots): same s1/s2 register swap as
+  `func_8001A410`. Using `out[i]` instead of `*p++` fixes the swap but hoists `1` into
+  `s3`. Solve the pair together later.
+- Result: `game: 66/163 functions in C, 0 mismatching`; all 15 binaries OK.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.

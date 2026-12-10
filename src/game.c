@@ -105,6 +105,9 @@ extern void func_8001F378(s32);
 extern s32 func_8003D714(s32, s32, s32);
 extern void func_8001C6EC(GameState *state);
 extern void func_8001BA78(void);
+extern s16 func_8001AEE0(s32 slot);
+extern void func_8003D0D4(void);
+extern s32 func_8001C068(s32 which);
 extern DR_TPAGE *func_80012B6C(u_long *ot, DR_TPAGE *p, s32 tpage);
 extern void func_800178CC(s32 *events);
 extern s32 func_80017B64(s32 *events);
@@ -128,6 +131,8 @@ extern s16 D_80047D10;
 extern s32 D_80047D14;
 extern s32 D_80047D18[];
 extern s32 D_8005802C;
+extern u8 D_8001052C[]; /* "CB2ASAVE" */
+extern char D_80010C50[]; /* "sio:" (link cable serial port) */
 extern s32 D_80045364; /* last used FileRequest slot */
 extern FileRequest D_800502EC[20];
 extern s16 D_800570D2[];
@@ -346,7 +351,21 @@ void func_80014388(void) {
 
 INCLUDE_ASM("asm/nonmatchings/game", func_800143E0);
 
-INCLUDE_ASM("asm/nonmatchings/game", func_8001507C);
+/* Set up double-buffered 320x240 display: buffers at y = 0 and y = 256 in VRAM */
+void func_8001507C(DRAWENV *draw, DISPENV *disp) {
+    SetDefDrawEnv(&draw[0], 0, 256, 320, 240);
+    SetDefDrawEnv(&draw[1], 0, 0, 320, 240);
+    draw[0].r0 = draw[0].g0 = draw[0].b0 = 0;
+    draw[1].r0 = draw[1].g0 = draw[1].b0 = 0;
+    draw[0].isbg = 1;
+    draw[1].isbg = 1;
+    SetDefDispEnv(&disp[0], 0, 0, 320, 240);
+    SetDefDispEnv(&disp[1], 0, 256, 320, 240);
+    disp[0].screen.h = 240;
+    disp[1].screen.h = 240;
+    disp[0].screen.y = 0;
+    disp[1].screen.y = 0;
+}
 
 INCLUDE_ASM("asm/nonmatchings/game", func_8001514C);
 
@@ -692,7 +711,30 @@ INCLUDE_ASM("asm/nonmatchings/game", func_80019154);
 
 INCLUDE_ASM("asm/nonmatchings/game", func_80019428);
 
-INCLUDE_ASM("asm/nonmatchings/game", func_80019530);
+/* Check a "CB2ASAVE" block with an extra body: -1/-2 bad, 2 = OK, 0x20000 = body bad */
+s32 func_80019530(u8 *data) {
+    s32 i;
+    s32 ret = 0;
+    u8 *magic = D_8001052C;
+    u8 *save = data;
+    u8 *body = save + *(s32 *)(save + 0x10);
+
+    for (i = 0; i < 8; i++) {
+        if (data[i] != magic[i]) {
+            return -1;
+        }
+    }
+    if (func_800181D4(save + 0xC, 0x10) != *(u32 *)(save + 8)) {
+        return -2;
+    }
+    if (*(s32 *)(save + 0x10) != 0) {
+        ret = 0x20000;
+        if (func_800181D4(body, 0xC4) == *(u32 *)(save + 0x18)) {
+            ret = 2;
+        }
+    }
+    return ret;
+}
 
 INCLUDE_ASM("asm/nonmatchings/game", func_800195F8);
 
@@ -816,7 +858,22 @@ void func_8001B64C(void) {
 
 INCLUDE_ASM("asm/nonmatchings/game", func_8001B6A8);
 
-INCLUDE_ASM("asm/nonmatchings/game", func_8001B9A4);
+/* Open the link cable ("sio:") for 2-player VS and set it up */
+void func_8001B9A4(void) {
+    D_80050698 = -1;
+    D_8005069C = -1;
+    D_800506B0 = 500000;
+    D_800506B4 = 500000;
+    func_8003D0D4();
+    EnterCriticalSection();
+    D_80050698 = open(D_80010C50, 1);
+    D_8005069C = open(D_80010C50, 2);
+    ExitCriticalSection();
+    func_8003D714(1, 3, 2073600);
+    func_8003D714(1, 4, 8);
+    func_8003D714(4, 0, (s32)func_8001C068);
+    func_8001BF08();
+}
 
 void func_8001BA78(void) {
     EnterCriticalSection();

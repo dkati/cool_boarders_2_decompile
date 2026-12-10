@@ -98,6 +98,39 @@ typedef struct {
 extern int GetGraphType(void);
 
 typedef struct {
+    short x, y;
+    short w, h;
+} RECT;
+
+typedef struct {
+    u_long tag;
+    u_long code[15];
+} DR_ENV;
+
+typedef struct {
+    RECT clip;
+    short ofs[2];
+    RECT tw;
+    u_short tpage;
+    u_char dtd;
+    u_char dfe;
+    u_char isbg;
+    u_char r0, g0, b0;
+    DR_ENV dr_env;
+} DRAWENV;
+
+typedef struct {
+    RECT disp;
+    RECT screen;
+    u_char isinter;
+    u_char isrgb24;
+    u_char pad0, pad1;
+} DISPENV;
+
+extern DRAWENV *SetDefDrawEnv(DRAWENV *env, int x, int y, int w, int h);
+extern DISPENV *SetDefDispEnv(DISPENV *env, int x, int y, int w, int h);
+
+typedef struct {
     u_long tag;
     u_char r0, g0, b0, code;
     short x0, y0;
