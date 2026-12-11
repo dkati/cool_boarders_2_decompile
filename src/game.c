@@ -595,7 +595,57 @@ INCLUDE_ASM("asm/nonmatchings/game", func_80012EA0);
 
 INCLUDE_ASM("asm/nonmatchings/game", func_800130F0);
 
-INCLUDE_ASM("asm/nonmatchings/game", func_80013340);
+/* Texture cell: position in the texture page, size, palette and page */
+typedef struct {
+    u8 u, v;
+    u16 w;
+    s16 h;
+    u16 clut;
+    u16 tpage;
+} TexCell;
+
+/* Draw texture cell `t` rotated by `angle` and scaled by `scale`/256 around
+   (x, y); `rgba` (NULL = neutral) gives the colour and, if rgba[3], semi-transparency */
+POLY_FT4 *func_80013340(u_long *ot, POLY_FT4 *p, TexCell *t, s32 x, s32 y, s32 angle, s32 scale, u8 *rgba) {
+    POLY_FT4 *poly;
+    s32 l, r, top, bottom;
+    s32 s, c;
+
+    l = -((s16)t->w / 2 * scale) >> 8;
+    r = ((s16)t->w + 1) / 2 * scale >> 8;
+    top = -(t->h / 2 * scale) >> 8;
+    bottom = (t->h + 1) / 2 * scale >> 8;
+    s = rsin(angle);
+    c = rcos(angle);
+    poly = p++;
+    setPolyFT4(poly);
+    poly->clut = t->clut;
+    poly->tpage = t->tpage;
+    if (rgba == NULL) {
+        poly->r0 = poly->g0 = poly->b0 = 0x80;
+    } else {
+        poly->r0 = rgba[0];
+        poly->g0 = rgba[1];
+        poly->b0 = rgba[2];
+        if (rgba[3] != 0) {
+            setSemiTrans(poly, 1);
+        }
+    }
+    poly->u0 = poly->u2 = t->u;
+    poly->u1 = poly->u3 = t->u + t->w;
+    poly->v0 = poly->v1 = t->v;
+    poly->v2 = poly->v3 = t->v + t->h;
+    poly->x0 = x + ((l * c - top * s) >> 12);
+    poly->x1 = x + ((r * c - top * s) >> 12);
+    poly->x2 = x + ((l * c - bottom * s) >> 12);
+    poly->x3 = x + ((r * c - bottom * s) >> 12);
+    poly->y0 = y + ((l * s + top * c) >> 12);
+    poly->y1 = y + ((r * s + top * c) >> 12);
+    poly->y2 = y + ((l * s + bottom * c) >> 12);
+    poly->y3 = y + ((r * s + bottom * c) >> 12);
+    addPrim(ot, poly);
+    return p;
+}
 
 INCLUDE_ASM("asm/nonmatchings/game", func_80013654);
 

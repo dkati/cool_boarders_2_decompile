@@ -979,6 +979,16 @@ git clone --depth 1 https://github.com/simonlindholm/asm-differ.git third_party/
   these types.
 - Result: `game: 102/163 functions in C, 0 mismatching`; all 15 binaries OK.
 
+### 69. Rotated sprite drawer → 103/163
+- `func_80013340(ot, p, cell, x, y, angle, scale, rgba)`: **draws a texture cell
+  rotated and scaled** as one `POLY_FT4` around (x, y). The half sizes are scaled by
+  `scale`/256, then rotated with `rsin`/`rcos` (4096 = 1.0). `rgba` is either NULL
+  (neutral 0x80 grey) or a colour; a non-zero 4th byte turns on semi-transparency.
+  It returns the next free primitive. Matched on the first try.
+- Moved the `TexCell` type (u, v, w, h, clut, tpage) back into `src/game.c`; parked
+  `func_80013654` uses it too. Added `rsin` / `rcos` prototypes to `psyq.h`.
+- Result: `game: 103/163 functions in C, 0 mismatching`; all 15 binaries OK.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.

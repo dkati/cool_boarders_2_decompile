@@ -182,6 +182,8 @@ typedef struct {
 } SPRT_16;
 
 extern int DrawSync(int mode);
+extern int rsin(int a);
+extern int rcos(int a);
 extern DRAWENV *PutDrawEnv(DRAWENV *env);
 extern DISPENV *PutDispEnv(DISPENV *env);
 extern void DrawPrim(void *p);
