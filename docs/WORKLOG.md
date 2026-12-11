@@ -865,6 +865,29 @@ git clone --depth 1 https://github.com/simonlindholm/asm-differ.git third_party/
 - Retried `func_8001D968` with a header pointer; it is still parked.
 - Result: `game: 97/163 functions in C, 0 mismatching`; all 15 binaries OK.
 
+### 61. Near misses saved as drafts; inline helpers found
+- New folder `docs/nonmatching/`: C drafts that are right in logic but not yet
+  byte-identical, with notes, so the work isn't lost. They are not compiled.
+  - `func_8001A6B8` (load ghost data from the card): only `buf` and `out` sit in
+    swapped saved registers.
+  - `func_80012EA0` (draw a number with digit sprites + set the texture page) and
+    its right-aligned twin `func_800130F0`: same instructions, different saved
+    registers.
+  - `func_80017CFC` (read the card directory and wait) and `func_80017DE8` (format
+    the card): the index into the result table is computed in a different place.
+- **Finding: the original source used inline helpers.** Several functions contain a
+  whole copy of another game function, along with the extra register copy GCC makes
+  for an inlined parameter:
+  - `func_8001A6B8` contains `func_8001A608` (GHOSTDAT check).
+  - `func_80012EA0` contains `func_80012B6C` (texture page).
+  - `func_80017DE8` contains `func_800178CC` + `func_80017CFC` + `func_80017A00`.
+  In GCC 2.7 a non-static `inline` function is still emitted on its own, and it is also
+  expanded into calls that come after it. Marking the helper `inline` reproduces this.
+  (Copying the helper's body in by hand does not.) This should unlock these
+  functions once the register details are solved.
+- Skipped `func_80017074` (random CD music track): sound, saved for the final stage.
+- Still `game: 97/163 functions in C, 0 mismatching`; all 15 binaries OK.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.
