@@ -1873,6 +1873,26 @@ NON_MATCHING, the matching build does not (still byte-identical, sha1 checked).
 - Checked: all 15 files match their sha1; PC build and play test unchanged
   (intro movie plays, results screen as before).
 
+### 120. Seventeenth batch: more movie-player helpers (14: 5 matching, 9 NON_MATCHING)
+- matching: s_mode_sel_8006F368 (send a command and its data to the MDEC by
+  DMA), 8006F48C/8006F524 (wait until the MDEC input/output is free, with
+  timeout), 8006F068 (set and send the quantisation tables), 8006864C
+  (start streaming a movie: clear screen, ring buffer, MDEC reset, callback)
+- NON_MATCHING: s_mode_sel_800685A8 (player set-up; constants are scheduled
+  differently), 80068788 ("decoded" callback: next slice, load finished
+  one into VRAM), 8006898C (next frame from the stream ring), 8006F26C
+  (MDEC reset), 8006F5D4 (timeout report), 8006FA98 (unpack the default
+  tables), s_main_sel_8005D7D0 (load a TIM image), s_main_sel_80079B9C
+  (memory card screen loop), s_comb_8005E9E0 (course event table)
+- The MDEC register functions (8006F368, F48C, F524, F26C, F5D4) are
+  `#ifndef PORT`, like step 119's, so the PC port keeps the recompiled code.
+- Matching lesson (8006F068): copy loops walk the argument register itself;
+  keep a saved copy for the second loop and the return value.
+- s_mode_sel_800688FC now declares the frame from 8006898C as a pointer
+  (the PC build refused the mismatched declarations).
+- Checked: all 15 files match their sha1; PC build, intro and results-screen
+  play tests unchanged.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.

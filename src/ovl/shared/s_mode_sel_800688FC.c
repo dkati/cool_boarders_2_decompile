@@ -3,7 +3,7 @@ typedef struct {
     s32 cur;
 } S800688FC;
 extern u8 sd_mode_sel_80071C38[];
-extern s32 s_mode_sel_8006898C();
+extern u32 *s_mode_sel_8006898C();
 extern void s_mode_sel_8006F738();
 extern void StFreeRing();
 
@@ -12,7 +12,7 @@ extern void StFreeRing();
    decode it into the other buffer. 0 if done, -1 if none came. */
 s32 s_mode_sel_800688FC(S800688FC *m) {
     s32 n = 2000;
-    s32 f;
+    u32 *f;
 
     do {
         f = s_mode_sel_8006898C(m);

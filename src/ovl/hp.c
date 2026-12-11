@@ -43,7 +43,7 @@ INCLUDE_ASM("asm/ovl/hp/nonmatchings/hp", s_comb_8005E0D8);
 
 INCLUDE_ASM("asm/ovl/hp/nonmatchings/hp", func_8005E0CC);
 
-INCLUDE_ASM("asm/ovl/hp/nonmatchings/hp", s_comb_8005E9E0);
+#include "ovl/shared/s_comb_8005E9E0.c"
 
 #include "ovl/shared/s_comb_8005EB18.c"
 
