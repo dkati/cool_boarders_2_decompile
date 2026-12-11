@@ -1118,6 +1118,25 @@ git clone --depth 1 https://github.com/simonlindholm/asm-differ.git third_party/
   The draft is in `docs/nonmatching/func_800139C4.c`.
 - Result: `game: 110/163 functions in C, 0 mismatching`; all 15 binaries OK.
 
+### 80. Main save pack/unpack → 112/163
+- New `SaveBody` type (0x998 bytes): size word, three 2-byte-aligned blobs
+  (options `D_800570F4` 0x1A, audio `D_80057FB8` 0xA, pad calibration
+  `D_80057FC2` 0x1A), then word-aligned records: 10 x 0xC0 (from
+  `D_800570F4 + 0x570`), 3 x 0x68 (`D_80057DE4`), one 0x6C (`D_80057F1C`) and
+  3 x 0x10 (`D_80057F88`).
+- `func_80018CC0(body)`: **packs the main save body** with struct copies. The
+  odd-aligned blobs come out as `lwl/lwr` pairs, and the big records as GCC's
+  16-byte copy loop.
+- `func_80019154(data, body)`: **unpacks it** after checking the size (-1) and
+  the checksum at `data + 0x14` (-2).
+- Matching needed: the record-copy loops differ only in how the pointer is set up:
+  `for (i = 0, src = base + 0x570; ...) body->rec[i] = *src++` when packing, and
+  `for (i = 0, dst = base + 0x570; ...) dst[i] = body->rec[i]` when unpacking.
+- Improved draft `docs/nonmatching/func_80012EA0.c` (number drawer): store order and
+  return pointer fixed. Only register choice is left.
+- Skipped as sound: `func_80016010` (sets up SPU streaming for a music/sound bank).
+- Result: `game: 112/163 functions in C, 0 mismatching`; all 15 binaries OK.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.

@@ -1520,7 +1520,52 @@ s32 func_80018968(char *name, u8 *buf) {
     return fd;
 }
 
-INCLUDE_ASM("asm/nonmatchings/game", func_80018CC0);
+/* Main save body (0x998 bytes) packed by func_80018CC0 */
+typedef struct { s16 h[13]; } SaveBlob1A;
+typedef struct { s16 h[5]; } SaveBlob0A;
+typedef struct { s32 w[0x30]; } SaveRecC0;
+typedef struct { s32 w[0x1A]; } SaveRec68;
+typedef struct { s32 w[0x1B]; } SaveRec6C;
+typedef struct { s32 w[4]; } SaveRec10;
+typedef struct {
+    s32 size;
+    SaveBlob1A opts;
+    SaveBlob0A audio;
+    SaveBlob1A pad;
+    SaveRecC0 recC0[10];
+    SaveRec68 rec68[3];
+    SaveRec6C rec6C;
+    SaveRec10 rec10[3];
+} SaveBody;
+extern SaveBlob1A D_800570F4;
+extern SaveRec68 D_80057DE4[3];
+extern SaveRec6C D_80057F1C;
+extern SaveRec10 D_80057F88[3];
+
+/* Pack the main save body: option blocks, audio settings, pad calibration and
+   the record tables */
+void func_80018CC0(u8 *data) {
+    SaveBody *body = (SaveBody *)data;
+    s32 i;
+    u8 *base;
+    SaveRecC0 *src;
+
+    body->size = 0x998;
+    base = (u8 *)&D_800570F4;
+    body->opts = *(SaveBlob1A *)base;
+    body->audio = *(SaveBlob0A *)&D_80057FB8;
+    body->pad = *(SaveBlob1A *)D_80057FC2;
+    for (i = 0, src = (SaveRecC0 *)(base + 0x570); i < 10; i++) {
+        body->recC0[i] = *src++;
+    }
+    for (i = 0; i < 3; i++) {
+        body->rec68[i] = D_80057DE4[i];
+    }
+    body->rec6C = D_80057F1C;
+    for (i = 0; i < 3; i++) {
+        body->rec10[i] = D_80057F88[i];
+    }
+}
 
 /* Read the second save file from the memory card; sets D_80047D10 when it's loaded */
 s32 func_80018F44(void) {
@@ -1594,7 +1639,36 @@ s32 func_80019058(u8 *data) {
     return ret;
 }
 
-INCLUDE_ASM("asm/nonmatchings/game", func_80019154);
+/* Unpack the main save body (checked against the checksum at data + 0x14) back
+   into the option blocks, audio settings, pad calibration and record tables */
+s32 func_80019154(u8 *data, u8 *in) {
+    SaveBody *body = (SaveBody *)in;
+    s32 i;
+    u8 *base;
+    SaveRecC0 *src;
+
+    if (body->size != 0x998) {
+        return -1;
+    }
+    if (func_800181D4(in, 0x998) != *(u32 *)(data + 0x14)) {
+        return -2;
+    }
+    base = (u8 *)&D_800570F4;
+    *(SaveBlob1A *)base = body->opts;
+    *(SaveBlob0A *)&D_80057FB8 = body->audio;
+    *(SaveBlob1A *)D_80057FC2 = body->pad;
+    for (i = 0, src = (SaveRecC0 *)(base + 0x570); i < 10; i++) {
+        src[i] = body->recC0[i];
+    }
+    for (i = 0; i < 3; i++) {
+        D_80057DE4[i] = body->rec68[i];
+    }
+    D_80057F1C = body->rec6C;
+    for (i = 0; i < 3; i++) {
+        D_80057F88[i] = body->rec10[i];
+    }
+    return 0;
+}
 
 /* Read the main save (SAVE0) from the memory card */
 s32 func_80019428(void) {
