@@ -1137,6 +1137,13 @@ git clone --depth 1 https://github.com/simonlindholm/asm-differ.git third_party/
 - Skipped as sound: `func_80016010` (sets up SPU streaming for a music/sound bank).
 - Result: `game: 112/163 functions in C, 0 mismatching`; all 15 binaries OK.
 
+### 81. Tiled background retry (parked again)
+- Retried `func_8001DE20`. It draws a 4x5 grid of 64x48 tiles from x - 32, a texture
+  page, a 2x5 grid at x + 224 from row y2, and another page. It is the same size, but
+  register use differs: the original keeps both offsets in saved registers and
+  doesn't hoist the tile address. The draft is in `docs/nonmatching/func_8001DE20.c`.
+- Result: unchanged, `game: 112/163 functions in C, 0 mismatching`; all 15 binaries OK.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.
