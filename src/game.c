@@ -4385,7 +4385,7 @@ void func_8001DD60(u_long *ot, TILE_16 *tile, s32 row, s32 col, u8 *rgb) {
  * counters cx/cy (worse), explicit x0 local (worse), casting the tile address. */
 /* Draw the tiled background: a 4x5 grid of 64x48 tiles from x - 32, then a
    texture page, then a 2x5 grid at x = 224 from row y2, then another page */
-void func_8001DE20(u_long *ot, SPRT *p, s32 x, s32 y2, s32 ox, s32 oy) {
+DR_TPAGE *func_8001DE20(u_long *ot, SPRT *p, s32 x, s32 y2, s32 ox, s32 oy) {
     SpriteTile2 tiles;
     s32 row, col;
     s32 cx, cy;
@@ -4402,7 +4402,7 @@ void func_8001DE20(u_long *ot, SPRT *p, s32 x, s32 y2, s32 ox, s32 oy) {
             p = func_80012950(ot, p, col * 64 + ox + 0xE0, (y2 + row * 48) + oy, &tiles.t[1].r, 0x80);
         }
     }
-    func_80012B6C(ot, (DR_TPAGE *)p, 0x16);
+    return func_80012B6C(ot, (DR_TPAGE *)p, 0x16);
 }
 #else
 INCLUDE_ASM("asm/nonmatchings/game", func_8001DE20);

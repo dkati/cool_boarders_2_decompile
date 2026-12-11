@@ -1893,6 +1893,38 @@ NON_MATCHING, the matching build does not (still byte-identical, sha1 checked).
 - Checked: all 15 files match their sha1; PC build, intro and results-screen
   play tests unchanged.
 
+### 121. New final goal; eighteenth batch (8: 1 matching, 7 NON_MATCHING)
+- The user set the final goal (2026-12-12): a buildable source tree for a
+  modern Windows exe that plays like the console game but is PS1-independent,
+  so it can get a new compiler, shaders, 60 fps and new features. Rebuilding
+  the original disc 100% is not a goal. docs/PORT_PLAN.md has the new stages:
+  1. all game code in C
+  2. native PsyQ replacements
+  3. leave the PS1 memory map / 64-bit
+  4. modern renderer
+  5. 60 fps and features
+- Matching is now optional: write working C and go NON_MATCHING at once
+  unless a match comes quickly. The sha1 checks stay, as a free regression
+  test.
+- Batch 18:
+  - matching: s_comb_80065604 (mirror rider textures in VRAM)
+  - NON_MATCHING:
+    - s_comb_80060C24 (smooth a value over its last 4 readings)
+    - s_comb_80090750 (3 HUD panel sprites)
+    - s_comb_8008B418 (race time as 8 digit sprites)
+    - s_comb_8008D91C (panel slide-in animation)
+    - s_bp_80073204 (start a run record, take a matching saved one)
+    - s_omt_80085D54 (scaled number with unit sign)
+    - s_comb_8006B370 (debug settings display)
+- src/game.c: func_8001DE20 (tiled background) now returns the last
+  texture-page pointer as the original does; its callers use it.
+- PC port: in sbc1 the part-time table pointer of s_bp_80073204 is NULL. The
+  PS1 then reads RAM address 0 (the mirror of 0x80000000); under PORT the C
+  does the same. Stage 3 (leaving the PS1 memory map) must replace this
+  with a real default.
+- Checked: all 15 files match their sha1; PC build, intro and results-screen
+  play tests unchanged.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.

@@ -66,8 +66,8 @@ from now on is used by the PC build automatically.
 - `CB2_VSYNC1=n` fixes the value of `VSync(1)`: games seed random effects with
   it, and the C and recompiled builds count emulated time differently, so
   comparing them needs it fixed.
-- Not handled yet: busy-wait loops written in C (no calls inside) do not let
-  emulated time pass; none found so far.
+- Busy-wait loops written in C (no calls inside) call `PORT_WAIT()` each
+  round so emulated time passes (step 119).
 
 ## Milestones
 
@@ -76,3 +76,48 @@ from now on is used by the PC build automatically.
 - M3: title screen draws
 - M4: menus work with keyboard input
 - M5: a race is playable
+
+## Final goal: a PS1-independent modern Windows game (set 2026-12-12)
+
+The user's goal is a source tree that builds a normal modern Windows .exe.
+The game plays as it did on the console, but it no longer depends on the
+PS1 so it can be improved: a modern compiler, shaders, higher resolution,
+60 fps, new features. Rebuilding the original disc byte for byte is NOT a
+goal. The matching PS1 build stays only as a free regression check (the
+`INCLUDE_ASM` fallback costs nothing), and functions go straight to
+NON_MATCHING unless a match comes quickly.
+
+The game data still comes from the user's own disc at runtime.
+
+Where we are (step 120): the game runs on PC, but most code is still
+recompiled MIPS running on emulated PS1 hardware (RAM at 0x80000000, GPU,
+GTE, MDEC, CD, DMA, interrupts). Hand-written C runs 1226 of the 4610
+function copies the PC build has (the overlays repeat shared code). The
+main executable has 146 in C out of 1178, and many of those 1178 are PsyQ
+library code.
+
+Stages, each leaving the game playable:
+
+1. **All game code in C.** Finish the overlays (shared functions first,
+   then each overlay's own ones) and the main executable. Then the
+   recompiler is needed only for the PsyQ libraries.
+2. **Native PsyQ replacements.** Replace the library layer at its API, not
+   the hardware under it:
+   - libgpu: primitive lists → a renderer
+   - libgte: C fixed-point maths (later float)
+   - libcd and streaming: read files straight from the disc image
+   - libpress: MDEC movies → a software decoder (or FFmpeg)
+   - libetc/libpad: SDL input
+   - libspu: later, with sound
+   After this the emulated MIPS CPU, DMA and interrupts can go.
+3. **Leave the PS1 memory map.** Remove fixed addresses: overlay variables
+   become normal globals, the heap uses malloc, and pointers stop being
+   stored as 32-bit integers. Then build 64-bit with a current GCC, Clang or
+   MSVC, with warnings on.
+4. **Modern renderer.** Draw the game's polygons with OpenGL or Direct3D:
+   - higher internal resolution, widescreen, texture filtering, shaders
+   - keep the PS1 look as an option
+5. **60 fps and features.** Separate game logic from drawing: run the logic
+   at its original rate and interpolate positions when drawing, or retune
+   the logic for 60 Hz. Then new features, sound (stage 2's libspu) and
+   2-player.

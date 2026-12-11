@@ -1,0 +1,45 @@
+extern u16 D_80047DC0; /* frame counter */
+extern void func_80015B70();
+extern void *func_8001DE20();
+extern void *s_comb_8008DECC();
+
+#ifdef NON_MATCHING
+/* Slide-in animation of a panel over the tiled background: *step counts
+   the frames (0-8 slide in, 9-12 bounce); after that it is -2 (done) */
+u32 *s_comb_8008D91C(u_long *ot, u32 *p, s32 a2, s32 *step, s32 hold, s32 a5) {
+    s32 t = *step;
+    s32 dx = 0, dy = 0, k;
+
+    if (t == 0) {
+        func_80015B70(0xF, 0xC8);
+    }
+    if (t < 0) {
+        return p;
+    }
+    if (t < 9) {
+        k = 9 - t;
+        dx = -(k << 8) / 10;
+        dy = -(k * 0xF0) / 10;
+    } else if (t - 9 < 3) {
+        k = 1 - (t - 9);
+        dx = dy = (k * k - 4) * 2;
+    } else if (t - 12 <= 0) {
+        k = -(t - 12);
+        dx = dy = (k * k - 1) * 2;
+    } else {
+        *step = -2;
+        hold = 1;
+    }
+    if (*step >= 0) {
+        p = func_8001DE20(ot, s_comb_8008DECC(ot, p, dx, dy, -0xA0, -0x78, 0, -1, a2, a5, D_80047DC0),
+                          dx, dy, -0xA0, -0x78);
+    }
+    if (hold == 0) {
+        (*step)++;
+        D_80047DC0 += 2;
+    }
+    return p;
+}
+#else
+INCLUDE_ASM(OVL_ASM_DIR, s_comb_8008D91C);
+#endif
