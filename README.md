@@ -7,7 +7,9 @@ US release **SCUS-94358**. The goals:
    byte for byte.
 2. A **native PC port** (Windows): every MIPS function is statically recompiled to C
    and runs on a small PC runtime (software GPU, GTE, MDEC, CD from your disc image).
-   Hand-decompiled C replaces recompiled code over time.
+   The hand-decompiled C in `src/` is compiled into the PC build directly and
+   replaces the recompiled version of each function it contains, so the port
+   turns into real source code as decompilation goes on.
 
 This repository contains **no game data**. You need your own copy of the game.
 

@@ -226,12 +226,40 @@ void rt_call(CPU *c, u32 addr)
         bios_call(c, addr & 0xFF, c->r[9]);
         return;
     }
+    if (HOST_ADDR(addr)) {
+        /* a hand-decompiled C function (passed around as a callback): call it
+           with the argument registers and the stack arguments */
+        u32 sp = c->r[29];
+        typedef u32 (*CFunc8)(u32, u32, u32, u32, u32, u32, u32, u32);
+        c->r[2] = ((CFunc8)(uintptr_t)addr)(c->r[4], c->r[5], c->r[6], c->r[7], MEM_LW(sp + 16),
+                                            MEM_LW(sp + 20), MEM_LW(sp + 24), MEM_LW(sp + 28));
+        return;
+    }
     const FuncEntry *f = find_func(addr);
     if (f) {
         f->fn(c);
         return;
     }
     rt_fatal(c, "call to unknown address %08X", addr);
+}
+
+/* hand-decompiled C calls recompiled code (or a library function) at addr:
+   arguments 1-4 in a0-a3, 5-8 on the guest stack; returns v0. Callee-saved
+   registers are kept by the recompiled callee itself; the stack is restored. */
+u32 rt_c_to_guest(u32 addr, const u32 *args)
+{
+    CPU *c = rt_cpu;
+    u32 sp = c->r[29], ra = c->r[31];
+    c->r[29] = sp - 0x40;
+    for (int i = 0; i < 4; i++) {
+        c->r[4 + i] = args[i];
+        MEM_SW(c->r[29] + 16 + 4 * i, args[4 + i]);
+    }
+    c->r[31] = 0;
+    rt_call(c, addr);
+    c->r[29] = sp;
+    c->r[31] = ra;
+    return c->r[2];
 }
 
 /* ---- start-up ------------------------------------------------------------- */
@@ -300,8 +328,51 @@ static void run_on_host_stack(void (*f)(void))
                      : "esi", "eax", "ecx", "edx", "memory", "cc");
 }
 
+/* Hand-decompiled C that calls a PS1 code address through a pointer (an overlay
+ * entry, a callback the game stored) jumps into PS1 RAM, which is not
+ * executable: the fault is caught here and the call is redirected to
+ * guest_call_trampoline, entered exactly as if it had been called (return
+ * address and arguments on the stack), which runs the recompiled code. */
+static volatile u32 trampoline_target;
+
+static u32 guest_call_trampoline(u32 a0, u32 a1, u32 a2, u32 a3, u32 a4, u32 a5, u32 a6, u32 a7)
+{
+    u32 addr = trampoline_target;
+    u32 a[8] = {a0, a1, a2, a3, a4, a5, a6, a7};
+    return rt_c_to_guest(addr, a);
+}
+
+static LONG WINAPI on_guest_jump(EXCEPTION_POINTERS *e)
+{
+    EXCEPTION_RECORD *r = e->ExceptionRecord;
+    u32 at = (u32)(uintptr_t)r->ExceptionAddress;
+    if (r->ExceptionCode == EXCEPTION_ACCESS_VIOLATION && r->NumberParameters >= 2 &&
+        r->ExceptionInformation[0] == 8 && ((at >> 28) == 8 || (at >> 28) == 0xA)) {
+        trampoline_target = at;
+        e->ContextRecord->Eip = (DWORD)(uintptr_t)guest_call_trampoline;
+        return EXCEPTION_CONTINUE_EXECUTION;
+    }
+    return EXCEPTION_CONTINUE_SEARCH;
+}
+
+/* a crash (for example in hand-decompiled C): say where, then the call trace */
+static LONG WINAPI on_crash(EXCEPTION_POINTERS *e)
+{
+    EXCEPTION_RECORD *r = e->ExceptionRecord;
+    fprintf(stderr, "CRASH: exception %08lX at %p", r->ExceptionCode, r->ExceptionAddress);
+    if (r->ExceptionCode == EXCEPTION_ACCESS_VIOLATION && r->NumberParameters >= 2)
+        fprintf(stderr, " (%s %08lX)", r->ExceptionInformation[0] == 8 ? "execute" :
+                r->ExceptionInformation[0] ? "write" : "read", (unsigned long)r->ExceptionInformation[1]);
+    fprintf(stderr, "\n");
+    rt_dump_trace();
+    fflush(stderr);
+    return EXCEPTION_EXECUTE_HANDLER;
+}
+
 int main(int argc, char **argv)
 {
+    SetUnhandledExceptionFilter(on_crash);
+    AddVectoredExceptionHandler(1, on_guest_jump);
     map_memory();
     main_argc = argc;
     main_argv = argv;

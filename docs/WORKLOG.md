@@ -1381,6 +1381,25 @@ must be valid PC addresses.
 - Same results as before (movie, menus, Big Air event, saving). Speed: about
   10x real time (the 64-bit build was about 20x; x86-32 has fewer registers).
 
+### 96. The hand-decompiled C now runs in the PC build
+- `src/game.c` is compiled for the PC unchanged (`-std=gnu89 -DM2CTX`, so
+  `INCLUDE_ASM` is empty) and its 113 functions replace their recompiled
+  versions; the recompiler skips them (skip list = overrides + game functions).
+- `tools/port/gen_game_glue.py` generates the glue (see docs/PORT_PLAN.md):
+  148 game variables placed at their PS1 addresses (absolute symbols in an
+  assembly file; the Windows linker has no --defsym), 81 bridges from C to
+  recompiled/library functions, 113 wrappers from recompiled code to C, and
+  `gm_` names so the game's `open`/`read`/`rand` don't clash with the PC's.
+- Runtime: `rt_c_to_guest` (C calls recompiled code: a0-a3 + stack arguments,
+  stack and ra restored); `rt_call` calls PC addresses directly (the game's C
+  file loader `func_800140A0` is given to CdReadyCallback); a vectored exception
+  handler turns C calls into PS1 code (overlay entries) into recompiled calls;
+  a crash handler prints the exception and the call trace.
+- Tested: boot, movie, menus, memory card, Big Air event, all as before. The
+  run is faster (7.4k frames in 7.9 s instead of 12 s): the C functions are
+  real PC code. `GAME_C=0` still builds the recompiled-only version.
+- From now on every function decompiled in src/ is used by the PC build.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.

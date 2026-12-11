@@ -13,19 +13,40 @@ GENFLAGS=${GENFLAGS:--O1 -w}   # generated code: huge functions, keep compile ti
 OVERLAYS="init mode_sel main_sel bdedit bp comb ending free hp omt sbc1 sbc2 tm vs"
 R=tools/recomp/recomp.py
 
-# 1. recompile (only when the ELF or the recompiler changed)
+NM=$(dirname "${CC%% *}")/llvm-nm
+G=build/port/game
+mkdir -p build/recomp build/port/obj $G
+
+# 0. the hand-decompiled C (src/game.c) replaces the recompiled versions of its
+#    functions (GAME_C=0 builds with recompiled code only, for comparison)
+GAMEFLAGS="-std=gnu89 -O2 -g -DM2CTX -fwrapv -fno-strict-aliasing -fno-builtin -Iinclude -w"
+if [ "${GAME_C:-1}" = 1 ]; then
+    if [ ! -f $G/game_glue.c ] || [ src/game.c -nt $G/game_glue.c ] \
+       || [ tools/port/gen_game_glue.py -nt $G/game_glue.c ] || [ include/psyq.h -nt $G/game_glue.c ]; then
+        $CC $GAMEFLAGS -c src/game.c -o $G/pass1.o
+        python tools/port/gen_game_glue.py "$NM" $G/pass1.o build/scus_943.58.elf src/game.c $G
+    fi
+    cat port/overrides.txt $G/game_funcs.txt > build/recomp/skip.txt.new
+else
+    cp port/overrides.txt build/recomp/skip.txt.new
+fi
+cmp -s build/recomp/skip.txt.new build/recomp/skip.txt || mv build/recomp/skip.txt.new build/recomp/skip.txt
+rm -f build/recomp/skip.txt.new
+
+# 1. recompile (only when the ELF, the recompiler or the skip list changed)
 if [ ! -f build/recomp/main_table.c ] || [ build/scus_943.58.elf -nt build/recomp/main_table.c ] \
-   || [ $R -nt build/recomp/main_table.c ] || [ port/overrides.txt -nt build/recomp/main_table.c ]; then
-    python $R build/scus_943.58.elf build/recomp/main --skip port/overrides.txt \
+   || [ $R -nt build/recomp/main_table.c ] || [ build/recomp/skip.txt -nt build/recomp/main_table.c ]; then
+    rm -f build/recomp/main_[0-9]*.c
+    python $R build/scus_943.58.elf build/recomp/main --skip build/recomp/skip.txt \
         --ptr-from $(for o in $OVERLAYS; do echo build/ovl/$o.elf; done)
 fi
 ovl_list=""
 for o in $OVERLAYS; do
     if [ ! -f build/recomp/${o}_table.c ] || [ build/ovl/$o.elf -nt build/recomp/${o}_table.c ] \
-       || [ $R -nt build/recomp/${o}_table.c ] || [ port/overrides.txt -nt build/recomp/${o}_table.c ]; then
+       || [ $R -nt build/recomp/${o}_table.c ] || [ build/recomp/skip.txt -nt build/recomp/${o}_table.c ]; then
         python $R build/ovl/$o.elf build/recomp/$o --section .$o --text-start ${o}_TEXT_START \
             --text-end ${o}_TEXT_END --prefix ${o}_ --extern build/scus_943.58.elf --overlay $o \
-            --skip port/overrides.txt
+            --skip build/recomp/skip.txt
     fi
     ovl_list="$ovl_list $o"
 done
@@ -44,12 +65,16 @@ cmp -s build/recomp/overlays.c.new build/recomp/overlays.c || mv build/recomp/ov
 mkdir -p build/port/obj
 pids=""
 objs=""
-for f in build/recomp/*.c port/*.c; do
+game_srcs=""
+[ "${GAME_C:-1}" = 1 ] && game_srcs="src/game.c $G/game_glue.c"
+for f in build/recomp/*.c port/*.c $game_srcs; do
     o=build/port/obj/$(basename "${f%.c}").o
     objs="$objs $o"
-    if [ ! -f "$o" ] || [ "$f" -nt "$o" ] || [ port/runtime.h -nt "$o" ]; then
+    if [ ! -f "$o" ] || [ "$f" -nt "$o" ] || [ port/runtime.h -nt "$o" ] \
+       || { [ "$f" = src/game.c ] && [ $G/game_rename.h -nt "$o" ]; }; then
         case $f in
-            port/*) flags=$CFLAGS ;;
+            src/game.c) flags="$GAMEFLAGS -include $G/game_rename.h" ;;
+            port/*|$G/*) flags=$CFLAGS ;;
             *) flags="$GENFLAGS -g0" ;;
         esac
         $CC $flags -Iport -Ibuild/recomp -c "$f" -o "$o" &
@@ -60,5 +85,9 @@ for f in build/recomp/*.c port/*.c; do
     fi
 done
 for p in $pids; do wait $p; done
+if [ "${GAME_C:-1}" = 1 ]; then
+    $CC -c $G/game_syms.s -o build/port/obj/game_syms.o
+    objs="$objs build/port/obj/game_syms.o"
+fi
 $CC $objs -o build/port/cb2.exe $LDFLAGS -lgdi32 -luser32
 echo "built build/port/cb2.exe"
