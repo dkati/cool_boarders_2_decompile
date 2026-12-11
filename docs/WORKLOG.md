@@ -888,6 +888,17 @@ git clone --depth 1 https://github.com/simonlindholm/asm-differ.git third_party/
 - Skipped `func_80017074` (random CD music track): sound, saved for the final stage.
 - Still `game: 97/163 functions in C, 0 mismatching`; all 15 binaries OK.
 
+### 62. Mode 13 init → 98/163
+- `func_8001C3C4(state, choice)`: **init for game mode 13**. Clears the state and loads
+  files 0x6E/0x6F. It then picks four more files from four 8-entry `s16` tables
+  (`D_80010C94`..`D_80010CC4`, copied to the stack), indexed by `D_800570C8[0]` and the
+  three choices, and finally loads 0x3E/0x3F. Matched on the first try.
+- Added `POLY_F3` / `setPolyF3` to `include/psyq.h` and mesh types to `game.c`, then
+  parked `func_8001DB10` (draws one triangle group of a flat 2D mesh, scaled and
+  semi-transparent, then a texture page). Draft and notes are in
+  `docs/nonmatching/func_8001DB10.c`.
+- Result: `game: 98/163 functions in C, 0 mismatching`; all 15 binaries OK.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.

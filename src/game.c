@@ -234,6 +234,23 @@ extern s32 func_8001AAD0(char *name, u8 *buf, s32 slot);
 extern void func_8001ADC8(Image8 *dst, u16 *clut, u8 *pixels);
 typedef struct FileIds10 { s16 v[10]; } FileIds10;
 extern FileIds10 D_80010C58; /* course file per course number */
+typedef struct FileIds8 { s16 v[8]; } FileIds8;
+extern FileIds8 D_80010C94; /* file per choice, 4 tables used by mode 13 */
+extern FileIds8 D_80010CA4;
+extern FileIds8 D_80010CB4;
+extern FileIds8 D_80010CC4;
+/* Flat 2D mesh: groups of triangles over a shared vertex list */
+typedef struct { s16 first; s16 count; } MeshGroup;
+typedef struct { s16 a; s16 b; s16 c; } MeshTri;
+typedef struct { s16 x; s16 y; } MeshVert;
+typedef struct {
+    s32 unk0;
+    s32 tris;      /* byte offset of the MeshTri list */
+    s32 verts;     /* byte offset of the MeshVert list */
+    MeshGroup groups[1];
+} Mesh2D;
+typedef struct { u8 c[4]; } Rgb4;
+extern Rgb4 D_80011258; /* default mesh colour */
 extern s16 D_800570EA; /* {0, -1, -2, 1, -3}: ok, error, timeout, new card (ok), new card (error) */    /* card file name, byte 22 = slot digit */    /* "bu00:BASCUS-94358BOARDn" */
 extern char D_8001006C[]; /* "\\INIT.BIN;1" */
 extern s16 D_80058C0A;   /* GsDISPENV.screen.y? */
@@ -1856,7 +1873,28 @@ s32 func_8001C208(GameState *state, s16 arg1) {
     return 6;
 }
 
-INCLUDE_ASM("asm/nonmatchings/game", func_8001C3C4);
+/* Init game mode 13: load its files, picked by D_800570C8[0] and the 3 choices */
+s32 func_8001C3C4(GameState *state, s16 *choice) {
+    FileIds8 a = D_80010C94;
+    FileIds8 b = D_80010CA4;
+    FileIds8 c = D_80010CB4;
+    FileIds8 d = D_80010CC4;
+    s32 i;
+
+    for (i = 15; i >= 0; i--) {
+        ((s32 *)state)[i] = 0;
+    }
+    state->mode = 13;
+    File_Read(0x6E, 0, NULL, 0x104);
+    File_Read(0x6F, 0, &state->unk8, 1);
+    File_Read(a.v[D_800570C8[0]], 0, &state->unkC[0], 1);
+    File_Read(b.v[choice[0]], 0, &state->unkC[1], 1);
+    File_Read(c.v[choice[1]], 0, &state->unkC[2], 1);
+    File_Read(d.v[choice[2]], 0, &state->unkC[3], 1);
+    File_Read(0x3E, 0, &state->unkC[4], 1);
+    File_Read(0x3F, 0, &state->unkC[5], 1);
+    return 6;
+}
 
 s32 func_8001C628(GameState *state) {
     s32 i;
