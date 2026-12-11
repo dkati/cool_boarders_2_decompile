@@ -1314,7 +1314,45 @@ TILE *func_80018604(u_long *ot, TILE *tile) {
     return tile + 1;
 }
 
-INCLUDE_ASM("asm/nonmatchings/game", func_80018678);
+/* Read the main save file's header block and check it: 0/1 = valid (bit 0 of
+   the check), -4 bad header, -6 read error, -1/-2/-6 card errors */
+s32 func_80018678(void) {
+    u8 header[0x80];
+    s32 events[8];
+    s32 ret;
+    s32 r;
+    s32 fd;
+
+    ret = 0;
+    func_800178CC(events);
+    if (func_80017B64(events) >= 0) {
+        r = func_80017CFC(events);
+        if (r == 0) {
+            fd = open(D_800102E8, 1);
+            if (fd >= 0) {
+                lseek(fd, 0x200, 0);
+                if (read(fd, header, 0x80) == 0x80) {
+                    r = func_80018768(header);
+                    ret = -4;
+                    if (r >= 0) {
+                        ret = r & 1;
+                    }
+                } else {
+                    ret = -6;
+                }
+                close(fd);
+            }
+        } else if (r == 1) {
+            ret = -2;
+        } else {
+            ret = -6;
+        }
+    } else {
+        ret = -1;
+    }
+    func_80017A00(events);
+    return ret;
+}
 
 /* Check a "CB2ASAVE" block: -1 bad header, -2 bad checksum, else 0/1 */
 s32 func_80018768(u8 *data) {

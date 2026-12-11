@@ -1083,6 +1083,16 @@ git clone --depth 1 https://github.com/simonlindholm/asm-differ.git third_party/
   `&D_800570D2` in a register). See `docs/nonmatching/func_8001D8B4.c`.
 - Result: `game: 108/163 functions in C, 0 mismatching`; all 15 binaries OK.
 
+### 77. Save header reader (old park) → 109/163
+- `func_80018678` (parked in step 48): **reads and checks the main save header**. It
+  opens the card events, opens `"bu00:BASCUS-94358SAVE0"`, seeks to 0x200, reads
+  0x80 bytes and checks them with `func_80018768`. It returns 0/1 (bit 0 of the
+  check), -4 (bad header), -6 (read error) or -1/-2/-6 (card errors).
+  - The fix: one result variable `r` for both `func_80017CFC` and `func_80018768`
+    (that's the "extra register copy"). The check result is written as
+    `ret = -4; if (r >= 0) ret = r & 1;`.
+- Result: `game: 109/163 functions in C, 0 mismatching`; all 15 binaries OK.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.
