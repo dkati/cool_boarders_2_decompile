@@ -46,6 +46,7 @@ extern int CdReadSync(int mode, u_char *result);
 extern int CdPosToInt(CdlLOC *p);
 extern CdlLOC *CdIntToPos(int i, CdlLOC *p);
 extern void CdFlush(void);
+extern int CdGetSector(void *madr, int size);
 
 typedef struct {
     u_char val0; /* CD left -> SPU left */

@@ -899,6 +899,23 @@ git clone --depth 1 https://github.com/simonlindholm/asm-differ.git third_party/
   `docs/nonmatching/func_8001DB10.c`.
 - Result: `game: 98/163 functions in C, 0 mismatching`; all 15 binaries OK.
 
+### 63. Controller reader → 99/163
+- `func_8001B320(port, info)`: **read a controller**. `D_80058B58` is now typed as
+  `PadBuf[2]` (0x22-byte InitPAD receive buffers: status, type, 2 button bytes, 4
+  analog bytes). It returns the buttons active-high, or 0xFFFF0000 if there's no data,
+  and fills `info` with the analog/mouse bytes and the pad type. Types: 0x41 digital,
+  0x73 analog, 0x53 analog joystick (some buttons remapped), 0x12 mouse (its buttons
+  are inverted).
+  - Matching: the joystick remap had to be written as separate steps
+    (`buttons &= 0xFF61; buttons |= (old & 4) << 5; ... old &= 0x80; old >>= 6;
+    buttons |= old;`), and the buttons as `~((b0 << 8) | b1)`.
+- Parked `func_800140A0` (**CD ready callback**: copies one sector into the current
+  `FileRequest`, re-seeks if the sector is wrong, restarts on a disk error). Only v0/v1
+  are swapped on one line; the draft is in `docs/nonmatching/`. Kept from that work:
+  `CdGetSector` in `psyq.h`, the proper callback prototype, and the three CD counters
+  declared `volatile` (the original re-reads them after each `++`).
+- Result: `game: 99/163 functions in C, 0 mismatching`; all 15 binaries OK.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.

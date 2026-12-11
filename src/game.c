@@ -116,7 +116,7 @@ typedef struct {
 
 extern s32 func_80018808(void);
 extern s32 func_80013C70(void);
-extern void func_8001B320(s32, s32);
+extern u32 func_8001B320(s32 port, u8 *info); /* read pad */
 extern s32 func_8001F378(void *ptr);
 extern s32 func_8003D714(s32, s32, s32);
 extern void func_8001C6EC(GameState *state);
@@ -166,7 +166,7 @@ extern s32 func_80018768(u8 *data);
 extern void func_8001B228(void);
 extern void func_8001F824(void);
 extern void func_8001E8C0(void);
-extern void func_800140A0();
+extern void func_800140A0(u8 intr, u8 *result); /* CD ready callback */
 extern s16 func_8001AEE0(s32 slot);
 extern void func_8003D0D4(void);
 extern s32 func_8001C068(s32 which);
@@ -200,7 +200,15 @@ extern Unk16 D_80057FE0[2];
 extern s16 D_80057FC2, D_80057FC4, D_80057FC6, D_80057FC8, D_80057FCA, D_80057FCC;
 extern s16 D_80057FCE, D_80057FD0, D_80057FD2, D_80057FD4, D_80057FD6, D_80057FD8;
 extern s16 D_80057FDA;
-extern char D_80058B58[0x44]; /* controller receive buffers (2 x 0x22) */
+/* Controller receive buffer (InitPAD), one per port */
+typedef struct {
+    u8 status;     /* 0 = data valid */
+    u8 type;       /* 0x41 digital, 0x73 analog, 0x53 analog joystick, 0x12 mouse */
+    u8 buttons[2]; /* active low */
+    u8 analog[4];
+    u8 rest[0x1A];
+} PadBuf;
+extern PadBuf D_80058B58[2];
 extern s16 D_80058030, D_80058032, D_80058034, D_80058036;
 extern s16 D_80058BA4, D_80058BA6, D_80058BA8, D_80058BAA;
 extern u8 D_80058BB6, D_80058BB7;
@@ -261,6 +269,10 @@ extern u8 D_8001052C[]; /* "CB2ASAVE" */
 extern char D_80010C50[]; /* "sio:" (link cable serial port) */
 extern s32 D_80045364; /* last used FileRequest slot */
 extern FileRequest D_800502E8[20];
+extern s32 D_80045368;          /* FileRequest slot being read */
+extern volatile s32 D_80045358; /* CD callback count */
+extern volatile s32 D_8004535C; /* CD error count */
+extern volatile s32 D_80045360; /* CD reseek count */
 extern s16 D_800570D2[];
 extern u16 D_800570D4;
 extern s16 D_800570D6;
@@ -617,7 +629,7 @@ void func_80013FB8(s32 slot) {
     D_800502E8[slot].cur = D_800502E8[slot].dest;
     D_800502E8[slot].remaining = D_800502E8[slot].size;
     D_80045354 = CdPosToInt((CdlLOC *)&g_FileTable[D_800502E8[slot].index]);
-    CdReadyCallback(func_800140A0);
+    CdReadyCallback((void (*)())func_800140A0);
     CdControl(CdlReadN, (u_char *)&g_FileTable[D_800502E8[slot].index], 0);
     D_80045350 = VSync(-1);
 }
@@ -1538,7 +1550,79 @@ s32 func_8001B1AC(u8 *data) {
 
 INCLUDE_ASM("asm/nonmatchings/game", func_8001B228);
 
-INCLUDE_ASM("asm/nonmatchings/game", func_8001B320);
+/* Read pad `port`: its buttons (1 = pressed), or 0xFFFF0000 if no valid data.
+   If info is given it gets the 4 analog (or mouse) bytes and, at [4], the pad type. */
+u32 func_8001B320(s32 port, u8 *info) {
+    u32 buttons;
+    u32 old;
+
+    if (D_80058B58[port].status == 0) {
+        if (info != NULL) {
+            info[4] = D_80058B58[port].type;
+        }
+        if (D_80058B58[port].type == 0x41 || D_80058B58[port].type == 0x53 ||
+            D_80058B58[port].type == 0x73) {
+            buttons = ~((D_80058B58[port].buttons[0] << 8) | D_80058B58[port].buttons[1]) & 0xFFFF;
+        } else {
+            buttons = 0;
+        }
+        switch (D_80058B58[port].type) {
+            case 0x53:
+                /* analog joystick: move the extra buttons to their digital places */
+                old = buttons;
+                if (info != NULL) {
+                    info[0] = D_80058B58[port].analog[0];
+                    info[1] = D_80058B58[port].analog[1];
+                    info[2] = D_80058B58[port].analog[2];
+                    info[3] = D_80058B58[port].analog[3];
+                }
+                buttons &= 0xFF61;
+                buttons |= (old & 4) << 5;
+                buttons |= (old & 0xA) << 1;
+                buttons |= (old & 0x10) >> 1;
+                old &= 0x80;
+                old >>= 6;
+                buttons |= old;
+                break;
+            case 0x73:
+                if (info != NULL) {
+                    info[0] = D_80058B58[port].analog[0];
+                    info[1] = D_80058B58[port].analog[1];
+                    info[2] = D_80058B58[port].analog[2];
+                    info[3] = D_80058B58[port].analog[3];
+                }
+                break;
+            case 0x12:
+                if (info != NULL) {
+                    info[0] = D_80058B58[port].analog[0];
+                    info[1] = D_80058B58[port].analog[1];
+                    info[2] = ~D_80058B58[port].buttons[0];
+                    buttons &= ~3;
+                    info[3] = ~D_80058B58[port].buttons[1];
+                }
+                break;
+            case 0x41:
+            default:
+                if (info != NULL) {
+                    info[0] = 0;
+                    info[1] = 0;
+                    info[2] = 0;
+                    info[3] = 0;
+                }
+                break;
+        }
+    } else {
+        buttons = 0xFFFF0000;
+        if (info != NULL) {
+            info[0] = 0;
+            info[1] = 0;
+            info[2] = 0;
+            info[3] = 0;
+            info[4] = 0;
+        }
+    }
+    return buttons;
+}
 
 void func_8001B59C(void) {
     D_80047D18[0] = 0;
