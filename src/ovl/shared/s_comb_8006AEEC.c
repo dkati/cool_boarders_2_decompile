@@ -1,0 +1,123 @@
+typedef struct {
+    u32 flg;
+    MATRIX coord;
+} S_s_comb_8006AEEC_C;
+extern s32 sd_comb_800A5AE8;
+extern s32 sd_comb_80099ED4;
+extern void func_8002EE40();
+extern void func_80032908();
+extern void GsGetLw();
+extern void GsGetLs();
+extern void GsSetLightMatrix();
+extern void GsSetLsMatrix();
+extern MATRIX *ScaleMatrix();
+
+#ifdef NON_MATCHING
+/* The arrow above the rider pointing down the course: aim at the triangle
+   two steps ahead of the rider's (turning at most 0x5B a frame from prev),
+   grow it in over 12 frames (*grow counts up while dir == -1, down
+   otherwise; hold freezes it), draw obj. Returns the new angle. */
+s32 s_comb_8006AEEC(u_long *ot, s32 *grow, s32 hold, u8 *r, u8 *obj, s32 prev, s32 dir, s32 shift) {
+    u8 *cam = *(u8 **)(r + 0x6D8);
+    s16 mode = *(s16 *)(cam + 0);
+    s16 mode_was = *(s16 *)(cam + 2);
+    s32 view[8];
+    MATRIX m;
+    VECTOR sc;
+    S_s_comb_8006AEEC_C *c;
+    s32 full = 0, a, n, i, k, d, sz;
+    s16 *t;
+
+    view[0] = 0;
+    view[1] = 0;
+    view[2] = 0x200;
+    view[3] = 0;
+    view[4] = 0;
+    view[5] = 0;
+    view[6] = 0;
+    view[7] = 0;
+#ifdef PORT
+    *(volatile s32 *)0x80000000 = 0; /* the PS1 code writes 0 to address 0 */
+#else
+    *(volatile s32 *)0 = 0;
+#endif
+    func_8002EE40(400);
+    GsSetRefView2(view);
+    n = *(s16 *)(r + 0x94);
+    for (i = 0; i < 3; i++) {
+        if (n < *(s16 *)(r + 0x14 + i * 2)) {
+            n = *(s16 *)(r + 0x14 + i * 2);
+        }
+    }
+    for (k = 0; k < 2; k++) {
+        t = (s16 *)(sd_comb_800A5AE8 + n * 0x38 + 0xC);
+        for (i = 0; i < 3; i++) {
+            if (n < t[i]) {
+                n = t[i];
+            }
+        }
+    }
+    t = (s16 *)(sd_comb_800A5AE8 + n * 0x38);
+    a = ratan2(*(s32 *)(r + 0x84) - ((s32 *)t)[0], *(s32 *)(r + 0x8C) - ((s32 *)t)[2]) - *(s16 *)(cam + 0x2E);
+    if (mode == 1 || mode == 5) {
+        if (*(s16 *)(r + 0xC54) == 0) {
+            a = a - *(s16 *)(r + 0x1DA);
+        } else {
+            a = a + 0x800 - *(s16 *)(r + 0x1DA);
+        }
+    }
+    a = (-a << 20) >> 20;
+    if (mode != mode_was) {
+        prev = a;
+    }
+    d = ((a - prev) << 20) >> 20;
+    if (d > 0x5B) {
+        a = prev + 0x5B;
+    } else if (d < -0x5B) {
+        a = prev - 0x5B;
+    }
+    a = (a << 20) >> 20;
+    c = *(S_s_comb_8006AEEC_C **)(obj + 4);
+    c->coord = D_80058E20;
+    RotMatrixZ(a, &c->coord);
+    RotMatrixX(0x288, &c->coord);
+    c->flg = 0;
+    GsGetLw(c, &m);
+    GsSetLightMatrix(&m);
+    if (*grow > 0) {
+        sz = *grow * 0x160;
+        if (sz > 0x1000) {
+            sz = 0x1000;
+            full = -1;
+        }
+    } else {
+        *grow = 0;
+        sz = 0;
+    }
+    sc.vx = sz;
+    sc.vy = sz;
+    sc.vz = sz;
+    ScaleMatrix(&c->coord, &sc);
+    c->coord.t[0] = 3;
+    c->coord.t[1] = -0x50;
+    c->flg = 0;
+    GsGetLs(c, &m);
+    GsSetLsMatrix(&m);
+    func_80032908(obj, ot, shift, sd_comb_80099ED4 * 4 + 0x1F800000);
+    if (hold == 0) {
+        if (dir == -1) {
+            if (full == -1) {
+                *grow = 0x1E;
+            } else if (*grow < 0x1E) {
+                *grow += 1;
+            }
+        } else {
+            *grow -= 1;
+        }
+    }
+    func_8002EE40(*(u16 *)(cam + 0xA));
+    return a;
+}
+#else
+INCLUDE_ASM(OVL_ASM_DIR, s_comb_8006AEEC);
+#endif

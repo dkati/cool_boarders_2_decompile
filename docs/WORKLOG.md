@@ -2018,6 +2018,22 @@ NON_MATCHING, the matching build does not (still byte-identical, sha1 checked).
 - Checked: all 15 files match their sha1; both play tests give the same
   frames as before (the demo race runs the gravity code every frame).
 
+### 128. Twenty-fifth batch (4 NON_MATCHING)
+- s_comb_80069E00 (comb/free/vs) and its bp/omt/sbc1/tm twin s_bp_80068BA0:
+  fill the controller-vibration request from the rider (heading error,
+  the tricks being held, distance to the last mark, the power bar, the
+  lean and turn input). Twins differ in the 0x48xx/0xC3x/0x89x offsets
+  and the three strength tables.
+- s_comb_8006AEEC (comb/free) and its twin s_bp_80069C8C: the 3D arrow over
+  the rider that points down the course (aims at the triangle two steps
+  ahead, turns at most 0x5B a frame, grows in over 12 frames). The
+  original writes 0 to address 0 at the start; under PORT that goes to
+  0x80000000 (the same RAM the PS1 hits, through the mirror).
+  GsDOBJ2/GsCOORDINATE2 are not visible to the shared files, so a small
+  local {flg, MATRIX} type is used.
+- Checked: all 15 files match their sha1; both play tests give the same
+  frames as before.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.
