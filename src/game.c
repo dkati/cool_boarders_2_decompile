@@ -126,7 +126,7 @@ extern u8 D_80010A3C[];
 extern CardTitle D_8001030C;
 extern CardClut D_80010350;
 extern CardIcon D_80010370;
-extern void func_80018044(u8 *buf, s32 type, s32 frames, CardClut *clut, CardIcon *icon, CardTitle *title);
+extern s32 func_80018044(u8 *buf, s32 type, s32 frames, u8 *clut, u8 *icon, u8 *title);
 extern TILE *func_80018604(u_long *ot, TILE *tile);
 /* Draw string `text` at (x, y) with font cells from `font` (func_80012C30) */
 extern void *func_80012C30(u_long *ot, void *p, RECT *font, s32 clut, s32 x, s32 y, char *text, u8 *rgb, s32 flag);
@@ -1258,7 +1258,47 @@ INCLUDE_ASM("asm/nonmatchings/game", func_80017CFC);
 
 INCLUDE_ASM("asm/nonmatchings/game", func_80017DE8);
 
-INCLUDE_ASM("asm/nonmatchings/game", func_80018044);
+/* Build a memory card file header in buf: "SC", icon flag + frame count, the
+   Shift-JIS title, the 16-colour CLUT, then each 128-byte icon frame. Returns
+   the number of 128-byte blocks used (frames + 1) */
+s32 func_80018044(u8 *buf, s32 type, s32 frames, u8 *clut, u8 *icon, u8 *title) {
+    s32 n;
+    s32 i, j;
+    u8 *dst;
+    u8 *src;
+
+    n = frames + 1;
+    for (i = 0; i < n * 128; i++) {
+        buf[i] = 0;
+    }
+    buf[0] = 'S';
+    buf[1] = 'C';
+    buf[2] = frames % 4 + 0x10;
+    buf[3] = type;
+    src = title;
+    for (i = 0; i < 0x40; i += 2) {
+        if (src[0] == 0) {
+            break;
+        }
+        (buf + i)[4] = src[0];
+        (buf + i)[5] = src[1];
+        src += 2;
+    }
+    for (i = 0; i < 0x20; i++) {
+        (buf + i)[0x60] = *clut++;
+    }
+    for (i = 0; i < frames; i++) {
+        type = 0;
+        /* the original reuses the title pointer variable for the row offset */
+        src = (u8 *)(i << 7);
+        clut = buf + 0x80;
+        for (; type < 0x80; type++) {
+            *clut++ = icon[(s32)src + type];
+        }
+        buf += 0x80;
+    }
+    return n;
+}
 
 /* Open a memory card file for writing, creating it (`blocks` long) if needed */
 s32 func_80018150(char *name, s32 blocks) {
@@ -1465,7 +1505,7 @@ s32 func_80018968(char *name, u8 *buf) {
         for (i = 0x1FFF; i >= 0; i--) {
             buf[i] = 0;
         }
-        func_80018044(buf, 1, 3, &clut, &icon, &title);
+        func_80018044(buf, 1, 3, clut.b, icon.b, title.b);
         for (i = 0; i < 8; i++) {
             hdr[i] = src[i];
         }
@@ -1882,7 +1922,7 @@ s32 func_8001AAD0(char *name, u8 *buf, s32 n) {
     do {
         *p++ = 0;
     } while (p < buf + 0x2280);
-    func_80018044(buf, 2, 1, &clut, &icon, &title);
+    func_80018044(buf, 2, 1, clut.b, icon.b, title.b);
     hdr = buf + 0x200;
     src = D_80010A3C;
     for (i = 0; i < 8; i++) {

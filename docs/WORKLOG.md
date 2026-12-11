@@ -1102,6 +1102,22 @@ git clone --depth 1 https://github.com/simonlindholm/asm-differ.git third_party/
   researched in depth (step 52).
 - Result: unchanged, `game: 109/163 functions in C, 0 mismatching`; all 15 binaries OK.
 
+### 79. Memory card header builder (old park) → 110/163
+- `func_80018044(buf, type, frames, clut, icon, title)` (parked in step 51): **builds
+  a memory card file header**. It clears `(frames+1)*128` bytes, writes "SC", the icon
+  flag + frame count and the Shift-JIS title (2 bytes at a time, up to 64), the
+  16-colour CLUT at 0x60, then each 128-byte icon frame. It returns frames + 1 (the
+  number of 128-byte blocks).
+  - Matching needed: plain `u8 *` parameters (callers now pass `clut.b`, `icon.b`,
+    `title.b`); the CLUT parameter is incremented directly; the title is walked
+    through a local `src`.
+  - The icon loop reuses the `type`/`clut` parameters as its counter/pointer. The
+    row offset `i << 7` reuses the `src` variable: an odd trick, but it is what the
+    registers show.
+- Retried `func_800139C4` (byte mirror): still only registers differ after 20+ forms.
+  The draft is in `docs/nonmatching/func_800139C4.c`.
+- Result: `game: 110/163 functions in C, 0 mismatching`; all 15 binaries OK.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.
