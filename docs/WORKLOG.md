@@ -1992,6 +1992,19 @@ NON_MATCHING, the matching build does not (still byte-identical, sha1 checked).
   got a prototype in shared.h.
 - Checked: all 15 files match their sha1; both play tests unchanged.
 
+### 126. Twenty-third batch (3 NON_MATCHING)
+- s_comb_8007379C (comb/free) and its bp/omt/sbc1/tm twin s_bp_80071D78:
+  put the rider on the course. Either keep the speed and recompute it
+  (from == -1), or find the ground under the position (two ground queries,
+  the lower valid one wins). Then reset the body and board matrices, the
+  list and the last two motion states (0x28 bytes at 0x80 -> 0xD8,
+  0x28 -> 0x80). The twins differ in the 0x48xx/0xCxx offsets and in the
+  list pointer: 0x4914 in comb but 0x490C in bp (m2c showed 0x490C for
+  both; the asm says otherwise).
+- s_comb_8009042C (board-stats panel: two labels and the board-kind name)
+- Checked: all 15 files match their sha1; both play tests give the same
+  frames as before.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.

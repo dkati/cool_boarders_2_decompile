@@ -296,7 +296,7 @@ INCLUDE_ASM("asm/ovl/bp/nonmatchings/bp", s_comb_80073254);
 
 INCLUDE_ASM("asm/ovl/bp/nonmatchings/bp", func_800718A4);
 
-INCLUDE_ASM("asm/ovl/bp/nonmatchings/bp", s_bp_80071D78);
+#include "ovl/shared/s_bp_80071D78.c"
 
 INCLUDE_ASM("asm/ovl/bp/nonmatchings/bp", func_800720D8);
 
@@ -585,7 +585,7 @@ INCLUDE_ASM("asm/ovl/bp/nonmatchings/bp", s_comb_8008FE70);
 
 #include "ovl/shared/s_comb_80090354.c"
 
-INCLUDE_ASM("asm/ovl/bp/nonmatchings/bp", s_comb_8009042C);
+#include "ovl/shared/s_comb_8009042C.c"
 
 #include "ovl/shared/s_comb_80090750.c"
 

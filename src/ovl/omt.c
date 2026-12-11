@@ -296,7 +296,7 @@ INCLUDE_ASM("asm/ovl/omt/nonmatchings/omt", s_comb_80073254);
 
 INCLUDE_ASM("asm/ovl/omt/nonmatchings/omt", s_omt_80071CD0);
 
-INCLUDE_ASM("asm/ovl/omt/nonmatchings/omt", s_bp_80071D78);
+#include "ovl/shared/s_bp_80071D78.c"
 
 INCLUDE_ASM("asm/ovl/omt/nonmatchings/omt", func_800724F0);
 
