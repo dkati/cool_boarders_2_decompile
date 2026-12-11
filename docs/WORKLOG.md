@@ -1253,6 +1253,30 @@ git clone --depth 1 https://github.com/simonlindholm/asm-differ.git third_party/
   movie, which needs the MDEC video decoder and CD streaming (not done yet;
   `.STR` files are hidden for now). Nothing is drawn yet: the GPU is next.
 
+### 89. Milestone 3: the title screen draws natively
+- `port/gpu.c`: software GPU. 1024x512 VRAM; GP0 polygons (flat/gouraud,
+  textured 4/8/15-bit with CLUT, semi-transparency, texture window, mask bit),
+  lines and polylines, rectangles/sprites, fill, VRAM copies and CPU transfers;
+  GP1 display control; GPUSTAT.
+- `port/hw.c`: hardware registers and DMA (MDEC in/out, GPU block and linked-list,
+  CD, ordering-table clear) with completion flags and DMACallback callbacks.
+  An **emulated clock** (CPU cycles; each function entry counts ~120) makes
+  vertical blank and CD sectors timed "interrupts" handled at the next function
+  entry outside a critical section. `VSync(0)` jumps the clock to the next
+  vertical blank. This fixed the busy-wait loops (they time out on real time).
+- `port/mdec.c`: the movie decoder (run-length, IDCT, YUV to RGB, 15/24-bit).
+- `port/platform.c`: a plain Win32 window (scaled 3x), keyboard as pad 1, 60 fps;
+  `CB2_HEADLESS`, `CB2_SHOT=n,...` (BMP screenshots), `CB2_FASTCD=n`.
+- CD: sectors arrive at real 2x speed; Setloc/ReadS semantics fixed; CD data
+  port and CdReady status for the streaming library; XA audio sectors skipped.
+- Overlay functions can be replaced too (`overlay:function` in overrides.txt,
+  `port/overlays_ovr.c`). The intro movie player in MODE_SEL is skipped for now:
+  the first movie frame arrives intact, but the streaming library's ring status
+  never reaches "ready" (to be continued; `CB2_MOVIES=1` runs the real player).
+- Result: UEP logo, then the **Cool Boarders 2 title screen** ("Press X Button or
+  Start Button") draw correctly. After idling, the attract demo's "Now Loading"
+  screen draws; the demo does not start yet.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.

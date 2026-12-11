@@ -1,22 +1,34 @@
-/* Platform layer: window, picture, input. For now: count frames only. */
+/* Platform layer (Windows): window, picture, keyboard, frame timing.
+ *
+ * Keys: arrows = d-pad, Z = cross, X = circle, A = square, S = triangle,
+ *       Enter = start, Space = select, Q/W = L1/R1, 1/2 = L2/R2, Esc = quit.
+ * Environment: CB2_HEADLESS=1 (no window), CB2_FAST=1 (no 60 fps limit),
+ *       CB2_FRAMES=n (stop after n frames), CB2_SHOT=n[,n...] (save frame n as
+ *       build/port/shot_n.bmp). */
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
 #include "runtime.h"
 #include <stdio.h>
 #include <stdlib.h>
 
 void rt_dump_trace(void);
+void gpu_display(u32 *out, int *w, int *h);
+extern u16 rt_pad_buttons;
 
 static volatile unsigned frames;
+static int headless, fast;
+static HWND wnd;
+static u32 pixels[640 * 480];
+static int pic_w = 320, pic_h = 240;
 
-/* watchdog: if no frame finishes for 5 seconds, show where the code is */
-#include <pthread.h>
-#include <unistd.h>
-static void *watchdog(void *arg)
+/* ---- watchdog: if no frame finishes for 5 seconds, show where the code is --- */
+static DWORD WINAPI watchdog(LPVOID arg)
 {
     unsigned last = ~0u;
     int still = 0;
     (void)arg;
     for (;;) {
-        sleep(1);
+        Sleep(1000);
         if (frames == last) {
             if (++still == 5) {
                 fprintf(stderr, "watchdog: no frame for 5 seconds (frame %u)\n", frames);
@@ -29,35 +41,152 @@ static void *watchdog(void *arg)
                         fclose(d);
                     }
                 }
-                _exit(2);
+                ExitProcess(2);
             }
         } else {
             still = 0;
             last = frames;
         }
     }
-    return NULL;
+    return 0;
+}
+
+static LRESULT CALLBACK wndproc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
+{
+    switch (msg) {
+    case WM_CLOSE:
+    case WM_DESTROY:
+        ExitProcess(0);
+    case WM_KEYDOWN:
+        if (wp == VK_ESCAPE)
+            ExitProcess(0);
+        break;
+    case WM_PAINT: {
+        PAINTSTRUCT ps;
+        HDC dc = BeginPaint(h, &ps);
+        RECT rc;
+        GetClientRect(h, &rc);
+        BITMAPINFO bi = {0};
+        bi.bmiHeader.biSize = sizeof bi.bmiHeader;
+        bi.bmiHeader.biWidth = pic_w;
+        bi.bmiHeader.biHeight = -pic_h;
+        bi.bmiHeader.biPlanes = 1;
+        bi.bmiHeader.biBitCount = 32;
+        bi.bmiHeader.biCompression = BI_RGB;
+        StretchDIBits(dc, 0, 0, rc.right, rc.bottom, 0, 0, pic_w, pic_h, pixels, &bi,
+                      DIB_RGB_COLORS, SRCCOPY);
+        EndPaint(h, &ps);
+        return 0;
+    }
+    }
+    return DefWindowProcA(h, msg, wp, lp);
 }
 
 void plat_init(void)
 {
-    pthread_t t;
-    pthread_create(&t, NULL, watchdog, NULL);
+    headless = getenv("CB2_HEADLESS") != NULL;
+    fast = getenv("CB2_FAST") != NULL || headless;
+    CreateThread(NULL, 0, watchdog, NULL, 0, NULL);
+    if (headless)
+        return;
+    WNDCLASSA wc = {0};
+    wc.lpfnWndProc = wndproc;
+    wc.hInstance = GetModuleHandleA(NULL);
+    wc.lpszClassName = "cb2";
+    wc.hCursor = LoadCursorA(NULL, (LPCSTR)IDC_ARROW);
+    RegisterClassA(&wc);
+    RECT r = {0, 0, 960, 720};
+    AdjustWindowRect(&r, WS_OVERLAPPEDWINDOW, FALSE);
+    wnd = CreateWindowA("cb2", "Cool Boarders 2 (native)", WS_OVERLAPPEDWINDOW | WS_VISIBLE,
+                        CW_USEDEFAULT, CW_USEDEFAULT, r.right - r.left, r.bottom - r.top, NULL,
+                        NULL, wc.hInstance, NULL);
+}
+
+static void save_bmp(const char *path)
+{
+    FILE *f = fopen(path, "wb");
+    if (!f)
+        return;
+    u32 size = 54 + pic_w * pic_h * 4;
+    u8 h[54] = {'B', 'M'};
+    memcpy(h + 2, &size, 4);
+    h[10] = 54;
+    h[14] = 40;
+    s32 w = pic_w, hh = -pic_h;
+    memcpy(h + 18, &w, 4);
+    memcpy(h + 22, &hh, 4);
+    h[26] = 1;
+    h[28] = 32;
+    fwrite(h, 1, 54, f);
+    fwrite(pixels, 4, (size_t)pic_w * pic_h, f);
+    fclose(f);
+}
+
+static void read_keys(void)
+{
+    static const struct { int vk, bit; } map[] = {
+        {VK_SPACE, 0}, {VK_RETURN, 3}, {VK_UP, 4}, {VK_RIGHT, 5}, {VK_DOWN, 6}, {VK_LEFT, 7},
+        {'1', 8}, {'2', 9}, {'Q', 10}, {'W', 11}, {'S', 12}, {'X', 13}, {'Z', 14}, {'A', 15},
+    };
+    u16 b = 0xFFFF;
+    if (wnd && GetForegroundWindow() == wnd)
+        for (unsigned i = 0; i < sizeof map / sizeof map[0]; i++)
+            if (GetAsyncKeyState(map[i].vk) & 0x8000)
+                b &= ~(1u << map[i].bit);
+    rt_pad_buttons = b;
 }
 
 void plat_frame(void)
 {
     static int max_frames = -1;
+    static LARGE_INTEGER freq, next;
     if (max_frames < 0) {
         const char *e = getenv("CB2_FRAMES");
         max_frames = e ? atoi(e) : 0;
+        QueryPerformanceFrequency(&freq);
+        QueryPerformanceCounter(&next);
     }
     frames++;
-    if (frames % 60 == 0)
+    gpu_display(pixels, &pic_w, &pic_h);
+
+    const char *shots = getenv("CB2_SHOT");
+    if (shots) {
+        char buf[256], *tok;
+        snprintf(buf, sizeof buf, "%s", shots);
+        for (tok = strtok(buf, ","); tok; tok = strtok(NULL, ","))
+            if ((unsigned)atoi(tok) == frames) {
+                char path[64];
+                snprintf(path, sizeof path, "build/port/shot_%u.bmp", frames);
+                save_bmp(path);
+                fprintf(stderr, "saved %s\n", path);
+            }
+    }
+    if (wnd) {
+        MSG m;
+        while (PeekMessageA(&m, NULL, 0, 0, PM_REMOVE)) {
+            TranslateMessage(&m);
+            DispatchMessageA(&m);
+        }
+        InvalidateRect(wnd, NULL, FALSE);
+        UpdateWindow(wnd);
+        read_keys();
+    }
+    if (!fast) { /* 60 frames a second */
+        LARGE_INTEGER now;
+        next.QuadPart += freq.QuadPart / 60;
+        QueryPerformanceCounter(&now);
+        if (next.QuadPart > now.QuadPart)
+            Sleep((DWORD)((next.QuadPart - now.QuadPart) * 1000 / freq.QuadPart));
+        else
+            next = now;
+    }
+    if (frames % 600 == 0)
         fprintf(stderr, "frame %u\n", frames);
     if (max_frames && frames >= (unsigned)max_frames) {
         fprintf(stderr, "stopping after %u frames (CB2_FRAMES)\n", frames);
+        void gpu_debug(void);
+        gpu_debug();
         rt_dump_trace();
-        exit(0);
+        ExitProcess(0);
     }
 }

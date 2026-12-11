@@ -14,12 +14,14 @@ extern int rt_verbose;
 
 static FILE *disc;
 static u32 cur_lba;     /* next sector to read */
+static u32 loc_lba;     /* position set by Setloc: where the next read starts */
 static u8 sector[RAW];  /* last sector read */
 static u32 sector_pos;  /* read position in it (CdGetSector continues) */
 static u32 cd_mode;     /* CdlSetmode value */
 static int reading;     /* CdlReadN/ReadS in progress */
 static u32 ready_cb, sync_cb, read_cb;
 static u32 read_left, read_dst; /* CdRead in progress */
+static void schedule_next(void);
 
 static int bcd(int v)
 {
@@ -186,13 +188,15 @@ static void control(CPU *c, u32 com, u32 param, u32 result)
     switch (com) {
     case 0x02: /* Setloc */
         if (param)
-            cur_lba = loc_to_lba(param);
+            loc_lba = cur_lba = loc_to_lba(param);
         break;
     case 0x06: /* ReadN */
     case 0x1B: /* ReadS */
         if (param) /* with a position: seek there first */
-            cur_lba = loc_to_lba(param);
+            loc_lba = loc_to_lba(param);
+        cur_lba = loc_lba;
         reading = 1;
+        schedule_next();
         break;
     case 0x08: /* Stop */
     case 0x09: /* Pause */
@@ -206,7 +210,8 @@ static void control(CPU *c, u32 com, u32 param, u32 result)
     case 0x15: /* SeekL */
     case 0x16: /* SeekP */
         if (param)
-            cur_lba = loc_to_lba(param);
+            loc_lba = loc_to_lba(param);
+        cur_lba = loc_lba;
         reading = 0;
         break;
     case 0x10: /* GetlocL */
@@ -219,6 +224,7 @@ static void control(CPU *c, u32 com, u32 param, u32 result)
     }
     if (result)
         MEM_SB(result, 0x02); /* status: motor on */
+    schedule_next();
 }
 
 /* int CdControl(u_char com, u_char *param, u_char *result) and the B/F variants */
@@ -249,6 +255,7 @@ void ovr_CdRead(CPU *c)
         fprintf(stderr, "CdRead %u sectors at lba %u to %08X mode %02X\n", read_left, cur_lba,
                 read_dst, cd_mode);
     int size = (cd_mode & 0x20) ? 2340 : 2048, off = (cd_mode & 0x20) ? 12 : 24;
+    cur_lba = loc_lba;
     while (read_left) {
         if (!read_raw(cur_lba, sector))
             break;
@@ -258,6 +265,7 @@ void ovr_CdRead(CPU *c)
         cur_lba++;
         read_left--;
     }
+    loc_lba = cur_lba;
     c->r[2] = 1;
     if (read_cb)
         rt_call_guest2(c, read_cb, 2 /* CdlComplete */, CD_RESULT_ADDR);
@@ -316,9 +324,31 @@ void ovr_CdSync(CPU *c)
     c->r[2] = 2; /* CdlComplete */
 }
 
+static int in_ready_cb; /* a sector was just handed over */
+
 void ovr_CdReady(CPU *c)
 {
-    c->r[2] = 0; /* CdlNoIntr */
+    if (in_ready_cb) {
+        if (c->r[5])
+            MEM_SB(c->r[5], 0x22); /* motor on, reading */
+        c->r[2] = 1; /* CdlDataReady */
+    } else {
+        c->r[2] = 0; /* CdlNoIntr */
+    }
+}
+
+/* CD controller ports, as far as the streaming library reads them directly */
+u32 cd_port_read(u32 off)
+{
+    u32 base = (cd_mode & 0x20) ? 12 : 24;
+    switch (off) {
+    case 0: /* status: parameter FIFO empty and not full; data FIFO has data */
+        return 0x18 | (base + sector_pos < RAW ? 0x40 : 0);
+    case 2: /* data FIFO */
+        return base + sector_pos < RAW ? sector[base + sector_pos++] : 0;
+    default:
+        return 0;
+    }
 }
 
 void ovr_CdFlush(CPU *c)
@@ -336,21 +366,51 @@ void ovr_CdStatus(CPU *c)
     c->r[2] = 0x02;
 }
 
-/* Called once per vblank: hand sectors of a ReadN/ReadS to the ready callback.
-   (A real 2x drive gives 150 sectors a second, 2.5 a frame; loading here is faster.) */
-void cd_vblank(CPU *c)
+/* The "sector ready" interrupt (hw.c calls this when the next sector is due):
+   hand one sector to the ready callback. A 2x drive gives 150 sectors a second.
+   CB2_FASTCD=n makes loading n times faster. */
+extern u64 rt_cycles, rt_next_sector;
+
+static void schedule_next(void)
 {
-    for (int n = 0; n < 16 && reading; n++) {
-        if (!read_raw(cur_lba, sector)) {
+    static int speedup = -1;
+    if (speedup < 0) {
+        const char *e = getenv("CB2_FASTCD");
+        speedup = e ? atoi(e) : 1;
+        if (speedup < 1)
+            speedup = 1;
+    }
+    u32 per_sec = (cd_mode & 0x80) ? 150 : 75;
+    rt_next_sector = reading ? rt_cycles + 33868800u / per_sec / speedup : ~0ull;
+}
+
+void cd_sector_irq(CPU *c)
+{
+    for (;;) {
+        if (!reading || !read_raw(cur_lba, sector)) {
             reading = 0;
             break;
         }
         cur_lba++;
         sector_pos = 0;
+        /* real-time (XA) mode: audio sectors go to the sound chip, not to the CPU */
+        if ((cd_mode & 0x40) && (sector[18] & 0x04))
+            continue;
         MEM_SB(CD_RESULT_ADDR, 0x22); /* status: motor on, reading */
-        if (ready_cb)
+        if (ready_cb) {
+            in_ready_cb = 1;
             rt_call_guest2(c, ready_cb, 1 /* CdlDataReady */, CD_RESULT_ADDR);
-        else
-            break;
+            in_ready_cb = 0;
+            if (rt_verbose > 2) {
+                u32 slot = MEM_LW(0x800570C0);
+                fprintf(stderr, "sector %u mode %02X pos %u: slot %08X:", cur_lba - 1, cd_mode,
+                        sector_pos, slot);
+                for (int i = 0; i < 16; i += 4)
+                    fprintf(stderr, " %08X", MEM_LW(slot + i));
+                fprintf(stderr, "\n");
+            }
+        }
+        break;
     }
+    schedule_next();
 }

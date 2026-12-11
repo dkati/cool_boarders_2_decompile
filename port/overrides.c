@@ -66,20 +66,21 @@ static void pad_update(void)
 static u32 vsync_count;
 static u32 vsync_callback;
 void plat_frame(void);  /* platform.c: show the picture, handle the window */
-void cd_vblank(CPU *c); /* cdrom.c */
+void rt_wait_vblank(void);
+u32 rt_vblank_count_cycles(void);
 
-static void vblank(CPU *c)
+/* the vertical blank interrupt (hw.c calls this 60 times a second) */
+void vblank_irq(CPU *c)
 {
     vsync_count++;
     pad_update();
-    cd_vblank(c);
     plat_frame();
     if (vsync_callback)
         rt_call_guest(c, vsync_callback, 0);
 }
 
 /* VSync(mode): 0 = wait for the next vblank, n > 1 = wait n vblanks,
-   1 = return time since the last one, < 0 = return the vblank counter */
+   1 = time since the last one (in horizontal lines), < 0 = the vblank counter */
 void ovr_VSync(CPU *c)
 {
     s32 mode = (s32)c->r[4];
@@ -88,12 +89,12 @@ void ovr_VSync(CPU *c)
         return;
     }
     if (mode == 1) {
-        c->r[2] = 0;
+        c->r[2] = rt_vblank_count_cycles() / 2154; /* cycles per line */
         return;
     }
     int n = mode == 0 ? 1 : mode;
     for (int i = 0; i < n; i++)
-        vblank(c);
+        rt_wait_vblank();
     c->r[2] = 0;
 }
 

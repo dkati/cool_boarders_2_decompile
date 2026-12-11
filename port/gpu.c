@@ -1,0 +1,584 @@
+/* Software GPU: 1024x512 16-bit VRAM, the GP0 drawing commands and GP1 display
+ * control, as the PS1 GPU does them. Commands arrive through gpu_gp0() (port
+ * writes and DMA channel 2). */
+#include "runtime.h"
+#include <stdio.h>
+#include <stdlib.h>
+
+extern int rt_verbose;
+
+u16 gpu_vram[512][1024];
+
+/* ---- state ------------------------------------------------------------- */
+static struct {
+    /* drawing */
+    int area_x0, area_y0, area_x1, area_y1; /* drawing area, inclusive */
+    int off_x, off_y;                       /* drawing offset */
+    u32 texpage;                            /* E1 */
+    int tw_mask_x, tw_mask_y, tw_off_x, tw_off_y;
+    int set_mask, check_mask;
+    /* display */
+    int disp_x, disp_y;
+    int hrange0, hrange1, vrange0, vrange1;
+    u32 disp_mode;
+    int disp_enabled;
+    int dma_dir;
+    /* command assembly */
+    u32 cmd[16];
+    int cmd_len, cmd_need;
+    int polyline; /* collecting a polyline */
+    /* CPU <-> VRAM transfers */
+    int xfer; /* 0 none, 1 to VRAM, 2 from VRAM */
+    int xfer_x, xfer_y, xfer_w, xfer_h, xfer_i, xfer_n;
+    u32 gpuread;
+} g;
+
+/* ---- helpers ----------------------------------------------------------- */
+static inline int sx11(u32 v)
+{
+    return (int)((v & 0x7FF) ^ 0x400) - 0x400;
+}
+
+static inline u16 rgb24to15(u32 c)
+{
+    return (u16)(((c >> 3) & 0x1F) | (((c >> 11) & 0x1F) << 5) | (((c >> 19) & 0x1F) << 10));
+}
+
+static inline u16 blend(u16 back, u16 front, int mode)
+{
+    int br = back & 31, bg = (back >> 5) & 31, bb = (back >> 10) & 31;
+    int fr = front & 31, fg = (front >> 5) & 31, fb = (front >> 10) & 31;
+    int r, gg, b;
+    switch (mode) {
+    case 0:
+        r = (br + fr) >> 1, gg = (bg + fg) >> 1, b = (bb + fb) >> 1;
+        break;
+    case 1:
+        r = br + fr, gg = bg + fg, b = bb + fb;
+        break;
+    case 2:
+        r = br - fr, gg = bg - fg, b = bb - fb;
+        break;
+    default:
+        r = br + (fr >> 2), gg = bg + (fg >> 2), b = bb + (fb >> 2);
+        break;
+    }
+    r = r < 0 ? 0 : r > 31 ? 31 : r;
+    gg = gg < 0 ? 0 : gg > 31 ? 31 : gg;
+    b = b < 0 ? 0 : b > 31 ? 31 : b;
+    return (u16)(r | gg << 5 | b << 10 | (front & 0x8000));
+}
+
+static inline void plot(int x, int y, u16 c, int semi, int semi_mode)
+{
+    if (x < g.area_x0 || x > g.area_x1 || y < g.area_y0 || y > g.area_y1)
+        return;
+    u16 *p = &gpu_vram[y & 511][x & 1023];
+    if (g.check_mask && (*p & 0x8000))
+        return;
+    if (semi)
+        c = blend(*p, c, semi_mode);
+    *p = c | (g.set_mask ? 0x8000 : 0);
+}
+
+/* texture lookup; returns 0 for the transparent texel */
+static inline u16 texel(int u, int v, u32 tpage, int clut_x, int clut_y)
+{
+    int tx = (tpage & 15) * 64, ty = ((tpage >> 4) & 1) * 256;
+    int depth = (tpage >> 7) & 3;
+    u &= 255;
+    v &= 255;
+    u = (u & ~(g.tw_mask_x * 8)) | ((g.tw_off_x & g.tw_mask_x) * 8);
+    v = (v & ~(g.tw_mask_y * 8)) | ((g.tw_off_y & g.tw_mask_y) * 8);
+    if (depth == 0) {
+        u16 w = gpu_vram[(ty + v) & 511][(tx + u / 4) & 1023];
+        int idx = (w >> ((u & 3) * 4)) & 15;
+        return gpu_vram[clut_y & 511][(clut_x + idx) & 1023];
+    }
+    if (depth == 1) {
+        u16 w = gpu_vram[(ty + v) & 511][(tx + u / 2) & 1023];
+        int idx = (w >> ((u & 1) * 8)) & 255;
+        return gpu_vram[clut_y & 511][(clut_x + idx) & 1023];
+    }
+    return gpu_vram[(ty + v) & 511][(tx + u) & 1023];
+}
+
+static inline u16 modulate(u16 t, int r, int gg, int b)
+{
+    int tr = ((t & 31) * r) >> 7, tg = (((t >> 5) & 31) * gg) >> 7, tb = (((t >> 10) & 31) * b) >> 7;
+    tr = tr > 31 ? 31 : tr;
+    tg = tg > 31 ? 31 : tg;
+    tb = tb > 31 ? 31 : tb;
+    return (u16)(tr | tg << 5 | tb << 10 | (t & 0x8000));
+}
+
+/* ---- triangles ----------------------------------------------------------- */
+typedef struct {
+    int x, y;
+    int r, g, b;
+    int u, v;
+} Vtx;
+
+static void triangle(const Vtx *a, const Vtx *b, const Vtx *c, int textured, int raw, int gouraud,
+                     int semi, u32 tpage, int clut_x, int clut_y)
+{
+    int semi_mode = (tpage >> 5) & 3;
+    /* PS1 skips polygons bigger than 1023x511 */
+    int minx = a->x, maxx = a->x, miny = a->y, maxy = a->y;
+    if (b->x < minx) minx = b->x;
+    if (c->x < minx) minx = c->x;
+    if (b->x > maxx) maxx = b->x;
+    if (c->x > maxx) maxx = c->x;
+    if (b->y < miny) miny = b->y;
+    if (c->y < miny) miny = c->y;
+    if (b->y > maxy) maxy = b->y;
+    if (c->y > maxy) maxy = c->y;
+    if (maxx - minx >= 1024 || maxy - miny >= 512)
+        return;
+    s64 area = (s64)(b->x - a->x) * (c->y - a->y) - (s64)(c->x - a->x) * (b->y - a->y);
+    if (area == 0)
+        return;
+    if (area < 0) { /* make it counter-clockwise */
+        const Vtx *t = b;
+        b = c;
+        c = t;
+        area = -area;
+    }
+    if (minx < g.area_x0) minx = g.area_x0;
+    if (miny < g.area_y0) miny = g.area_y0;
+    if (maxx > g.area_x1 + 1) maxx = g.area_x1 + 1;
+    if (maxy > g.area_y1 + 1) maxy = g.area_y1 + 1;
+
+    /* edge functions; top-left rule: right and bottom edges are not drawn */
+    const Vtx *v[3] = {a, b, c};
+    for (int y = miny; y < maxy; y++) {
+        for (int x = minx; x < maxx; x++) {
+            s64 w[3];
+            int inside = 1;
+            for (int e = 0; e < 3 && inside; e++) {
+                const Vtx *p = v[(e + 1) % 3], *q = v[(e + 2) % 3];
+                w[e] = (s64)(q->x - p->x) * (y - p->y) - (s64)(q->y - p->y) * (x - p->x);
+                int dy = q->y - p->y, dx = q->x - p->x;
+                int topleft = dy < 0 || (dy == 0 && dx > 0);
+                if (w[e] < 0 || (w[e] == 0 && !topleft))
+                    inside = 0;
+            }
+            if (!inside)
+                continue;
+            int r = a->r, gg = a->g, bb = a->b;
+            if (gouraud) {
+                r = (int)((w[0] * a->r + w[1] * b->r + w[2] * c->r) / area);
+                gg = (int)((w[0] * a->g + w[1] * b->g + w[2] * c->g) / area);
+                bb = (int)((w[0] * a->b + w[1] * b->b + w[2] * c->b) / area);
+            }
+            u16 col;
+            if (textured) {
+                int u = (int)((w[0] * a->u + w[1] * b->u + w[2] * c->u) / area);
+                int tv = (int)((w[0] * a->v + w[1] * b->v + w[2] * c->v) / area);
+                u16 t = texel(u, tv, tpage, clut_x, clut_y);
+                if (t == 0)
+                    continue;
+                col = raw ? t : modulate(t, r, gg, bb);
+                plot(x, y, col, semi && (t & 0x8000), semi_mode);
+            } else {
+                col = (u16)((r >> 3) | ((gg >> 3) << 5) | ((bb >> 3) << 10));
+                plot(x, y, col, semi, semi_mode);
+            }
+        }
+    }
+}
+
+static void polygon(const u32 *w)
+{
+    u32 op = w[0] >> 24;
+    int gouraud = op & 0x10, quad = op & 0x08, textured = op & 0x04, semi = op & 0x02, raw = op & 0x01;
+    int n = quad ? 4 : 3;
+    Vtx v[4];
+    int k = 0;
+    u32 tpage = g.texpage;
+    int clut_x = 0, clut_y = 0;
+    for (int i = 0; i < n; i++) {
+        u32 col = (i == 0 || !gouraud) ? w[0] : w[k++];
+        if (i == 0)
+            k = 1;
+        u32 xy = w[k++];
+        v[i].r = col & 255;
+        v[i].g = (col >> 8) & 255;
+        v[i].b = (col >> 16) & 255;
+        v[i].x = sx11(xy) + g.off_x;
+        v[i].y = sx11(xy >> 16) + g.off_y;
+        v[i].u = v[i].v = 0;
+        if (textured) {
+            u32 uv = w[k++];
+            v[i].u = uv & 255;
+            v[i].v = (uv >> 8) & 255;
+            if (i == 0) {
+                clut_x = ((uv >> 16) & 63) * 16;
+                clut_y = (uv >> 22) & 511;
+            } else if (i == 1) {
+                tpage = (uv >> 16) & 0x9FF;
+                g.texpage = (g.texpage & ~0x9FFu) | tpage;
+            }
+        }
+    }
+    triangle(&v[0], &v[1], &v[2], textured, raw, gouraud, semi, tpage, clut_x, clut_y);
+    if (quad)
+        triangle(&v[1], &v[2], &v[3], textured, raw, gouraud, semi, tpage, clut_x, clut_y);
+}
+
+/* ---- lines and rectangles -------------------------------------------------- */
+static void line(int x0, int y0, u32 c0, int x1, int y1, u32 c1, int gouraud, int semi)
+{
+    int dx = abs(x1 - x0), dy = abs(y1 - y0);
+    int n = dx > dy ? dx : dy;
+    if (dx >= 1024 || dy >= 512)
+        return;
+    for (int i = 0; i <= n; i++) {
+        int x = n ? x0 + (x1 - x0) * i / n : x0;
+        int y = n ? y0 + (y1 - y0) * i / n : y0;
+        u32 c = c0;
+        if (gouraud && n) {
+            int r = (int)(c0 & 255) + ((int)(c1 & 255) - (int)(c0 & 255)) * i / n;
+            int gg = (int)((c0 >> 8) & 255) + ((int)((c1 >> 8) & 255) - (int)((c0 >> 8) & 255)) * i / n;
+            int b = (int)((c0 >> 16) & 255) + ((int)((c1 >> 16) & 255) - (int)((c0 >> 16) & 255)) * i / n;
+            c = (u32)(r | gg << 8 | b << 16);
+        }
+        plot(x, y, rgb24to15(c), semi, (g.texpage >> 5) & 3);
+    }
+}
+
+static void rect(const u32 *w)
+{
+    u32 op = w[0] >> 24;
+    int textured = op & 0x04, semi = op & 0x02, raw = op & 0x01;
+    int size = (op >> 3) & 3;
+    int k = 1;
+    u32 xy = w[k++];
+    int x0 = sx11(xy) + g.off_x, y0 = sx11(xy >> 16) + g.off_y;
+    int u0 = 0, v0 = 0, clut_x = 0, clut_y = 0;
+    if (textured) {
+        u32 uv = w[k++];
+        u0 = uv & 255;
+        v0 = (uv >> 8) & 255;
+        clut_x = ((uv >> 16) & 63) * 16;
+        clut_y = (uv >> 22) & 511;
+    }
+    int ww, hh;
+    if (size == 0) {
+        u32 wh = w[k++];
+        ww = wh & 0x3FF;
+        hh = (wh >> 16) & 0x1FF;
+    } else {
+        ww = hh = size == 1 ? 1 : size == 2 ? 8 : 16;
+    }
+    int r = w[0] & 255, gg = (w[0] >> 8) & 255, b = (w[0] >> 16) & 255;
+    int semi_mode = (g.texpage >> 5) & 3;
+    int flip_x = (g.texpage >> 12) & 1, flip_y = (g.texpage >> 13) & 1;
+    for (int y = 0; y < hh; y++) {
+        for (int x = 0; x < ww; x++) {
+            if (textured) {
+                int u = flip_x ? u0 - x : u0 + x, v = flip_y ? v0 - y : v0 + y;
+                u16 t = texel(u, v, g.texpage, clut_x, clut_y);
+                if (t == 0)
+                    continue;
+                plot(x0 + x, y0 + y, raw ? t : modulate(t, r, gg, b), semi && (t & 0x8000), semi_mode);
+            } else {
+                plot(x0 + x, y0 + y, rgb24to15(w[0]), semi, semi_mode);
+            }
+        }
+    }
+}
+
+/* ---- GP0 ------------------------------------------------------------------- */
+static int cmd_words(u32 w)
+{
+    u32 op = w >> 24;
+    if (op >= 0x20 && op < 0x40) {
+        int n = (op & 8) ? 4 : 3;
+        int per = 1 + ((op & 4) ? 1 : 0) + ((op & 0x10) ? 1 : 0);
+        return 1 + n * per - ((op & 0x10) ? 1 : 0);
+    }
+    if (op >= 0x40 && op < 0x60) {
+        if (op & 8)
+            return -1; /* polyline: until the terminator */
+        return (op & 0x10) ? 4 : 3;
+    }
+    if (op >= 0x60 && op < 0x80)
+        return 2 + ((op & 4) ? 1 : 0) + (((op >> 3) & 3) == 0 ? 1 : 0);
+    if (op == 0x02)
+        return 3;
+    if (op >= 0x80 && op < 0xA0)
+        return 4;
+    if (op >= 0xA0 && op < 0xE0)
+        return 3;
+    return 1;
+}
+
+static void execute(const u32 *w, int n)
+{
+    u32 op = w[0] >> 24;
+    if (op == 0x02) { /* fill rectangle (ignores drawing area and mask) */
+        int x = w[1] & 0x3F0, y = (w[1] >> 16) & 0x1FF;
+        int ww = ((w[2] & 0x3FF) + 15) & ~15, hh = (w[2] >> 16) & 0x1FF;
+        u16 c = rgb24to15(w[0]);
+        for (int j = 0; j < hh; j++)
+            for (int i = 0; i < ww; i++)
+                gpu_vram[(y + j) & 511][(x + i) & 1023] = c;
+    } else if (op >= 0x20 && op < 0x40) {
+        polygon(w);
+    } else if (op >= 0x40 && op < 0x60) { /* lines: (colour,) point pairs */
+        int gouraud = op & 0x10, semi = op & 2;
+        u32 c0 = w[0];
+        int x0 = sx11(w[1]) + g.off_x, y0 = sx11(w[1] >> 16) + g.off_y;
+        int k = 2;
+        while (k < n) {
+            u32 c1 = w[0], xy;
+            if (gouraud) {
+                if (k + 1 >= n)
+                    break;
+                c1 = w[k];
+                xy = w[k + 1];
+                k += 2;
+            } else {
+                xy = w[k];
+                k += 1;
+            }
+            int x1 = sx11(xy) + g.off_x, y1 = sx11(xy >> 16) + g.off_y;
+            line(x0, y0, c0, x1, y1, c1, gouraud, semi);
+            x0 = x1;
+            y0 = y1;
+            c0 = c1;
+        }
+    } else if (op >= 0x60 && op < 0x80) {
+        rect(w);
+    } else if (op >= 0x80 && op < 0xA0) { /* VRAM -> VRAM copy */
+        int sx = w[1] & 0x3FF, sy = (w[1] >> 16) & 0x1FF, dx = w[2] & 0x3FF, dy = (w[2] >> 16) & 0x1FF;
+        int ww = ((w[3] - 1) & 0x3FF) + 1, hh = (((w[3] >> 16) - 1) & 0x1FF) + 1;
+        static u16 tmp[512 * 1024];
+        for (int j = 0; j < hh; j++)
+            for (int i = 0; i < ww; i++)
+                tmp[j * ww + i] = gpu_vram[(sy + j) & 511][(sx + i) & 1023];
+        for (int j = 0; j < hh; j++)
+            for (int i = 0; i < ww; i++)
+                gpu_vram[(dy + j) & 511][(dx + i) & 1023] = tmp[j * ww + i];
+    } else if (op >= 0xA0 && op < 0xE0) { /* CPU <-> VRAM: data follows / is read */
+        g.xfer_x = w[1] & 0x3FF;
+        g.xfer_y = (w[1] >> 16) & 0x1FF;
+        g.xfer_w = ((w[2] - 1) & 0x3FF) + 1;
+        g.xfer_h = (((w[2] >> 16) - 1) & 0x1FF) + 1;
+        g.xfer_i = 0;
+        g.xfer_n = g.xfer_w * g.xfer_h;
+        g.xfer = op < 0xC0 ? 1 : 2;
+    } else {
+        switch (op) {
+        case 0xE1:
+            g.texpage = w[0] & 0x3FFF;
+            break;
+        case 0xE2:
+            g.tw_mask_x = w[0] & 31;
+            g.tw_mask_y = (w[0] >> 5) & 31;
+            g.tw_off_x = (w[0] >> 10) & 31;
+            g.tw_off_y = (w[0] >> 15) & 31;
+            break;
+        case 0xE3:
+            g.area_x0 = w[0] & 0x3FF;
+            g.area_y0 = (w[0] >> 10) & 0x1FF;
+            break;
+        case 0xE4:
+            g.area_x1 = w[0] & 0x3FF;
+            g.area_y1 = (w[0] >> 10) & 0x1FF;
+            break;
+        case 0xE5:
+            g.off_x = sx11(w[0]);
+            g.off_y = sx11(w[0] >> 11);
+            break;
+        case 0xE6:
+            g.set_mask = w[0] & 1;
+            g.check_mask = (w[0] >> 1) & 1;
+            break;
+        default: /* nop, cache clear, interrupt request */
+            break;
+        }
+    }
+}
+
+void gpu_gp0(u32 w)
+{
+    if (g.xfer == 1) { /* pixels for a CPU -> VRAM transfer */
+        for (int h = 0; h < 2 && g.xfer_i < g.xfer_n; h++, g.xfer_i++) {
+            int x = g.xfer_x + g.xfer_i % g.xfer_w, y = g.xfer_y + g.xfer_i / g.xfer_w;
+            u16 p = (u16)(w >> (h * 16));
+            u16 *d = &gpu_vram[y & 511][x & 1023];
+            if (!(g.check_mask && (*d & 0x8000)))
+                *d = p | (g.set_mask ? 0x8000 : 0);
+        }
+        if (g.xfer_i >= g.xfer_n)
+            g.xfer = 0;
+        return;
+    }
+    if (g.polyline) {
+        if ((w & 0xF000F000) == 0x50005000 && g.cmd_len >= 3) {
+            execute(g.cmd, g.cmd_len);
+            g.polyline = 0;
+            g.cmd_len = 0;
+            return;
+        }
+        if (g.cmd_len < 16)
+            g.cmd[g.cmd_len++] = w;
+        if (g.cmd_len == 16) { /* draw what we have, keep the last point */
+            execute(g.cmd, g.cmd_len);
+            int keep = (g.cmd[0] >> 24) & 0x10 ? 2 : 1;
+            u32 first = g.cmd[0];
+            memmove(g.cmd + 1, g.cmd + 16 - keep, keep * 4);
+            g.cmd[0] = first;
+            g.cmd_len = 1 + keep;
+        }
+        return;
+    }
+    if (g.cmd_len == 0) {
+        int n = cmd_words(w);
+        g.cmd[0] = w;
+        g.cmd_len = 1;
+        if (n == -1) {
+            g.polyline = 1;
+            return;
+        }
+        g.cmd_need = n;
+    } else {
+        g.cmd[g.cmd_len++] = w;
+    }
+    if (g.cmd_len >= g.cmd_need) {
+        execute(g.cmd, g.cmd_len);
+        g.cmd_len = 0;
+    }
+}
+
+u32 gpu_read(void)
+{
+    if (g.xfer == 2) {
+        u32 v = 0;
+        for (int h = 0; h < 2 && g.xfer_i < g.xfer_n; h++, g.xfer_i++) {
+            int x = g.xfer_x + g.xfer_i % g.xfer_w, y = g.xfer_y + g.xfer_i / g.xfer_w;
+            v |= (u32)gpu_vram[y & 511][x & 1023] << (h * 16);
+        }
+        if (g.xfer_i >= g.xfer_n)
+            g.xfer = 0;
+        return v;
+    }
+    return g.gpuread;
+}
+
+/* ---- GP1 ---------------------------------------------------------------- */
+void gpu_gp1(u32 w)
+{
+    u32 op = (w >> 24) & 0x3F;
+    switch (op) {
+    case 0x00: /* reset */
+        memset(&g, 0, sizeof g);
+        g.area_x1 = 1023;
+        g.area_y1 = 511;
+        g.disp_mode = 1; /* 320 wide */
+        break;
+    case 0x01: /* reset command buffer */
+        g.cmd_len = 0;
+        g.polyline = 0;
+        g.xfer = 0;
+        break;
+    case 0x03:
+        g.disp_enabled = !(w & 1);
+        break;
+    case 0x04:
+        g.dma_dir = w & 3;
+        break;
+    case 0x05:
+        g.disp_x = w & 0x3FE;
+        g.disp_y = (w >> 10) & 0x1FF;
+        break;
+    case 0x06:
+        g.hrange0 = w & 0xFFF;
+        g.hrange1 = (w >> 12) & 0xFFF;
+        break;
+    case 0x07:
+        g.vrange0 = w & 0x3FF;
+        g.vrange1 = (w >> 10) & 0x3FF;
+        break;
+    case 0x08:
+        g.disp_mode = w & 0xFF;
+        break;
+    case 0x10: /* GPU info */
+        switch (w & 7) {
+        case 2:
+            g.gpuread = (u32)(g.tw_mask_x | g.tw_mask_y << 5 | g.tw_off_x << 10 | g.tw_off_y << 15);
+            break;
+        case 3:
+            g.gpuread = (u32)(g.area_x0 | g.area_y0 << 10);
+            break;
+        case 4:
+            g.gpuread = (u32)(g.area_x1 | g.area_y1 << 10);
+            break;
+        case 5:
+            g.gpuread = (u32)((g.off_x & 0x7FF) | (g.off_y & 0x7FF) << 11);
+            break;
+        case 7:
+            g.gpuread = 2; /* GPU version */
+            break;
+        }
+        break;
+    default:
+        break;
+    }
+}
+
+u32 gpu_status(void)
+{
+    static u32 odd;
+    odd ^= 0x80000000u;
+    u32 s = (g.texpage & 0x7FF) | ((u32)g.set_mask << 11) | ((u32)g.check_mask << 12);
+    s |= 0x1C000000u; /* ready for command, VRAM->CPU, DMA */
+    s |= ((g.disp_mode & 3) << 17) | (((g.disp_mode >> 6) & 1) << 16) | (((g.disp_mode >> 2) & 1) << 19);
+    s |= ((g.disp_mode >> 3) & 1) << 20;  /* PAL */
+    s |= ((g.disp_mode >> 4) & 1) << 21;  /* 24-bit */
+    s |= ((g.disp_mode >> 5) & 1) << 22;  /* interlace */
+    s |= (u32)(!g.disp_enabled) << 23;
+    s |= (u32)g.dma_dir << 29;
+    if (g.dma_dir == 2 || g.dma_dir == 1)
+        s |= 1u << 25;
+    return s | odd;
+}
+
+/* the picture as 32-bit pixels for the window; returns width and height */
+void gpu_display(u32 *out, int *w, int *h)
+{
+    static const int widths[4] = {256, 320, 512, 640};
+    int ww = (g.disp_mode & 0x40) ? 368 : widths[g.disp_mode & 3];
+    int hh = ((g.disp_mode & 4) && (g.disp_mode & 0x20)) ? 480 : 240;
+    *w = ww;
+    *h = hh;
+    if (!g.disp_enabled) {
+        memset(out, 0, (size_t)ww * hh * 4);
+        return;
+    }
+    for (int y = 0; y < hh; y++) {
+        int vy = (g.disp_y + y) & 511;
+        if (g.disp_mode & 0x10) { /* 24-bit colour (movies) */
+            const u8 *row = (const u8 *)gpu_vram[vy];
+            for (int x = 0; x < ww; x++) {
+                int o = (g.disp_x * 2 + x * 3) & 2047;
+                out[y * ww + x] = (u32)row[o] << 16 | (u32)row[(o + 1) & 2047] << 8 | row[(o + 2) & 2047];
+            }
+        } else {
+            for (int x = 0; x < ww; x++) {
+                u16 p = gpu_vram[vy][(g.disp_x + x) & 1023];
+                u32 r = (p & 31) << 3, gg = ((p >> 5) & 31) << 3, b = ((p >> 10) & 31) << 3;
+                out[y * ww + x] = r << 16 | gg << 8 | b;
+            }
+        }
+    }
+}
+
+void gpu_debug(void)
+{
+    fprintf(stderr, "gpu: display %s at %d,%d mode %02X, draw area %d,%d-%d,%d offset %d,%d\n",
+            g.disp_enabled ? "on" : "off", g.disp_x, g.disp_y, g.disp_mode, g.area_x0, g.area_y0,
+            g.area_x1, g.area_y1, g.off_x, g.off_y);
+}

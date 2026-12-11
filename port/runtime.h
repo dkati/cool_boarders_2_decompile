@@ -216,7 +216,9 @@ static inline void rt_divu(CPU *c, u32 a, u32 b)
 }
 
 void rt_fn_enter(u32 addr);
-#define FN_ENTER(a) rt_fn_enter(a)
+extern volatile int rt_irq_pending;
+void rt_service_irq(void);
+#define FN_ENTER(a) do { rt_fn_enter(a); if (rt_irq_pending) rt_service_irq(); } while (0)
 
 /* ---- control flow and system ---------------------------------------------- */
 void rt_call(CPU *c, u32 addr);           /* call code at a computed address */

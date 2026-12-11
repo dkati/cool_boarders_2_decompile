@@ -18,9 +18,10 @@ fi
 ovl_list=""
 for o in $OVERLAYS; do
     if [ ! -f build/recomp/${o}_table.c ] || [ build/ovl/$o.elf -nt build/recomp/${o}_table.c ] \
-       || [ $R -nt build/recomp/${o}_table.c ]; then
+       || [ $R -nt build/recomp/${o}_table.c ] || [ port/overrides.txt -nt build/recomp/${o}_table.c ]; then
         python $R build/ovl/$o.elf build/recomp/$o --section .$o --text-start ${o}_TEXT_START \
-            --text-end ${o}_TEXT_END --prefix ${o}_ --extern build/scus_943.58.elf --overlay $o
+            --text-end ${o}_TEXT_END --prefix ${o}_ --extern build/scus_943.58.elf --overlay $o \
+            --skip port/overrides.txt
     fi
     ovl_list="$ovl_list $o"
 done
@@ -55,5 +56,5 @@ for f in build/recomp/*.c port/*.c; do
     fi
 done
 for p in $pids; do wait $p; done
-$CC $objs -o build/port/cb2.exe -lpthread
+$CC $objs -o build/port/cb2.exe -lgdi32 -luser32
 echo "built build/port/cb2.exe"

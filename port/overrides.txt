@@ -29,3 +29,11 @@ CdReady
 CdFlush
 CdMix
 CdStatus
+
+# interrupt callbacks (hw.c)
+DMACallback
+InterruptCallback
+
+# movies (overlays.c): the intro movie player is skipped until CD streaming
+# for movies works (CB2_MOVIES=1 runs the real player)
+mode_sel:func_800681B0

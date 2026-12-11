@@ -423,7 +423,12 @@ def main():
     funcs = collect_functions(elf, ts, te)
     skip = set()
     if a.skip and os.path.exists(a.skip):
-        skip = {l.split("#")[0].strip() for l in open(a.skip)} - {""}
+        # "name" replaces a main-executable function, "overlay:name" one in an overlay
+        names = {l.split("#")[0].strip() for l in open(a.skip)} - {""}
+        if a.overlay:
+            skip = {n.split(":", 1)[1] for n in names if n.startswith(a.overlay + ":")}
+        else:
+            skip = {n for n in names if ":" not in n}
     data_words = set(struct.unpack_from(f"<{len(blob) // 4}I", blob))
     rc = Recompiler(base, blob, funcs, data_words)
     rc.text_lo, rc.text_hi = ts, te
@@ -467,9 +472,10 @@ def main():
                 f"#include \"{stem}_funcs.h\"\n\n")
         for f in funcs:
             if f.name in skip:
-                o.write(f"void ovr_{f.name}(CPU *c);\n"
+                oname = f"ovr_{a.prefix}{f.name}"
+                o.write(f"void {oname}(CPU *c);\n"
                         f"void {rc.cname(f.start)}(CPU *c) {{ FN_ENTER(0x{f.start:08X}); "
-                        f"ovr_{f.name}(c); }}\n")
+                        f"{oname}(c); }}\n")
     nfiles = 0
     for k in range(0, len(gen), a.per_file):
         with open(f"{a.out_prefix}_{nfiles:02d}.c", "w", newline="\n") as o:

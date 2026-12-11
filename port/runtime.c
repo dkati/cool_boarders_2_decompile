@@ -28,14 +28,17 @@ extern const FuncEntry main_func_table[];
 extern const int main_func_count;
 
 /* ---- tracing: ring buffer of the last functions entered -------------------- */
-#define TRACE_N 64
+#define TRACE_N 1024
 static u32 trace_buf[TRACE_N];
 static unsigned trace_pos;
 int rt_verbose = 1;
 
+void rt_tick(u32 cycles);
+
 void rt_fn_enter(u32 addr)
 {
     trace_buf[trace_pos++ % TRACE_N] = addr;
+    rt_tick(120);
 }
 
 extern const OverlayInfo *const rt_overlays[];
@@ -132,65 +135,20 @@ void rt_fatal(CPU *c, const char *fmt, ...)
     exit(1);
 }
 
-/* ---- hardware registers (0x1F80xxxx) -------------------------------------- */
-static u32 io_regs[0x1000];
-static u32 fake_counter;
-
-u32 rt_io_read(u32 phys, int size)
-{
-    u32 off = phys - 0x1F801000;
-    if (off < 0x1000) {
-        switch (off & ~3u) {
-        case 0x814: /* GPU status: always ready for commands / DMA / VRAM transfer */
-            return 0x1C000000;
-        case 0x100: case 0x110: case 0x120: /* root counter values */
-            return (fake_counter += 16) & 0xFFFF;
-        }
-        u32 v = io_regs[off >> 2];
-        if (size == 1)
-            v = (v >> ((off & 3) * 8)) & 0xFF;
-        else if (size == 2)
-            v = (v >> ((off & 2) * 8)) & 0xFFFF;
-        return v;
-    }
-    if (rt_verbose)
-        fprintf(stderr, "io read %d at %08X\n", size, phys);
-    return 0;
-}
-
-void rt_io_write(u32 phys, u32 value, int size)
-{
-    u32 off = phys - 0x1F801000;
-    if (off < 0x1000) {
-        if (off == 0x0B8 && size == 4 && (value & 0x01000000)) {
-            /* DMA 3 (CD-ROM): copy the sector data at once and report it done */
-            void cd_dma_read(u32 dst, u32 words);
-            u32 bcr = io_regs[0x0B4 >> 2];
-            u32 words = (bcr & 0xFFFF) * ((bcr >> 16) ? (bcr >> 16) : 1);
-            cd_dma_read(io_regs[0x0B0 >> 2], words);
-            value &= ~0x01000000u;
-        }
-        if (size == 4)
-            io_regs[off >> 2] = value;
-        else {
-            u32 sh = (off & 3) * 8, mask = (size == 1 ? 0xFFu : 0xFFFFu) << sh;
-            io_regs[off >> 2] = (io_regs[off >> 2] & ~mask) | ((value << sh) & mask);
-        }
-        return;
-    }
-    if (rt_verbose > 1)
-        fprintf(stderr, "io write %d at %08X = %08X\n", size, phys, value);
-}
+/* hardware registers: see hw.c */
 
 /* ---- CPU system instructions ---------------------------------------------- */
 void rt_syscall(CPU *c, u32 pc)
 {
     (void)pc;
+    extern int rt_crit;
     switch (c->r[4]) {
     case 1: /* EnterCriticalSection */
-        c->r[2] = 1;
+        c->r[2] = !rt_crit;
+        rt_crit = 1;
         break;
     case 2: /* ExitCriticalSection */
+        rt_crit = 0;
         break;
     default:
         if (rt_verbose)
