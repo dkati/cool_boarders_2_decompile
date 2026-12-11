@@ -1690,7 +1690,35 @@ void func_8001A3DC(u8 *dst, u8 *src, u32 size) {
     }
 }
 
-INCLUDE_ASM("asm/nonmatchings/game", func_8001A410);
+/* Check both card slots: buf gets 16 bytes per slot; bit i set if slot i is
+   fine. 0xFFFF / 0xFFFE / 0xFFFA when the card can't be read (u16 result) */
+s32 func_8001A410(u8 *buf) {
+    s32 events[8];
+    s32 mask;
+    s32 r;
+    s32 i;
+
+    mask = 0;
+    func_800178CC(events);
+    if (func_80017B64(events) >= 0) {
+        r = func_80017CFC(events);
+        if (r == 0) {
+            for (i = 0; i < 2; i++) {
+                if (func_8001A4D4(i, buf + i * 16) == 0) {
+                    mask |= 1 << i;
+                }
+            }
+        } else if (r == 1) {
+            mask = 0xFFFE;
+        } else {
+            mask = 0xFFFA;
+        }
+    } else {
+        mask = 0xFFFF;
+    }
+    func_80017A00(events);
+    return mask & 0xFFFF;
+}
 
 /* Read a 16-byte record from card file `slot`'s header */
 s32 func_8001A4D4(s32 slot, u8 *out) {
@@ -1838,7 +1866,39 @@ void func_8001ADC8(Image8 *dst, u16 *clut, u8 *pixels) {
     }
 }
 
-INCLUDE_ASM("asm/nonmatchings/game", func_8001AE14);
+/* Status of all 7 save slots on the card: each slot's result in out[i]; bit i
+   set if slot i is usable. -1/-2/-6 when the card can't be read */
+s32 func_8001AE14(s16 *out) {
+    s32 events[8];
+    s32 mask;
+    s32 r;
+    s32 i;
+    s32 v;
+
+    mask = 0;
+    func_800178CC(events);
+    if (func_80017B64(events) >= 0) {
+        r = func_80017CFC(events);
+        if (r == 0) {
+            for (i = 0; i < 7; i++) {
+                /* called before its definition in the original: implicit int return */
+                v = (s16)((s32 (*)(s32))func_8001AEE0)(i);
+                if (v >= 0) {
+                    mask |= 1 << i;
+                }
+                out[i] = v;
+            }
+        } else if (r == 1) {
+            mask = -2;
+        } else {
+            mask = -6;
+        }
+    } else {
+        mask = -1;
+    }
+    func_80017A00(events);
+    return mask;
+}
 
 /* Read a word from the header of saved board design `slot` (BOARD1..BOARD7) */
 s16 func_8001AEE0(s32 slot) {

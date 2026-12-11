@@ -1067,6 +1067,22 @@ git clone --depth 1 https://github.com/simonlindholm/asm-differ.git third_party/
     `break N>>10, N&0x3FF`.
 - Result: `game: 106/163 functions in C, 0 mismatching`; all 15 binaries OK.
 
+### 76. Card slot checks (old parks) → 108/163
+- `func_8001AE14(out)` (parked in step 46): **status of all 7 save slots**. It
+  opens the card events, checks the card, then reads each slot with
+  `func_8001AEE0` into `out[i]`, setting bit i for usable slots. It returns -1/-2/-6
+  on card errors.
+  - The fix: the original called `func_8001AEE0` before its definition, so the call
+    returned an implicit `int` that it cast to `s16` itself. That is reproduced with
+    `(s16)((s32 (*)(s32))func_8001AEE0)(i)` into an `s32`. It also needed
+    `if (ok >= 0) {...} else -1` branch order and `out[i]` indexing.
+- `func_8001A410(buf)` (parked in step 45): the same for **both memory card ports**
+  (`func_8001A4D4(i, buf + i*16)`), with u16 error codes 0xFFFF/0xFFFE/0xFFFA. It
+  matched with the same shape.
+- Parked again with a draft: `func_8001D8B4` (same size; the original keeps
+  `&D_800570D2` in a register). See `docs/nonmatching/func_8001D8B4.c`.
+- Result: `game: 108/163 functions in C, 0 mismatching`; all 15 binaries OK.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.
