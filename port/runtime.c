@@ -7,7 +7,6 @@
 
 #include "main_funcs.h"
 
-u8 rt_ram[RAM_SIZE];
 u32 rt_watch = 0xFFFFFFFF;
 void rt_dump_trace(void);
 
@@ -22,7 +21,6 @@ void rt_watch_hit(u32 addr, u32 value)
                     rt_cpu->r[i + 2], rt_cpu->r[i + 3]);
     rt_dump_trace();
 }
-u8 rt_scratch[0x400];
 
 extern const FuncEntry main_func_table[];
 extern const int main_func_count;
@@ -258,7 +256,60 @@ static int load_exe(const char *path, u32 *pc, u32 *gp, u32 *sp)
     return got == t_size;
 }
 
+/* ---- memory map and stack (see runtime.h) ---------------------------------- */
+#include <windows.h>
+
+static void map_memory(void)
+{
+    HANDLE m = CreateFileMappingA(INVALID_HANDLE_VALUE, NULL, PAGE_READWRITE, 0, RAM_SIZE, NULL);
+    void *a = m ? MapViewOfFileEx(m, FILE_MAP_ALL_ACCESS, 0, 0, RAM_SIZE, (void *)0x80000000u) : NULL;
+    void *b = m ? MapViewOfFileEx(m, FILE_MAP_ALL_ACCESS, 0, 0, RAM_SIZE, (void *)0xA0000000u) : NULL;
+    void *s = VirtualAlloc((void *)0x1F800000u, 0x10000, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE);
+    if (a != (void *)0x80000000u || b != (void *)0xA0000000u || s != (void *)0x1F800000u) {
+        fprintf(stderr, "cannot map PS1 memory at its addresses (%p %p %p)\n", a, b, s);
+        exit(1);
+    }
+}
+
+static int main_argc;
+static char **main_argv;
+static int main_result;
+static int game_main(int argc, char **argv);
+
+static void game_main_thunk(void)
+{
+    main_result = game_main(main_argc, main_argv);
+}
+
+/* run f on a stack at 0x6F000000 (inside the PC-memory window) */
+static void run_on_host_stack(void (*f)(void))
+{
+    enum { STACK = 16 << 20 };
+    u8 *stk = VirtualAlloc((void *)0x6E000000u, STACK, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE);
+    if (!stk) {
+        fprintf(stderr, "cannot allocate the stack at 0x6E000000\n");
+        exit(1);
+    }
+    u8 *top = stk + STACK - 64;
+    __asm__ volatile("movl %%esp, %%esi\n\t"
+                     "movl %0, %%esp\n\t"
+                     "calll *%1\n\t"
+                     "movl %%esi, %%esp"
+                     :
+                     : "r"(top), "r"(f)
+                     : "esi", "eax", "ecx", "edx", "memory", "cc");
+}
+
 int main(int argc, char **argv)
+{
+    map_memory();
+    main_argc = argc;
+    main_argv = argv;
+    run_on_host_stack(game_main_thunk);
+    return main_result;
+}
+
+static int game_main(int argc, char **argv)
 {
     static CPU cpu;
     CPU *c = &cpu;

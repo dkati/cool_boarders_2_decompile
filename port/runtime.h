@@ -76,8 +76,15 @@ typedef struct OverlayInfo {
  * slow path in memory.c. The PC is little-endian like the PS1, so words are
  * read directly. */
 #define RAM_SIZE 0x200000
-extern u8 rt_ram[RAM_SIZE];
-extern u8 rt_scratch[0x400];
+/* The port is a 32-bit program and keeps PS1 RAM at its real address
+ * (0x80000000, also mirrored at 0xA0000000) and the scratchpad at 0x1F800000,
+ * so a PS1 pointer is also a valid PC pointer: hand-decompiled C code can use
+ * game data directly, with the same struct layouts. The program itself and its
+ * stack live at 0x6xxxxxxx, an area the PS1 never uses; addresses there are
+ * plain PC memory (HOST_ADDR). */
+#define rt_ram ((u8 *)0x80000000u)
+#define rt_scratch ((u8 *)0x1F800000u)
+#define HOST_ADDR(a) (((a) >> 28) == 6)
 
 u32 rt_io_read(u32 phys, int size);
 void rt_io_write(u32 phys, u32 value, int size);
@@ -89,6 +96,8 @@ void rt_watch_hit(u32 addr, u32 value);
 
 static inline u8 *rt_ptr(u32 addr, int size)
 {
+    if (HOST_ADDR(addr))
+        return (u8 *)(uintptr_t)addr;
     u32 p = addr & 0x1FFFFFFF;
     if (p < 0x00800000)
         return rt_ram + (p & (RAM_SIZE - 1));

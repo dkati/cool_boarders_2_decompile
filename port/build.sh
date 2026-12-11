@@ -5,6 +5,9 @@
 set -e
 cd "$(dirname "$0")/.."
 CC=${CC:-$HOME/.local/share/retcomm/toolchains/cmake-clang-v1/latest/bin/clang}
+# 32-bit, so PS1 RAM can sit at its real address 0x80000000 (see port/runtime.h)
+CC="$CC --target=i686-w64-mingw32"
+LDFLAGS="-Wl,--large-address-aware -Wl,--image-base=0x60000000 -Wl,--disable-dynamicbase -Wl,--nxcompat"
 CFLAGS=${CFLAGS:--O2 -g -Wall -Wno-unused-label -Wno-unused-variable}
 GENFLAGS=${GENFLAGS:--O1 -w}   # generated code: huge functions, keep compile time sane
 OVERLAYS="init mode_sel main_sel bdedit bp comb ending free hp omt sbc1 sbc2 tm vs"
@@ -38,11 +41,11 @@ done
 cmp -s build/recomp/overlays.c.new build/recomp/overlays.c || mv build/recomp/overlays.c.new build/recomp/overlays.c
 
 # 2. compile (generated files in parallel)
-mkdir -p build/port
+mkdir -p build/port/obj
 pids=""
 objs=""
 for f in build/recomp/*.c port/*.c; do
-    o=build/port/$(basename "${f%.c}").o
+    o=build/port/obj/$(basename "${f%.c}").o
     objs="$objs $o"
     if [ ! -f "$o" ] || [ "$f" -nt "$o" ] || [ port/runtime.h -nt "$o" ]; then
         case $f in
@@ -57,5 +60,5 @@ for f in build/recomp/*.c port/*.c; do
     fi
 done
 for p in $pids; do wait $p; done
-$CC $objs -o build/port/cb2.exe -lgdi32 -luser32
+$CC $objs -o build/port/cb2.exe $LDFLAGS -lgdi32 -luser32
 echo "built build/port/cb2.exe"

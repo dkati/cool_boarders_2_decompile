@@ -34,7 +34,6 @@ static DWORD WINAPI watchdog(LPVOID arg)
                 fprintf(stderr, "watchdog: no frame for 5 seconds (frame %u)\n", frames);
                 rt_dump_trace();
                 if (getenv("CB2_DUMP")) {
-                    extern u8 rt_ram[];
                     FILE *d = fopen(getenv("CB2_DUMP"), "wb");
                     if (d) {
                         fwrite(rt_ram, 1, RAM_SIZE, d);

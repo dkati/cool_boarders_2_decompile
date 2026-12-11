@@ -1366,6 +1366,21 @@ Three bugs kept the movie from playing:
 - Also seen working: Tour Competition round 1 stage 2 (Boarder Cross downhill
   race at White Resort) loads overlay SBC2 and plays.
 
+### 95. Port: 32-bit build with PS1 RAM at its real address
+Preparation for using the hand-decompiled C (src/game.c) in the PC build: that
+code works with real pointers and the game's struct layouts, so PS1 addresses
+must be valid PC addresses.
+- The port is now a 32-bit Windows program (`--target=i686-w64-mingw32`,
+  large-address-aware, so the upper 2 GB are usable).
+- PS1 RAM is one shared memory block mapped at 0x80000000 and mirrored at
+  0xA0000000; the scratchpad is at 0x1F800000. `rt_ram`/`rt_scratch` are now
+  these fixed addresses.
+- The program is loaded at 0x60000000 and runs on its own stack at 0x6E000000,
+  so all PC memory the game code could see lies in 0x6xxxxxxx, which the PS1
+  never uses; `rt_ptr`/`MEM_*` treat those addresses as plain PC memory.
+- Same results as before (movie, menus, Big Air event, saving). Speed: about
+  10x real time (the 64-bit build was about 20x; x86-32 has fewer registers).
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.
