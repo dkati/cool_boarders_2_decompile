@@ -853,6 +853,18 @@ git clone --depth 1 https://github.com/simonlindholm/asm-differ.git third_party/
   `s32 *mode = &D_800570E0;` set at the same point reproduces it.
 - Result: `game: 96/163 functions in C, 0 mismatching`; all 15 binaries OK.
 
+### 60. Card data save → 97/163
+- `func_80019748(slot, data, size)`: **save a data block** (slot 0-1) to the card,
+  using the file name in `D_80010538`. Header at +0x10C (0x18, size), data copied
+  to +0x118 (`func_8001A3DC`), and checksums at +0x114 (data) and +0x108 (header).
+  Matched on the first try.
+- Parked `func_8001AFD0` (**load board design**: reads 0x2280 bytes at offset 0x200,
+  checks them with `func_8001B1AC`, copies 256 palette entries and 0x2000 pixels out).
+  The logic is right, but the original shares saved registers between
+  slot/buffer/result and name/fd; mine uses one more saved register.
+- Retried `func_8001D968` with a header pointer; it is still parked.
+- Result: `game: 97/163 functions in C, 0 mismatching`; all 15 binaries OK.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.

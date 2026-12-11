@@ -210,6 +210,10 @@ extern s32 D_80058E10, D_80058E18;
 extern s16 D_80058F74, D_80058F76;
 extern char D_800102E8[];      /* "bu00:BASCUS-94358SAVE0" */
 extern CardName D_80010C2C;
+extern CardName D_80010538;    /* card file name for the replay/ghost saves */
+extern s32 func_80019920(char *name, u8 *buf, u32 slot, s16 kind);
+extern void func_8001A3DC(u8 *dst, u8 *src, u32 size);
+extern s32 func_8001B1AC(u8 *data);
 extern CardName D_80010A00;
 extern s32 func_8001E6F4(char *name, s32 x, s32 y, s32 w, s32 h, u8 *buf);
 extern int func_80044860(int fd, void *buf, int len); /* PCwrite */
@@ -1313,7 +1317,53 @@ s32 func_800195F8(u8 *data, u8 *body) {
     return 0;
 }
 
-INCLUDE_ASM("asm/nonmatchings/game", func_80019748);
+/* Save `size` bytes of `data` (slot 0-1) to the memory card */
+s32 func_80019748(u32 slot, u8 *data, s32 size) {
+    s32 events[8];
+    CardName name;
+    u8 *buf;
+    s32 fd;
+    s32 r;
+    s32 result;
+
+    result = 0;
+    name = D_80010538;
+    if (slot >= 2) {
+        return -6;
+    }
+    name.s[22] = slot + '1';
+    buf = func_8001F1A0(0x4000);
+    func_800178CC(events);
+    if (func_80017B64(events) >= 0) {
+        r = func_80017CFC(events);
+        if (r == 0) {
+            fd = func_80019920(name.s, buf, slot, *(s16 *)(data + 0xA));
+            if (fd >= 0) {
+                *(s32 *)(buf + 0x10C) = 0x18;
+                *(s32 *)(buf + 0x110) = size;
+                func_8001A3DC(buf + 0x118, data, size);
+                *(s32 *)(buf + 0x114) = func_800181D4(buf + 0x118, size);
+                *(s32 *)(buf + 0x108) = func_800181D4(buf + 0x10C, 0xC);
+                lseek(fd, 0, 0);
+                write(fd, buf, 0x4000);
+                func_80017A58(events);
+                close(fd);
+            } else {
+                result = -3;
+            }
+        } else {
+            result = -6;
+            if (r == 1) {
+                result = -2;
+            }
+        }
+    } else {
+        result = -1;
+    }
+    func_80017A00(events);
+    func_8001F378(buf);
+    return result;
+}
 
 INCLUDE_ASM("asm/nonmatchings/game", func_80019920);
 
