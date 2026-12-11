@@ -16,7 +16,7 @@ typedef struct {
     S80065428_E *unk4F0;
 } S80065428;
 extern void *s_comb_8009711C();
-extern S80065428_E *s_comb_800654F0();
+extern void *s_comb_800654F0();
 
 void s_comb_80065428(S80065428 *o, s32 a1, s32 k, s32 a3, s32 a4) {
     s32 n = o->count[k];

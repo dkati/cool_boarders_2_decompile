@@ -13,7 +13,6 @@ typedef struct {
     u8 pad3E[0x69A];
     S80061B80_C *cam;
 } S80061B80;
-extern MATRIX D_80058E20;
 
 void s_comb_80061B80(S80061B80 *obj) {
     S80061B80_C *c = obj->cam;

@@ -1671,6 +1671,33 @@ NON_MATCHING, the matching build does not (still byte-identical, sha1 checked).
   s_comb_80060660, s_comb_8006B2D0, s_main_sel_80074B38.
 - Checked: all 15 files match their sha1; PC build and play test unchanged.
 
+### 110. Seventh batch of shared overlay functions (16: 4 matching, 12 NON_MATCHING)
+- First batch of the larger shared functions (67-80 instructions, in 9
+  overlays). The small 9-overlay ones that are left all drive sound
+  (SpuSetKey, SpuGetKeyStatus, CD audio) and stay asm for now.
+- Functions: a point part of the way between two others, a segment search,
+  VRAM animation settings per scene, taking a free object, a new entry list,
+  camera setup, a centred textured rectangle (POLY_FT4), fade levels, a
+  cached rotation matrix, a same-side-of-plane test, swapping two list
+  entries, row unpacking (bit masks, repeat-the-byte-above), steering with a
+  short hold, a coloured entry from a TIM image, a shaded textured rectangle
+  (POLY_GT4), course signs on courses 3 and 4.
+- psyq.h: POLY_GT4 and CVECTOR. shared.h: RotMatrix, ApplyMatrixSV,
+  Push/PopMatrix, SetPolyGT4, GetTPage, D_80058E20 (identity matrix),
+  sd_comb_8009FF58 and sd_comb_800A5AE4 declared once; ShColor gains
+  unk10/unk12.
+- PC build: two shared files declared s_comb_800654F0 with different return
+  types; both now use `void *`.
+- Matching lessons: arguments computed before a switch (k, pos) are held in
+  registers, so name them as locals at the top; `(f << 16) >> 31` passes the
+  sign of a 16-bit flag; a shared tail (`f = -1; n = 8;`) after an
+  if/else shows the original jumps into it.
+- NON_MATCHING: s_comb_8005EC58, s_comb_800654F0, s_comb_8006A740,
+  s_comb_8006D400, s_comb_80076C2C, s_comb_8007A104, s_comb_8007D65C,
+  s_comb_8007DBB8, s_comb_8007E960, s_comb_80091480, s_comb_800960E4,
+  s_comb_80097A18.
+- Checked: all 15 files match their sha1; PC build and play test unchanged.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.

@@ -20,6 +20,11 @@ typedef struct {
     s16 vx, vy, vz, pad;
 } SVECTOR;
 extern MATRIX *RotMatrixX(long r, MATRIX *m);
+extern MATRIX *RotMatrix(SVECTOR *r, MATRIX *m);
+extern SVECTOR *ApplyMatrixSV(MATRIX *m, SVECTOR *v0, SVECTOR *v1);
+extern void PushMatrix(void);
+extern void PopMatrix(void);
+extern MATRIX D_80058E20; /* the identity matrix */
 
 /* Primitives copied whole into the packet buffer */
 typedef struct {
@@ -51,7 +56,9 @@ typedef struct {
     u8 pad0[4];
     u8 r, g, b;
     u8 flags; /* bit 1: s_comb_8009624C */
-    u8 pad8[0xC];
+    u8 pad8[8];
+    s16 unk10;
+    s16 unk12;
     ShPrim3 prim; /* 0x14 */
     s16 unk20;
     s16 unk22;
@@ -123,6 +130,11 @@ extern ShAnimCount sd_comb_8009C5C4;
 /* Screen size (main program) */
 extern s32 D_80058E10, D_80058E18;
 
+/* VRAM animation settings (s_comb_800967EC, s_comb_8007E960) */
+extern u16 sd_comb_8009FF58[16];
+/* Status flags of the race (s_comb_80063DDC clears them) */
+extern s32 sd_comb_800A5AE4;
+
 /* The riders (2 slots; 1-player overlays use the first). Their structure is
    laid out differently in BP, so files cast it to their own type. */
 extern u8 *sd_comb_800A5B10[2];
@@ -139,6 +151,8 @@ extern void ReadGeomOffset(long *ofx, long *ofy);
 extern long ReadGeomScreen(void);
 extern void InitClip(void *evbfad, long h, long v, long h2, long near, long far);
 extern void GsLinkObject3(u32 pmd_base, void *objp);
+extern void SetPolyGT4(void *p);
+extern u16 GetTPage(int tp, int abr, int x, int y);
 extern void GsSetFlatLight(int id, void *lt);
 extern void GsSetAmbient(long r, long g, long b);
 extern u16 GetClut(int x, int y);

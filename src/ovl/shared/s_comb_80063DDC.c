@@ -1,5 +1,4 @@
 extern u8 sd_comb_8009827C[];
-extern s32 sd_comb_800A5AE4;
 extern void *sd_comb_800A5D1C;
 extern s32 sd_comb_800A5D38;
 extern s32 sd_comb_800A5D3C;

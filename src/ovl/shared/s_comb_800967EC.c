@@ -1,4 +1,3 @@
-extern u16 sd_comb_8009FF58[16];
 
 /* Pad button bits, in the order the game uses them */
 void s_comb_800967EC(void) {
