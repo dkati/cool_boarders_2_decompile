@@ -1160,6 +1160,19 @@ git clone --depth 1 https://github.com/simonlindholm/asm-differ.git third_party/
   `func_80015C8C`, `func_80016354`, `func_80016748`, `func_80016AEC`, `func_80017470`.
 - Result: `game: 113/163 functions in C, 0 mismatching`; all 15 binaries OK.
 
+### 83. Race file loader near match
+- `func_8001CC14(rf, setup, board, mode)`: **queues the files for a race**: the course,
+  the board's textures (patched into VRAM via a temporary StoreImage/LoadImage copy),
+  and the extra files for mode 0/1/2. It gets as close as 2 differing words (same size,
+  310 instructions); only the scheduling of two additions differs. The draft is saved
+  with the types it needs in `docs/nonmatching/func_8001CC14.c`.
+- Things learned along the way (useful for other big functions):
+  - GCC's block-copy loop is a single instruction until final output, so the
+    scheduler moves loads and arithmetic across struct copies.
+  - `if (x >= 0 && x < 2)` is folded into one unsigned compare (`sltiu`). Two separate
+    signed tests (`bltz` + `slti`) need `if (x < 0) goto other; if (x < 2) ...`.
+- Result: unchanged, `game: 113/163 functions in C, 0 mismatching`; all 15 binaries OK.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.
