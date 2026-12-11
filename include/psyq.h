@@ -182,6 +182,8 @@ typedef struct {
 } SPRT_16;
 
 extern int DrawSync(int mode);
+extern void DrawOTag(u_long *p);
+extern u_long *ClearOTag(u_long *ot, int n);
 extern int rsin(int a);
 extern int rcos(int a);
 extern DRAWENV *PutDrawEnv(DRAWENV *env);

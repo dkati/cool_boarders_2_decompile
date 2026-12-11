@@ -1021,6 +1021,19 @@ git clone --depth 1 https://github.com/simonlindholm/asm-differ.git third_party/
   - Matching: the tag pointer is set once at the top and used by both loops.
 - Result: `game: 105/163 functions in C, 0 mismatching`; all 15 binaries OK.
 
+### 72. Memory card check screen parked
+- `func_8001827C`: **memory card check screen**. It shows a "checking" message, runs
+  the check (`func_80018808`) and shows either an error (chosen by the error code:
+  -1, -2/-3/-7, other) plus two hint lines for 180 frames, or the OK message for
+  120 frames. A newly pressed button ends the wait early.
+- The draft is 5 instructions longer than the original: the address of the
+  primitive buffer stays in a saved register. Parked in
+  `docs/nonmatching/func_8001827C.c`.
+- Kept from this attempt: the `func_80012C30` (string drawer) and `func_80018604`
+  prototypes, the `RgbPair` type, the message string externs, and `ClearOTag` /
+  `DrawOTag` in `psyq.h`.
+- Still `game: 105/163 functions in C, 0 mismatching`; binary OK.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.

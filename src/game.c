@@ -127,6 +127,14 @@ extern CardTitle D_8001030C;
 extern CardClut D_80010350;
 extern CardIcon D_80010370;
 extern void func_80018044(u8 *buf, s32 type, s32 frames, CardClut *clut, CardIcon *icon, CardTitle *title);
+extern TILE *func_80018604(u_long *ot, TILE *tile);
+/* Draw string `text` at (x, y) with font cells from `font` (func_80012C30) */
+extern void *func_80012C30(u_long *ot, void *p, RECT *font, s32 clut, s32 x, s32 y, char *text, u8 *rgb, s32 flag);
+typedef struct { u8 c[8]; } RgbPair; /* two 4-byte colours */
+extern RECT D_80010250;
+extern RgbPair D_80010258;
+extern char D_80010260[], D_80010270[], D_80010280[], D_800102A4[];
+extern char D_800102B4[], D_800102C4[], D_800102D4[];
 extern s32 func_80013C70(void);
 extern void func_8001EC78(void *data); /* upload image data */
 extern void func_80013FB8(s32 slot);
