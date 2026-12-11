@@ -219,6 +219,8 @@ void rt_fell_off(CPU *c, u32 addr)
 /* ---- BIOS (calls through 0xA0 / 0xB0 / 0xC0 with the function number in t1) */
 void bios_call(CPU *c, u32 table, u32 fn);
 
+u32 rt_enter_c(void *fn, const u32 *args);
+
 void rt_call(CPU *c, u32 addr)
 {
     if (addr == 0xA0 || addr == 0xB0 || addr == 0xC0 || addr == 0x800000A0 ||
@@ -230,11 +232,10 @@ void rt_call(CPU *c, u32 addr)
         /* a hand-decompiled C function (passed around as a callback): call it
            with the argument registers and the stack arguments */
         u32 sp = c->r[29];
-        typedef u32 (*CFuncN)(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32);
-        c->r[2] = ((CFuncN)(uintptr_t)addr)(c->r[4], c->r[5], c->r[6], c->r[7], MEM_LW(sp + 16),
-                                            MEM_LW(sp + 20), MEM_LW(sp + 24), MEM_LW(sp + 28),
-                                            MEM_LW(sp + 32), MEM_LW(sp + 36), MEM_LW(sp + 40),
-                                            MEM_LW(sp + 44));
+        u32 a[12] = {c->r[4], c->r[5], c->r[6], c->r[7], MEM_LW(sp + 16), MEM_LW(sp + 20),
+                     MEM_LW(sp + 24), MEM_LW(sp + 28), MEM_LW(sp + 32), MEM_LW(sp + 36),
+                     MEM_LW(sp + 40), MEM_LW(sp + 44)};
+        c->r[2] = rt_enter_c((void *)(uintptr_t)addr, a);
         return;
     }
     const FuncEntry *f = find_func(addr);
@@ -245,24 +246,106 @@ void rt_call(CPU *c, u32 addr)
     rt_fatal(c, "call to unknown address %08X", addr);
 }
 
-/* hand-decompiled C calls recompiled code (or a library function) at addr:
-   arguments 1-4 in a0-a3, 5-12 on the guest stack; returns v0. Callee-saved
-   registers are kept by the recompiled callee itself; the stack is restored. */
-u32 rt_c_to_guest(u32 addr, const u32 *args)
+/* ---- hand-decompiled C <-> recompiled code ---------------------------------
+ * C functions called from game code run on the game's own stack in PS1 RAM,
+ * as on the console: their local arrays (primitive buffers, ordering tables)
+ * get PS1 addresses, which the GPU's 24-bit links need. The runtime and the
+ * recompiled code run on the PC stack; rt_host_esp is where they continue
+ * while C code is running. */
+u32 rt_host_esp;
+
+/* call fn(args[0..11]) with the stack pointer at `top` (aligned down) */
+u32 rt_call_on_stack(void *fn, const u32 *args, u32 top);
+__asm__(".text\n"
+        ".globl _rt_call_on_stack\n"
+        "_rt_call_on_stack:\n"
+        "    pushl %ebp\n"
+        "    movl %esp, %ebp\n"
+        "    pushl %esi\n"
+        "    pushl %edi\n"
+        "    pushl %ebx\n"
+        "    movl 16(%ebp), %eax\n"
+        "    andl $-16, %eax\n"
+        "    subl $48, %eax\n"
+        "    movl 12(%ebp), %esi\n"
+        "    movl %eax, %edi\n"
+        "    movl $12, %ecx\n"
+        "    cld\n"
+        "    rep movsl\n"
+        "    movl 8(%ebp), %edx\n"
+        "    movl %esp, %ebx\n"
+        "    movl %eax, %esp\n"
+        "    calll *%edx\n"
+        "    movl %ebx, %esp\n"
+        "    popl %ebx\n"
+        "    popl %edi\n"
+        "    popl %esi\n"
+        "    popl %ebp\n"
+        "    ret\n");
+
+static inline u32 current_esp(void)
+{
+    u32 r;
+    __asm__ volatile("movl %%esp, %0" : "=r"(r));
+    return r;
+}
+
+static int on_guest_stack(u32 esp)
+{
+    return (esp >> 28) != 6;
+}
+
+/* recompiled code -> C function fn: run it on the game's stack, below sp */
+u32 rt_enter_c(void *fn, const u32 *args)
 {
     CPU *c = rt_cpu;
-    u32 sp = c->r[29], ra = c->r[31];
-    c->r[29] = sp - 0x40;
-    for (int i = 0; i < 4; i++) {
-        c->r[4 + i] = args[i];
-    }
+    u32 saved = rt_host_esp;
+    u32 top = (u32)(uintptr_t)rt_ptr(c->r[29] - 4, 4) + 4; /* sp may be the end of RAM */
+    rt_host_esp = current_esp() - 256;
+    u32 r = rt_call_on_stack(fn, args, top - 0x100);
+    rt_host_esp = saved;
+    return r;
+}
+
+static u32 guest_call_addr;
+static u32 guest_call_args[12];
+static u32 guest_call_sp;
+
+static u32 guest_call_thunk(void)
+{
+    CPU *c = rt_cpu;
+    u32 addr = guest_call_addr, sp = c->r[29], ra = c->r[31];
+    u32 a[12];
+    memcpy(a, guest_call_args, sizeof a);
+    c->r[29] = guest_call_sp;
+    for (int i = 0; i < 4; i++)
+        c->r[4 + i] = a[i];
     for (int i = 4; i < 12; i++)
-        MEM_SW(c->r[29] + 4 * i, args[i]);
+        MEM_SW(c->r[29] + 4 * i, a[i]);
     c->r[31] = 0;
     rt_call(c, addr);
     c->r[29] = sp;
     c->r[31] = ra;
     return c->r[2];
+}
+
+/* hand-decompiled C calls recompiled code (or a library function) at addr;
+   returns v0. Callee-saved registers are kept by the recompiled callee. */
+u32 rt_c_to_guest(u32 addr, const u32 *args)
+{
+    CPU *c = rt_cpu;
+    u32 esp = current_esp();
+    guest_call_addr = addr;
+    memcpy(guest_call_args, args, sizeof guest_call_args);
+    if (on_guest_stack(esp)) {
+        /* the guest stack continues below the C frames; the call itself runs
+           on the PC stack */
+        u32 none[12] = {0};
+        guest_call_sp = (esp - 0x100) & ~7u;
+        return rt_call_on_stack((void *)guest_call_thunk, none, rt_host_esp);
+    }
+    guest_call_sp = c->r[29] - 0x40;
+    return guest_call_thunk();
 }
 
 /* ---- start-up ------------------------------------------------------------- */

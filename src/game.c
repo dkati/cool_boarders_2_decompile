@@ -202,7 +202,7 @@ extern s32 func_80017CFC(s32 *events);
 extern s32 func_8001A4D4(s32 slot, u8 *buf);
 extern void func_80015508(void);
 extern void func_80014388(void);
-extern void func_800143E0(s32, void *);
+extern void func_800143E0(s32 mode, s32 *info);
 extern void func_800178AC(void);
 extern void func_8001BF08(void);
 extern void func_8003D10C(void);
@@ -256,7 +256,7 @@ extern s16 D_80058F74, D_80058F76;
 extern char D_800102E8[];      /* "bu00:BASCUS-94358SAVE0" */
 extern CardName D_80010C2C;
 extern CardName D_80010538;    /* card file name for the replay/ghost saves */
-extern s32 func_80019920(char *name, u8 *buf, u32 slot, s16 kind);
+extern s32 func_80019920(char *name, u8 *buf, u32 slot, s32 kind);
 extern void func_8001A3DC(u8 *dst, u8 *src, u32 size);
 extern s32 func_8001B1AC(u8 *data);
 extern CardName D_80010A00;
@@ -1162,7 +1162,210 @@ void func_80014388(void) {
     }
 }
 
+/* Font cell (func_8001514C): first glyph, glyph size, palette and page */
+typedef struct {
+    u8 u, v;
+    s16 w;
+    s16 h;
+    u16 clut;
+    u16 tpage;
+} FontCell;
+extern void *func_8001514C(u_long *ot, void *p, FontCell *font, s32 step, s32 len, s32 x, s32 y,
+                          u8 *text, s32 count, s32 time);
+extern DR_TPAGE *func_800130F0(u_long *ot, SPRT *p, RECT *strip, s16 clut, s32 x, s32 y, s32 value,
+                               s32 width, u8 *rgb);
+
+/* Tables for the round intro screen (func_800143E0) */
+typedef struct { FontCell c[3]; } FontCell3;
+typedef struct { u8 b[0x1E]; } Glyphs15;
+typedef struct { u8 b[0xA]; } Glyphs5;
+typedef struct { u8 b[4]; } Glyphs2;
+typedef struct { TexCell c[4]; } TexCell4;
+typedef struct { TexCell c[2]; } TexCell2;
+typedef struct { s32 x, y; } Pos;
+typedef struct { Pos p[4]; } Pos4;
+extern FontCell3 D_800100E8; /* fonts: title, "ROUND", round number */
+extern Glyphs15 D_80010108;  /* "TOUR COMPETITION" as (glyph, x) pairs */
+extern Glyphs5 D_80010128;   /* "ROUND" */
+extern Glyphs2 D_80010134;   /* round number (filled in) */
+extern TexCell4 D_80010138;  /* stage name: 2 cells per event type */
+extern TexCell4 D_80010160;  /* the event's labels */
+extern Pos4 D_80010188;      /* ... and where they go */
+extern RECT D_800101A8;      /* digit strip */
+extern TexCell D_800101B0;   /* blinking cell (top right) */
+extern TexCell D_800101BC;   /* "Pts" */
+extern TexCell2 D_800101C8;  /* letters (u picks the letter) */
+extern RECT D_800101DC;      /* font for "___" */
+extern TexCell D_800101E4;   /* panels faded in at the end */
+extern TexCell D_800101F0;
+extern char D_800101FC[];    /* "___" */
+extern void func_8001507C(DRAWENV *draw, DISPENV *disp);
+extern u16 D_80047DC0;       /* frame counter for blinking */
+
+#ifdef NON_MATCHING
+/* NON_MATCHING: works like the original (used by the PC build) but does not yet
+   compile to the same bytes; the matching build uses the assembly.
+   Near match in size (805 vs 807 instructions); the original keeps mode, sel,
+   t, prev and two pointers in stack slots (sp+0x2250..0x2278) and info in fp. */
+/* Round intro screen of a competition: "TOUR COMPETITION ROUND n" zooms in,
+   then the stage name, the event's labels, the points (info[2], info[3]) and
+   letters (info[4], info[5]), and from frame 181 two panels fade in. mode 0:
+   runs while func_80013C70 says loading goes on, then until Start/Cross;
+   mode 1: until Start/Cross after frame 180. info[0] = round - 1, info[1] =
+   event type */
+void func_800143E0(s32 mode, s32 *info) {
+    DRAWENV draw[2];
+    DISPENV disp[2];
+    u_long ot[2][2];
+    u8 prims[2][0x1000];
+    u8 rgb[4];
+    u8 rgb2[4];
+    FontCell3 fonts;
+    Glyphs15 title;
+    Glyphs5 round;
+    Glyphs2 num;
+    TexCell4 names;
+    TexCell4 labels;
+    Pos4 pos;
+    RECT strip;
+    TexCell blink;
+    TexCell pts;
+    TexCell2 letters;
+    RECT font2;
+    TexCell panelA;
+    TexCell panelB;
+    s32 sel;
+    s32 t;
+    u32 prev;
+    u32 pad;
+    u32 trig;
+    s32 buf;
+    u_long *o;
+    void *p;
+    s32 n;
+    s32 i;
+    s32 a;
+    u8 shade;
+
+    sel = -1;
+    t = 0;
+    prev = -1;
+    fonts = D_800100E8;
+    title = D_80010108;
+    round = D_80010128;
+    num = D_80010134;
+    names = D_80010138;
+    labels = D_80010160;
+    pos = D_80010188;
+    strip = D_800101A8;
+    blink = D_800101B0;
+    pts = D_800101BC;
+    letters = D_800101C8;
+    font2 = D_800101DC;
+    panelA = D_800101E4;
+    panelB = D_800101F0;
+    func_8001507C(draw, disp);
+    buf = D_8004534C;
+    draw[0].dtd = 1;
+    draw[1].dtd = 1;
+    for (;;) {
+        pad = func_8001B320(0, 0);
+        trig = pad ^ (prev & pad);
+        prev = pad;
+        if (mode == 0 && (sel = func_80013C70() - 1) < 0 && (trig & 0x840)) {
+            break;
+        }
+        if (mode == 1 && t > 0xB4 && (trig & 0x840)) {
+            break;
+        }
+        o = ot[buf];
+        ClearOTag(o, 2);
+        p = func_8001514C(o, prims[buf], &fonts.c[0], 5, 0x14, 0x20, 0x18, title.b, 15, t);
+        p = func_8001514C(o, p, &fonts.c[1], 0, 0x19, 0x6E, 0x30, round.b, 5, t - 0x82);
+        if (info[0] < 9) {
+            num.b[0] = info[0] + 1;
+            n = 1;
+        } else {
+            num.b[0] = (info[0] + 1) / 10;
+            n = 2;
+            num.b[2] = (info[0] + 1) % 10;
+        }
+        p = func_8001514C(o, p, &fonts.c[2], 0, 0x19, 0xBC, 0x30, num.b, n, t - 0x96);
+        p = func_80012B6C(o, func_80012950(o, p, 0x10, 0x40, (SpriteRect *)&names.c[info[1] * 2], 0x80),
+                          names.c[info[1] * 2].tpage);
+        p = func_80012B6C(o, func_80012950(o, p, 0x10, 0x50, (SpriteRect *)&names.c[info[1] * 2 + 1], 0x80),
+                          names.c[info[1] * 2 + 1].tpage);
+        if (info[1] != 0) {
+            n = 4;
+        } else if (info[0] != 0) {
+            n = 2;
+        } else {
+            n = 1;
+        }
+        for (i = 0; i < n; i++) {
+            p = func_80012B6C(o, func_80012950(o, p, pos.p[i].x, pos.p[i].y, (SpriteRect *)&labels.c[i], 0x80),
+                              labels.c[i].tpage);
+        }
+        if (((mode == 0 && sel < 0) || mode == 1) && t > 0xB4) {
+            a = (D_80047DC0 & 0x1F) - 0x10;
+            if (a < 0) {
+                a = -a;
+            }
+            p = func_80012B6C(o, func_80012950(o, p, 0xE0, 0x40, (SpriteRect *)&blink, (a * 0x84 / 16 + 0x40) & 0xFF),
+                              blink.tpage);
+        }
+        rgb[1] = 0x80;
+        rgb[2] = 0x30;
+        rgb[0] = 0x80;
+        rgb2[3] = 0x20;
+        shade = (0x10 - (D_80047DC0 & 0xF)) * 6 + 0x40;
+        rgb2[2] = rgb2[1] = rgb2[0] = shade;
+        p = func_80012B6C(o, func_800129E8(o, (SPRT *)func_800130F0(o, p, &strip, 0x733E, 0x81, 0xB2, info[2], 2, rgb2),
+                                           0x92, 0xB3, (SpriteRect *)&pts, rgb, 0),
+                          pts.tpage);
+        if (n >= 2) {
+            p = func_80012B6C(o, func_800129E8(o, (SPRT *)func_800130F0(o, p, &strip, 0x733E, 0x81, 0xC2, info[3], 2, rgb2),
+                                               0x92, 0xC3, (SpriteRect *)&pts, rgb, 0),
+                              pts.tpage);
+        }
+        if (n >= 3) {
+            letters.c[0].u = info[4] * 16 - 0x80;
+            p = func_80012B6C(o, func_80012950(o, p, 0x108, 0xB0, (SpriteRect *)&letters.c[0], shade),
+                              letters.c[0].tpage);
+            if (info[5] >= 0) {
+                letters.c[0].u = info[5] * 16 - 0x80;
+                p = func_80012B6C(o, func_80012950(o, p, 0x108, 0xC0, (SpriteRect *)&letters.c[0], shade),
+                                  letters.c[0].tpage);
+                p = func_80012B6C(o, func_80012950(o, p, 0x11C, 0xC0, (SpriteRect *)&letters.c[1], shade),
+                                  letters.c[1].tpage);
+            } else {
+                p = func_80012C30(o, p, &font2, 0x733E, 0x104, 0xC3, D_800101FC, rgb2, 0);
+            }
+        }
+        if (t > 0xB4) {
+            a = t - 0xB4;
+            if (a > 0x80) {
+                a = 0x80;
+            }
+            p = func_80012B6C(o, func_80012950(o, p, 0x20, 0x38, (SpriteRect *)&panelA, a & 0xFF), panelA.tpage);
+            func_80012B6C(o, func_80012950(o, p, 0xB8, 0x58, (SpriteRect *)&panelB, a & 0xFF), panelB.tpage);
+        }
+        rand();
+        DrawSync(0);
+        VSync(0);
+        PutDispEnv(&disp[buf]);
+        PutDrawEnv(&draw[buf]);
+        DrawOTag(ot[buf]);
+        t++;
+        D_80047DC0++;
+        buf = (buf + 1) % 2;
+    }
+    DrawSync(0);
+    D_8004534C = buf;
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/game", func_800143E0);
+#endif
 
 /* Set up double-buffered 320x240 display: buffers at y = 0 and y = 256 in VRAM */
 void func_8001507C(DRAWENV *draw, DISPENV *disp) {
@@ -1193,14 +1396,6 @@ void func_8001507C(DRAWENV *draw, DISPENV *disp) {
  * also walks the quad with a second pointer (a3 = p - 0x28, then += 0x28 at the top)
  * and uses `p` for the OT link. Needs SpriteRect, func_80012950 and func_80012B6C
  * from src/game.c. */
-/* Font cell (func_8001514C): first glyph, glyph size, palette and page */
-typedef struct {
-    u8 u, v;
-    s16 w;
-    s16 h;
-    u16 clut;
-    u16 tpage;
-} FontCell;
 
 /* Animated text: `text` is `count` (glyph, x offset) byte pairs. Glyph i appears
    at time i * `step`; for `len` ticks it zooms in as 6 translucent quads, then it
@@ -2436,7 +2631,63 @@ s32 func_80019748(u32 slot, u8 *data, s32 size) {
     return result;
 }
 
-INCLUDE_ASM("asm/nonmatchings/game", func_80019920);
+typedef struct { u8 b[0x80]; } CardIcon1; /* one 16x16 4-bit icon frame */
+extern CardTitle D_8001055C;
+extern u8 D_80010550[];
+extern CardClut D_800105A0, D_80010640, D_800106E0, D_80010780, D_80010820, D_800108C0, D_80010960;
+extern CardIcon1 D_800105C0, D_80010660, D_80010700, D_800107A0, D_80010840, D_800108E0, D_80010980;
+
+/* Create (or reopen) the save file `name` for writing and build its header in
+   `buf`: the title gets the slot's full-width digit, the icon is one of 7
+   (by `kind`) */
+s32 func_80019920(char *name, u8 *buf, u32 slot, s32 kind) {
+    s32 ok = 1;
+    CardTitle title = D_8001055C;
+    CardClut clut0 = D_800105A0;
+    CardIcon1 icon0 = D_800105C0;
+    CardClut clut1 = D_80010640;
+    CardIcon1 icon1 = D_80010660;
+    CardClut clut2 = D_800106E0;
+    CardIcon1 icon2 = D_80010700;
+    CardClut clut3 = D_80010780;
+    CardIcon1 icon3 = D_800107A0;
+    CardClut clut4 = D_80010820;
+    CardIcon1 icon4 = D_80010840;
+    CardClut clut5 = D_800108C0;
+    CardIcon1 icon5 = D_800108E0;
+    CardClut clut6 = D_80010960;
+    CardIcon1 icon6 = D_80010980;
+    u8 *icons[7] = {icon0.b, icon1.b, icon2.b, icon3.b, icon4.b, icon5.b, icon6.b};
+    u8 *cluts[7] = {clut0.b, clut1.b, clut2.b, clut3.b, clut4.b, clut5.b, clut6.b};
+    s32 fd;
+    s32 i;
+    u8 *hdr;
+    u8 *src;
+
+    title.b[0x3B] = slot + 0x50;
+    fd = open(name, 1);
+    if (fd >= 0 || (fd = open(name, 0x20200)) >= 0) {
+        close(fd);
+    } else {
+        ok = 0;
+    }
+    if (ok) {
+        fd = open(name, 0x8002);
+    }
+    for (i = 0x1FFF; i >= 0; i--) {
+        buf[i] = 0;
+    }
+    func_80018044(buf, 2, 1, cluts[kind], icons[kind], title.b);
+    hdr = buf + 0x100;
+    src = D_80010550;
+    for (i = 0; i < 8; i++) {
+        hdr[i] = src[i];
+    }
+    ((s32 *)hdr)[3] = 0;
+    ((s32 *)hdr)[4] = 0;
+    ((s32 *)hdr)[5] = 0;
+    return fd;
+}
 
 void func_8001A3DC(u8 *dst, u8 *src, u32 size) {
     u32 i;

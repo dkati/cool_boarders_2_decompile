@@ -1469,6 +1469,33 @@ NON_MATCHING, the matching build does not (still byte-identical, sha1 checked).
   stop) after setting up the Big Air event are identical between the C build
   and the recompiled-only build for the whole setup block and the standings.
 
+### 101. Main exe: memory card save-file creation (func_80019920, matching)
+- func_80019920(name, buf, slot, kind) creates the save file: card title with
+  the slot letter, clears 0x2000 bytes, builds the card header with one of 7
+  icons and palettes (func_80018044), and writes the game's 8-byte header at
+  buf+0x100. Matches byte for byte; the key was writing the local copies of the
+  icon tables in the original's declaration order.
+- Checked: matching sha1 identical; saving to a fresh card in the PC build
+  still writes BASCUS-94358SAVE0 starting with "SC".
+
+### 102. Main exe: round intro screen (func_800143E0, NON_MATCHING); C runs on the PS1 stack
+- func_800143E0(mode, info): the "TOUR COMPETITION ROUND n" screen - title,
+  round number, stage name, the event's pictures, points and letters, a
+  blinking mark and two panels fading in; mode 0 waits for loading to finish
+  and Start/Cross. Size is within 2 instructions of the original (805 vs 807);
+  left as NON_MATCHING (register allocation / stack slots). This was the last
+  non-sound function of the main exe.
+- Found a port bug with it: C functions kept their local arrays on the PC
+  stack, so a primitive buffer there got a PC address, and the GPU's 24-bit
+  ordering-table links can't point to it (the screen was skipped). Now C
+  functions called from game code run on the game's own stack in PS1 RAM, as
+  on the console (rt_enter_c / rt_call_on_stack in port/runtime.c; the
+  generated wrappers use it). When such C code calls recompiled code, the call
+  switches back to the PC stack and the game stack continues below the C
+  frames.
+- Checked: matching sha1 identical; PC test shows the intro screen and then
+  the results (JIN 134, NICK 44); memory card save still works.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.
