@@ -2044,6 +2044,20 @@ NON_MATCHING, the matching build does not (still byte-identical, sha1 checked).
   between two anonymous structs, so the byte copies use named types.
 - Checked: all 15 files match their sha1; both play tests unchanged.
 
+### 130. Twenty-seventh batch (6 NON_MATCHING, three twin pairs)
+- s_comb_80070514 / s_bp_8006ECA4: did the rider pass through the ground
+  between two motion states? (ground at the new spot, -2 = above,
+  -1 = through; on landing s_comb_8006F13C; speed cut when too deep)
+- s_comb_8005F544 / s_bp_8005EA24: race places (progress along the course;
+  on the same triangle, who is ahead along the course direction).
+  bp's copy has one rider.
+- s_comb_8005F7EC / s_bp_8005ECD0: riders bumping into each other (pair
+  close riders whose paths cross, push them apart, harder when head-on).
+- Lesson: a file that declared sd_comb_800A5D5C as `u8 *` broke six
+  overlays' sha1 (and the PC build) because shared.h has it as `ShRace *`;
+  use the shared type. sd_comb_800A5B10 stays `[2]` everywhere.
+- Checked: all 15 files match their sha1; both play tests unchanged.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.
