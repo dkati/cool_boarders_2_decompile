@@ -1698,6 +1698,28 @@ NON_MATCHING, the matching build does not (still byte-identical, sha1 checked).
   s_comb_80097A18.
 - Checked: all 15 files match their sha1; PC build and play test unchanged.
 
+### 111. Eighth batch of shared overlay functions (12: 3 matching, 9 NON_MATCHING)
+- Shared functions of 80-92 instructions in 9 overlays: sprite setup
+  (SPRT + DR_MODE + position), the overlay picture (POLY_FT4), setting the
+  world rotation and rotating by its inverse, a point of two track sections,
+  text drawing (one character at a time from a font page, with line wrap;
+  centred or at a column/row), a race time as M'SS"mmm, a sliding message,
+  a direction table lookup, and where two points lie against a line.
+- psyq.h: VECTOR, DVECTOR, DR_MODE. shared.h: the world rotation globals
+  (sd_comb_800A5D98/5AF8/5D70/5EB8), ShTrack (0x90-byte track section,
+  pointer sd_comb_800A4D80), ShColor's text fields (x, y, u, v, character
+  size), strlen/sprintf, ApplyMatrixLV, SetDrawMode, SetPolyFT4, and the
+  prototypes of s_comb_80095D20 and s_comb_8009624C.
+- sd_comb_8009A4FC is read as 32 bits in one file and 16 in another; it is
+  declared s32 and the 16-bit reader uses `*(s16 *)&`.
+- PC build fixes: unprototyped declarations clash with functions that take
+  u8/s16 parameters, so those get one real prototype in shared.h.
+- NON_MATCHING: s_comb_80064418, s_comb_8006A8A8, s_comb_8006C358,
+  s_comb_80072194, s_comb_80077EE4, s_comb_80078924, s_comb_8007F134,
+  s_comb_80095D20, s_comb_80095F24.
+- Checked: all 15 files match their sha1; PC build and play test unchanged
+  (the results screen text now comes from the C text functions).
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.

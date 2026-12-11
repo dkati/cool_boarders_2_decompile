@@ -2,7 +2,6 @@ typedef struct {
     u8 b[4];
 } S80078470;
 extern S80078470 sd_comb_80099210;
-extern s32 sd_comb_800A5D28;
 extern void s_comb_80077EE4();
 extern void s_comb_8007735C();
 extern void s_comb_80095E90();

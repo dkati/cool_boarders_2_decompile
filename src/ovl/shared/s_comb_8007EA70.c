@@ -1,4 +1,3 @@
-extern s32 sd_comb_800A4D80;
 extern s32 sd_comb_800A4D84[8];
 extern s32 sd_comb_800A4DA4[8];
 
@@ -9,5 +8,5 @@ void s_comb_8007EA70(s32 arg0) {
         sd_comb_800A4D84[i] = 0;
         sd_comb_800A4DA4[i] = 0;
     }
-    sd_comb_800A4D80 = arg0;
+    sd_comb_800A4D80 = (ShTrack *)arg0;
 }

@@ -145,6 +145,19 @@ typedef struct {
 } CVECTOR;
 
 typedef struct {
+    long vx, vy, vz, pad;
+} VECTOR;
+
+typedef struct {
+    short vx, vy;
+} DVECTOR;
+
+typedef struct {
+    u_long tag;
+    u_long code[2];
+} DR_MODE;
+
+typedef struct {
     u_long tag;
     u_char r0, g0, b0, code;
     short x0, y0, x1, y1;

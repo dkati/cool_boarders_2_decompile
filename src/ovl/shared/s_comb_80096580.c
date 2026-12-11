@@ -1,6 +1,3 @@
-extern SVECTOR sd_comb_800A5AF8; /* the angle sd_comb_800A5D70 was made from */
-extern SVECTOR sd_comb_800A5D98;
-extern MATRIX sd_comb_800A5D70;
 
 /* Rotate v0 into v1 by the angle sd_comb_800A5D98 (matrix cached) */
 void s_comb_80096580(SVECTOR *v0, SVECTOR *v1) {

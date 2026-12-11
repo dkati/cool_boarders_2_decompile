@@ -25,6 +25,17 @@ extern SVECTOR *ApplyMatrixSV(MATRIX *m, SVECTOR *v0, SVECTOR *v1);
 extern void PushMatrix(void);
 extern void PopMatrix(void);
 extern MATRIX D_80058E20; /* the identity matrix */
+extern VECTOR *ApplyMatrixLV(MATRIX *m, VECTOR *v0, VECTOR *v1);
+extern int strlen();
+extern int sprintf();
+
+/* The world rotation (s_comb_800966A8 sets it): sd_comb_800A5D70 rotates by
+   it, sd_comb_800A5EB8 by its inverse; sd_comb_800A5AF8 is the angle they
+   were last made from. */
+extern SVECTOR sd_comb_800A5D98;
+extern SVECTOR sd_comb_800A5AF8;
+extern MATRIX sd_comb_800A5D70;
+extern MATRIX sd_comb_800A5EB8;
 
 /* Primitives copied whole into the packet buffer */
 typedef struct {
@@ -56,9 +67,13 @@ typedef struct {
     u8 pad0[4];
     u8 r, g, b;
     u8 flags; /* bit 1: s_comb_8009624C */
-    u8 pad8[8];
-    s16 unk10;
-    s16 unk12;
+    s16 x;  /* 0x8, text position */
+    s16 y;
+    u8 u;   /* 0xC, font cell */
+    u8 v;
+    u8 padE[2];
+    s16 unk10; /* character width */
+    s16 unk12; /* character height */
     ShPrim3 prim; /* 0x14 */
     s16 unk20;
     s16 unk22;
@@ -132,6 +147,20 @@ extern s32 D_80058E10, D_80058E18;
 
 /* VRAM animation settings (s_comb_800967EC, s_comb_8007E960) */
 extern u16 sd_comb_8009FF58[16];
+/* Track cross sections (s_comb_8007EA70 sets the pointer) */
+typedef struct {
+    s32 x[8];
+    s32 z[8];
+    u8 pad40[0x50];
+} ShTrack; /* 0x90 */
+extern ShTrack *sd_comb_800A4D80;
+extern s32 sd_comb_8009A4FC;
+extern s32 sd_comb_800A5D28; /* text colour entries */
+extern s32 sd_comb_800A5D34;
+/* Text drawing (shared files) */
+s32 s_comb_80095D20(u32 *ot, ShColor *c, u8 *s, s16 x, s32 y, s32 dx, s32 dy, s32 wrap);
+void s_comb_8009624C(s32 i, s32 on, u8 r, u8 g, u8 b);
+
 /* Status flags of the race (s_comb_80063DDC clears them) */
 extern s32 sd_comb_800A5AE4;
 
@@ -156,5 +185,7 @@ extern u16 GetTPage(int tp, int abr, int x, int y);
 extern void GsSetFlatLight(int id, void *lt);
 extern void GsSetAmbient(long r, long g, long b);
 extern u16 GetClut(int x, int y);
+extern void SetDrawMode(DR_MODE *p, int dfe, int dtd, int tpage, RECT *tw);
+extern void SetPolyFT4(POLY_FT4 *p);
 
 #endif /* OVL_SHARED_H */
