@@ -1450,6 +1450,25 @@ NON_MATCHING, the matching build does not (still byte-identical, sha1 checked).
   15-bit BGR. Near match: GCC walks the output row with two pointers.
 - Matching build identical; PC build runs the test as before.
 
+### 100. Main exe: race/event setup func_8001C6EC (NON_MATCHING)
+- func_8001C6EC(state, arg1): sets up the next race or event for the game mode
+  (D_800570E0): loads the files (func_8001CC14 / func_8001D5C8 /
+  func_8001D0EC), picks the overlay to run, then computes the competition
+  standing into D_80058090[0..5] (stage, finished flag, points needed, points
+  so far, unk58, rank reached from the thresholds at D_80010CD6).
+- New types: GameSetup (the block at D_800570C8: current and saved selections,
+  course D_800570DC, mode D_800570E0, stage D_80057118, 8 RiderRec of 0xA8 at
+  D_80057124), viewed through `#define g_Setup ((GameSetup *)D_800570C8)`
+  since the original addresses all of it from one base register.
+- func_8001C67C really takes a second argument that it passes on in a1
+  untouched; now written that way (still matching), so the PC build passes it.
+- NON_MATCHING because its switch needs a jump table in game.c's .rodata, and
+  the data between func_8001C208's table and this one (file id tables, demo
+  file names, D_80010D3C) would first have to move into C.
+- Checked: PS1 RAM dumps (new: `CB2_DUMP=file` also writes at the CB2_FRAMES
+  stop) after setting up the Big Air event are identical between the C build
+  and the recompiled-only build for the whole setup block and the standings.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.

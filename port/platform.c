@@ -234,6 +234,13 @@ void plat_frame(void)
         }
         void gpu_debug(void);
         gpu_debug();
+        if (getenv("CB2_DUMP")) { /* PS1 RAM at the stop, for comparing builds */
+            FILE *d = fopen(getenv("CB2_DUMP"), "wb");
+            if (d) {
+                fwrite(rt_ram, 1, RAM_SIZE, d);
+                fclose(d);
+            }
+        }
         rt_dump_trace();
         ExitProcess(0);
     }

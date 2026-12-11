@@ -144,7 +144,7 @@ extern s16 D_8004534C;
 extern u32 func_8001B320(s32 port, u8 *info); /* read pad */
 extern s32 func_8001F378(void *ptr);
 extern s32 func_8003D714(s32, s32, s32);
-extern void func_8001C6EC(GameState *state);
+extern s32 func_8001C6EC(GameState *state, s32 arg1);
 extern void func_8001BA78(void);
 extern void __main(void);
 extern void LoadingScreen_Show(s32 type);
@@ -3383,7 +3383,8 @@ s32 func_8001C628(GameState *state) {
     return 3;
 }
 
-void func_8001C67C(GameState *state) {
+/* (arg1 is passed on to func_8001C6EC unchanged) */
+void func_8001C67C(GameState *state, s32 arg1) {
     s32 i;
 
     if (D_800570E0 == 6) {
@@ -3396,10 +3397,224 @@ void func_8001C67C(GameState *state) {
     for (i = 15; i >= 0; i--) {
         ((s32 *)state)[i] = 0;
     }
-    func_8001C6EC(state);
+    func_8001C6EC(state, arg1);
 }
 
+/* Per-rider record in the game setup (0xA8 bytes, 8 of them at D_80057124) */
+typedef struct {
+    u8 pad0[6];
+    u8 unk6;
+    u8 pad7[0x21];
+    u8 unk28;
+    u8 pad29[0x1B];
+} RiderSub; /* 0x44 */
+typedef struct {
+    union {
+        struct {
+            s16 unk0;
+            s16 unk2[2];
+        } h;
+        RiderSub sub[2];
+    } u;
+    u8 pad88[6];
+    s16 unk8E;
+    s32 unk90;
+    s16 unk94[10]; /* per stage: result index, -1 = none */
+} RiderRec;
+
+/* The 5 selections (course, ...) kept in the game setup */
+typedef struct {
+    s16 v[5];
+} Sel5;
+
+/* Game setup block at D_800570C8 (the symbols D_800570C8..D_80057124 are its
+   fields) */
+typedef struct {
+    Sel5 cur;     /* 0x00 D_800570C8 */
+    Sel5 saved;   /* 0x0A */
+    s16 unk14;    /* 0x14 D_800570DC */
+    s16 pad16;
+    s32 mode;     /* 0x18 D_800570E0 */
+    u8 pad1C[0x34];
+    s32 stage;    /* 0x50 D_80057118 */
+    s32 unk54;
+    s32 unk58;
+    RiderRec rec[8]; /* 0x5C D_80057124 */
+} GameSetup;
+#define g_Setup ((GameSetup *)D_800570C8)
+
+extern s16 D_80010D3C[];   /* 10 values: course setting per stage */
+extern s16 D_80010CD4[];   /* points per result; D_80010CD6 = D_80010CD4 + 1: rank thresholds */
+extern s16 D_80047D20[][10];
+extern void func_8001CC14();
+extern void func_8001D0EC();
+extern void func_8001D5C8();
+extern s32 func_8001D8B4();
+extern s16 func_8001D968();
+
+typedef struct {
+    s16 v[10];
+} S16x10;
+
+#ifdef NON_MATCHING
+/* NON_MATCHING: works like the original (used by the PC build) but not yet
+   checked byte for byte: its switch needs a jump table in game.c's .rodata,
+   and the data between that and func_8001C208's table (0x80010C94-0x80010D54:
+   file id tables, demo file names, D_80010D3C) would have to move into C first. */
+/* Set up the next race or event for the current game mode (D_800570E0): load
+   its files, pick the overlay to run next, then work out the competition
+   standing (points so far, points needed, rank reached) */
+s32 func_8001C6EC(GameState *state, s32 arg1) {
+    S16x10 tbl;
+    GameSetup *g;
+    RiderRec *rec;
+    s32 ret;
+    s32 two;
+    s32 i;
+    s32 k;
+    s32 sum;
+    s32 left;
+    s16 v;
+
+    tbl = *(S16x10 *)D_80010D3C;
+    ret = 6;
+    g = g_Setup;
+    state->unk4 = 4;
+    two = D_800570EC != 0;
+    switch (g->mode) {
+        case 0:
+            g->unk54 = 0;
+            rec = (RiderRec *)D_80057124;
+            for (i = 0; i < 8; i++, rec++) {
+                rec->u.h.unk0 = g->cur.v[1];
+                for (k = 0; k < 2; k++) {
+                    rec->u.h.unk2[k] = -1;
+                    rec->u.sub[k].unk6 = 0;
+                    rec->u.sub[k].unk28 = 0;
+                    rec->unk8E = 0;
+                    rec->unk90 = 0;
+                }
+                if (g->stage == 0) {
+                    g->unk58 = 7;
+                    for (k = 9; k >= 0; k--) {
+                        rec->unk94[k] = -1;
+                    }
+                }
+            }
+            v = tbl.v[g->stage] + 10;
+            if (g->stage == 1) {
+                g->unk14 = 16;
+            } else if (g->stage == 6) {
+                g->unk14 = 17;
+            } else {
+                g->unk14 = v;
+            }
+            ret = 7;
+            func_8001CC14(state, g, g->stage, arg1);
+            g->unk14 = v;
+            state->mode = 5;
+            state->unk4 = 0x6BA70;
+            break;
+        case 1:
+            ret = 7;
+            g->unk14 = g->stage;
+            func_8001CC14(state, g, g->stage, arg1);
+            state->mode = 6;
+            state->unk4 = 0x5CA70;
+            break;
+        case 5:
+            func_8001D5C8(state, g, g->unk14);
+            state->mode = 9;
+            state->unk4 = 0x4000;
+            break;
+        case 6:
+            func_8001D5C8(state, g, g->unk14);
+            state->mode = 10;
+            state->unk4 = 0x4000;
+            break;
+        case 7:
+            func_8001D5C8(state, g, g->unk14);
+            state->mode = 11;
+            state->unk4 = 0xBE00;
+            break;
+        case 8:
+            func_8001D5C8(state, g, g->unk14);
+            state->mode = 12;
+            state->unk4 = 0x4000;
+            break;
+        case 4:
+            state->unkC[8] = 0;
+            func_8001D0EC(state, g);
+            if (D_8005AB5C == 1 || D_8005AB5C == 2) {
+                state->mode = 8;
+            } else {
+                g->mode = 2;
+                state->mode = 7;
+            }
+            state->unk4 = 0x4000;
+            break;
+        case 3:
+            state->unkC[8] = 0;
+            func_8001D0EC(state, g);
+            state->mode = 4;
+            state->unk4 = 0xBE00;
+            break;
+        default:
+            state->unk4 = 0x4000;
+            state->mode = 7;
+            state->unkC[8] = arg1;
+            v = func_8001D8B4(0x801F1E00 - state->unk4);
+            switch (arg1) {
+                case 1:
+                    g->cur = g->saved;
+                    g->unk14 = v;
+                    break;
+                case 2:
+                    state->unkC[8] = ~func_8001D968(state);
+                    g->saved = g->cur;
+                    break;
+            }
+            func_8001D0EC(state, g);
+            break;
+    }
+    if (state->mode != 8) {
+        func_8001BF08();
+    }
+    if ((u32)g->mode < 2) {
+        sum = 0;
+        rec = &g->rec[g->cur.v[0]];
+        for (i = 0; i < g->stage; i++) {
+            if (rec->unk94[i] >= 0) {
+                sum += D_80010CD4[rec->unk94[i]];
+            }
+        }
+        left = D_80047D20[two][g->stage];
+        D_80058090[0] = g->stage;
+        D_80058090[3] = sum;
+        D_80058090[2] = left;
+        left -= sum;
+        D_80058090[4] = g->unk58;
+        for (i = 0; i < 7; i++) {
+            if (D_80010CD4[i + 1] < left) {
+                left = i;
+                break;
+            }
+        }
+        if (i >= 7) {
+            left = -1;
+        }
+        D_80058090[5] = left;
+        if (g->mode == 0) {
+            D_80058090[1] = 0;
+        } else {
+            D_80058090[1] = 1;
+        }
+    }
+    return ret;
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/game", func_8001C6EC);
+#endif
 
 #ifdef NON_MATCHING
 /* NON_MATCHING: works like the original (used by the PC build) but does not yet
