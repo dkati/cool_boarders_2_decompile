@@ -1925,6 +1925,23 @@ NON_MATCHING, the matching build does not (still byte-identical, sha1 checked).
 - Checked: all 15 files match their sha1; PC build, intro and results-screen
   play tests unchanged.
 
+### 122. Nineteenth batch (6: 1 matching, 5 NON_MATCHING)
+- matching: s_comb_8005BBD8 (screen layout: view centre and rectangles for
+  one view or a left/right or top/bottom split)
+- NON_MATCHING:
+  - s_comb_80061C20 and its bp/omt/sbc1/tm twin s_bp_80060C44 (set up the
+    rider camera; it rises and rolls with speed above 70 and tilts below it)
+  - s_comb_8006B920 (build a trick name such as "Fakie 540" or "Shifty to
+    Mute Grab"; the results screen of the play test shows it working)
+  - s_comb_8008EE7C (3-item picture menu with a pulsing cursor)
+- s_comb_8008B9DC now returns its last texture-page pointer, as the
+  original does (still matching).
+- 0x800A4A20 is used both as 4 view numbers (s_comb_8005BBD8) and as two
+  buffer pointers (s_comb_8005B8D0); the view code addresses the block as
+  `sd_comb_800A4A14[10]`, so the two C declarations don't clash.
+- Checked: all 15 files match their sha1; PC build, intro and results-screen
+  play tests unchanged.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.

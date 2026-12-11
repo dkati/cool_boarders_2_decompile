@@ -6,7 +6,7 @@ extern void *func_80012AE8();
 extern void *func_80012B6C();
 
 /* Two 16x16 sprites side by side, w apart, centred on x */
-void s_comb_8008B9DC(u32 *ot, void *p, s32 x, s32 y, s32 w) {
+void *s_comb_8008B9DC(u32 *ot, void *p, s32 x, s32 y, s32 w) {
     S8008B9DC t = sd_comb_80099B54;
     s32 i;
 
@@ -15,5 +15,5 @@ void s_comb_8008B9DC(u32 *ot, void *p, s32 x, s32 y, s32 w) {
         p = func_80012AE8(ot, p, x, y, t.uv[i], 0x80);
         x += w;
     }
-    func_80012B6C(ot, p, 0x17);
+    return func_80012B6C(ot, p, 0x17);
 }
