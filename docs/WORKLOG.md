@@ -1144,6 +1144,22 @@ git clone --depth 1 https://github.com/simonlindholm/asm-differ.git third_party/
   doesn't hoist the tile address. The draft is in `docs/nonmatching/func_8001DE20.c`.
 - Result: unchanged, `game: 112/163 functions in C, 0 mismatching`; all 15 binaries OK.
 
+### 82. File_Read → 113/163; more drafts
+- `File_Read(index, dest, arg2, flags)` (parked in step 45) now matches. It takes
+  request slot `(last + 1) % 20`, returns -1 if busy, and fills flags|1, index,
+  size (from `g_FileTable`), then the last-slot global, dest and arg2. It returns the
+  file's size. The fix was exactly that store order.
+- New or updated drafts in `docs/nonmatching/`:
+  - `func_8001F28C` (heap alloc from the back): same reload problem as `func_8001F1A0`.
+  - `func_8001D968` (load the next of 3 rotating race files): same pointer-folding
+    problem as `func_8001D8B4`; `register` didn't help.
+  - `func_8001AFD0` (load board design): 9 words left. The original uses one variable
+    for the buffer and then the result.
+- All other remaining small functions are sound/CD-audio (SPU, CdMix, CD-DA) and wait
+  for the final stage: `func_80015814`, `func_80015948`, `func_80015B70`,
+  `func_80015C8C`, `func_80016354`, `func_80016748`, `func_80016AEC`, `func_80017470`.
+- Result: `game: 113/163 functions in C, 0 mismatching`; all 15 binaries OK.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.

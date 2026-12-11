@@ -709,7 +709,23 @@ void func_80013B30(s32 index) {
     CdControlF(CdlSeekL, (u_char *)&g_FileTable[index]);
 }
 
-INCLUDE_ASM("asm/nonmatchings/game", File_Read);
+/* Queue a read of file `index` into dest: takes the next of the 20 request
+   slots, -1 if it is still busy, else returns the file's size */
+s32 File_Read(s32 index, void *dest, void *arg2, s32 flags) {
+    s32 next;
+
+    next = (D_80045364 + 1) % 20;
+    if (D_800502E8[next].flags != 0) {
+        return -1;
+    }
+    D_800502E8[next].flags = flags | 1;
+    D_800502E8[next].index = index;
+    D_800502E8[next].size = g_FileTable[index].size;
+    D_80045364 = next;
+    D_800502E8[next].dest = dest;
+    D_800502E8[next].arg2 = arg2;
+    return g_FileTable[index].size;
+}
 
 /* Retry until the drive accepts double speed, whole-sector mode */
 void func_80013C24(void) {
