@@ -1791,6 +1791,21 @@ NON_MATCHING, the matching build does not (still byte-identical, sha1 checked).
   scheduler then interleaves; the order written first did not match.
 - Checked: all 15 files match their sha1; PC build and play test unchanged.
 
+### 116. Thirteenth batch: shared functions in 2-8 overlays (8: 1 matching, 7 NON_MATCHING)
+- Matching: s_comb_80070CC4 (course start entries and race counters).
+- NON_MATCHING (scheduling or register choice only):
+  - rider reset at the start: s_comb_80064984 / s_bp_8006391C
+  - rider falls (remember where and when): s_comb_80075070 / s_omt_800739F0
+  - course pieces around a triangle: s_comb_8005DF88
+  - distance from the start shown as a number: s_comb_8006A9EC
+  - omt per-frame panel: s_omt_8005E874
+- Very large rider struct: these use byte-offset macros (H/W/B, #undef'd at
+  the end of each file) instead of a struct with dozens of pads. The bp/omt
+  copies are the same code with fields from 0xCB0 and 0x48xx on 8 bytes lower.
+- shared.h: prototype for s_comb_80095588 (s16 parameters; needed by the PC
+  build).
+- Checked: all 15 files match their sha1; PC build and play test unchanged.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.
