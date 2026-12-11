@@ -125,6 +125,8 @@ extern CardIcon D_80010AAC;
 extern u8 D_80010A3C[];
 extern void func_80018044(u8 *buf, s32 type, s32 frames, CardClut *clut, CardIcon *icon, CardTitle *title);
 extern s32 func_80013C70(void);
+extern void func_8001EC78(void *data); /* upload image data */
+extern void func_80013FB8(s32 slot);
 extern void *func_8001579C(void); /* load a random loading screen */
 extern void func_8001EFE4(void *data, s32 x, s32 y, s32 a3, s32 a4); /* image upload */
 extern s16 D_8004534C;
@@ -707,7 +709,66 @@ void func_80013C24(void) {
     } while (CdControl(CdlSetmode, &mode, 0) != 1);
 }
 
-INCLUDE_ASM("asm/nonmatchings/game", func_80013C70);
+/* Service the file queue once: finish the current slot (bit 0 = still reading;
+   bit 1 / bit 2 = upload as image with func_8001EC78 / func_8001EEE0, bit 8 =
+   free the buffer afterwards), then start the next slot. Returns the number of
+   busy slots, 0 when the queue is empty or -2 when out of memory */
+s32 func_80013C70(void) {
+    s32 count;
+    s32 i;
+
+    if (!(D_800502E8[D_80045368].flags & 1)) {
+        if (D_800502E8[D_80045368].flags & 2) {
+            func_8001EC78(D_800502E8[D_80045368].dest);
+            DrawSync(0);
+            if (D_800502E8[D_80045368].flags & 0x100) {
+                func_8001F378(D_800502E8[D_80045368].dest);
+            }
+            D_800502E8[D_80045368].flags = 0;
+        }
+        if (D_800502E8[D_80045368].flags & 4) {
+            func_8001EEE0(D_800502E8[D_80045368].dest);
+            DrawSync(0);
+            if (D_800502E8[D_80045368].flags & 0x100) {
+                func_8001F378(D_800502E8[D_80045368].dest);
+            }
+            D_800502E8[D_80045368].flags = 0;
+        }
+        count = (D_80045368 + 1) % 20;
+        if (D_800502E8[count].flags == 0) {
+            return 0;
+        }
+        D_80045368 = count;
+        if (D_800502E8[count].dest == NULL) {
+            if (D_800502E8[count].flags & 0x106) {
+                D_800502E8[D_80045368].dest = D_800502E8[D_80045368].cur =
+                    func_8001F28C(g_FileTable[D_800502E8[count].index].size);
+            } else {
+                D_800502E8[D_80045368].dest = D_800502E8[D_80045368].cur =
+                    func_8001F1A0(g_FileTable[D_800502E8[count].index].size);
+            }
+            if (D_800502E8[D_80045368].dest == NULL) {
+                return -2;
+            }
+        }
+        if (D_800502E8[D_80045368].arg2 != NULL) {
+            *(void **)D_800502E8[D_80045368].arg2 = D_800502E8[D_80045368].dest;
+        }
+        func_80013FB8(D_80045368);
+    } else {
+        count = VSync(-1) - D_80045350;
+        if (D_80045354 != 0 && count >= 0xB5) {
+            func_80013FB8(D_80045368);
+        }
+    }
+    count = 0;
+    for (i = 0; i < 20; i++) {
+        if (D_800502E8[i].flags != 0) {
+            count++;
+        }
+    }
+    return count;
+}
 
 /* Start reading the file of request `slot` */
 void func_80013FB8(s32 slot) {

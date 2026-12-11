@@ -989,6 +989,27 @@ git clone --depth 1 https://github.com/simonlindholm/asm-differ.git third_party/
   `func_80013654` uses it too. Added `rsin` / `rcos` prototypes to `psyq.h`.
 - Result: `game: 103/163 functions in C, 0 mismatching`; all 15 binaries OK.
 
+### 70. File queue servicer → 104/163
+- `func_80013C70`: **runs the file-read queue** (20 `FileRequest` slots at
+  `D_800502E8`, current slot `D_80045368`). It is called every frame by the
+  loading screens.
+  - When the current slot has finished reading (flag bit 0 clear), it handles
+    bit 1 / bit 2 (send the data to VRAM with `func_8001EC78` / `func_8001EEE0`)
+    and bit 8 (free the buffer), then clears the slot.
+  - Then it moves to the next slot. If that slot has no buffer, it allocates one the
+    size of the file (high heap when the flags have 0x106, else low heap) and
+    returns -2 if that fails. It stores the buffer through `arg2` if given, and starts
+    the read with `func_80013FB8`.
+  - While a read is running, it restarts the read after 0xB5 frames without
+    progress (`VSync(-1) - D_80045350`).
+  - It returns the number of busy slots (0 = everything loaded).
+  - Matching tricks:
+    - Each allocation branch stores the result itself. The compiler merges the two
+      stores later, which is why the NULL check reads memory again.
+    - One variable holds the next slot, the elapsed time and the count.
+- Added prototypes for `func_8001EC78` and `func_80013FB8`.
+- Result: `game: 104/163 functions in C, 0 mismatching`; all 15 binaries OK.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.
