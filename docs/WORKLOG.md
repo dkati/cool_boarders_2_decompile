@@ -1173,6 +1173,18 @@ git clone --depth 1 https://github.com/simonlindholm/asm-differ.git third_party/
     signed tests (`bltz` + `slti`) need `if (x < 0) goto other; if (x < 2) ...`.
 - Result: unchanged, `game: 113/163 functions in C, 0 mismatching`; all 15 binaries OK.
 
+### 84. Two-player race file loader draft
+- `func_8001D0EC(rf, setup)`: **queues the files for a two-player race**: the course
+  (special versions of courses 0 and 9 in mode 3), both characters and boards, a random
+  extra file (`rand() % 4`), and per player a character file. Characters 4/5/6 have
+  fixed files; for characters 2/3, a board-dependent file when `D_800570EA` is set.
+  Same size and frame as the original with nearly the same instruction order; only
+  the saved-register assignment differs. The draft is in
+  `docs/nonmatching/func_8001D0EC.c`.
+- New types in the draft: `RacePlayer` (10 bytes: character, board, colour),
+  `RaceSetup2` (2 players, course at +0x14, mode at +0x18), `RaceFiles2`.
+- Result: unchanged, `game: 113/163 functions in C, 0 mismatching`; all 15 binaries OK.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.
