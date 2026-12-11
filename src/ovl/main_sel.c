@@ -195,9 +195,9 @@ INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", s_main_sel_80074CC8);
 
 INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", s_main_sel_80074D10);
 
-INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", s_comb_80097074);
+#include "ovl/shared/s_comb_80097074.c"
 
-INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", s_comb_8009711C);
+#include "ovl/shared/s_comb_8009711C.c"
 
 INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", s_comb_800971C0);
 

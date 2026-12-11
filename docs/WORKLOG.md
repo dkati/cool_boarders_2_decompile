@@ -1586,6 +1586,26 @@ NON_MATCHING, the matching build does not (still byte-identical, sha1 checked).
 - Checked: all 15 files match their sha1; PC build and play test (race to
   the results screen) unchanged.
 
+### 106. Third batch of shared overlay functions (20: 14 matching, 6 NON_MATCHING)
+- 20 more shared functions (20-45 instructions, 9+ overlays): setting three
+  16-byte settings, running a timed list of entries (two copies), freeing a
+  setup's blocks, an id-range test, camera aim and camera matrix setup
+  (RotMatrixX), an animated icon, a list reset, three speed curves, a vector
+  from length and angles (rsin/rcos) and back (ratan2/SquareRoot0), adding
+  3- and 5-word primitives to the ordering table, slot search/free in object
+  lists.
+- shared.h now has MATRIX/SVECTOR, RotMatrixX, ShPrim3/ShPrim5, and the
+  colour table entry holds its 3-word primitive at 0x14.
+- Some also appear in MAIN_SEL and ENDING (now 2 and 3 functions in C there).
+- Matching lessons: `a < 2 && a >= 0` is folded into one unsigned compare,
+  nested ifs keep the original two tests; an argument the function only passes
+  on (a3 here) must still be a parameter; `a = b = c = 0` stores c first;
+  testing `i < l->count` (not a cached copy) lets gcc skip the check when the
+  list is empty.
+- NON_MATCHING: s_comb_8006A1A0, s_comb_80097800, s_comb_80095E90 (size);
+  s_comb_8007DCE0, s_comb_8007DD6C, s_comb_8007DE04 (registers only).
+- Checked: all 15 files match their sha1; PC build and play test unchanged.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.

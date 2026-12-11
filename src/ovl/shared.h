@@ -11,6 +11,24 @@
 #include "psyq.h"
 #include "game.h"
 
+/* libgte types */
+typedef struct {
+    s16 m[3][3];
+    s32 t[3];
+} MATRIX;
+typedef struct {
+    s16 vx, vy, vz, pad;
+} SVECTOR;
+extern MATRIX *RotMatrixX(long r, MATRIX *m);
+
+/* Primitives copied whole into the packet buffer */
+typedef struct {
+    u32 w[3];
+} ShPrim3;
+typedef struct {
+    u32 w[5];
+} ShPrim5;
+
 /* The next free primitive in the current packet buffer (main program) */
 extern u32 *D_80058ACC;
 
@@ -33,7 +51,8 @@ typedef struct {
     u8 pad0[4];
     u8 r, g, b;
     u8 flags; /* bit 1: s_comb_8009624C */
-    u8 pad8[0x18];
+    u8 pad8[0xC];
+    ShPrim3 prim; /* 0x14 */
     s16 unk20;
     s16 unk22;
     s32 unk24;
