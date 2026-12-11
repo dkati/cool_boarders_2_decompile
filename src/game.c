@@ -250,6 +250,18 @@ extern FileIds8 D_80010C94; /* file per choice, 4 tables used by mode 13 */
 extern FileIds8 D_80010CA4;
 extern FileIds8 D_80010CB4;
 extern FileIds8 D_80010CC4;
+typedef struct FileIds7 { s32 v[7]; } FileIds7;
+extern FileIds7 D_80011158; /* course file per course */
+extern s16 D_80010CE4[];    /* first variant (x4) per course */
+/* Race setup passed to func_8001D5C8 */
+typedef struct {
+    s16 course;
+    s16 unk2;
+    s16 unk4;
+    s16 unk6;
+    s32 unk8[4];
+    s32 mode;
+} RaceSetup;
 /* Flat 2D mesh: groups of triangles over a shared vertex list */
 typedef struct { s16 first; s16 count; } MeshGroup;
 typedef struct { s16 a; s16 b; s16 c; } MeshTri;

@@ -941,6 +941,16 @@ git clone --depth 1 https://github.com/simonlindholm/asm-differ.git third_party/
 - Added `PutDrawEnv`, `PutDispEnv`, `DrawPrim` and `MoveImage` to `psyq.h`.
 - Result: `game: 100/163 functions in C, 0 mismatching`; all 15 binaries OK.
 
+### 66. Race file loader parked
+- `func_8001D5C8` **loads the files for a race**. It loads the rider (`0x101 + rider`,
+  `0xEF + rider`), a mode file (0x127-0x12C), the course file from table `D_80011158`,
+  a random course variant (`D_80010CE4[course]*4 + rand()%4 + 0xE5`), file 0xED and
+  a course extra (0xD8/0xDA/0xDC, or a value from the setup) into `state->unkC[0..5]`.
+- The draft is the same size as the original; only one register swap is left.
+  Parked in `docs/nonmatching/func_8001D5C8.c`. Added `RaceSetup` and `FileIds7`
+  types to `src/game.c`.
+- Still `game: 100/163 functions in C, 0 mismatching`; binary OK.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.
