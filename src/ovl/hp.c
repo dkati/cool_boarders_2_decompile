@@ -13,7 +13,7 @@ INCLUDE_ASM("asm/ovl/hp/nonmatchings/hp", func_8005B6F0);
 
 INCLUDE_ASM("asm/ovl/hp/nonmatchings/hp", s_comb_8005B8D0);
 
-INCLUDE_ASM("asm/ovl/hp/nonmatchings/hp", s_comb_8005B968);
+#include "ovl/shared/s_comb_8005B968.c"
 
 #include "ovl/shared/s_comb_8005B9C0.c"
 
@@ -63,7 +63,7 @@ INCLUDE_ASM("asm/ovl/hp/nonmatchings/hp", func_8005ED78);
 
 INCLUDE_ASM("asm/ovl/hp/nonmatchings/hp", s_bp_8005F024);
 
-INCLUDE_ASM("asm/ovl/hp/nonmatchings/hp", s_comb_8005FC1C);
+#include "ovl/shared/s_comb_8005FC1C.c"
 
 INCLUDE_ASM("asm/ovl/hp/nonmatchings/hp", func_8005F200);
 
@@ -139,7 +139,7 @@ INCLUDE_ASM("asm/ovl/hp/nonmatchings/hp", s_comb_80063E24);
 
 #include "ovl/shared/s_comb_8006406C.c"
 
-INCLUDE_ASM("asm/ovl/hp/nonmatchings/hp", s_comb_80064094);
+#include "ovl/shared/s_comb_80064094.c"
 
 INCLUDE_ASM("asm/ovl/hp/nonmatchings/hp", func_80063270);
 
@@ -219,9 +219,9 @@ INCLUDE_ASM("asm/ovl/hp/nonmatchings/hp", s_comb_8006A9EC);
 
 INCLUDE_ASM("asm/ovl/hp/nonmatchings/hp", s_hp_8006A874);
 
-INCLUDE_ASM("asm/ovl/hp/nonmatchings/hp", s_comb_8006AB94);
+#include "ovl/shared/s_comb_8006AB94.c"
 
-INCLUDE_ASM("asm/ovl/hp/nonmatchings/hp", s_comb_8006AC14);
+#include "ovl/shared/s_comb_8006AC14.c"
 
 INCLUDE_ASM("asm/ovl/hp/nonmatchings/hp", s_comb_8006AC7C);
 
@@ -331,11 +331,11 @@ INCLUDE_ASM("asm/ovl/hp/nonmatchings/hp", s_comb_80074750);
 
 #include "ovl/shared/s_comb_80074D0C.c"
 
-INCLUDE_ASM("asm/ovl/hp/nonmatchings/hp", s_comb_80074D58);
+#include "ovl/shared/s_comb_80074D58.c"
 
 INCLUDE_ASM("asm/ovl/hp/nonmatchings/hp", func_80074748);
 
-INCLUDE_ASM("asm/ovl/hp/nonmatchings/hp", s_comb_80074F6C);
+#include "ovl/shared/s_comb_80074F6C.c"
 
 INCLUDE_ASM("asm/ovl/hp/nonmatchings/hp", func_80074958);
 
@@ -387,7 +387,7 @@ INCLUDE_ASM("asm/ovl/hp/nonmatchings/hp", s_comb_80076C2C);
 
 INCLUDE_ASM("asm/ovl/hp/nonmatchings/hp", s_comb_80076D68);
 
-INCLUDE_ASM("asm/ovl/hp/nonmatchings/hp", s_comb_80076EF8);
+#include "ovl/shared/s_comb_80076EF8.c"
 
 #include "ovl/shared/s_comb_80076F58.c"
 
@@ -490,29 +490,29 @@ INCLUDE_ASM("asm/ovl/hp/nonmatchings/hp", s_comb_8007E918);
 
 INCLUDE_ASM("asm/ovl/hp/nonmatchings/hp", s_comb_8007E960);
 
-INCLUDE_ASM("asm/ovl/hp/nonmatchings/hp", s_comb_8007EA70);
+#include "ovl/shared/s_comb_8007EA70.c"
 
 INCLUDE_ASM("asm/ovl/hp/nonmatchings/hp", s_comb_8007EAC8);
 
 INCLUDE_ASM("asm/ovl/hp/nonmatchings/hp", s_comb_8007F134);
 
-INCLUDE_ASM("asm/ovl/hp/nonmatchings/hp", s_comb_8007F280);
+#include "ovl/shared/s_comb_8007F280.c"
 
 INCLUDE_ASM("asm/ovl/hp/nonmatchings/hp", s_comb_8007F2D4);
 
 INCLUDE_ASM("asm/ovl/hp/nonmatchings/hp", s_comb_8007FAB8);
 
-INCLUDE_ASM("asm/ovl/hp/nonmatchings/hp", s_comb_80080068);
+#include "ovl/shared/s_comb_80080068.c"
 
 INCLUDE_ASM("asm/ovl/hp/nonmatchings/hp", s_comb_800800B8);
 
 #include "ovl/shared/s_comb_80080770.c"
 
-INCLUDE_ASM("asm/ovl/hp/nonmatchings/hp", s_comb_800807B4);
+#include "ovl/shared/s_comb_800807B4.c"
 
 INCLUDE_ASM("asm/ovl/hp/nonmatchings/hp", s_comb_80080808);
 
-INCLUDE_ASM("asm/ovl/hp/nonmatchings/hp", s_comb_800808C8);
+#include "ovl/shared/s_comb_800808C8.c"
 
 INCLUDE_ASM("asm/ovl/hp/nonmatchings/hp", s_comb_80080938);
 
@@ -576,13 +576,13 @@ INCLUDE_ASM("asm/ovl/hp/nonmatchings/hp", s_comb_80091188);
 
 INCLUDE_ASM("asm/ovl/hp/nonmatchings/hp", s_comb_80091220);
 
-INCLUDE_ASM("asm/ovl/hp/nonmatchings/hp", s_comb_80091424);
+#include "ovl/shared/s_comb_80091424.c"
 
 INCLUDE_ASM("asm/ovl/hp/nonmatchings/hp", s_comb_80091480);
 
 INCLUDE_ASM("asm/ovl/hp/nonmatchings/hp", s_comb_800915B0);
 
-INCLUDE_ASM("asm/ovl/hp/nonmatchings/hp", s_comb_80092084);
+#include "ovl/shared/s_comb_80092084.c"
 
 INCLUDE_ASM("asm/ovl/hp/nonmatchings/hp", s_comb_800920FC);
 
@@ -602,9 +602,9 @@ INCLUDE_ASM("asm/ovl/hp/nonmatchings/hp", s_comb_80095448);
 
 #include "ovl/shared/s_comb_80095520.c"
 
-INCLUDE_ASM("asm/ovl/hp/nonmatchings/hp", s_comb_80095530);
+#include "ovl/shared/s_comb_80095530.c"
 
-INCLUDE_ASM("asm/ovl/hp/nonmatchings/hp", s_comb_80095588);
+#include "ovl/shared/s_comb_80095588.c"
 
 INCLUDE_ASM("asm/ovl/hp/nonmatchings/hp", s_comb_800955F0);
 
@@ -620,13 +620,13 @@ INCLUDE_ASM("asm/ovl/hp/nonmatchings/hp", s_comb_80095E90);
 
 INCLUDE_ASM("asm/ovl/hp/nonmatchings/hp", s_comb_80095F24);
 
-INCLUDE_ASM("asm/ovl/hp/nonmatchings/hp", s_comb_80096070);
+#include "ovl/shared/s_comb_80096070.c"
 
 INCLUDE_ASM("asm/ovl/hp/nonmatchings/hp", s_comb_800960E4);
 
 #include "ovl/shared/s_comb_8009621C.c"
 
-INCLUDE_ASM("asm/ovl/hp/nonmatchings/hp", s_comb_8009624C);
+#include "ovl/shared/s_comb_8009624C.c"
 
 INCLUDE_ASM("asm/ovl/hp/nonmatchings/hp", s_comb_800962A0);
 
@@ -642,7 +642,7 @@ INCLUDE_ASM("asm/ovl/hp/nonmatchings/hp", s_comb_800968B4);
 
 INCLUDE_ASM("asm/ovl/hp/nonmatchings/hp", s_comb_80096CF4);
 
-INCLUDE_ASM("asm/ovl/hp/nonmatchings/hp", s_comb_80096D78);
+#include "ovl/shared/s_comb_80096D78.c"
 
 INCLUDE_ASM("asm/ovl/hp/nonmatchings/hp", s_comb_80096DE8);
 
@@ -654,7 +654,7 @@ INCLUDE_ASM("asm/ovl/hp/nonmatchings/hp", s_comb_8009711C);
 
 INCLUDE_ASM("asm/ovl/hp/nonmatchings/hp", s_comb_800971C0);
 
-INCLUDE_ASM("asm/ovl/hp/nonmatchings/hp", s_comb_800977A8);
+#include "ovl/shared/s_comb_800977A8.c"
 
 INCLUDE_ASM("asm/ovl/hp/nonmatchings/hp", s_comb_80097800);
 
@@ -664,7 +664,7 @@ INCLUDE_ASM("asm/ovl/hp/nonmatchings/hp", s_comb_8009797C);
 
 INCLUDE_ASM("asm/ovl/hp/nonmatchings/hp", s_comb_80097A18);
 
-INCLUDE_ASM("asm/ovl/hp/nonmatchings/hp", s_comb_80097B44);
+#include "ovl/shared/s_comb_80097B44.c"
 
 INCLUDE_ASM("asm/ovl/hp/nonmatchings/hp", s_comb_80097B98);
 

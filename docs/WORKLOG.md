@@ -1561,6 +1561,31 @@ NON_MATCHING, the matching build does not (still byte-identical, sha1 checked).
 - Checked: all 15 files match their sha1; the PC build compiles all 14
   overlay C files; the play test runs a race to the results screen.
 
+### 105. Second batch of shared overlay functions (22: 12 matching, 10 NON_MATCHING)
+- 22 more functions written once in `src/ovl/shared/` (20-32 instructions,
+  each in 9 or more overlays): counters, a score formula, camera setup
+  (GsInitCoordinate2/GsSetRefView2), a blinking flag, a value kept within
+  80..160, point and colour tables, heap blocks, a direction angle (ratan2),
+  2D length (SquareRoot0/12), a clip code, saving two palettes from VRAM
+  (StoreImage), adding a primitive to the ordering table, offset-to-pointer
+  fixups, a list search.
+- Variables used by more than one shared file are declared once in
+  `src/ovl/shared.h` (packet pointer D_80058ACC as `u32 *`, the point sets,
+  the colour table, the three heap blocks, libgs/libgte prototypes), so that
+  shared files that end up in the same overlay agree.
+- Matching lessons: a 12-byte struct copy gives the lw/lw/lw sw/sw/sw order;
+  an `int` result variable in a function returning s16 keeps constants like
+  0xF800 unsigned (andi); a function's own size change shifts every later
+  address, so fix size mismatches first, then compare the rest.
+- NON_MATCHING (same size, register or order only, unless noted):
+  s_comb_8005FC1C, s_comb_8006AC14, s_comb_80095530, s_comb_8009624C,
+  s_comb_800977A8; and different size: s_comb_80074D58, s_comb_800807B4,
+  s_comb_80091424, s_comb_80095588, s_comb_80097B44.
+- Left as asm (sound / streaming): s_comb_80069CE0 (SpuGetKeyStatus),
+  s_comb_8007E6D4 (func_80015C8C), s_comb_800658FC (waits on func_80016220).
+- Checked: all 15 files match their sha1; PC build and play test (race to
+  the results screen) unchanged.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.
