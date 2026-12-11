@@ -1400,6 +1400,27 @@ must be valid PC addresses.
   real PC code. `GAME_C=0` still builds the recompiled-only version.
 - From now on every function decompiled in src/ is used by the PC build.
 
+### 97. Non-matching C goes into the PC build (policy: "the mix")
+Decision (with the user): try for a byte-exact match first; if a function
+won't match after a reasonable effort, keep its working C for the PC build and
+move on. Such functions sit in `src/game.c` as
+`#ifdef NON_MATCHING <C> #else INCLUDE_ASM(...) #endif`; the PC build defines
+NON_MATCHING, the matching build does not (still byte-identical, sha1 checked).
+- Moved the 21 near-match drafts from `docs/nonmatching/` into `src/game.c`
+  this way (folder removed; their notes on what differs travel with them).
+  The PC build now runs 134 C functions instead of 113.
+- Fixes needed: a duplicate TexCell typedef; `format("bu00:")` uses the real
+  string D_80010248; func_8001F28C's prototype is s32; the heap allocators'
+  MIPS `break` trap is `HEAP_TRAP()` (`__builtin_trap()` on the PC); `format`
+  declared in psyq.h.
+- Bug found by testing: the glue passed only 8 arguments, and
+  func_8001514C (animated title text) and func_8001DFCC (framed panels) take
+  10, so the "TOUR COMPETITION" title vanished and the result rows had wrong
+  colours. The glue, rt_call and the trampoline now pass 12.
+- Tested: movie, menus, Big Air event and results screen (same as the
+  recompiled-only build), auto-save to a fresh card. The 2-player loader
+  (func_8001D0EC) is untested (2-player is deferred).
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.

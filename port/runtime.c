@@ -230,9 +230,11 @@ void rt_call(CPU *c, u32 addr)
         /* a hand-decompiled C function (passed around as a callback): call it
            with the argument registers and the stack arguments */
         u32 sp = c->r[29];
-        typedef u32 (*CFunc8)(u32, u32, u32, u32, u32, u32, u32, u32);
-        c->r[2] = ((CFunc8)(uintptr_t)addr)(c->r[4], c->r[5], c->r[6], c->r[7], MEM_LW(sp + 16),
-                                            MEM_LW(sp + 20), MEM_LW(sp + 24), MEM_LW(sp + 28));
+        typedef u32 (*CFuncN)(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32);
+        c->r[2] = ((CFuncN)(uintptr_t)addr)(c->r[4], c->r[5], c->r[6], c->r[7], MEM_LW(sp + 16),
+                                            MEM_LW(sp + 20), MEM_LW(sp + 24), MEM_LW(sp + 28),
+                                            MEM_LW(sp + 32), MEM_LW(sp + 36), MEM_LW(sp + 40),
+                                            MEM_LW(sp + 44));
         return;
     }
     const FuncEntry *f = find_func(addr);
@@ -244,7 +246,7 @@ void rt_call(CPU *c, u32 addr)
 }
 
 /* hand-decompiled C calls recompiled code (or a library function) at addr:
-   arguments 1-4 in a0-a3, 5-8 on the guest stack; returns v0. Callee-saved
+   arguments 1-4 in a0-a3, 5-12 on the guest stack; returns v0. Callee-saved
    registers are kept by the recompiled callee itself; the stack is restored. */
 u32 rt_c_to_guest(u32 addr, const u32 *args)
 {
@@ -253,8 +255,9 @@ u32 rt_c_to_guest(u32 addr, const u32 *args)
     c->r[29] = sp - 0x40;
     for (int i = 0; i < 4; i++) {
         c->r[4 + i] = args[i];
-        MEM_SW(c->r[29] + 16 + 4 * i, args[4 + i]);
     }
+    for (int i = 4; i < 12; i++)
+        MEM_SW(c->r[29] + 4 * i, args[i]);
     c->r[31] = 0;
     rt_call(c, addr);
     c->r[29] = sp;
@@ -335,10 +338,11 @@ static void run_on_host_stack(void (*f)(void))
  * address and arguments on the stack), which runs the recompiled code. */
 static volatile u32 trampoline_target;
 
-static u32 guest_call_trampoline(u32 a0, u32 a1, u32 a2, u32 a3, u32 a4, u32 a5, u32 a6, u32 a7)
+static u32 guest_call_trampoline(u32 a0, u32 a1, u32 a2, u32 a3, u32 a4, u32 a5, u32 a6, u32 a7,
+                                 u32 a8, u32 a9, u32 a10, u32 a11)
 {
     u32 addr = trampoline_target;
-    u32 a[8] = {a0, a1, a2, a3, a4, a5, a6, a7};
+    u32 a[12] = {a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11};
     return rt_c_to_guest(addr, a);
 }
 

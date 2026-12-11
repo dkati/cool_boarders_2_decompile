@@ -285,6 +285,7 @@ extern int close(int fd);
 extern int read(int fd, void *buf, int n);
 extern int write(int fd, void *buf, int n);
 extern int lseek(int fd, unsigned int offset, int flag);
+extern int format(char *fs);
 
 /* ---- libapi ---- */
 extern long TestEvent(unsigned long event);

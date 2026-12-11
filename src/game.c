@@ -604,7 +604,65 @@ DR_TPAGE *func_80012B6C(u_long *ot, DR_TPAGE *p, s32 tpage) {
 
 INCLUDE_ASM("asm/nonmatchings/game", func_80012C30);
 
+#ifdef NON_MATCHING
+/* NON_MATCHING: works like the original (used by the PC build) but does not yet
+   compile to the same bytes; the matching build uses the assembly. */
+/* Near-match draft (steps 61, 80). Same instructions, one too few (147 vs 148).
+   Step 80 fixes: w/h are stored before x/y, u0 before v0/clut, and the return
+   pointer `dp = tp + 1` is computed before the GetGraphType calls (keeps y in s3
+   like the original). Left: the original keeps ot in s1 and shares s2 between the
+   constant 4 and tpage, and reads `value` into a0. Tried reusing u/v/i/n/x/value
+   for tpage (worse). Earlier: inlining func_80012B6C, K&R, s16 params. */
+
+/* Draw `value` in decimal at (x, y) with digit sprites cut from the strip at `strip`
+   (VRAM rect, one w x h cell per digit), then set the strip's texture page */
+DR_TPAGE *func_80012EA0(u_long *ot, SPRT *p, RECT *strip, s16 clut, s32 x, s32 y, u32 value, u8 *rgb) {
+    s32 digits[16];
+    s32 n;
+    s32 i;
+    s32 u;
+    s32 v;
+    SPRT *sprt;
+    DR_TPAGE *tp;
+    DR_TPAGE *dp;
+    s32 tpage;
+
+    n = 0;
+    do {
+        digits[n++] = value % 10;
+        value /= 10;
+    } while (value != 0);
+    u = (s16)(strip->x % 64) * 4;
+    v = (s16)(strip->y % 256);
+    for (i = n - 1; i >= 0; i--) {
+        sprt = p++;
+        setSprt(sprt);
+        sprt->w = strip->w;
+        sprt->h = strip->h;
+        setXY0(sprt, x, y);
+        if (rgb != NULL) {
+            setRGB0(sprt, rgb[0], rgb[1], rgb[2]);
+        } else {
+            sprt->r0 = sprt->g0 = sprt->b0 = 0x80;
+        }
+        sprt->u0 = u + digits[i] * strip->w;
+        sprt->v0 = v;
+        sprt->clut = clut;
+        addPrim(ot, sprt);
+        x += strip->w;
+    }
+    tp = (DR_TPAGE *)p;
+    dp = tp + 1;
+    setlen(tp, 1);
+    tpage = ((strip->y & 0x100) >> 4) | ((strip->x & 0x3FF) >> 6);
+    tp->code[0] = 0xE1000000 |
+                  ((GetGraphType() == 1 || GetGraphType() == 2) ? tpage & 0x27FF : tpage & 0x9FF);
+    addPrim(ot, tp);
+    return dp;
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/game", func_80012EA0);
+#endif
 
 INCLUDE_ASM("asm/nonmatchings/game", func_800130F0);
 
@@ -660,7 +718,48 @@ POLY_FT4 *func_80013340(u_long *ot, POLY_FT4 *p, TexCell *t, s32 x, s32 y, s32 a
     return p;
 }
 
+#ifdef NON_MATCHING
+/* NON_MATCHING: works like the original (used by the PC build) but does not yet
+   compile to the same bytes; the matching build uses the assembly. */
+/* Near-match draft (step 64). Needs POLY_FT4/setPolyFT4 (include/psyq.h) and maspsx
+   --expand-div (now on). The loop body matches instruction for instruction. Only the
+   prologue differs: the original copies x (a3) into s1 for the `poly->x2 = x` store
+   and saves an unused s2 (frame 0x10 vs 8). Also tried: K&R definitions, s16/s32/u16
+   for x/y/step, and casts on the store. */
+
+/* Draw a texture cell as 3 stacked quads, each shifted right by `step`
+   (a slanted, italic-like strip), top at y */
+POLY_FT4 *func_80013654(u_long *ot, POLY_FT4 *p, s32 step, u16 x, s32 y, TexCell *t) {
+    POLY_FT4 *poly;
+    s32 i;
+    u8 v;
+
+    for (i = 0; i < 3; i++) {
+        poly = p++;
+        setPolyFT4(poly);
+        poly->x2 = x;
+        poly->x0 = x + (i + 1) * step;
+        poly->x2 += i * step;
+        poly->x3 = poly->x2 + t->w;
+        poly->x1 = poly->x0 + t->w;
+        poly->y0 = poly->y1 = (i < 2) ? y + t->h / (i + 2) : y;
+        poly->y2 = poly->y3 = y + t->h / (i + 1);
+        poly->u0 = poly->u2 = t->u;
+        poly->u1 = poly->u3 = t->u + t->w;
+        v = t->v;
+        poly->v1 = (i < 2) ? v + t->h / (i + 2) : v;
+        poly->v0 = poly->v1 = poly->v1;
+        poly->v2 = poly->v3 = t->v + t->h / (i + 1);
+        poly->clut = t->clut;
+        poly->r0 = poly->g0 = poly->b0 = 0x80;
+        poly->tpage = t->tpage;
+        addPrim(ot, poly);
+    }
+    return p;
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/game", func_80013654);
+#endif
 
 /* Add a DR_ENV that sets the drawing offset to the centre of (x, y, w, h) */
 DR_ENV *func_800138D0(u_long *ot, DR_ENV *dr, s16 x, s16 y, s32 w, s32 h) {
@@ -687,7 +786,32 @@ DR_ENV *func_800138D0(u_long *ot, DR_ENV *dr, s16 x, s16 y, s32 w, s32 h) {
     return dr;
 }
 
+#ifdef NON_MATCHING
+/* NON_MATCHING: works like the original (used by the PC build) but does not yet
+   compile to the same bytes; the matching build uses the assembly. */
+/* func_800139C4 - mirror two 4096-byte rows (swap bytes end to end).
+ * NEAR MATCH: same 23 instructions and order; only registers differ (the original
+ * puts the left pointer in a0 and j in a1; GCC picks v1 / a2). Tried 20+ forms:
+ * declaration orders, pointer arithmetic styles, index vs pointer, j++ placement.
+ * The sibling func_80013A20 (nibble-swapped mirror) has the same problem. */
+void func_800139C4(u8 *buf) {
+    s32 i, j;
+    u8 *a, *b;
+    u8 t;
+    for (i = 0; i < 2; i++) {
+        for (j = 0; j < 0x800; ) {
+            a = &buf[(i << 12) + j];
+            j++;
+            b = &buf[(i + 1) * 0x1000 - j];
+            t = *a;
+            *a = *b;
+            *b = t;
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/game", func_800139C4);
+#endif
 
 INCLUDE_ASM("asm/nonmatchings/game", func_80013A20);
 
@@ -808,7 +932,61 @@ void func_80013FB8(s32 slot) {
     D_80045350 = VSync(-1);
 }
 
+#ifdef NON_MATCHING
+/* NON_MATCHING: works like the original (used by the PC build) but does not yet
+   compile to the same bytes; the matching build uses the assembly. */
+/* Near-match draft (step 63). Needs CdGetSector in psyq.h, and D_80045358/5C/60 declared
+   volatile (the original re-reads them after each ++). Only difference: in
+   `D_80045354 = ++D_800502E8[D_80045368].lba;` the original keeps the slot offset
+   in v0 and the value in v1; GCC here swaps them. Tried +=, a temp, a slot local,
+   and splitting the line. */
+
+/* CD ready callback: copy one sector into the current FileRequest, then ask for the
+   next one (or re-seek if the sector isn't the expected one); restart on a disk error */
+void func_800140A0(u8 intr, u8 *result) {
+    CdlLOC pos;
+    u_long head[0x200];
+    u32 n;
+    u32 words;
+
+    CdReadyCallback(NULL);
+    D_80045358++;
+    if (intr != 1) {
+        if (intr == 5) {
+            D_8004535C++;
+            func_80013FB8(D_80045368);
+        }
+        return;
+    }
+    {
+        CdGetSector(head, 3);
+        if (CdPosToInt((CdlLOC *)head) != D_800502E8[D_80045368].lba) {
+            CdIntToPos(D_800502E8[D_80045368].lba, &pos);
+            CdReadyCallback((void (*)())func_800140A0);
+            CdControl(CdlReadN, (u_char *)&pos, 0);
+            D_80045360++;
+            return;
+        }
+        n = D_800502E8[D_80045368].remaining;
+        n = (n > 0x800) ? 0x800 : n;
+        words = (n + 3) >> 2;
+        CdGetSector(D_800502E8[D_80045368].cur, words);
+        D_800502E8[D_80045368].cur = (u8 *)D_800502E8[D_80045368].cur + words * 4;
+        D_800502E8[D_80045368].remaining -= n;
+        if (D_800502E8[D_80045368].remaining > 0) {
+            CdReadyCallback((void (*)())func_800140A0);
+            D_80045354 = ++D_800502E8[D_80045368].lba;
+            D_80045350 = VSync(-1);
+        } else {
+            D_800502E8[D_80045368].flags &= 0xFFFE;
+            CdControl(CdlPause, 0, 0);
+            D_80045354 = 0;
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/game", func_800140A0);
+#endif
 
 void LoadingScreen_Show(s32 type) {
     func_80013C24();
@@ -860,7 +1038,103 @@ void func_8001507C(DRAWENV *draw, DISPENV *disp) {
     disp[1].screen.y = 0;
 }
 
+#ifdef NON_MATCHING
+/* NON_MATCHING: works like the original (used by the PC build) but does not yet
+   compile to the same bytes; the matching build uses the assembly. */
+/* func_8001514C - animated text (glyphs zoom in one by one). NEAR MATCH
+ * (233 vs 239 instructions). Found so far:
+ *  - the glyph byte is unsigned (srl for >> 4);
+ *  - the outer loop must be a goto loop: with a `for`, GCC hoists the addPrim
+ *    masks out of both loops, while the original only hoists them out of the inner loop.
+ * Left: register allocation. The original spills `step` to a local stack slot (sp+0x28)
+ * and keeps `count` in fp, with frame 0x68; the draft has frame 0x58. The original
+ * also walks the quad with a second pointer (a3 = p - 0x28, then += 0x28 at the top)
+ * and uses `p` for the OT link. Needs SpriteRect, func_80012950 and func_80012B6C
+ * from src/game.c. */
+/* Font cell (func_8001514C): first glyph, glyph size, palette and page */
+typedef struct {
+    u8 u, v;
+    s16 w;
+    s16 h;
+    u16 clut;
+    u16 tpage;
+} FontCell;
+
+/* Animated text: `text` is `count` (glyph, x offset) byte pairs. Glyph i appears
+   at time i * `step`; for `len` ticks it zooms in as 6 translucent quads, then it
+   is drawn as a normal sprite */
+void *func_8001514C(u_long *ot, void *p, FontCell *font, s32 step, s32 len, s32 x, s32 y, u8 *text, s32 count, s32 time) {
+    FontCell cell;
+    s32 i;
+    s32 t;
+    s32 d;
+    s32 n;
+    s32 j;
+    u32 c;
+    s32 off;
+    s32 xx;
+    s32 dw;
+    s32 dh;
+    s16 x0;
+    s16 y0;
+    u8 shade;
+    POLY_FT4 *poly;
+
+    t = 0;
+    cell = *font;
+    n = 6;
+    i = 0;
+    if (count <= 0) {
+        return p;
+    }
+loop:
+    d = time - t;
+    if (d < 0) {
+        return p;
+    }
+    {
+        c = *text++;
+        off = *text++;
+        cell.u = font->u + (c & 0xF) * font->w;
+        cell.v = font->v + (c >> 4) * font->h;
+        d = len - d;
+        xx = x + off;
+        if (d < 0) {
+            p = func_80012B6C(ot, (DR_TPAGE *)func_80012950(ot, p, xx, y, (SpriteRect *)&cell, 0x80), font->tpage);
+        } else {
+            for (j = 0; j < n; j++) {
+                poly = p;
+                setPolyFT4(poly);
+                dw = font->w * j * d / len;
+                poly->x0 = poly->x2 = x0 = xx - (dw + 1) / 2;
+                poly->x1 = poly->x3 = x0 + font->w + dw;
+                poly->u0 = poly->u2 = cell.u;
+                poly->u1 = poly->u3 = cell.u + font->w - 1;
+                dh = font->h * j * d / len;
+                poly->y0 = poly->y1 = y0 = y - (dh + 1) / 2;
+                poly->y2 = poly->y3 = y0 + font->h + dh;
+                poly->v0 = poly->v1 = cell.v;
+                poly->v2 = poly->v3 = cell.v + font->h - 1;
+                shade = 0x80 / n + (n >> 1);
+                poly->tpage = font->tpage;
+                poly->r0 = poly->g0 = poly->b0 = shade;
+                poly->clut = font->clut;
+                setSemiTrans(poly, 1);
+                addPrim(ot + 1, poly);
+                p = poly + 1;
+            }
+        }
+    }
+    i++;
+    t += step;
+    if (i < count) {
+        goto loop;
+    }
+    return p;
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/game", func_8001514C);
+#endif
 
 /* Boot: show a random loading screen while loading finishes, then copy it to
    the second display buffer */
@@ -1270,9 +1544,98 @@ end:
     return results.v[r];
 }
 
-INCLUDE_ASM("asm/nonmatchings/game", func_80017CFC);
+#ifdef NON_MATCHING
+/* NON_MATCHING: works like the original (used by the PC build) but does not yet
+   compile to the same bytes; the matching build uses the assembly. */
+/* Near-match drafts (step 61).
+   func_80017DE8 (format the card) is func_800178CC + func_80017CFC + func_80017A00
+   inlined, then format("bu00:"). Marking 178CC and 17A00 `inline` (GCC 2.7 still emits
+   them) reproduces the extra pointer copy the original has for the inlined parameter.
+   Still wrong in both: the original computes j*4 (the index into `results`) inside
+   the wait loop, in the delay slot of the TestEvent call, and keeps it in a saved
+   register. Here it is computed after the loop. */
 
+s32 func_80017CFC(s32 *events) {
+    CardResults4 results;
+    s32 i;
+    s32 j;
+    s32 retry;
+    s32 *p;
+
+    results = D_80010238;
+    for (i = 0, p = events; i < 4; i++) {
+        TestEvent(*p++);
+    }
+    retry = 0;
+    do {
+        _card_load(0);
+        j = 0;
+    wait:
+        p = events;
+        while (TestEvent(*p) == 0) {
+            j++;
+            p++;
+            if (j >= 4) {
+                j = 0;
+                goto wait;
+            }
+        }
+        if (j == 0) {
+            break;
+        }
+        retry++;
+    } while (retry < 16);
+    return results.v[j];
+}
+
+extern char D_80010248[]; /* "bu00:" */
+
+s32 func_80017DE8(void) {
+    s32 events[8];
+    CardResults4 results;
+    s32 i;
+    s32 j;
+    s32 r;
+    s32 retry;
+    s32 *p;
+
+    func_800178CC(events);
+    results = D_80010238;
+    for (i = 0; i < 4; i++) {
+        TestEvent(events[i]);
+    }
+    retry = 0;
+    do {
+        _card_load(0);
+        j = 0;
+    wait:
+        p = events;
+        while (TestEvent(*p) == 0) {
+            j++;
+            p++;
+            if (j >= 4) {
+                j = 0;
+                goto wait;
+            }
+        }
+        if (j == 0) {
+            break;
+        }
+        retry++;
+    } while (retry < 16);
+    r = results.v[j];
+    func_80017A00(events);
+    j = -1;
+    if (r == 1) {
+        j = format(D_80010248) - 1;
+    }
+    return j;
+}
+#else
+INCLUDE_ASM("asm/nonmatchings/game", func_80017CFC);
 INCLUDE_ASM("asm/nonmatchings/game", func_80017DE8);
+#endif
+
 
 /* Build a memory card file header in buf: "SC", icon flag + frame count, the
    Shift-JIS title, the 16-colour CLUT, then each 128-byte icon frame. Returns
@@ -1358,7 +1721,90 @@ void func_80018264(void) {
     D_80047D14 = 0;
 }
 
+#ifdef NON_MATCHING
+/* NON_MATCHING: works like the original (used by the PC build) but does not yet
+   compile to the same bytes; the matching build uses the assembly. */
+/* func_8001827C - memory card check screen. NEAR MATCH (5 instructions longer).
+ * The logic and call order are right. The difference: here the address of the
+ * `prims` buffer (sp+0xA0) is kept in a saved register (one extra: s5, frame 0x10D8
+ * instead of 0x10D0). The original recomputes it at each call. After the switch,
+ * the original also uses fresh registers for ot/font/colour (s2/s1/s0), which hints
+ * at an inline helper. Tried: a block with fresh local pointers for the two hint
+ * lines. Needs func_80012C30 / RgbPair / string externs from src/game.c. */
+/* Memory card check screen: show a "checking" message, run the check
+   (func_80018808) and show the result (an error with two hint lines for 3 s,
+   or the OK message for 2 s); a new button press skips the wait */
+void func_8001827C(void) {
+    DRAWENV draw;
+    DISPENV disp;
+    u8 prims[0x1000];
+    RECT font;
+    RgbPair col;
+    u_long ot[1];
+    s32 ret;
+    s32 wait;
+    s32 pad;
+    s32 prev;
+    void *p;
+
+    font = D_80010250;
+    col = D_80010258;
+    if (D_80047D10 == 0 || D_80047D14 == 0) {
+        return;
+    }
+    SetDefDrawEnv(&draw, 0, 0, 320, 240);
+    draw.dtd = 0;
+    draw.r0 = draw.g0 = draw.b0 = 0;
+    draw.isbg = 1;
+    draw.r0 = draw.g0 = draw.b0 = 0;
+    SetDefDispEnv(&disp, 0, 0, 320, 240);
+    PutDrawEnv(&draw);
+    PutDispEnv(&disp);
+    ClearOTag(ot, 1);
+    func_80018604(ot, func_80012C30(ot, prims, &font, 0x733E, 0xB0, 0xC0, D_80010260, &col.c[0], 0));
+    DrawOTag(ot);
+    DrawSync(0);
+    SetDispMask(1);
+    ret = func_80018808();
+    ClearOTag(ot, 1);
+    if (ret < 0) {
+        switch (ret) {
+            case -1:
+                p = func_80012C30(ot, prims, &font, 0x733E, 0x64, 0x72, D_80010270, &col.c[4], 0);
+                break;
+            case -2:
+            case -3:
+            case -7:
+                p = func_80012C30(ot, prims, &font, 0x733E, 0x20, 0x72, D_80010280, &col.c[4], 0);
+                break;
+            default:
+                p = func_80012C30(ot, prims, &font, 0x733E, 0x70, 0x72, D_800102A4, &col.c[4], 0);
+                break;
+        }
+        p = func_80012C30(ot, p, &font, 0x733E, 0x6C, 0x8A, D_800102B4, &col.c[4], 0);
+        p = func_80012C30(ot, p, &font, 0x733E, 0x68, 0xA2, D_800102C4, &col.c[4], 0);
+        wait = 180;
+    } else {
+        p = func_80012C30(ot, prims, &font, 0x733E, 0xA0, 0xC0, D_800102D4, &col.c[0], 0);
+        wait = 120;
+    }
+    func_80018604(ot, p);
+    DrawOTag(ot);
+    DrawSync(0);
+    SetDispMask(1);
+    pad = -1;
+    while (--wait > 0) {
+        prev = pad;
+        pad = func_8001B320(0, 0);
+        if (pad != (prev & pad)) {
+            break;
+        }
+        VSync(0);
+    }
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/game", func_8001827C);
+#endif
 
 /* Add a black full-screen (320x240) rectangle to the ordering table */
 TILE *func_80018604(u_long *ot, TILE *tile) {
@@ -1931,7 +2377,88 @@ s32 func_8001A608(u8 *data, s32 check_body) {
     return 0;
 }
 
+#ifdef NON_MATCHING
+/* NON_MATCHING: works like the original (used by the PC build) but does not yet
+   compile to the same bytes; the matching build uses the assembly. */
+/* Near-match draft (step 61). Logic is right; the only difference is that buf and
+   out sit in swapped saved registers (original: buf s2, out s3). */
+
+/* Load ghost data from card file `slot` into out; 1 on success */
+s32 func_8001A6B8(s32 slot, u8 *out) {
+    CardName name;
+    s32 events[8];
+    u8 *buf;
+    u8 *src;
+    s32 fd;
+    s32 r;
+    s32 result;
+    u32 i;
+    s32 k;
+    u8 *magic;
+    u8 *data;
+    u8 *save;
+    u8 *body;
+
+    name = D_80010A00;
+    buf = func_8001F1A0(0x3F00);
+    func_800178CC(events);
+    name.s[22] = slot + '1';
+    if (func_80017B64(events) >= 0) {
+        r = func_80017CFC(events);
+        if (r == 0) {
+            fd = open(name.s, 1);
+            if (fd >= 0) {
+                lseek(fd, 0x100, 0);
+                if (read(fd, buf, 0x3F00) != 0x3F00) {
+                    result = -6;
+                } else {
+                    save = buf;
+                    magic = D_80010A18;
+                    data = buf;
+                    body = save + *(s32 *)(save + 0xC);
+                    for (k = 0; k < 8; k++) {
+                        if (data[k] != magic[k]) {
+                            r = -1;
+                            goto checked;
+                        }
+                    }
+                    if (func_800181D4(save + 0xC, 0xC) != *(u32 *)(save + 8)) {
+                        r = -2;
+                    } else if (func_800181D4(body, *(u32 *)(save + 0x10)) != *(u32 *)(save + 0x14)) {
+                        r = -1;
+                    } else {
+                        r = 0;
+                    }
+                checked:
+                    result = -4;
+                    if (r == 0) {
+                        data = buf;
+                        src = data + *(s32 *)(data + 0xC);
+                        for (i = 0; i < *(u32 *)(data + 0x10); i++) {
+                            *out++ = *src++;
+                        }
+                        result = 1;
+                    }
+                }
+                close(fd);
+            } else {
+                result = -6;
+            }
+        } else {
+            result = -6;
+            if (r == 1) {
+                result = -2;
+            }
+        }
+    } else {
+        result = -1;
+    }
+    func_80017A00(events);
+    return result;
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/game", func_8001A6B8);
+#endif
 
 /* Save board design `slot` (0-6) to the memory card */
 s32 func_8001A900(u32 slot, s16 kind, u16 *clut, u8 *pixels) {
@@ -2089,7 +2616,72 @@ s16 func_8001AEE0(s32 slot) {
     return result;
 }
 
+#ifdef NON_MATCHING
+/* NON_MATCHING: works like the original (used by the PC build) but does not yet
+   compile to the same bytes; the matching build uses the assembly. */
+/* func_8001AFD0 - load a custom board design from the card. NEAR MATCH: same size,
+ * 9 differing words. Keys found: one variable `ret` holds first the work buffer, then
+ * the result (the original shares s0 between slot, buffer and result), and the
+ * buffer goes through a temp `buf` assigned after the slot digit is stored.
+ * Left: the original schedules `addiu a0, sp, 0x10` before the slot-digit store,
+ * and copies the buffer into a0 (not a3) for the copy loops. */
+/* Load custom board design `slot` from the memory card: 256 CLUT entries into
+   clut and 0x2000 pixel bytes into pixels. Returns the design's word at +8, or
+   -4 bad data, -5 no file, -6 read error, -1/-2/-6 card errors */
+s32 func_8001AFD0(s32 slot, u16 *clut, u8 *pixels) {
+    s32 events[8];
+    CardName name;
+    s32 fd;
+    u8 *buf;
+    s32 r;
+    s32 ret; /* first the work buffer, then the result */
+    s32 i;
+
+    name = D_80010C2C;
+    buf = func_8001F1A0(0x4000);
+    name.s[0x16] = slot + '1';
+    ret = (s32)buf;
+    func_800178CC(events);
+    if (func_80017B64(events) >= 0) {
+        r = func_80017CFC(events);
+        if (r == 0) {
+            fd = open(name.s, 1);
+            if (fd >= 0) {
+                lseek(fd, 0x200, 0);
+                if (read(fd, (u8 *)ret, 0x2280) == 0x2280) {
+                    if (func_8001B1AC((u8 *)ret) == 0) {
+                        buf = (u8 *)ret;
+                        ret = *(s32 *)(buf + 8);
+                        for (i = 0; i < 0x100; i++) {
+                            clut[i] = ((u16 *)(buf + 0x10))[i];
+                        }
+                        for (i = 0; i < 0x2000; i++) {
+                            pixels[i] = buf[0x210 + i];
+                        }
+                    } else {
+                        ret = -4;
+                    }
+                } else {
+                    ret = -6;
+                }
+                close(fd);
+            } else {
+                ret = -5;
+            }
+        } else if (r == 1) {
+            ret = -2;
+        } else {
+            ret = -6;
+        }
+    } else {
+        ret = -1;
+    }
+    func_80017A00(events);
+    return ret;
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/game", func_8001AFD0);
+#endif
 
 /* Check a save block: 0 = OK, -1 = no 'ORGBOARD' header, -2 = bad checksum */
 s32 func_8001B1AC(u8 *data) {
@@ -2105,7 +2697,36 @@ s32 func_8001B1AC(u8 *data) {
     return (func_800181D4(save + 0x10, 0x2200) != *(u32 *)(save + 0xC)) ? -2 : 0;
 }
 
+#ifdef NON_MATCHING
+/* NON_MATCHING: works like the original (used by the PC build) but does not yet
+   compile to the same bytes; the matching build uses the assembly. */
+/* func_8001B228 - controller init. NEAR MATCH (same size).
+ * Only the constant/store schedule differs: the original loads 0x80 into v1 and
+ * 0x18 into v0 up front, stores the 0x18 pair, then the 0x80 chain
+ * (FC4, FC2, FCC, FCA, FD2), then 0x60. Tried all orders of the three chains
+ * (27-30 diff lines each). */
+/* Controller init: clear the send buffers, set default analog calibration
+   (centre 0x80, dead zone 0x18, range 0x60; negCon twist and buttons), start pads */
+void func_8001B228(void) {
+    s32 i;
+
+    for (i = 0; i < 0x22; i++) {
+        ((u8 *)&D_80058F00[0])[i] = 0;
+        ((u8 *)&D_80058F00[1])[i] = 0;
+    }
+    D_80057FC2[0].dead = D_80057FC2[1].dead = 0x18;
+    D_80057FD2 = D_80057FC2[1].center[0] = D_80057FC2[1].center[1] = D_80057FC2[0].center[0] = D_80057FC2[0].center[1] = 0x80;
+    D_80057FC2[0].range = D_80057FC2[1].range = 0x60;
+    D_80057FD6 = 0x64;
+    D_80057FD8.min = D_80057FD4 = 8;
+    D_80057FD8.range = 0xC8;
+    InitPAD((char *)&D_80058B58[0], 0x22, (char *)&D_80058B58[1], 0x22);
+    SendPAD((char *)&D_80058F00[0], 0x22, (char *)&D_80058F00[1], 0x22);
+    StartPAD();
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/game", func_8001B228);
+#endif
 
 /* Read pad `port`: its buttons (1 = pressed), or 0xFFFF0000 if no valid data.
    If info is given it gets the 4 analog (or mouse) bytes and, at [4], the pad type. */
@@ -2638,15 +3259,480 @@ void func_8001C67C(GameState *state) {
 
 INCLUDE_ASM("asm/nonmatchings/game", func_8001C6EC);
 
+#ifdef NON_MATCHING
+/* NON_MATCHING: works like the original (used by the PC build) but does not yet
+   compile to the same bytes; the matching build uses the assembly. */
+/* func_8001CC14 - race file loader. NEAR MATCH: 2 words differ (same size, 310).
+ * The only difference is scheduling: the original computes board + 0x12D and
+ * board + 0x137 before &r1, while GCC here puts &r1 (StoreImage's argument) first.
+ * Keys that got it this far:
+ *  - read setup[10], setup[2]*3 + setup[3] and setup[0] into separate temporaries
+ *    first; the table copies are single insns until final, so sched moves across them
+ *  - size `r2.w * 2 * r2.h * 2`; set file `course * 9 + 0xB4 + raw23`
+ *  - mode test `if (mode < 0) goto other; if (mode < 2) {...} else { other: ... }`
+ *    (a plain && is folded to sltiu; the original has bltz + slti)
+ *  - one RECT pointer shared by both branches
+ * The types/externs block at the top must go into game.c with it. */
+/* Race file loader (func_8001CC14) */
+typedef struct { char *p[10]; } NameTbl10;
+typedef struct { s32 v[6]; } IdTbl6;
+typedef struct { s32 v[4]; } IdTbl4;
+typedef struct {
+    u8 pad0[0xC];
+    void *f0C;
+    void *f10;
+    void *f14; /* overlay/data load address */
+    void *f18;
+    u_long *f1C;
+    void *f20;
+    void *f24;
+    void *f28;
+} RaceFiles;
+extern NameTbl10 D_80010E90;
+extern NameTbl10 D_80010FA8;
+extern NameTbl10 D_800110C0;
+extern IdTbl6 D_800110E8;
+extern IdTbl4 D_80011100;
+extern RECT D_80011110;
+extern RECT D_80011118;
+extern char D_80011120[];
+extern char D_8001113C[];
+extern s32 func_8001EB28(char *name);
+extern s32 func_8001E8E0(char *name, u_long *buf);
+
+/* Queue the files for a race: course, board textures (patched into VRAM through a
+   temporary copy), and the mode's extra files. mode 0/1/2 */
+void func_8001CC14(RaceFiles *rf, s16 *setup, s32 board, s32 mode) {
+    NameTbl10 boardTex;
+    NameTbl10 boardTex2;
+    NameTbl10 boardImg;
+    IdTbl6 courseIds;
+    IdTbl4 courseIds2;
+    RECT r1;
+    RECT r2;
+    s32 course;
+    s32 courseFile;
+    s32 setFile;
+    s32 extraFile;
+    u_long *buf;
+    RECT *rect;
+    u_long *img;
+    s32 raw23;
+    s32 tex2File;
+    s32 tex3File;
+    s32 raw10;
+
+    raw10 = setup[10];
+    raw23 = setup[2] * 3 + setup[3];
+    course = setup[0];
+    boardTex = D_80010E90;
+    boardTex2 = D_80010FA8;
+    boardImg = D_800110C0;
+    courseIds = D_800110E8;
+    courseIds2 = D_80011100;
+    r1 = D_80011110;
+    r2 = D_80011118;
+    courseFile = raw10 + 0xEF;
+    setFile = course * 9 + 0xB4 + raw23;
+    extraFile = D_80010CE4[course] * 4 + 0xE8;
+    tex3File = board + 0x137;
+    tex2File = board + 0x12D;
+    buf = func_8001F1A0(r2.w * 2 * r2.h * 2);
+    if (mode < 0) {
+        goto other;
+    }
+    if (mode < 2) {
+        rect = &r1;
+        StoreImage(rect, buf);
+        DrawSync(0);
+        func_8001EB28(boardTex.p[board]);
+        func_8001EB28(D_80011120);
+        func_8001EB28(D_8001113C);
+        LoadImage(rect, buf);
+        DrawSync(0);
+    } else {
+    other:
+        rect = &r2;
+        StoreImage(rect, buf);
+        DrawSync(0);
+        func_8001EB28(boardTex2.p[board]);
+        LoadImage(rect, buf);
+        DrawSync(0);
+        File_Read(0x90, NULL, NULL, 0x104);
+    }
+    func_8001F378(buf);
+    rf->f14 = (void *)0x80195394;
+    File_Read(courseFile, NULL, &rf->f0C, 1);
+    switch (mode) {
+    case 0:
+        File_Read(extraFile, rf->f14, NULL, 1);
+    case 1:
+        File_Read(courseIds.v[course], NULL, &rf->f10, 1);
+        rf->f1C = (u_long *)((u8 *)rf->f14 - 0xF000);
+        func_8001E8E0(boardImg.p[board], rf->f1C);
+        if (mode == 1) {
+            DrawSync(0);
+            img = rf->f1C;
+            func_8001EC78(img + img[1]);
+            func_8001EC78(img + img[2]);
+            DrawSync(0);
+        }
+        break;
+    case 2:
+        File_Read(courseIds2.v[course], NULL, &rf->f10, 1);
+        File_Read(D_800570EC != 0 ? tex3File : tex2File, NULL, &rf->f18, 1);
+        break;
+    }
+    File_Read(setFile, NULL, &rf->f24, 1);
+    File_Read(0xE4, NULL, &rf->f20, 1);
+    if (mode == 2) {
+        File_Read(0x91, NULL, &rf->f28, 1);
+    }
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/game", func_8001CC14);
+#endif
 
+#ifdef NON_MATCHING
+/* NON_MATCHING: works like the original (used by the PC build) but does not yet
+   compile to the same bytes; the matching build uses the assembly. */
+/* func_8001D0EC - two-player race file loader. NEAR MATCH: same size (311) and
+ * frame; the instruction order matches almost everywhere. Left (115 words, nearly
+ * all register numbers): the original puts rf in s1, ch1/ch2 in s2/s3 and setup in
+ * s4; GCC here gives ch1/ch2 s1/s2, setup s3, rf s4. Also small delay-slot
+ * differences in the "default" character case.
+ * Keys found: read all setup fields into temps first; compute the three course
+ * file numbers BEFORE rand() (they live in saved registers across the call);
+ * `D_80010CE4[ch1] * 4 + 0xE5 + r % 4`; who = (x == 0 || x == 1) ? 0 : x != 3
+ * (folds to sltiu). The types/externs block must go into game.c with it. */
+/* Two-player race file loader (func_8001D0EC) */
+typedef struct { s32 v[5]; } FileIds5;
+typedef struct {
+    s16 ch;    /* character */
+    s16 pad2;
+    s16 board;
+    s16 color;
+    s16 pad8;
+} RacePlayer;
+typedef struct {
+    RacePlayer p[2];
+    s16 course;
+    s16 pad16;
+    s32 mode;
+} RaceSetup2;
+typedef struct {
+    u8 pad0[0xC];
+    void *f0C;
+    void *f10;
+    void *f14;
+    void *f18;
+    void *f1C;
+    void *f20;
+    void *f24;
+    void *f28;
+    u32 f2C;
+} RaceFiles2;
+extern FileIds5 D_80011174;
+
+/* Queue the files for a two-player race: course, both characters and boards,
+   and each player's character voice/extra file */
+void func_8001D0EC(RaceFiles2 *rf, RaceSetup2 *setup) {
+    FileIds7 ids7;
+    FileIds5 ids5;
+    s32 set1;
+    s32 set2;
+    s32 course;
+    s32 ch1;
+    s32 ch2;
+    s32 r;
+    s32 f;
+    s32 who;
+    s32 c;
+    s32 courseFile;
+    s32 course3File;
+    s32 courseMusic;
+    s32 extraFile;
+    s32 b1, c1, b2, c2;
+
+    course = setup->course;
+    ch1 = setup->p[0].ch;
+    b1 = setup->p[0].board;
+    c1 = setup->p[0].color;
+    ch2 = setup->p[1].ch;
+    b2 = setup->p[1].board;
+    c2 = setup->p[1].color;
+    ids7 = D_80011158;
+    ids5 = D_80011174;
+    set1 = ch1 * 9 + 0xB4 + (b1 * 3 + c1);
+    set2 = ch2 * 9 + 0xB4 + (b2 * 3 + c2);
+    courseFile = course + 0xEF;
+    course3File = course + 0x11B;
+    courseMusic = course + 0x101;
+    r = rand();
+    extraFile = D_80010CE4[ch1] * 4 + 0xE5 + r % 4;
+    if (setup->mode == 3 && (course == 0 || course == 9)) {
+        f = course == 0 ? 0x125 : 0x126;
+    } else {
+        f = courseMusic;
+    }
+    File_Read(f, NULL, NULL, 0x104);
+    File_Read(0x129, NULL, NULL, 0x104);
+    if (setup->mode == 3) {
+        File_Read(course3File, NULL, &rf->f0C, 1);
+        File_Read(ch1 < 5 ? ids5.v[ch1] : ids7.v[ch1], NULL, &rf->f10, 1);
+        File_Read(ch2 < 5 ? ids5.v[ch2] + 5 : ids7.v[ch2] + 7, NULL, &rf->f14, 1);
+        f = 0xEE;
+    } else {
+        File_Read(courseFile, NULL, &rf->f0C, 1);
+        File_Read(ids7.v[ch1], NULL, &rf->f10, 1);
+        File_Read(ids7.v[ch2] + 7, NULL, &rf->f14, 1);
+        f = extraFile;
+    }
+    File_Read(f, NULL, &rf->f18, 1);
+    File_Read(0xED, NULL, &rf->f1C, 1);
+
+    who = (D_8005AB5C == 0 || D_8005AB5C == 1) ? 0 : D_8005AB5C != 3;
+    switch (ch1) {
+    case 4:
+        f = who + 0xD8;
+        break;
+    case 5:
+        f = who + 0xDA;
+        break;
+    case 6:
+        f = who + 0xDC;
+        break;
+    default:
+        f = set1;
+        if (rf->f2C < 2 && D_800570EA != 0) {
+            c = who != 0 ? ch2 : ch1;
+            switch (c) {
+            case 2:
+                f = setup->p[who].board + 0xDE;
+                break;
+            case 3:
+                f = setup->p[who].board + 0xE1;
+                break;
+            }
+        }
+        break;
+    }
+    File_Read(f, NULL, &rf->f24, 1);
+
+    who = D_8005AB5C != 2;
+    switch (ch2) {
+    case 4:
+        f = who + 0xD8;
+        break;
+    case 5:
+        f = who + 0xDA;
+        break;
+    case 6:
+        f = who + 0xDC;
+        break;
+    default:
+        f = set2;
+        if (rf->f2C < 2 && D_800570EA != 0) {
+            c = who != 0 ? ch2 : ch1;
+            switch (c) {
+            case 2:
+                f = setup->p[who].board + 0xDE;
+                break;
+            case 3:
+                f = setup->p[who].board + 0xE1;
+                break;
+            }
+        }
+        break;
+    }
+    File_Read(f, NULL, &rf->f28, 1);
+    File_Read(0xE4, NULL, &rf->f20, 1);
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/game", func_8001D0EC);
+#endif
 
+#ifdef NON_MATCHING
+/* NON_MATCHING: works like the original (used by the PC build) but does not yet
+   compile to the same bytes; the matching build uses the assembly. */
+/* func_8001D5C8 - race file loader. NEAR MATCH (same size; 23 words differ).
+ * Only register allocation differs: in the original, setup->unk4 is loaded into
+ * v1 and the u4*3+u6 sum is built in v0; here it is the other way round.
+ * Lessons found while matching: each switch case calls File_Read itself, the
+ * sums are grouped as course*9 + (...) and table*4 + (rand()%4 + 0xE5), the
+ * constant 0xED needs its own variable (kept in s5), and the last switch needs
+ * its own variable. Needs RaceSetup / FileIds7 / D_80010CE4 from src/game.c. */
+/* Load the files for a race: rider `rider`, the course and mode in `setup` */
+void func_8001D5C8(GameState *state, RaceSetup *setup, s32 rider) {
+    s32 course;
+    s32 u4;
+    s32 u6;
+    FileIds7 tbl;
+    s32 riderFile;
+    s32 id;
+    s32 extra;
+    s32 variant;
+    s32 base;
+    s32 last;
+
+    course = setup->course;
+    u4 = setup->unk4;
+    u6 = setup->unk6;
+    tbl = D_80011158;
+    riderFile = rider + 0xEF;
+    id = rider + 0x101;
+    extra = u4 * 3 + u6 + 0xB4 + course * 9;
+    variant = D_80010CE4[course] * 4 + (rand() % 4 + 0xE5);
+    File_Read(id, 0, NULL, 0x104);
+    base = 0xED;
+    switch (setup->mode) {
+        case 5:
+            File_Read(0x128, 0, NULL, 0x104);
+            File_Read(0x127, 0, NULL, 0x104);
+            break;
+        case 6:
+            File_Read(0x12A, 0, NULL, 0x104);
+            break;
+        case 7:
+            File_Read(0x12B, 0, NULL, 0x104);
+            break;
+        case 8:
+            File_Read(0x12C, 0, NULL, 0x104);
+            break;
+        default:
+            File_Read(0x129, 0, NULL, 0x104);
+            break;
+    }
+    File_Read(riderFile, 0, &state->unkC[0], 1);
+    File_Read(tbl.v[course], 0, &state->unkC[1], 1);
+    switch (setup->mode) {
+        case 6:
+            File_Read(variant, 0, &state->unkC[2], 1);
+            break;
+        case 8:
+            if (course < 6) {
+                File_Read(variant, 0, &state->unkC[2], 1);
+                break;
+            }
+            File_Read(base, 0, &state->unkC[3], 1);
+            break;
+        default:
+            File_Read(variant, 0, &state->unkC[2], 1);
+            File_Read(base, 0, &state->unkC[3], 1);
+            break;
+    }
+    switch (course) {
+        case 4:
+            last = 0xD8;
+            break;
+        case 5:
+            last = 0xDA;
+            break;
+        case 6:
+            last = 0xDC;
+            break;
+        default:
+            last = extra;
+            if (D_800570EA != 0) {
+                switch (course) {
+                    case 2:
+                        last = setup->unk4 + 0xDE;
+                        break;
+                    case 3:
+                        last = setup->unk4 + 0xE1;
+                        break;
+                }
+            }
+            break;
+    }
+    File_Read(last, 0, &state->unkC[5], 1);
+    File_Read(0xE4, 0, &state->unkC[4], 1);
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/game", func_8001D5C8);
+#endif
 
+#ifdef NON_MATCHING
+/* NON_MATCHING: works like the original (used by the PC build) but does not yet
+   compile to the same bytes; the matching build uses the assembly. */
+/* func_8001D8B4 - activate a menu entry. NEAR MATCH (same size, 45 instructions).
+ * The only difference: the original loads &D_800570D2 into a3 at the very top and
+ * stores through it (0(a3), 8(a3)). GCC folds both a local pointer and a static
+ * inline helper's pointer parameter into direct %lo(sym) addressing.
+ * Tried: local `dst` pointer, static inline helper. */
+/* Activate menu entry `e` (if it is in use): copy its two values to the race
+   setup, derive the setup's course slot, and return the entry's id (or -1) */
+s32 func_8001D8B4(UnkD8B4 *e) {
+    s16 *dst = D_800570D2;
+    s16 a = e->unkA;
+    s16 c = e->unkC;
+    s32 ret = -1;
+
+    if (e->active != 0) {
+        e->unk4 = 1;
+        ret = e->unk9;
+        dst[0] = a;
+        D_800570D4 = c;
+        D_800570D6 = 0;
+        D_800570D8 = 0;
+        if (a < 5) {
+            if ((s16)(c % 4) == 3) {
+                dst[4] = c / 4 + 0x12;
+            } else {
+                dst[4] = c / 4 * 6;
+            }
+        } else {
+            dst[4] = a + 0x10;
+        }
+    }
+    return ret;
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/game", func_8001D8B4);
+#endif
 
+#ifdef NON_MATCHING
+/* NON_MATCHING: works like the original (used by the PC build) but does not yet
+   compile to the same bytes; the matching build uses the assembly. */
+/* func_8001D968 - load the next of 3 rotating race files. NEAR MATCH (75 vs 76).
+ * Same problem as func_8001D8B4: the original keeps &D_800570C8 in s0 (set at the
+ * very top) and stores through it at offsets 0 and 8, while the other setup
+ * globals (CA, CC, CE) are addressed directly. GCC folds the pointer away.
+ * Tried: local pointer, `register` pointer. */
+/* Load the next of the 3 rotating race files: take its course/mode values into
+   the race setup (and derive the course slot), then advance the rotation.
+   Returns the rotation index used */
+s16 func_8001D968(void) {
+    s16 *setup = D_800570C8;
+    u8 *hdr;
+    s16 a, c;
+    s32 idx;
+
+    if (func_8001E968(D_80047D5C[D_80047D68], (void **)&hdr, 0) > 0) {
+        D_800570DC = hdr[9];
+        a = *(s16 *)(hdr + 0xA);
+        setup[0] = a;
+        c = *(s16 *)(hdr + 0xC);
+        D_800570CC = 0;
+        D_800570CE = 0;
+        D_800570CA = c;
+        if (a < 5) {
+            if ((s16)(c % 4) == 3) {
+                setup[4] = c / 4 + 0x12;
+            } else {
+                setup[4] = c / 4 * 6;
+            }
+        } else {
+            setup[4] = a + 0x10;
+        }
+    }
+    idx = D_80047D68;
+    D_80047D68 = (idx + 1) % 3;
+    return idx;
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/game", func_8001D968);
+#endif
 
 s32 func_8001DA98(Unk12 *arg0, u32 arg1) {
     s32 result = -1;
@@ -2674,7 +3760,50 @@ s32 func_8001DAD4(Unk12 *arg0, u32 arg1) {
     return result;
 }
 
+#ifdef NON_MATCHING
+/* NON_MATCHING: works like the original (used by the PC build) but does not yet
+   compile to the same bytes; the matching build uses the assembly. */
+/* Near-match draft (step 62). Needs POLY_F3/setPolyF3 (include/psyq.h) and the Mesh2D
+   types (src/game.c). The original loads count, then first, after computing the group
+   pointer, and walks the triangles with ONE pointer (offsets 0/2/4). GCC here makes a
+   second pointer for tri->c. Also tried: an indexed tri[first + i], first in a local,
+   and if + do-while. */
+
+/* Draw triangle group `group` of a flat mesh at (x, y), scaled by scale/4096,
+   semi-transparent in colour rgb (or the default), then set texture page 0x20 */
+DR_TPAGE *func_8001DB10(u_long *ot, POLY_F3 *p, Mesh2D *mesh, s32 x, s32 y, s32 group, s32 scale, u8 *rgb) {
+    Rgb4 def;
+    MeshGroup *g;
+    MeshTri *tri;
+    MeshVert *verts;
+    POLY_F3 *poly;
+    s32 i;
+
+    def = D_80011258;
+    if (rgb == NULL) {
+        rgb = def.c;
+    }
+    g = &mesh->groups[group];
+    tri = (MeshTri *)((u8 *)mesh + mesh->tris);
+    verts = (MeshVert *)((u8 *)mesh + mesh->verts);
+    for (i = 0, tri += g->first; i < g->count; i++, tri++) {
+        poly = p++;
+        setPolyF3(poly);
+        poly->x0 = x + ((verts[tri->a].x * scale) >> 12);
+        poly->y0 = y + ((verts[tri->a].y * scale) >> 12);
+        poly->x1 = x + ((verts[tri->b].x * scale) >> 12);
+        poly->y1 = y + ((verts[tri->b].y * scale) >> 12);
+        poly->x2 = x + ((verts[tri->c].x * scale) >> 12);
+        poly->y2 = y + ((verts[tri->c].y * scale) >> 12);
+        setRGB0(poly, rgb[0], rgb[1], rgb[2]);
+        setSemiTrans(poly, 1);
+        addPrim(ot, poly);
+    }
+    return func_80012B6C(ot, (DR_TPAGE *)p, 0x20);
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/game", func_8001DB10);
+#endif
 
 /* Draw a semi-transparent 16x16 cell at grid (col, row) of a menu */
 void func_8001DD60(u_long *ot, TILE_16 *tile, s32 row, s32 col, u8 *rgb) {
@@ -2686,9 +3815,130 @@ void func_8001DD60(u_long *ot, TILE_16 *tile, s32 row, s32 col, u8 *rgb) {
     func_80012B6C(ot, (DR_TPAGE *)(tile + 1), 0x20);
 }
 
-INCLUDE_ASM("asm/nonmatchings/game", func_8001DE20);
+#ifdef NON_MATCHING
+/* NON_MATCHING: works like the original (used by the PC build) but does not yet
+   compile to the same bytes; the matching build uses the assembly. */
+/* func_8001DE20 - tiled background. NEAR MATCH (same size, 107 instructions; 44 diff words).
+ * The original keeps ox in s6 and oy in fp for the whole function, hoists x - 32
+ * into s7, and recomputes &tiles (addiu sp, 0x18) at every call. GCC here instead
+ * hoists &tiles into s6 and reloads ox from the stack. Tried: index form, giv
+ * counters cx/cy (worse), explicit x0 local (worse), casting the tile address. */
+/* Draw the tiled background: a 4x5 grid of 64x48 tiles from x - 32, then a
+   texture page, then a 2x5 grid at x = 224 from row y2, then another page */
+void func_8001DE20(u_long *ot, SPRT *p, s32 x, s32 y2, s32 ox, s32 oy) {
+    SpriteTile2 tiles;
+    s32 row, col;
+    s32 cx, cy;
 
+    tiles = D_8001125C;
+    for (row = 0; row < 5; row++) {
+        for (col = 0; col < 4; col++) {
+            p = func_80012950(ot, p, (x - 32) + col * 64 + ox, row * 48 + oy, &tiles.t[0].r, 0x80);
+        }
+    }
+    p = (SPRT *)func_80012B6C(ot, (DR_TPAGE *)p, 0x16);
+    for (row = 0; row < 5; row++) {
+        for (col = 0; col < 2; col++) {
+            p = func_80012950(ot, p, col * 64 + ox + 0xE0, (y2 + row * 48) + oy, &tiles.t[1].r, 0x80);
+        }
+    }
+    func_80012B6C(ot, (DR_TPAGE *)p, 0x16);
+}
+#else
+INCLUDE_ASM("asm/nonmatchings/game", func_8001DE20);
+#endif
+
+#ifdef NON_MATCHING
+/* NON_MATCHING: works like the original (used by the PC build) but does not yet
+   compile to the same bytes; the matching build uses the assembly. */
+/* func_8001DFCC - framed panel (bevel lines + gradient fill + blend tpage).
+ * NEAR MATCH: same size (274 instructions), same instruction order; only register
+ * numbers differ. The original keeps w/h/e in s3/s1/s2 and the rest shifts from
+ * there; here h lands in t9. Found while matching:
+ *  - the gradient is diagonal: r0/r3 get rgb*alpha>>7, r1/r2 get rgb*alpha>>8, after
+ *    a whole-word copy of rgb into r0 and r3, then setPolyG4;
+ *  - the fill coordinates use updated w (+4) and h (+e*2+1);
+ *  - the blend mode is a temporary, OR-ed after the GetGraphType test;
+ *  - `p` stays live across GetGraphType and is the return value.
+ * Tried: moving the w/h updates earlier. Needs LINE_F2/LINE_F4/POLY_G4 (psyq.h). */
+/* Draw a framed panel of w x h at (x, y) with a border of e: bevel lines (shade
+   from `alpha`), a vertical gradient fill from `rgb`, and a texture page that
+   sets the blend mode (flags & 3; flags & 0x80 = semi-transparent fill) */
+void *func_8001DFCC(u_long *ot, void *p, s32 x, s32 y, s32 w, s32 h, s32 e, u8 *rgb, u32 alpha, s32 flags) {
+    LINE_F4 *l1;
+    LINE_F4 *l2;
+    LINE_F2 *l3;
+    LINE_F2 *l4;
+    POLY_G4 *g4;
+    DR_TPAGE *tp;
+    u32 mode;
+
+    l1 = p;
+    p = l1 + 1;
+    l2 = p;
+    p = l2 + 1;
+    l3 = p;
+    p = l3 + 1;
+    l4 = p;
+    p = l4 + 1;
+    setLineF4(l1);
+    setLineF4(l2);
+    setLineF2(l3);
+    setLineF2(l4);
+    l1->x0 = l1->x1 = l3->x0 = x - 4;
+    l1->x2 = l2->x0 = l3->x1 = l1->x1 + 2;
+    l1->y2 = l1->y3 = l4->y0 = y - e;
+    l1->y1 = l2->y3 = l4->y1 = y - e + 2;
+    l2->x2 = l2->x3 = l4->x1 = x + w + 4;
+    l1->x3 = l2->x1 = l4->x0 = x + w + 2;
+    l2->y0 = l2->y1 = l3->y1 = y + h + e;
+    l1->y0 = l2->y2 = l3->y0 = l2->y1 - 2;
+    l1->r0 = l1->g0 = l1->b0 = alpha * 0xFF >> 7;
+    l2->r0 = l2->g0 = l2->b0 = alpha * 5 >> 2;
+    l3->r0 = l3->g0 = l3->b0 = alpha * 13 >> 3;
+    l4->r0 = l4->g0 = l4->b0 = alpha * 13 >> 3;
+    addPrim(ot, l3);
+    addPrim(ot, l4);
+    addPrim(ot, l1);
+    addPrim(ot, l2);
+
+    g4 = p;
+    p = g4 + 1;
+    w += 4;
+    h += e * 2 + 1;
+    y -= e;
+    g4->x0 = x - 3;
+    g4->y0 = y + 1;
+    g4->x1 = x + w;
+    g4->y1 = y + 1;
+    g4->x2 = x - 3;
+    g4->y2 = y + h;
+    g4->x3 = x + w;
+    g4->y3 = y + h;
+    *(u32 *)&g4->r0 = *(u32 *)&g4->r3 = *(u32 *)rgb;
+    g4->r0 = g4->r3 = rgb[0] * alpha >> 7;
+    g4->g0 = g4->g3 = rgb[1] * alpha >> 7;
+    g4->b0 = g4->b3 = rgb[2] * alpha >> 7;
+    g4->r1 = g4->r2 = rgb[0] * alpha >> 8;
+    g4->g1 = g4->g2 = rgb[1] * alpha >> 8;
+    g4->b1 = g4->b2 = rgb[2] * alpha >> 8;
+    setPolyG4(g4);
+    if (flags & 0x80) {
+        setSemiTrans(g4, 1);
+    }
+    addPrim(ot, g4);
+
+    tp = p;
+    p = tp + 1;
+    setlen(tp, 1);
+    mode = (GetGraphType() == 1 || GetGraphType() == 2) ? 0xE1000800 : 0xE1000200;
+    tp->code[0] = ((flags & 3) << 5) | mode;
+    addPrim(ot, tp);
+    return p;
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/game", func_8001DFCC);
+#endif
 
 void func_8001E414(void) {
     s32 i;
@@ -2919,9 +4169,115 @@ void func_8001F150(s32 start, s32 end) {
     D_80058C14 = 0;
 }
 
-INCLUDE_ASM("asm/nonmatchings/game", func_8001F1A0);
+/* the out-of-memory trap: `break 1, 7` on the PS1 (maspsx turns break N into
+   break N>>10, N&0x3FF), a crash with a call trace on the PC */
+#ifdef __mips__
+#define HEAP_TRAP() __asm__ volatile("break 0x407")
+#else
+#define HEAP_TRAP() __builtin_trap()
+#endif
 
+#ifdef NON_MATCHING
+/* NON_MATCHING: works like the original (used by the PC build) but does not yet
+   compile to the same bytes; the matching build uses the assembly. */
+/* func_8001F1A0 - heap alloc from the front. NEAR MATCH (56 vs 59 instructions).
+ * The out-of-memory trap is `break 1, 7`: maspsx turns `break N` into
+ * `break N>>10, N&0x3FF`, so write it as __asm__ volatile("break 0x407").
+ * The loop must stay a goto loop (unrotated). Left: the original reloads
+ * b->size after the search, while this version keeps it in v1 from the loop test.
+ * Tried: for(;;) with break and while(...): both get rotated. */
+/* Heap alloc from the front: first free block big enough, split off the rest.
+   Out of memory hits a debug trap and returns NULL */
+void *func_8001F1A0(u32 size) {
+    HeapBlock *b;
+    HeapBlock *n;
+
+    b = D_80058F7C;
+    size = (size + 15) & ~15;
+loop:
+    if (b->used != 0 || b->size < size) {
+        n = b->next;
+        if (n == NULL) {
+            goto oom;
+        }
+        b = n;
+        goto loop;
+    }
+    if (size + 0x10 < b->size) {
+        n = (HeapBlock *)((u8 *)b + size + 0x10);
+        n->prev = b;
+        n->next = b->next;
+        n->used = 0;
+        n->size = b->size - size - 0x10;
+        b->next = n;
+        b->size = size;
+        if (n->next == NULL) {
+            D_8005AB1C = n;
+        } else {
+            n->next->prev = n;
+        }
+    }
+    b->used = 1;
+    D_80058C14++;
+    return b + 1;
+oom:
+    HEAP_TRAP(); /* out of memory */
+    return NULL;
+}
+#else
+INCLUDE_ASM("asm/nonmatchings/game", func_8001F1A0);
+#endif
+
+#ifdef NON_MATCHING
+/* NON_MATCHING: works like the original (used by the PC build) but does not yet
+   compile to the same bytes; the matching build uses the assembly. */
+/* func_8001F28C - heap alloc from the back. NEAR MATCH (58 vs 59 instructions).
+ * Same problem as func_8001F1A0: the original reloads b->size after the search
+ * loop, while GCC reuses the value from the loop test. The original also puts the
+ * out-of-memory block between the "last block" and "else" branches.
+ * Needs the u32 prototype; break 1,7 is written as break 0x407. */
+/* Heap alloc from the back: walk from the last block towards the first and take
+   the first free block that fits, splitting off its tail end */
+void *func_8001F28C(s32 size) {
+    HeapBlock *b;
+    HeapBlock *n;
+
+    b = D_8005AB1C;
+    size = (size + 15) & ~15;
+loop:
+    if (b->used != 0 || b->size < size) {
+        n = b->prev;
+        if (n == NULL) {
+            goto oom;
+        }
+        b = n;
+        goto loop;
+    }
+    if (size + 0x10 < b->size) {
+        n = b;
+        b = (HeapBlock *)((u8 *)b + (b->size - size));
+        b->prev = n;
+        b->size = size;
+        b->next = n->next;
+        n->next = b;
+        n->used = 0;
+        n->size = n->size - size - 0x10;
+        if (b->next == NULL) {
+            D_8005AB1C = b;
+        } else {
+            b->next->prev = b;
+        }
+    }
+    b->used = 1;
+    D_80058C14++;
+    return b + 1;
+oom:
+    HEAP_TRAP(); /* out of memory */
+    return NULL;
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/game", func_8001F28C);
+#endif
 
 /* Heap free: mark the block unused and merge it with free neighbours */
 s32 func_8001F378(void *ptr) {

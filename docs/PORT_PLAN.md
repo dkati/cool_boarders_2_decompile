@@ -27,9 +27,9 @@ so far. Nothing would run for a very long time.
    - PsyQ library calls (`LoadImage`, `DrawOTag`, `CdRead`, `VSync`, ...):
      replaced with C versions that use the pieces above instead of being recompiled
    - sound/SPU: silent stubs for now
-3. **Swap-in**: every function already in `src/game.c` (and every
-   `docs/nonmatching` draft) replaces its recompiled version, so readable C
-   gradually takes over. Decompiling continues, but the game runs the whole time.
+3. **Swap-in**: every function in `src/game.c`, including the ones inside
+   `#ifdef NON_MATCHING` (see below), replaces its recompiled version, so
+   readable C gradually takes over. Decompiling continues, but the game runs the whole time.
 
 ## How hand-decompiled C joins the port (done, step 96)
 
@@ -50,6 +50,12 @@ from now on is used by the PC build automatically.
   `rt_call`; C code calling a PS1 code address through a pointer faults on the
   non-executable PS1 RAM and is redirected to the recompiled code.
 - `GAME_C=0 sh port/build.sh` builds with recompiled code only, to compare.
+- Policy (step 97): a function is first decompiled to match byte for byte. If
+  it doesn't match after a reasonable effort, the working C is kept inside
+  `#ifdef NON_MATCHING ... #else INCLUDE_ASM(...) #endif`: the PC build
+  (`-DNON_MATCHING`) uses the C, the matching build keeps the assembly, and the
+  function can be made exact later. These are checked by playing the PC build.
+- Up to 12 arguments cross the glue (a0-a3 plus 8 stack words).
 - Not handled yet: busy-wait loops written in C (no calls inside) do not let
   emulated time pass; none found so far.
 
