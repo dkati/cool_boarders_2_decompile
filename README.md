@@ -20,7 +20,7 @@ This repository contains **no game data**. You need your own copy of the game.
 - [x] Split and rebuild all 14 code overlays (3428 functions), all matching
 - [x] C toolchain: GCC 2.7.2 + maspsx (ASPSX 2.56), `-O2 -G0`
 - [ ] Decompile functions to C (main game code: 113 / 163)
-- [x] Native port: boots, title screen, menus with keyboard, the demo race runs in 3D
+- [x] Native port: boots, title screen, menus with keyboard, demo race and competition events play
 - [ ] Native port: intro movie (skipped for now), sound and 2-player (deferred)
 
 ## Native port (Windows)

@@ -1310,6 +1310,15 @@ git clone --depth 1 https://github.com/simonlindholm/asm-differ.git third_party/
   4 s without the frame limit, about 25x faster than needed.
 - README: native port section (build, run, keys, testing options).
 
+### 92. Milestone 5: a competition event plays from the menus
+- Scripted run: title -> Competition -> boarder/course/board screen -> START ->
+  "Tour Competition, Round 1, 1st stage Big Air (Stadium Kicker)" -> PRESS START
+  -> overlay SBC1 loads -> the jump plays in 3D in the stadium with the score
+  HUD (speed, spin, fakie, grab, distance, landing) -> "1st stage result" with
+  the computer riders' tricks and points -> 2nd try -> results.
+- No crashes or stalls in 8000 frames. Still open: the intro movie (CD
+  streaming), sound (deferred), 2-player (deferred), checking a downhill course.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.
