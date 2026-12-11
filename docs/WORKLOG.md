@@ -1034,6 +1034,16 @@ git clone --depth 1 https://github.com/simonlindholm/asm-differ.git third_party/
   `DrawOTag` in `psyq.h`.
 - Still `game: 105/163 functions in C, 0 mismatching`; binary OK.
 
+### 73. Animated text drawer parked
+- `func_8001514C`: **animated text**. `text` holds `count` (glyph, x offset) byte
+  pairs. Glyph i appears at time i*step. For `len` ticks it zooms in as 6
+  semi-transparent `POLY_FT4`s that shrink towards the glyph's size (into `ot[1]`).
+  After that it is drawn as a normal sprite (`func_80012950` + `func_80012B6C`).
+- Near match (233 vs 239 instructions). A finding: the outer loop has to be
+  written with `goto` to get the original's loop-invariant hoisting. Only register
+  allocation is left. Parked in `docs/nonmatching/func_8001514C.c`.
+- Still `game: 105/163 functions in C, 0 mismatching`; binary OK.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.
