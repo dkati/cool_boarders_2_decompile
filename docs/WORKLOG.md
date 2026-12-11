@@ -1606,6 +1606,30 @@ NON_MATCHING, the matching build does not (still byte-identical, sha1 checked).
   s_comb_8007DCE0, s_comb_8007DD6C, s_comb_8007DE04 (registers only).
 - Checked: all 15 files match their sha1; PC build and play test unchanged.
 
+### 107. Fourth batch of shared overlay functions (26: 19 matching, 7 NON_MATCHING)
+- Every remaining shared group of up to 30 instructions, whatever the number
+  of overlays (some only in 2-8 overlays, including MAIN_SEL): rider state
+  summary, saving/restoring the rider's 0x3BF4-byte block, a push force, a
+  list clear, drawing-widget wrappers that advance the packet pointer, number
+  display (2 and 3 digits), a bit count, a field sum, list setup/search in
+  MAIN_SEL.
+- BP's rider structure is laid out slightly differently (fields from about
+  0xC00 on are 8 bytes lower), so the same code is two groups there; each gets
+  its own file.
+- Left out: sound/CD-audio callers (s_comb_80060728, s_comb_800658FC,
+  s_comb_80069D40, s_omt_8005F918, s_omt_80068C64), two functions whose
+  switch table is in overlay data (s_bp_8005F8F8, s_comb_800608D4), the
+  2-player link function s_comb_80075AFC, a busy-wait (s_mode_sel_80068AB4)
+  and the copies of Sony library code (MDEC/DMA callbacks) in MODE_SEL.
+- 9 names were given to more than one group by align_shared.py (same name,
+  different code). tools/use_shared.py now refuses those names.
+- shared.h: ShBlock3BF4, ShWidget, the race settings pointer
+  sd_comb_800A5D5C (two shared files had declared it with different types;
+  only the PC build, which compiles the NON_MATCHING code, noticed).
+- NON_MATCHING: s_main_sel_80074CC8, s_bp_800766E4, s_comb_8006BC40,
+  s_comb_80081270, s_comb_8006AB40, s_hp_8006A874, s_main_sel_80074AE0.
+- Checked: all 15 files match their sha1; PC build and play test unchanged.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.

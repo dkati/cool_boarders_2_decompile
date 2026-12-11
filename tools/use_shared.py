@@ -22,6 +22,17 @@ HEAD = '#include "ovl/shared.h"\n#define OVL_ASM_DIR "asm/ovl/{o}/nonmatchings/{
 
 def main():
     shared = {os.path.basename(p)[:-2] for p in glob.glob("src/ovl/shared/*.c")}
+    # A name given to more than one group (same name, different code) must
+    # not be shared: the file would replace different code in some overlay.
+    seen, dups = set(), set()
+    for line in open("docs/shared_groups.txt"):
+        if line.startswith("#") or not line.strip():
+            continue
+        name = line.split()[0]
+        (dups if name in seen else seen).add(name)
+    for name in sorted(shared & dups):
+        print(f"warning: {name} names more than one group, not used")
+    shared -= dups
     total = 0
     for o in OVERLAYS:
         path = f"src/ovl/{o}.c"
