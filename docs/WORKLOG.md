@@ -1442,6 +1442,14 @@ NON_MATCHING, the matching build does not (still byte-identical, sha1 checked).
   the same. The PC build now runs 142 C functions (117 matching + 25
   NON_MATCHING) of the main exe's 163.
 
+### 99. Main exe: debug screenshot to the PC (func_8001E6F4, NON_MATCHING)
+- func_8001E6F4 saves a VRAM area as a 24-bit BMP on the development PC over
+  the PsyQ PC link (PCcreat / PCwrite = func_80044860 / PCclose); the header is
+  built 2 bytes into the buffer (BmpFile) so its 32-bit fields are aligned, rows
+  are read one at a time with StoreImage, bottom row first, and converted from
+  15-bit BGR. Near match: GCC walks the output row with two pointers.
+- Matching build identical; PC build runs the test as before.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.

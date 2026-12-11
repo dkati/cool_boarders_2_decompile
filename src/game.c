@@ -4166,7 +4166,94 @@ s32 func_8001E5AC(s32 y) {
     return 0;
 }
 
+#ifdef NON_MATCHING
+/* NON_MATCHING: works like the original (used by the PC build) but does not yet
+   compile to the same bytes; the matching build uses the assembly.
+   Near match (116 vs 115 instructions): in the pixel loop GCC walks the output
+   row with two pointers (dst and dst + 1), the original with one. */
+/* BMP file header as func_8001E6F4 builds it, 2 bytes into its buffer so the
+   32-bit fields are aligned */
+typedef struct {
+    u16 pad;
+    u8 b, m;
+    u32 size;
+    u16 res1, res2;
+    u32 offset;
+    u32 hsize;
+    s32 w, h;
+    u16 planes, bpp;
+    u32 comp, isize, xres, yres, ncol, nimp;
+} BmpFile;
+
+/* one 24-bit BMP pixel */
+typedef struct {
+    u8 b, g, r;
+} Bgr;
+
+/* Debug screenshot: save the VRAM area (x, y, w, h) as a 24-bit BMP file `name`
+   on the development PC (PsyQ PC link). `buf` is work memory: the header, then
+   one VRAM row at buf and the converted row at buf + 0x800 */
+s32 func_8001E6F4(char *name, s32 x, s32 y, s32 w, s32 h, u8 *buf) {
+    BmpFile *bmp;
+    RECT r;
+    s32 fd;
+    s32 i;
+    s32 j;
+    u16 *line;
+    Bgr *out;
+    u16 *src;
+    Bgr *dst;
+
+    bmp = (BmpFile *)buf;
+    fd = PCcreat(name, 1);
+    if (fd < 0) {
+        return -1;
+    }
+    bmp->b = 'B';
+    bmp->m = 'M';
+    bmp->offset = 0x36;
+    bmp->hsize = 0x28;
+    bmp->res1 = 0;
+    bmp->res2 = 0;
+    bmp->w = w;
+    bmp->h = h;
+    bmp->planes = 1;
+    bmp->bpp = 24;
+    bmp->comp = 0;
+    bmp->isize = 0;
+    bmp->xres = 0;
+    bmp->yres = 0;
+    bmp->ncol = 0;
+    bmp->nimp = 0;
+    bmp->size = w * (h * 3) + 0x36;
+    func_80044860(fd, &bmp->b, 0x36);
+    r.x = x;
+    r.w = w;
+    r.h = 1;
+    line = (u16 *)buf;
+    DrawSync(0);
+    out = (Bgr *)((u8 *)line + 0x800);
+    for (i = h - 1; i >= 0; i--) {
+        r.y = y + i;
+        StoreImage(&r, (u_long *)buf);
+        DrawSync(0);
+        dst = out;
+        src = line;
+        for (j = 0; j < w; j++) {
+            dst->r = (*src << 3) & ~7;
+            dst->g = (*src >> 2) & 0xF8;
+            dst->b = (*src >> 7) & 0xF8;
+            src++;
+            dst++;
+        }
+        func_80044860(fd, out, w * 3);
+    }
+    PCclose(fd);
+    return 0;
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/game", func_8001E6F4);
+#endif
 
 void func_8001E8C0(void) {
     CdInit();
