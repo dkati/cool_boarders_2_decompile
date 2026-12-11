@@ -229,6 +229,10 @@ void plat_frame(void)
         fprintf(stderr, "frame %u\n", frames);
     if (max_frames && frames >= (unsigned)max_frames) {
         fprintf(stderr, "stopping after %u frames (CB2_FRAMES)\n", frames);
+        {
+            void rt_print_counts(void);
+            rt_print_counts();
+        }
         void gpu_debug(void);
         gpu_debug();
         rt_dump_trace();

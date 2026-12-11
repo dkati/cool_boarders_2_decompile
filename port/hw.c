@@ -43,10 +43,26 @@ int rt_crit; /* inside EnterCriticalSection */
 void vblank_irq(CPU *c);     /* overrides.c */
 void cd_sector_irq(CPU *c);  /* cdrom.c */
 
+u32 rt_last_loop;
+u64 rt_next_due = VBLANK_CYCLES; /* the earlier of the two, for LOOP_TICK */
+
 static inline void check_time(void)
 {
-    if (rt_cycles >= next_vblank || rt_cycles >= rt_next_sector)
+    rt_next_due = next_vblank < rt_next_sector ? next_vblank : rt_next_sector;
+    if (rt_cycles >= rt_next_due)
         rt_irq_pending = 1;
+}
+
+void rt_time_changed(void)
+{
+    check_time();
+}
+
+void rt_loop_check(void)
+{
+    check_time();
+    if (rt_irq_pending)
+        rt_service_irq();
 }
 
 void rt_tick(u32 cycles)
@@ -80,6 +96,7 @@ void rt_service_irq(void)
             break;
         }
     }
+    rt_next_due = next_vblank < rt_next_sector ? next_vblank : rt_next_sector;
     busy = 0;
 }
 
@@ -108,6 +125,11 @@ void ovr_DMACallback(CPU *c)
 {
     u32 ch = c->r[4] & 7, old = dma_cb[ch];
     dma_cb[ch] = c->r[5];
+    /* like libetc: a callback enables the channel's interrupt in DICR */
+    if (c->r[5])
+        REG(0x0F4) |= 0x00800000u | (1u << (16 + ch));
+    else
+        REG(0x0F4) &= ~(1u << (16 + ch));
     c->r[2] = old;
 }
 
@@ -176,12 +198,12 @@ static void dma_run(int ch)
     REG(base + 8) = chcr & ~0x11000000u; /* done */
     /* the interrupt: flag in DICR, then the callback */
     u32 dicr = REG(0x0F4);
-    if (dicr & (1u << (16 + ch))) {
+    if (dicr & (1u << (16 + ch))) { /* only an enabled channel interrupts */
         dicr |= 1u << (24 + ch);
         REG(0x0F4) = dicr | 0x80000000u;
+        pending_dma |= 1u << ch;
+        rt_irq_pending = 1;
     }
-    pending_dma |= 1u << ch;
-    rt_irq_pending = 1;
 }
 
 /* ---- register access ------------------------------------------------------ */
@@ -238,7 +260,10 @@ void rt_io_write(u32 phys, u32 value, int size)
     }
     if (size != 4) {
         u32 sh = (off & 3) * 8, mask = (size == 1 ? 0xFFu : 0xFFFFu) << sh;
-        value = (REG(off & ~3u) & ~mask) | ((value << sh) & mask);
+        u32 cur = REG(off & ~3u);
+        if ((off & ~3u) == 0x0F4)
+            cur &= 0x00FFFFFF; /* DICR: untouched flag bits must not be cleared */
+        value = (cur & ~mask) | ((value << sh) & mask);
         off &= ~3u;
     }
     switch (off) {

@@ -1319,6 +1319,30 @@ git clone --depth 1 https://github.com/simonlindholm/asm-differ.git third_party/
 - No crashes or stalls in 8000 frames. Still open: the intro movie (CD
   streaming), sound (deferred), 2-player (deferred), checking a downhill course.
 
+### 93. The intro movie plays (CD streaming + MDEC)
+Three bugs kept the movie from playing:
+- `CdDataCallback` was a stub. libcd's version registers a DMA channel 3
+  callback; the streaming library uses it (`data_ready_callback`) to mark a frame
+  "ready" after its last sector. Without it the library waited forever after
+  the first frame. Also: a finished DMA now raises its callback only when that
+  channel's interrupt is enabled in DICR (the library turns it on only for a
+  frame's last sector), `DMACallback` enables it like libetc does, and byte
+  writes to DICR no longer clear its flag bits.
+- Busy-wait loops with no calls (e.g. "wait until the MDEC callback sets a
+  flag") never let time pass. The recompiler now emits `LOOP_TICK(addr)` on
+  every backward jump: 16 cycles pass and due interrupts run. `rt_last_loop`
+  shows the last loop (printed with `CB2_COUNT`), which found the next bug.
+- The MDEC decoded the end-of-data padding words (0xFE00) as extra macroblocks
+  that nobody read, so it reported "busy" until the game's DecDCTinSync timed out
+  (half a second per frame). It now stops when only padding is left.
+- Result: the intro (TransWorld SNOWboarding logo, "COOLBOARDERS", the
+  black-and-white snowboarding footage; the video has no colour, checked in the
+  data) plays at full rate to its end, then the title screen; Start skips it.
+  Movies are on by default now (`CB2_NOMOVIES=1` skips them).
+- New tool: `CB2_COUNT=addr,...` counts calls of functions (printed at the end).
+- The full scripted run (movie skip, menus, Big Air event) still works. Speed:
+  7000 frames in 5.6 s (about 20x real time) with the loop ticks.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.

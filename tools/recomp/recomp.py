@@ -317,7 +317,10 @@ class Recompiler:
                 emit(f"bc = {i.branch_cond()};")
                 emit(dtext)
                 if inside(i.btarget):
-                    emit(f"if (bc) goto L_{i.btarget:08X};")
+                    # a backward branch closes a loop: let time pass and
+                    # interrupts in, so busy-wait loops see callbacks happen
+                    loop = f"LOOP_TICK(0x{i.addr:08X}); " if i.btarget <= i.addr else ""
+                    emit(f"if (bc) {{ {loop}goto L_{i.btarget:08X}; }}")
                 else:
                     emit(f"if (bc) {{ {self.callee(i.btarget)} return; }}")
             elif k == "bal":
@@ -328,7 +331,8 @@ class Recompiler:
             elif k == "j":
                 emit(dtext)
                 if self.jintra(i.target):
-                    emit(f"goto L_{i.target:08X};")
+                    loop = f"LOOP_TICK(0x{i.addr:08X}); " if i.target <= i.addr else ""
+                    emit(f"{loop}goto L_{i.target:08X};")
                 else:
                     emit(f"{self.callee(i.target)} return;")
             elif k == "jal":

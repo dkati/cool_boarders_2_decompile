@@ -2,6 +2,7 @@
  * macroblocks, as the PS1 hardware does. Fed through 0x1F801820 / DMA channel 0,
  * read through 0x1F801820 / DMA channel 1. */
 #include "runtime.h"
+#include <stdio.h>
 #include <math.h>
 #include <stdlib.h>
 
@@ -109,11 +110,27 @@ static void decode(void)
     const u16 *src = (const u16 *)in;
     u32 n = in_len * 2, pos = 0;
     out_len = out_pos = 0;
-    while (pos < n) {
+    for (;;) {
+        /* only end-of-data padding left: the command is finished */
+        while (pos < n && src[pos] == 0xFE00)
+            pos++;
+        if (pos >= n)
+            break;
         if (depth >= 2) {
             double cr[64], cb[64], y[4][64];
             pos = rl_block(cr, src, pos, n, qt_c);
             pos = rl_block(cb, src, pos, n, qt_c);
+            if (getenv("CB2_MDECDBG")) {
+                static long blocks, colored;
+                blocks++;
+                for (int i = 0; i < 64; i++)
+                    if (cr[i] > 1 || cr[i] < -1 || cb[i] > 1 || cb[i] < -1) {
+                        colored++;
+                        break;
+                    }
+                if (blocks % 2000 == 0)
+                    fprintf(stderr, "mdec: %ld macroblocks, %ld with colour\n", blocks, colored);
+            }
             for (int b = 0; b < 4; b++)
                 pos = rl_block(y[b], src, pos, n, qt_y);
             u8 rgb[16 * 16 * 3];
@@ -217,6 +234,8 @@ void mdec_write_cmd(u32 w)
         memcpy(qt_y, b, 64);
         if (cmd_word & 1)
             memcpy(qt_c, b + 64, 64);
+        if (getenv("CB2_MDECDBG"))
+            fprintf(stderr, "mdec qt cmd %08X y0 %d c0 %d c1 %d\n", cmd_word, qt_y[0], qt_c[0], qt_c[1]);
     } else {
         memcpy(scale, in, 128);
     }

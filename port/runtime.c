@@ -35,10 +35,41 @@ int rt_verbose = 1;
 
 void rt_tick(u32 cycles);
 
+/* CB2_COUNT=addr,addr,... counts calls of those functions (printed at the end) */
+static u32 count_addr[16];
+static unsigned long count_n[16];
+static int count_len = -1;
+
+static void count_init(void)
+{
+    count_len = 0;
+    const char *e = getenv("CB2_COUNT");
+    while (e && *e && count_len < 16) {
+        count_addr[count_len++] = (u32)strtoul(e, (char **)&e, 16);
+        if (*e == ',')
+            e++;
+    }
+}
+
+void rt_print_counts(void)
+{
+    extern u32 rt_last_loop;
+    fprintf(stderr, "last loop jump at %08X\n", rt_last_loop);
+    for (int i = 0; i < count_len; i++)
+        fprintf(stderr, "count %08X: %lu\n", count_addr[i], count_n[i]);
+}
+
 void rt_fn_enter(u32 addr)
 {
     trace_buf[trace_pos++ % TRACE_N] = addr;
     rt_tick(120);
+    if (count_len) {
+        if (count_len < 0)
+            count_init();
+        for (int i = 0; i < count_len; i++)
+            if (count_addr[i] == addr)
+                count_n[i]++;
+    }
 }
 
 extern const OverlayInfo *const rt_overlays[];

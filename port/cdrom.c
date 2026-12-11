@@ -157,8 +157,8 @@ void ovr_CdSearchFile(CPU *c)
     const char *name = (const char *)rt_ptr(c->r[5], 1);
     u32 lba, size;
     /* movies need the MDEC video decoder, which is not emulated yet: hide them
-       (CB2_MOVIES=1 lets them through) */
-    int is_movie = name && strstr(name, ".STR") && !getenv("CB2_MOVIES");
+       (only with CB2_NOMOVIES=1, to skip them) */
+    int is_movie = name && strstr(name, ".STR") && getenv("CB2_NOMOVIES");
     if (!name || is_movie || !iso_find(name, &lba, &size)) {
         if (rt_verbose)
             fprintf(stderr, "CdSearchFile: %s not found\n", name ? name : "?");
@@ -304,9 +304,13 @@ void ovr_CdSyncCallback(CPU *c)
     c->r[2] = old;
 }
 
+/* CdDataCallback(func): like libcd, the function runs when a CD DMA finishes */
+void ovr_DMACallback(CPU *c);
 void ovr_CdDataCallback(CPU *c)
 {
-    c->r[2] = 0;
+    c->r[5] = c->r[4];
+    c->r[4] = 3;
+    ovr_DMACallback(c);
 }
 
 /* int CdGetSector(void *madr, int size_in_words): copy from the current sector */
@@ -386,6 +390,10 @@ static void schedule_next(void)
     }
     u32 per_sec = (cd_mode & 0x80) ? 150 : 75;
     rt_next_sector = reading ? rt_cycles + 33868800u / per_sec / speedup : ~0ull;
+    {
+        void rt_time_changed(void);
+        rt_time_changed();
+    }
 }
 
 void cd_sector_irq(CPU *c)

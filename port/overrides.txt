@@ -34,6 +34,5 @@ CdStatus
 DMACallback
 InterruptCallback
 
-# movies (overlays.c): the intro movie player is skipped until CD streaming
-# for movies works (CB2_MOVIES=1 runs the real player)
-mode_sel:func_800681B0
+# Functions inside an overlay are replaced with "overlay:function" lines
+# (replacements go in port/overlays_ovr.c as ovr_<overlay>_<function>).

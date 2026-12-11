@@ -21,7 +21,8 @@ This repository contains **no game data**. You need your own copy of the game.
 - [x] C toolchain: GCC 2.7.2 + maspsx (ASPSX 2.56), `-O2 -G0`
 - [ ] Decompile functions to C (main game code: 113 / 163)
 - [x] Native port: boots, title screen, menus with keyboard, demo race and competition events play
-- [ ] Native port: intro movie (skipped for now), sound and 2-player (deferred)
+- [x] Native port: intro movie (CD streaming + MDEC)
+- [ ] Native port: sound and 2-player (deferred)
 
 ## Native port (Windows)
 
@@ -36,7 +37,7 @@ Testing options (environment variables): `CB2_HEADLESS=1` (no window),
 `CB2_FRAMES=n` (stop after n frames), `CB2_SHOT=n,n` (screenshots),
 `CB2_INPUT=frame:button,...` (scripted presses), `CB2_PROBE=x,y,frame` (log what draws
 a pixel), `CB2_VRAM=file` (dump VRAM at the end), `CB2_VERBOSE=1..3`, `CB2_FASTCD=n`,
-`CB2_MOVIES=1` (try the intro movie).
+`CB2_NOMOVIES=1` (skip the intro movie), `CB2_COUNT=addr,...` (count calls).
 
 ## Setup
 

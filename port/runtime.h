@@ -220,6 +220,13 @@ extern volatile int rt_irq_pending;
 void rt_service_irq(void);
 #define FN_ENTER(a) do { rt_fn_enter(a); if (rt_irq_pending) rt_service_irq(); } while (0)
 
+/* every loop iteration (backward jump): about 16 cycles pass; due "interrupts" run */
+extern u64 rt_cycles, rt_next_due;
+extern u32 rt_last_loop; /* address of the last loop jump (debugging) */
+#define LOOP_TICK(a) do { rt_cycles += 16; rt_last_loop = (a); \
+    if (rt_cycles >= rt_next_due || rt_irq_pending) rt_loop_check(); } while (0)
+void rt_loop_check(void);
+
 /* ---- control flow and system ---------------------------------------------- */
 void rt_call(CPU *c, u32 addr);           /* call code at a computed address */
 void rt_fell_off(CPU *c, u32 addr);       /* ran past the end of a function */
