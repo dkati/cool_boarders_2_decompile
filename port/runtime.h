@@ -1,0 +1,214 @@
+/* PC runtime for the recompiled PS1 code: CPU registers, memory access, and the
+ * hooks that the generated C (build/recomp/) calls. */
+#pragma once
+#include <stdint.h>
+#include <string.h>
+
+typedef uint8_t u8;
+typedef uint16_t u16;
+typedef uint32_t u32;
+typedef int8_t s8;
+typedef int16_t s16;
+typedef int32_t s32;
+typedef int64_t s64;
+typedef uint64_t u64;
+
+typedef struct CPU {
+    u32 r[32];
+    u32 hi, lo;
+    u32 cop0[32];
+} CPU;
+
+#define ZERO c->r[0]
+#define AT c->r[1]
+#define V0 c->r[2]
+#define V1 c->r[3]
+#define A0 c->r[4]
+#define A1 c->r[5]
+#define A2 c->r[6]
+#define A3 c->r[7]
+#define T0 c->r[8]
+#define T1 c->r[9]
+#define T2 c->r[10]
+#define T3 c->r[11]
+#define T4 c->r[12]
+#define T5 c->r[13]
+#define T6 c->r[14]
+#define T7 c->r[15]
+#define S0 c->r[16]
+#define S1 c->r[17]
+#define S2 c->r[18]
+#define S3 c->r[19]
+#define S4 c->r[20]
+#define S5 c->r[21]
+#define S6 c->r[22]
+#define S7 c->r[23]
+#define T8 c->r[24]
+#define T9 c->r[25]
+#define K0 c->r[26]
+#define K1 c->r[27]
+#define GP c->r[28]
+#define SP c->r[29]
+#define FP c->r[30]
+#define RA c->r[31]
+
+typedef void (*RecompFunc)(CPU *c);
+typedef struct FuncEntry {
+    u32 addr;
+    RecompFunc fn;
+    const char *name;
+} FuncEntry;
+
+/* ---- memory --------------------------------------------------------------
+ * 2 MB main RAM (mirrored through KUSEG/KSEG0/KSEG1) and the 1 KB scratchpad
+ * are plain arrays; everything else (hardware registers, BIOS ROM) goes to the
+ * slow path in memory.c. The PC is little-endian like the PS1, so words are
+ * read directly. */
+#define RAM_SIZE 0x200000
+extern u8 rt_ram[RAM_SIZE];
+extern u8 rt_scratch[0x400];
+
+u32 rt_io_read(u32 phys, int size);
+void rt_io_write(u32 phys, u32 value, int size);
+
+static inline u8 *rt_ptr(u32 addr, int size)
+{
+    u32 p = addr & 0x1FFFFFFF;
+    if (p < 0x00800000)
+        return rt_ram + (p & (RAM_SIZE - 1));
+    if ((p & 0xFFFFFC00) == 0x1F800000)
+        return rt_scratch + (p & 0x3FF);
+    (void)size;
+    return 0;
+}
+
+static inline u32 MEM_LW(u32 a)
+{
+    u8 *p = rt_ptr(a, 4);
+    u32 v;
+    if (!p)
+        return rt_io_read(a & 0x1FFFFFFF, 4);
+    memcpy(&v, p, 4);
+    return v;
+}
+static inline u32 MEM_LH(u32 a)
+{
+    u8 *p = rt_ptr(a, 2);
+    u16 v;
+    if (!p)
+        return rt_io_read(a & 0x1FFFFFFF, 2);
+    memcpy(&v, p, 2);
+    return v;
+}
+static inline u32 MEM_LB(u32 a)
+{
+    u8 *p = rt_ptr(a, 1);
+    if (!p)
+        return rt_io_read(a & 0x1FFFFFFF, 1);
+    return *p;
+}
+static inline void MEM_SW(u32 a, u32 v)
+{
+    u8 *p = rt_ptr(a, 4);
+    if (!p) {
+        rt_io_write(a & 0x1FFFFFFF, v, 4);
+        return;
+    }
+    memcpy(p, &v, 4);
+}
+static inline void MEM_SH(u32 a, u32 v)
+{
+    u8 *p = rt_ptr(a, 2);
+    u16 h = (u16)v;
+    if (!p) {
+        rt_io_write(a & 0x1FFFFFFF, v & 0xFFFF, 2);
+        return;
+    }
+    memcpy(p, &h, 2);
+}
+static inline void MEM_SB(u32 a, u32 v)
+{
+    u8 *p = rt_ptr(a, 1);
+    if (!p) {
+        rt_io_write(a & 0x1FFFFFFF, v & 0xFF, 1);
+        return;
+    }
+    *p = (u8)v;
+}
+
+/* unaligned word access (lwl/lwr/swl/swr), little-endian rules */
+static inline u32 rt_lwl(u32 rt, u32 a)
+{
+    u32 sh = (a & 3) * 8, w = MEM_LW(a & ~3u);
+    return (rt & (0x00FFFFFFu >> sh)) | (w << (24 - sh));
+}
+static inline u32 rt_lwr(u32 rt, u32 a)
+{
+    u32 sh = (a & 3) * 8, w = MEM_LW(a & ~3u);
+    return (rt & (u32)((u64)0xFFFFFF00u << (24 - sh))) | (w >> sh);
+}
+static inline void rt_swl(u32 a, u32 rt)
+{
+    u32 sh = (a & 3) * 8, w = MEM_LW(a & ~3u);
+    MEM_SW(a & ~3u, (w & (u32)((u64)0xFFFFFF00u << sh)) | (rt >> (24 - sh)));
+}
+static inline void rt_swr(u32 a, u32 rt)
+{
+    u32 sh = (a & 3) * 8, w = MEM_LW(a & ~3u);
+    MEM_SW(a & ~3u, (w & (0x00FFFFFFu >> (24 - sh))) | (rt << sh));
+}
+
+/* ---- arithmetic with PS1 semantics ---------------------------------------- */
+static inline void rt_mult(CPU *c, u32 a, u32 b)
+{
+    s64 r = (s64)(s32)a * (s64)(s32)b;
+    c->lo = (u32)r;
+    c->hi = (u32)((u64)r >> 32);
+}
+static inline void rt_multu(CPU *c, u32 a, u32 b)
+{
+    u64 r = (u64)a * (u64)b;
+    c->lo = (u32)r;
+    c->hi = (u32)(r >> 32);
+}
+static inline void rt_div(CPU *c, u32 a, u32 b)
+{
+    s32 n = (s32)a, d = (s32)b;
+    if (d == 0) { /* R3000 result for divide by zero */
+        c->hi = a;
+        c->lo = n >= 0 ? 0xFFFFFFFFu : 1;
+    } else if (a == 0x80000000u && d == -1) {
+        c->hi = 0;
+        c->lo = 0x80000000u;
+    } else {
+        c->lo = (u32)(n / d);
+        c->hi = (u32)(n % d);
+    }
+}
+static inline void rt_divu(CPU *c, u32 a, u32 b)
+{
+    if (b == 0) {
+        c->hi = a;
+        c->lo = 0xFFFFFFFFu;
+    } else {
+        c->lo = a / b;
+        c->hi = a % b;
+    }
+}
+
+/* ---- control flow and system ---------------------------------------------- */
+void rt_call(CPU *c, u32 addr);           /* call code at a computed address */
+void rt_fell_off(CPU *c, u32 addr);       /* ran past the end of a function */
+void rt_syscall(CPU *c, u32 pc);
+void rt_break(CPU *c, u32 pc, u32 code);
+void rt_bad_insn(CPU *c, u32 pc, u32 word);
+u32 rt_cop0_read(CPU *c, int reg);
+void rt_cop0_write(CPU *c, int reg, u32 v);
+void rt_rfe(CPU *c);
+
+/* ---- GTE (geometry coprocessor), gte.c ----------------------------------- */
+u32 gte_read_data(CPU *c, int reg);
+u32 gte_read_ctrl(CPU *c, int reg);
+void gte_write_data(CPU *c, int reg, u32 v);
+void gte_write_ctrl(CPU *c, int reg, u32 v);
+void gte_command(CPU *c, u32 op);

@@ -1209,6 +1209,23 @@ git clone --depth 1 https://github.com/simonlindholm/asm-differ.git third_party/
   sound stubbed), and hand-decompiled functions replace the recompiled ones over time.
 - Milestones M1 (main exe recompiles and builds on PC) through M5 (a race is playable).
 
+### 87. Milestone 1: the main executable recompiles to C that builds on PC
+- New `tools/recomp/recomp.py` (plain Python, no dependencies) with `tools/recomp/elf.py`.
+  It reads the built ELF and turns every function of the main executable's code
+  (1176 functions, 52,609 MIPS instructions, crt0 + game + PsyQ libraries) into a C
+  function `void f_XXXXXXXX(CPU *c)`. Branch delay slots, tail calls, fall-through
+  into the next function, jump tables (`jr` to a computed address) and GTE
+  instructions are handled. 0 unknown instructions, 0 warnings.
+- New `port/runtime.h`: the CPU register file, RAM/scratchpad access (hardware
+  registers go to a slow path), unaligned loads/stores, PS1 divide rules, and the
+  hooks the generated code calls (`rt_call`, syscall, GTE...).
+- Output goes to `build/recomp/` (not committed: it is a translation of game code).
+- Found an installed Windows clang (llvm-mingw, `~/.local/share/retcomm/toolchains/
+  cmake-clang-v1/latest/bin/clang`). All 8 generated files compile with it.
+  The port can be a real Windows .exe.
+- Next (M2): `port/runtime.c` with memory, the function table lookup, BIOS calls
+  and a `main()` that loads `disc/SCUS_943.58` into RAM and starts the game.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.
