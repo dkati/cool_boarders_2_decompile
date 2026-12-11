@@ -20,6 +20,10 @@ typedef struct {
     s16 vx, vy, vz, pad;
 } SVECTOR;
 extern MATRIX *RotMatrixX(long r, MATRIX *m);
+extern MATRIX *RotMatrixY(long r, MATRIX *m);
+extern MATRIX *RotMatrixZ(long r, MATRIX *m);
+extern void SetRotMatrix(MATRIX *m);
+extern long RotTransPers(SVECTOR *v0, long *sxy, long *p, long *flag);
 extern MATRIX *RotMatrix(SVECTOR *r, MATRIX *m);
 extern SVECTOR *ApplyMatrixSV(MATRIX *m, SVECTOR *v0, SVECTOR *v1);
 extern void PushMatrix(void);
@@ -105,7 +109,8 @@ typedef struct {
 
 /* Race settings block (pointer at sd_comb_800A5D5C) */
 typedef struct {
-    u8 pad0[0x14];
+    s16 unk0;
+    u8 pad2[0x12];
     s16 unk14;
     s16 pad16;
     s32 unk18;

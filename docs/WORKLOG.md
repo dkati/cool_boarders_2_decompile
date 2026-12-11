@@ -1773,6 +1773,24 @@ NON_MATCHING, the matching build does not (still byte-identical, sha1 checked).
   s_comb_80078D80.
 - Checked: all 15 files match their sha1; PC build and play test unchanged.
 
+### 115. Twelfth batch: shared functions in 2-8 overlays (12: 6 matching, 6 NON_MATCHING)
+- Started on the shared groups used by fewer overlays, smallest first (118
+  left after skipping sound callers). Many come in comb/bp pairs: the same
+  code with the rider struct's later fields 8 bytes apart.
+- Matching: rider state restore (s_comb_8006988C / s_bp_8006865C, the
+  inverse of the 80069814 / 800685E4 save), rebuilding the rider's and
+  board's rotation matrices (s_comb_800699A0 / s_bp_80068770), clearing
+  sbc1's 8-entry table (s_sbc1_8005FBB0), and an sbc2 course setup from two
+  small tables (s_sbc2_8006684C).
+- NON_MATCHING: direction arrow angle (s_comb_8005EDC4 / s_bp_8005E700),
+  on-screen check of a point above the rider (s_comb_8006BD38 /
+  s_bp_8006A79C), ground search in a triangle and its neighbours
+  (s_comb_8006FB98), omt score panel (s_omt_8008574C).
+- shared.h: RotMatrixY/Z, SetRotMatrix, RotTransPers; ShRace.unk0.
+- Matching lesson: in the restore, store order is 1D8, 1DA, 1DC, ... and the
+  scheduler then interleaves; the order written first did not match.
+- Checked: all 15 files match their sha1; PC build and play test unchanged.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.
