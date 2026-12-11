@@ -11,6 +11,16 @@
 #include "psyq.h"
 #include "game.h"
 
+/* A busy-wait loop that waits for an interrupt (a callback setting a flag)
+   calls PORT_WAIT() each round: nothing on the PS1, and in the PC port
+   (port/hw.c) it lets emulated time pass so the callback can run. */
+#ifdef PORT
+void _port_wait(void);
+#define PORT_WAIT() _port_wait()
+#else
+#define PORT_WAIT()
+#endif
+
 /* libgte types */
 typedef struct {
     s16 m[3][3];

@@ -25,11 +25,14 @@ def main():
     # A name given to more than one group (same name, different code) must
     # not be shared: the file would replace different code in some overlay.
     seen, dups = set(), set()
+    where = {}  # name -> overlays of its group
     for line in open("docs/shared_groups.txt"):
         if line.startswith("#") or not line.strip():
             continue
-        name = line.split()[0]
+        parts = line.split()
+        name = parts[0]
         (dups if name in seen else seen).add(name)
+        where[name] = set(parts[2:])
     for name in sorted(shared & dups):
         print(f"warning: {name} names more than one group, not used")
     shared -= dups
@@ -43,13 +46,25 @@ def main():
             text = text.replace('#include "common.h"\n', HEAD.format(o=o), 1)
         n = 0
 
+        # The same name can also be an unrelated function in an overlay
+        # outside the group: only the group's overlays get the C file.
+        def ok(name):
+            return name in shared and o in where.get(name, ())
+
         def sub(m):
             nonlocal n
-            if m.group(1) in shared:
+            if ok(m.group(1)):
                 n += 1
                 return f'#include "ovl/shared/{m.group(1)}.c"'
             return m.group(0)
+
+        def unsub(m):
+            if ok(m.group(1)):
+                return m.group(0)
+            print(f"{o}: {m.group(1)} is not in its group here, back to asm")
+            return f'INCLUDE_ASM("asm/ovl/{o}/nonmatchings/{o}", {m.group(1)});'
         text = re.sub(r'INCLUDE_ASM\("asm/ovl/\w+/nonmatchings/\w+", (\w+)\);', sub, text)
+        text = re.sub(r'#include "ovl/shared/(\w+)\.c"', unsub, text)
         open(path, "w", newline="\n").write(text)
         total += n
         if n:

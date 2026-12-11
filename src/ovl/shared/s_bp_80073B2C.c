@@ -7,13 +7,7 @@ extern void s_comb_80060940();
 extern void s_bp_80061E1C();
 extern void s_bp_80073CE4();
 extern void s_comb_8007A218();
-#ifdef OVL_BP
-extern void func_80068B10(); /* bp: an empty sound-effect stub */
-#define S80073B2C_SFX func_80068B10
-#else
 extern void s_comb_80069D40();
-#define S80073B2C_SFX s_comb_80069D40
-#endif
 
 #ifdef NON_MATCHING
 /* One frame of the rider in the start gate (k: the gate entry, -1 none) */
@@ -36,7 +30,7 @@ void s_bp_80073B2C(void *p, s32 pad, s32 k) {
             s_bp_80061E1C(p, 0);
         }
         if (quiet == 0 && snd != 0) {
-            S80073B2C_SFX(0xF);
+            s_comb_80069D40(0xF);
         }
     } else {
         s_bp_80073CE4(p, pad);
@@ -57,7 +51,6 @@ void s_bp_80073B2C(void *p, s32 pad, s32 k) {
 }
 #undef H
 #undef W
-#undef S80073B2C_SFX
 #else
 INCLUDE_ASM(OVL_ASM_DIR, s_bp_80073B2C);
 #endif

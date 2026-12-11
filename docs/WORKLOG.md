@@ -1843,6 +1843,36 @@ NON_MATCHING, the matching build does not (still byte-identical, sha1 checked).
   once; prototype for s_comb_800966A8.
 - Checked: all 15 files match their sha1; PC build and play test unchanged.
 
+### 119. Sixteenth batch: movie-player and MDEC helpers (16: 11 matching, 5 NON_MATCHING)
+- The candidate list had missed shared groups whose asm only exists in an
+  overlay other than the one in the name (e.g. s_mode_sel_* functions present
+  in mode_sel and ending, asm under ending/). 16 small ones done:
+  - matching: s_comb_80075AFC (returns 0), MDEC library helpers
+    s_mode_sel_8006EFA4 (reset), 8006F104, 8006F18C, 8006F224/8006F248
+    (DMA callbacks), 8006EFDC (default tables), 8006F110 (decode flags),
+    8006F3FC (start a DMA to the MDEC), 8006F5BC (status), and 800681B0
+    (play movie i from g_FileTable)
+  - NON_MATCHING: 80068708 (CD seek and stream read with retries), 800688FC
+    (next movie frame), 80068AB4 (wait for frame decoded), 8006F1AC/8006F1E8
+- tools/use_shared.py: a shared C file now goes only into the overlays its
+  group lists. A name can also be an unrelated function in another overlay
+  (s_comb_80075AFC is a 0x158-byte function in comb/vs); the tool now also
+  undoes such includes. It undid 4 from earlier batches (all NON_MATCHING,
+  so the PS1 build was unaffected, but the PC build had wrong code). The
+  OVL_BP switch from step 118 is gone again: bp is not in that group.
+- PC port fixes:
+  - port/build.sh defines PORT for the hand-written C.
+  - PORT_WAIT() (src/ovl/shared.h, _port_wait in port/hw.c): busy-wait
+    loops in C call it each round so emulated time passes and callbacks
+    run; without it the movie player waited forever for "frame decoded".
+  - Functions that touch hardware registers through pointers (MDEC/DMA at
+    0x1F80xxxx: s_mode_sel_8006F3FC, 8006F5BC) are `#ifndef PORT`: the PC
+    port keeps their recompiled code, which reaches the emulated hardware.
+- Lesson: once a function is wrapped, tools/diff_func.py compares the asm
+  fallback and says MATCH; check the size of the C before unwrapping.
+- Checked: all 15 files match their sha1; PC build and play test unchanged
+  (intro movie plays, results screen as before).
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.

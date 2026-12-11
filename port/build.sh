@@ -20,7 +20,7 @@ mkdir -p build/recomp build/port/obj $G
 # 0. the hand-decompiled C (src/game.c, src/ovl/*.c) replaces the recompiled
 #    versions of its functions (GAME_C=0 builds with recompiled code only, for
 #    comparison). Each C file gets generated glue in $G (see gen_game_glue.py).
-GAMEFLAGS="-std=gnu89 -O2 -g -DM2CTX -DNON_MATCHING -Wno-error=incompatible-pointer-types -fwrapv -fno-strict-aliasing -fno-builtin -Iinclude -Isrc -w"
+GAMEFLAGS="-std=gnu89 -O2 -g -DM2CTX -DNON_MATCHING -DPORT -Wno-error=incompatible-pointer-types -fwrapv -fno-strict-aliasing -fno-builtin -Iinclude -Isrc -w"
 OVL_C=$(ls src/ovl/*.c 2>/dev/null | sed 's|src/ovl/||; s|\.c$||')
 cp port/overrides.txt build/recomp/skip.txt.new
 if [ "${GAME_C:-1}" = 1 ]; then

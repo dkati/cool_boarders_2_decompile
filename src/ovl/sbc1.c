@@ -340,7 +340,7 @@ INCLUDE_ASM("asm/ovl/sbc1/nonmatchings/sbc1", s_bp_80073600);
 
 #include "ovl/shared/s_comb_80075A68.c"
 
-INCLUDE_ASM("asm/ovl/sbc1/nonmatchings/sbc1", s_comb_80075AFC);
+#include "ovl/shared/s_comb_80075AFC.c"
 
 INCLUDE_ASM("asm/ovl/sbc1/nonmatchings/sbc1", s_bp_80073F74);
 

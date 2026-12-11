@@ -71,6 +71,15 @@ void rt_tick(u32 cycles)
     check_time();
 }
 
+/* For hand-written C: one round of a busy-wait loop (PORT_WAIT in
+   src/ovl/shared.h), so time passes and due "interrupts" run, as the
+   recompiled code does at every backward jump */
+void _port_wait(void)
+{
+    rt_tick(16);
+    rt_loop_check();
+}
+
 void rt_service_irq(void)
 {
     static int busy;
