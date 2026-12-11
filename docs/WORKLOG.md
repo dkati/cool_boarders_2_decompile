@@ -1942,6 +1942,23 @@ NON_MATCHING, the matching build does not (still byte-identical, sha1 checked).
 - Checked: all 15 files match their sha1; PC build, intro and results-screen
   play tests unchanged.
 
+### 123. Twentieth batch (4 NON_MATCHING); demo-race play test finds a crash
+- NON_MATCHING:
+  - s_comb_8005E7A4 and its bp/omt/tm twin s_bp_8005E0E0 (draw the rider
+    model: scale the root matrix for the size, sort each body part, then the
+    board one ordering-table step nearer)
+  - s_omt_80085878 (six score columns with labels and a frame)
+  - s_comb_8008E988 (a number 0-999 as scaled digit quads)
+- New port/playtest.sh: `results` is the scripted Big Air event up to the
+  results screen (the old /tmp/run.sh); `demo` plays with no input through
+  the intro movie and title into the 3D demo race. The results test never
+  shows a rider on the slope; the demo does.
+- The demo test found a crash from step 118: s_comb_80074DB4 (the
+  comb/free/hp/sbc2/vs twin of s_bp_80073204) reads the NULL part-time
+  table of the demo race. It now gets the same PORT fix as step 121.
+- Checked: all 15 files match their sha1; both play tests run (demo: loading
+  screen, rider on three courses, trick name "Backflip Mute Air").
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.

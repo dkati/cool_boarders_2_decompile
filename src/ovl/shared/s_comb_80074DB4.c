@@ -13,6 +13,7 @@ extern void bzero();
 void s_comb_80074DB4(void *p, u16 *a1, u8 *save) {
     u8 *buf = (u8 *)p + 0xCC4;
     s16 course = sd_comb_800A5D5C->unk14;
+    s32 *part = (s32 *)sd_comb_800A5AE0;
     s32 i;
     s32 j;
 
@@ -33,10 +34,18 @@ void s_comb_80074DB4(void *p, u16 *a1, u8 *save) {
     }
     s_comb_80074F6C((u8 *)p + 0x854);
     *(u8 **)((u8 *)p + 0x850) = buf + 0x14;
+#ifdef PORT
+    /* Some modes (the demo race) have no part table (NULL). The PS1 then
+       reads RAM address 0, the mirror of 0x80000000, where the PC port keeps
+       PS1 RAM too. */
+    if (part == NULL) {
+        part = (s32 *)0x80000000;
+    }
+#endif
     for (i = 0; i < 4; i++) {
         ((s32 *)(buf + 0x14C))[i] = 0;
         for (j = 0; j < i; j++) {
-            ((s32 *)(buf + 0x14C))[i] += ((s32 *)sd_comb_800A5AE0)[j];
+            ((s32 *)(buf + 0x14C))[i] += part[j];
         }
     }
     if (save != NULL && *(s32 *)save != 0 && save[9] == course) {

@@ -1,0 +1,40 @@
+#!/bin/sh
+# Play tests for the PC build (run from the repository root after
+# sh port/build.sh). Each writes a strip of 4 screenshots to build/port/.
+#   sh port/playtest.sh results   scripted Big Air event up to the results
+#                                 screen (needs build/port/card_saved.mcd)
+#   sh port/playtest.sh demo      no input: intro movie, title, then the 3D
+#                                 demo race (rider, course, trick names)
+#   sh port/playtest.sh all       both
+# A crash prints "CRASH: ... at ADDR"; find the function with
+#   llvm-addr2line -f -e build/port/cb2.exe ADDR
+set -e
+strip() { # out frames...
+    out=$1; shift
+    python -c "
+import sys
+from PIL import Image
+fs=[f'build/port/shot_{n}.bmp' for n in sys.argv[2:]]
+ims=[Image.open(f).convert('RGB').resize((320,240)) for f in fs]
+o=Image.new('RGB',(320*len(ims),240))
+for i,im in enumerate(ims): o.paste(im,(i*320,0))
+o.save(sys.argv[1])" "$out" "$@"
+}
+run() { # frames-to-shoot last-frame input
+    rm -f build/port/shot_*
+    CB2_HEADLESS=1 CB2_INPUT="$3" CB2_SHOT="$1" CB2_FRAMES="$2" timeout 900 ./build/port/cb2.exe 2>&1 \
+        | grep -iE "CRASH|FATAL" | head -3 || true
+}
+what=${1:-all}
+if [ "$what" = results ] || [ "$what" = all ]; then
+    mkdir -p saves
+    cp build/port/card_saved.mcd saves/card1.mcd
+    run 5400,5500,5600,5700 5700 1650:start,1900:start,2150:cross,2300:cross,2500:cross,2700:cross,2900:cross,4100:down,4200:down,4300:cross,4500:cross,5100:start
+    strip build/port/test_results.png 5400 5500 5600 5700
+    echo "results: build/port/test_results.png"
+fi
+if [ "$what" = demo ] || [ "$what" = all ]; then
+    run 7500,8500,9500,10500 10500 ""
+    strip build/port/test_demo.png 7500 8500 9500 10500
+    echo "demo: build/port/test_demo.png"
+fi
