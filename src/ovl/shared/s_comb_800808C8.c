@@ -1,5 +1,3 @@
-extern u32 sd_comb_800A5088[];
-
 /* Save two 16-colour palettes from VRAM (768,455) and (784,455) */
 void s_comb_800808C8(void) {
     RECT r;

@@ -786,3 +786,6 @@ sd_comb_800A5ED8 = 0x800A5ED8;
 sd_comb_800A5EF8 = 0x800A5EF8;
 sd_comb_800A5F00 = 0x800A5F00;
 // ---- end of shared names ----
+
+// Named by hand: the pad buffer, called sd_bp_8009EBDC in the other overlays
+sd_bp_8009EBDC = 0x800A4CBC;

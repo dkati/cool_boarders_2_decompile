@@ -73,7 +73,8 @@ typedef struct {
     s32 w[0x3BF4 / 4];
 } ShBlock3BF4;
 
-/* A drawing widget (unk4: its data) */
+/* An ordering table header (really a GsOT: unk4 is its first entry, so
+   unk4 + 0xC is entry 3 and unk4 + 0x1FFC the last of 0x800) */
 typedef struct {
     s32 unk0;
     u8 *unk4;
@@ -88,11 +89,50 @@ typedef struct {
 } ShRace;
 extern ShRace *sd_comb_800A5D5C;
 
+/* A GsOT (ordering table header), 0x14 bytes */
+typedef struct {
+    u32 length;
+    u32 *org;
+    u32 offset;
+    u32 point;
+    u32 *tag;
+} ShGsOT;
+/* Per player (1 here) and per display buffer */
+extern ShGsOT sd_comb_800A49E4[1][2];
+extern ShGsOT *sd_comb_800A5D0C[1];
+
+/* A 16-byte TILE primitive */
+typedef struct {
+    u32 tag;
+    u8 r, g, b, code;
+    s16 x, y, w, h;
+} ShTile;
+
+/* Two palette rows saved from VRAM (16 colours each), next to each other */
+extern u32 sd_comb_800A5088[16];
+extern u32 sd_comb_800A50C8[16];
+
+/* Counters of the VRAM animations (s_comb_80080808, s_comb_80080FD8) */
+typedef struct {
+    s16 c0; /* s_comb_80080808 */
+    s16 c1; /* s_comb_80080FD8 */
+} ShAnimCount;
+extern ShAnimCount sd_comb_8009C5C4;
+
+/* Screen size (main program) */
+extern s32 D_80058E10, D_80058E18;
+
 /* libgs / libgte functions overlays call */
 extern void GsInitCoordinate2(void *super, void *base);
 extern int GsSetRefView2(void *pv);
 extern int ratan2(int y, int x);
 extern long SquareRoot0(long a);
 extern long SquareRoot12(long a);
+extern int GsGetActiveBuff(void);
+extern void ClearOTagR(u32 *ot, int n);
+extern void ReadGeomOffset(long *ofx, long *ofy);
+extern long ReadGeomScreen(void);
+extern void InitClip(void *evbfad, long h, long v, long h2, long near, long far);
+extern void GsLinkObject3(u32 pmd_base, void *objp);
 
 #endif /* OVL_SHARED_H */

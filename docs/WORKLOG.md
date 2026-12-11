@@ -1630,6 +1630,30 @@ NON_MATCHING, the matching build does not (still byte-identical, sha1 checked).
   s_comb_80081270, s_comb_8006AB40, s_hp_8006A874, s_main_sel_80074AE0.
 - Checked: all 15 files match their sha1; PC build and play test unchanged.
 
+### 108. Fifth batch of shared overlay functions (21: 11 matching, 10 NON_MATCHING)
+- The 21 remaining shared functions of 31-60 instructions that are in 7 or
+  more overlays: frame start (packet area, clear each player's OT), screen
+  fades (a full-screen TILE), a centred rectangle, running an object's timed
+  lists, a camera shake, finding the ground triangle under an object, reading
+  both pads, a two-line label, random points, VRAM animations (palette and
+  strip rotation/scroll, palette restore, frame upload), two 16x16 sprites,
+  the screen clip rectangle, the pad button table, model object lists.
+- Findings: what was called a "widget" is a GsOT (ordering table) header
+  (unk4 + 0xC is entry 3, unk4 + 0x1FFC the last); loops that run `i <= 0`
+  are per-player loops built for one player.
+- The pad buffer at 0x800A4CBC had no shared name in COMB (the others call it
+  sd_bp_8009EBDC). Named by hand in ovl/comb.symbols.txt and COMB re-split
+  (new build/resplit1.sh-style step: split, then tools/use_shared.py).
+- Matching lessons: two fields of one struct (not an array) get the
+  `%lo(sym+2)` addressing; a constant 0x8000 stored to a u16 is `ori`, to an
+  s16 `li -32768`; a function that only passes its first argument on must
+  still name it.
+- NON_MATCHING: s_comb_8006FAAC, s_comb_80075A68 (pads), s_comb_80080808,
+  s_comb_8006BE3C, s_comb_80078470, s_comb_80080938, s_comb_800809F4,
+  s_comb_80080FD8, s_comb_80081184, s_comb_80096FA8.
+- Checked: all 15 files match their sha1; PC build and play test unchanged
+  (the PC build now reads the pads through the C version).
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.
