@@ -2085,6 +2085,16 @@ NON_MATCHING, the matching build does not (still byte-identical, sha1 checked).
   (the spawn code reads its low half).
 - Checked: all 15 files match their sha1; both play tests unchanged.
 
+### 133. Thirtieth batch (2 NON_MATCHING)
+- s_comb_80090920 (bp/comb/free/vs): a bar of n pixels in 9-pixel
+  segments of growing height, shaded between two colours (semi-transparent
+  POLY_F4). Used by the board-stats panel.
+- s_comb_80090DA4 (bp/comb/free/vs): draw up to 20 polygons of a TMD model
+  as flat textured quads (lit with the given rotation, projected from a
+  fixed camera). The board picture in the stats panel.
+- include/psyq.h: added POLY_F4 and setPolyF4 (the standard PsyQ layout).
+- Checked: all 15 files match their sha1; both play tests unchanged.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.

@@ -597,9 +597,9 @@ INCLUDE_ASM("asm/ovl/comb/nonmatchings/comb", s_comb_8008F078);
 
 #include "ovl/shared/s_comb_80090750.c"
 
-INCLUDE_ASM("asm/ovl/comb/nonmatchings/comb", s_comb_80090920);
+#include "ovl/shared/s_comb_80090920.c"
 
-INCLUDE_ASM("asm/ovl/comb/nonmatchings/comb", s_comb_80090DA4);
+#include "ovl/shared/s_comb_80090DA4.c"
 
 #include "ovl/shared/s_comb_800910E0.c"
 
