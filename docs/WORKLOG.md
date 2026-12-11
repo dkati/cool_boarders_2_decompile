@@ -1959,6 +1959,24 @@ NON_MATCHING, the matching build does not (still byte-identical, sha1 checked).
 - Checked: all 15 files match their sha1; both play tests run (demo: loading
   screen, rider on three courses, trick name "Backflip Mute Air").
 
+### 124. 2-player postponed; twenty-first batch (4: 1 matching, 3 NON_MATCHING)
+- The user decided (2026-12-12): leave the 2-player-only code (the VS
+  overlay's own functions, shared groups that exist only for VS, 2P menu
+  screens) as asm until the end, like sound. 2P branches inside shared
+  functions that 1-player code also runs are still done. Postponed so far:
+  s_comb_800600E8 and s_comb_80060328 (comb/vs: comparing two riders).
+- matching: s_comb_80089C40 (three menu items; the selected one grows in
+  and slides to the top). Lesson: `t * 320 * t` and `t * (t * 320)`
+  give the two operands of `mult` in opposite order.
+- NON_MATCHING:
+  - s_comb_800617CC and its bp/omt/sbc1/tm twin s_bp_800607F0 (camera
+    follow: pitch from steering through s_comb_80060C24, turn towards the
+    next course point by at most 0x5B a frame, ease the height)
+  - s_omt_80085AB4 (score of up to 4 digits plus unit sign, each character
+    popping in and shrinking)
+- Checked: all 15 files match their sha1; both play tests (port/playtest.sh
+  all) unchanged, demo-race camera included.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.
