@@ -2005,6 +2005,19 @@ NON_MATCHING, the matching build does not (still byte-identical, sha1 checked).
 - Checked: all 15 files match their sha1; both play tests give the same
   frames as before.
 
+### 127. Twenty-fourth batch (3 NON_MATCHING)
+- s_comb_800622D8 (comb/free) and its bp/omt/sbc1/tm twin s_bp_800612DC:
+  the gravity pull for one frame. In the air a fixed pull (bigger above
+  speed 0xA000, another one while landing); on the ground the pull is
+  replaced by the step down to the ground found under the moved position
+  (s_comb_8006FC8C). On the board edge the sideways part is cut to 3/10.
+  Added to the speed vector (comb 0x48D8, bp 0x48D0).
+- s_comb_80061440 (comb/free/vs: camera follow in "slope" mode; pitch
+  from the slope between the last course points, capped at 800; yaw
+  turns at most 0x5B a frame; height eases to a limit)
+- Checked: all 15 files match their sha1; both play tests give the same
+  frames as before (the demo race runs the gravity code every frame).
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.
