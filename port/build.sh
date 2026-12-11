@@ -13,7 +13,8 @@ R=tools/recomp/recomp.py
 # 1. recompile (only when the ELF or the recompiler changed)
 if [ ! -f build/recomp/main_table.c ] || [ build/scus_943.58.elf -nt build/recomp/main_table.c ] \
    || [ $R -nt build/recomp/main_table.c ] || [ port/overrides.txt -nt build/recomp/main_table.c ]; then
-    python $R build/scus_943.58.elf build/recomp/main --skip port/overrides.txt
+    python $R build/scus_943.58.elf build/recomp/main --skip port/overrides.txt \
+        --ptr-from $(for o in $OVERLAYS; do echo build/ovl/$o.elf; done)
 fi
 ovl_list=""
 for o in $OVERLAYS; do

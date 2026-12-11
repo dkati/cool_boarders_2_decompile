@@ -1277,6 +1277,24 @@ git clone --depth 1 https://github.com/simonlindholm/asm-differ.git third_party/
   Start Button") draw correctly. After idling, the attract demo's "Now Loading"
   screen draws; the demo does not start yet.
 
+### 90. The attract-mode demo race runs natively in 3D
+- CD: libcd's `CdRead` switches the drive to whole-sector mode (`mode | 0x20`) and
+  copies the data part out. The port kept the caller's mode, so the game's own
+  file loader (which checks the sector header position) rejected every sector
+  and retried forever. Fixed by doing the same as libcd.
+- `port/gte.c`: the full GTE (3D maths coprocessor): RTPS/RTPT with the
+  hardware's reciprocal-table division, NCLIP, AVSZ3/4, MVMVA, OP, SQR, all
+  lighting commands (NCS/NCT, NCCS/NCCT, NCDS/NCDT, CC, CDP), DPCS/DPCT, INTPL,
+  DCPL, GPF/GPL; saturation and FLAG bits like the chip; register read/write
+  quirks (SXYP push, IRGB/ORGB, LZCS/LZCR, sign-extended registers).
+- Recompiler: functions with no symbol that are reached only through pointer
+  tables are found by scanning for words that point at a function prologue
+  (`addiu sp, sp, -N`); the main executable also scans the overlays
+  (`--ptr-from`), because the race overlays hold pointers into libgs packet code.
+- Result: after the title screen idles, the "Now Loading" screen, then the
+  **demo race plays in 3D** (course, rider, scenery, checkpoint, "DEMO PLAY").
+  Known glitch: a white box behind the rider (likely semi-transparency).
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.

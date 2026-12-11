@@ -182,9 +182,9 @@ static void control(CPU *c, u32 com, u32 param, u32 result)
 {
     (void)c;
     if (rt_verbose > 1)
-        fprintf(stderr, "CdControl %02X param %02X %02X %02X (lba %u, ready_cb %08X)\n", com,
+        fprintf(stderr, "CdControl %02X param %02X %02X %02X (lba %u, mode %02X, ready_cb %08X)\n", com,
                 param ? MEM_LB(param) : 0, param ? MEM_LB(param + 1) : 0,
-                param ? MEM_LB(param + 2) : 0, cur_lba, ready_cb);
+                param ? MEM_LB(param + 2) : 0, cur_lba, cd_mode, ready_cb);
     switch (com) {
     case 0x02: /* Setloc */
         if (param)
@@ -250,11 +250,15 @@ void ovr_CdRead(CPU *c)
 {
     read_left = c->r[4];
     read_dst = c->r[5];
-    cd_mode = c->r[6] & 0xFF;
+    u32 mode = c->r[6] & 0xFF;
     if (rt_verbose > 1)
-        fprintf(stderr, "CdRead %u sectors at lba %u to %08X mode %02X\n", read_left, cur_lba,
-                read_dst, cd_mode);
-    int size = (cd_mode & 0x20) ? 2340 : 2048, off = (cd_mode & 0x20) ? 12 : 24;
+        fprintf(stderr, "CdRead %u sectors at lba %u to %08X mode %02X\n", read_left, loc_lba,
+                read_dst, mode);
+    /* like libcd: the drive reads whole sectors (mode | 0x20) and the data part
+       is copied out: 2048 bytes, or 2340 / 2328 with Size1 / "ignore" bits */
+    int size = (mode & 0x30) == 0x20 ? 2340 : (mode & 0x30) ? 2328 : 2048;
+    int off = (mode & 0x30) ? 12 : 24;
+    cd_mode = mode | 0x20;
     cur_lba = loc_lba;
     while (read_left) {
         if (!read_raw(cur_lba, sector))

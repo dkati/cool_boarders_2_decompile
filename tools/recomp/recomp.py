@@ -401,6 +401,37 @@ def collect_functions(elf, text_start, text_end):
     return funcs
 
 
+def add_pointer_targets(funcs, base, blob, ts, te, more=()):
+    """Functions without a symbol that are reached only through pointer tables
+    (for example the libgs packet routines): a word in the section that points
+    into the code at an 'addiu sp, sp, -N' (a function prologue) is a start."""
+    starts = sorted(f.start for f in funcs)
+    have = set(starts)
+    words = struct.unpack_from(f"<{len(blob) // 4}I", blob)
+    cands = list(words)
+    for path in more:  # other binaries (overlays) that hold pointers into this code
+        raw = open(path, "rb").read()
+        cands += struct.unpack_from(f"<{len(raw) // 4}I", raw)
+    extra = set()
+    for w in cands:
+        if ts <= w < te and not (w & 3) and w not in have:
+            ins = words[(w - base) // 4]
+            if ins >> 16 == 0x27BD and ins & 0x8000:
+                extra.add(w)
+    if not extra:
+        return funcs
+    out = []
+    allstarts = sorted(have | extra)
+    nxt = {a: (allstarts[i + 1] if i + 1 < len(allstarts) else te) for i, a in enumerate(allstarts)}
+    for f in funcs:
+        out.append(f)
+    for a in sorted(extra):
+        out.append(Func(f"func_{a:08X}", a, nxt[a]))
+    out.sort(key=lambda f: f.start)
+    print(f"{len(extra)} functions found through pointers", file=sys.stderr)
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("elf")
@@ -413,6 +444,8 @@ def main():
     ap.add_argument("--prefix", default="", help="C name prefix (overlays: 'init_')")
     ap.add_argument("--extern", default="", help="ELF whose functions are called directly")
     ap.add_argument("--overlay", default="", help="emit an OverlayInfo with this name")
+    ap.add_argument("--ptr-from", nargs="*", default=[],
+                    help="other binaries whose words may point at functions here")
     a = ap.parse_args()
 
     elf = Elf(a.elf)
@@ -421,6 +454,7 @@ def main():
     ts = symval.get(a.text_start, base)
     te = symval.get(a.text_end, base + len(blob))
     funcs = collect_functions(elf, ts, te)
+    funcs = add_pointer_targets(funcs, base, blob, ts, te, a.ptr_from)
     skip = set()
     if a.skip and os.path.exists(a.skip):
         # "name" replaces a main-executable function, "overlay:name" one in an overlay

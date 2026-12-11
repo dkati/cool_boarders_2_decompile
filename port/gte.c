@@ -1,38 +1,570 @@
-/* GTE (geometry coprocessor). For now only its registers are kept; the
- * commands (RTPS, NCLIP, ...) are implemented in a later step. */
+/* GTE (geometry transformation engine): the PS1's 3D maths coprocessor (COP2).
+ *
+ * It holds a rotation matrix, a translation, light matrices and colours, and
+ * runs fixed-point commands: transform and project points (RTPS/RTPT), backface
+ * test (NCLIP), average depth for the ordering table (AVSZ3/4), lighting (NCS,
+ * NCCS, NCDS, ...), colour interpolation (DPCS, INTPL, ...) and general
+ * matrix-vector maths (MVMVA, SQR, OP, GPF, GPL). Results saturate like the
+ * real chip and set the FLAG register; the perspective division uses the same
+ * reciprocal table as the hardware, so projected positions match exactly.
+ *
+ * Register numbers follow the hardware (data 0-31 = cop2r0-31, control 0-31 =
+ * cop2r32-63). */
 #include "runtime.h"
 #include <stdio.h>
 
-static u32 gte_data[32], gte_ctrl[32];
+static u32 d[32]; /* data registers */
+static u32 k[32]; /* control registers */
+
+/* ---- register helpers ------------------------------------------------------ */
+#define LO16(x) ((s32)(s16)((x) & 0xFFFF))
+#define HI16(x) ((s32)(s16)((x) >> 16))
+
+/* vectors V0..V2 */
+static s32 VX(int n) { return LO16(d[n * 2]); }
+static s32 VY(int n) { return HI16(d[n * 2]); }
+static s32 VZ(int n) { return LO16(d[n * 2 + 1]); }
+
+#define IR0 LO16(d[8])
+#define IR1 LO16(d[9])
+#define IR2 LO16(d[10])
+#define IR3 LO16(d[11])
+#define SX(n) LO16(d[12 + (n)])
+#define SY(n) HI16(d[12 + (n)])
+#define SZ(n) ((s32)(d[16 + (n)] & 0xFFFF))
+#define RGBC_R (d[6] & 0xFF)
+#define RGBC_G ((d[6] >> 8) & 0xFF)
+#define RGBC_B ((d[6] >> 16) & 0xFF)
+
+/* matrices: 0 rotation (ctrl 0-4), 1 light (8-12), 2 light colour (16-20) */
+static s32 M(int m, int row, int col)
+{
+    int i = row * 3 + col; /* 0..8, packed two per word */
+    u32 w = k[m * 8 + i / 2];
+    return (i & 1) ? HI16(w) : LO16(w);
+}
+
+#define TRX ((s32)k[5])
+#define TRY ((s32)k[6])
+#define TRZ ((s32)k[7])
+#define RBK ((s32)k[13])
+#define GBK ((s32)k[14])
+#define BBK ((s32)k[15])
+#define RFC ((s32)k[21])
+#define GFC ((s32)k[22])
+#define BFC ((s32)k[23])
+#define OFX ((s32)k[24])
+#define OFY ((s32)k[25])
+#define H ((u32)(k[26] & 0xFFFF))
+#define DQA LO16(k[27])
+#define DQB ((s32)k[28])
+#define ZSF3 LO16(k[29])
+#define ZSF4 LO16(k[30])
+#define FLAG k[31]
+
+static int sf; /* shift: 12 or 0 */
+static int lm; /* saturate IR to 0 instead of -0x8000 */
+
+static void set_ir(int n, s32 v) { d[8 + n] = (u32)(v & 0xFFFF) | (v < 0 ? 0xFFFF0000u : 0); }
+static void set_mac(int n, s32 v) { d[24 + n] = (u32)v; }
+static s32 MAC(int n) { return (s32)d[24 + n]; }
+
+/* ---- saturation and flags -------------------------------------------------- */
+/* MAC1-3: check the 44-bit range, then shift */
+static s64 mac_check(int n, s64 v)
+{
+    if (v > 0x7FFFFFFFFFFll)
+        FLAG |= 1u << (31 - n); /* bits 30, 29, 28 */
+    else if (v < -0x80000000000ll)
+        FLAG |= 1u << (28 - n); /* bits 27, 26, 25 */
+    /* keep 44 bits, sign-extended, like the hardware accumulator */
+    return (v << 20) >> 20;
+}
+
+static s32 mac_set(int n, s64 v)
+{
+    v = mac_check(n, v);
+    s32 r = (s32)(v >> sf);
+    set_mac(n, r);
+    return r;
+}
+
+static s32 ir_sat(int n, s32 v, int lmode)
+{
+    s32 lo = lmode ? 0 : -0x8000;
+    if (v < lo) {
+        FLAG |= 1u << (25 - n); /* bits 24, 23, 22 */
+        return lo;
+    }
+    if (v > 0x7FFF) {
+        FLAG |= 1u << (25 - n);
+        return 0x7FFF;
+    }
+    return v;
+}
+
+static void mac_to_ir(int lmode)
+{
+    for (int n = 1; n <= 3; n++)
+        set_ir(n, ir_sat(n, MAC(n), lmode));
+}
+
+static s64 mac0_check(s64 v)
+{
+    if (v > 0x7FFFFFFFll)
+        FLAG |= 1u << 16;
+    else if (v < -0x80000000ll)
+        FLAG |= 1u << 15;
+    return v;
+}
+
+static s32 sat_sxy(s32 v, int bit)
+{
+    if (v < -0x400) {
+        FLAG |= 1u << bit;
+        return -0x400;
+    }
+    if (v > 0x3FF) {
+        FLAG |= 1u << bit;
+        return 0x3FF;
+    }
+    return v;
+}
+
+static u32 sat_z(s64 v)
+{
+    if (v < 0) {
+        FLAG |= 1u << 18;
+        return 0;
+    }
+    if (v > 0xFFFF) {
+        FLAG |= 1u << 18;
+        return 0xFFFF;
+    }
+    return (u32)v;
+}
+
+static u32 sat_col(s32 v, int bit)
+{
+    if (v < 0) {
+        FLAG |= 1u << bit;
+        return 0;
+    }
+    if (v > 0xFF) {
+        FLAG |= 1u << bit;
+        return 0xFF;
+    }
+    return (u32)v;
+}
+
+/* colour FIFO: push [MAC1/16, MAC2/16, MAC3/16, CODE] */
+static void push_color(void)
+{
+    u32 r = sat_col(MAC(1) >> 4, 21), g = sat_col(MAC(2) >> 4, 20), b = sat_col(MAC(3) >> 4, 19);
+    d[20] = d[21];
+    d[21] = d[22];
+    d[22] = r | g << 8 | b << 16 | (d[6] & 0xFF000000u);
+}
+
+static void push_z(u32 z)
+{
+    d[16] = d[17];
+    d[17] = d[18];
+    d[18] = d[19];
+    d[19] = z;
+}
+
+static void push_sxy(s32 x, s32 y)
+{
+    d[12] = d[13];
+    d[13] = d[14];
+    d[14] = (u32)(x & 0xFFFF) | (u32)y << 16;
+}
+
+/* ---- perspective division (the hardware's reciprocal method) ---------------- */
+static u8 unr[257];
+
+static void init_unr(void)
+{
+    for (int i = 0; i < 257; i++) {
+        int v = (0x40000 / (i + 0x100) + 1) / 2 - 0x101;
+        unr[i] = (u8)(v < 0 ? 0 : v);
+    }
+}
+
+static u32 gte_divide(u32 h, u32 sz3)
+{
+    if (h >= sz3 * 2) {
+        FLAG |= 1u << 17;
+        return 0x1FFFF;
+    }
+    int z = __builtin_clz(sz3 | 1) - 16; /* sz3 is 16-bit and > h/2 >= 0 */
+    if (z < 0)
+        z = 0;
+    u64 n = (u64)h << z;
+    u32 dd = sz3 << z;
+    u32 u = unr[(dd - 0x7FC0) >> 7] + 0x101;
+    dd = (0x2000080 - dd * u) >> 8;
+    dd = (0x0000080 + dd * u) >> 8;
+    u64 q = (n * dd + 0x8000) >> 16;
+    return q > 0x1FFFF ? 0x1FFFF : (u32)q;
+}
+
+/* ---- commands ---------------------------------------------------------------- */
+/* transform vector n by the rotation matrix, project it */
+static void rtp(int n, int last)
+{
+    s64 x = VX(n), y = VY(n), z = VZ(n);
+    s32 m1 = mac_set(1, ((s64)TRX << 12) + M(0, 0, 0) * x + M(0, 0, 1) * y + M(0, 0, 2) * z);
+    s32 m2 = mac_set(2, ((s64)TRY << 12) + M(0, 1, 0) * x + M(0, 1, 1) * y + M(0, 1, 2) * z);
+    s64 raw3 = mac_check(3, ((s64)TRZ << 12) + M(0, 2, 0) * x + M(0, 2, 1) * y + M(0, 2, 2) * z);
+    s32 m3 = (s32)(raw3 >> sf);
+    set_mac(3, m3);
+    set_ir(1, ir_sat(1, m1, lm));
+    set_ir(2, ir_sat(2, m2, lm));
+    /* IR3: the flag is tested on the value shifted by 12 regardless of sf (a
+       hardware quirk), the stored value saturates normally */
+    {
+        s32 lo = lm ? 0 : -0x8000;
+        s32 t = (s32)(raw3 >> 12);
+        if (t < -0x8000 || t > 0x7FFF)
+            FLAG |= 1u << 22;
+        set_ir(3, m3 < lo ? lo : m3 > 0x7FFF ? 0x7FFF : m3);
+    }
+    push_z(sat_z(raw3 >> 12));
+    u32 q = gte_divide(H, SZ(3));
+    s64 sx = mac0_check((s64)q * IR1 + OFX);
+    s64 sy = mac0_check((s64)q * IR2 + OFY);
+    push_sxy(sat_sxy((s32)(sx >> 16), 14), sat_sxy((s32)(sy >> 16), 13));
+    if (last) {
+        s64 dq = mac0_check((s64)q * DQA + DQB);
+        set_mac(0, (s32)dq);
+        s32 ir0 = (s32)(dq >> 12);
+        if (ir0 < 0) {
+            FLAG |= 1u << 12;
+            ir0 = 0;
+        } else if (ir0 > 0x1000) {
+            FLAG |= 1u << 12;
+            ir0 = 0x1000;
+        }
+        set_ir(0, ir0);
+    } else {
+        set_mac(0, (s32)sy);
+    }
+}
+
+/* MAC = matrix * vector (+ translation), IR = saturated MAC */
+static void mat_vec(int m, s32 vx, s32 vy, s32 vz, s64 tx, s64 ty, s64 tz)
+{
+    mac_set(1, (tx << 12) + (s64)M(m, 0, 0) * vx + (s64)M(m, 0, 1) * vy + (s64)M(m, 0, 2) * vz);
+    mac_set(2, (ty << 12) + (s64)M(m, 1, 0) * vx + (s64)M(m, 1, 1) * vy + (s64)M(m, 1, 2) * vz);
+    mac_set(3, (tz << 12) + (s64)M(m, 2, 0) * vx + (s64)M(m, 2, 1) * vy + (s64)M(m, 2, 2) * vz);
+    mac_to_ir(lm);
+}
+
+/* depth cue: move unshifted [m1,m2,m3] towards the far colour by IR0,
+   then shift, push the colour and set IR */
+static void interpolate(s64 m1, s64 m2, s64 m3)
+{
+    s32 i1 = ir_sat(1, (s32)(mac_check(1, ((s64)RFC << 12) - m1) >> sf), 0);
+    s32 i2 = ir_sat(2, (s32)(mac_check(2, ((s64)GFC << 12) - m2) >> sf), 0);
+    s32 i3 = ir_sat(3, (s32)(mac_check(3, ((s64)BFC << 12) - m3) >> sf), 0);
+    mac_set(1, (s64)i1 * IR0 + m1);
+    mac_set(2, (s64)i2 * IR0 + m2);
+    mac_set(3, (s64)i3 * IR0 + m3);
+    mac_to_ir(lm);
+    push_color();
+}
+
+/* light: IR = L * V, then IR = BK + LC * IR */
+static void light(int n)
+{
+    mat_vec(1, VX(n), VY(n), VZ(n), 0, 0, 0);
+    mat_vec(2, IR1, IR2, IR3, RBK, GBK, BBK);
+}
+
+/* colour: unshifted MAC = RGBC * IR << 4 */
+static void color_mul(s64 *m1, s64 *m2, s64 *m3)
+{
+    *m1 = ((s64)RGBC_R * IR1) << 4;
+    *m2 = ((s64)RGBC_G * IR2) << 4;
+    *m3 = ((s64)RGBC_B * IR3) << 4;
+}
+
+static void ncs(int n)
+{
+    light(n);
+    push_color();
+}
+
+static void ncc(int n)
+{
+    s64 m1, m2, m3;
+    if (n >= 0)
+        light(n);
+    else
+        mat_vec(2, IR1, IR2, IR3, RBK, GBK, BBK); /* CC */
+    color_mul(&m1, &m2, &m3);
+    mac_set(1, m1);
+    mac_set(2, m2);
+    mac_set(3, m3);
+    mac_to_ir(lm);
+    push_color();
+}
+
+static void ncd(int n)
+{
+    s64 m1, m2, m3;
+    if (n >= 0)
+        light(n);
+    else
+        mat_vec(2, IR1, IR2, IR3, RBK, GBK, BBK); /* CDP */
+    color_mul(&m1, &m2, &m3);
+    interpolate(m1, m2, m3);
+}
+
+static void dpc(u32 rgb)
+{
+    interpolate((s64)(rgb & 0xFF) << 16, (s64)((rgb >> 8) & 0xFF) << 16,
+                (s64)((rgb >> 16) & 0xFF) << 16);
+}
+
+void gte_command(CPU *c, u32 op)
+{
+    (void)c;
+    static int ready;
+    if (!ready) {
+        init_unr();
+        ready = 1;
+    }
+    sf = (op >> 19) & 1 ? 12 : 0;
+    lm = (op >> 10) & 1;
+    FLAG = 0;
+    switch (op & 0x3F) {
+    case 0x01: /* RTPS */
+        rtp(0, 1);
+        break;
+    case 0x30: /* RTPT */
+        rtp(0, 0);
+        rtp(1, 0);
+        rtp(2, 1);
+        break;
+    case 0x06: { /* NCLIP */
+        s64 v = (s64)SX(0) * SY(1) + (s64)SX(1) * SY(2) + (s64)SX(2) * SY(0) -
+                (s64)SX(0) * SY(2) - (s64)SX(1) * SY(0) - (s64)SX(2) * SY(1);
+        set_mac(0, (s32)mac0_check(v));
+        break;
+    }
+    case 0x2D: { /* AVSZ3 */
+        s64 v = mac0_check((s64)ZSF3 * (SZ(1) + SZ(2) + SZ(3)));
+        set_mac(0, (s32)v);
+        d[7] = sat_z(v >> 12);
+        break;
+    }
+    case 0x2E: { /* AVSZ4 */
+        s64 v = mac0_check((s64)ZSF4 * (SZ(0) + SZ(1) + SZ(2) + SZ(3)));
+        set_mac(0, (s32)v);
+        d[7] = sat_z(v >> 12);
+        break;
+    }
+    case 0x12: { /* MVMVA */
+        int mx = (op >> 17) & 3, v = (op >> 15) & 3, cv = (op >> 13) & 3;
+        s32 vx, vy, vz;
+        if (v == 3) {
+            vx = IR1;
+            vy = IR2;
+            vz = IR3;
+        } else {
+            vx = VX(v);
+            vy = VY(v);
+            vz = VZ(v);
+        }
+        s64 tx = 0, ty = 0, tz = 0;
+        if (cv == 0) {
+            tx = TRX;
+            ty = TRY;
+            tz = TRZ;
+        } else if (cv == 1) {
+            tx = RBK;
+            ty = GBK;
+            tz = BBK;
+        } else if (cv == 2) {
+            tx = RFC;
+            ty = GFC;
+            tz = BFC;
+        }
+        if (mx == 3) { /* garbage matrix on hardware; rarely used */
+            static int warned;
+            if (!warned++)
+                fprintf(stderr, "gte: MVMVA with matrix 3\n");
+            mx = 0;
+        }
+        mat_vec(mx, vx, vy, vz, tx, ty, tz);
+        break;
+    }
+    case 0x0C: /* OP: outer product of the rotation diagonal and IR */
+        mac_set(1, (s64)M(0, 1, 1) * IR3 - (s64)M(0, 2, 2) * IR2);
+        mac_set(2, (s64)M(0, 2, 2) * IR1 - (s64)M(0, 0, 0) * IR3);
+        mac_set(3, (s64)M(0, 0, 0) * IR2 - (s64)M(0, 1, 1) * IR1);
+        mac_to_ir(lm);
+        break;
+    case 0x28: /* SQR */
+        mac_set(1, (s64)IR1 * IR1);
+        mac_set(2, (s64)IR2 * IR2);
+        mac_set(3, (s64)IR3 * IR3);
+        mac_to_ir(lm);
+        break;
+    case 0x1E: /* NCS */
+        ncs(0);
+        break;
+    case 0x20: /* NCT */
+        ncs(0);
+        ncs(1);
+        ncs(2);
+        break;
+    case 0x1B: /* NCCS */
+        ncc(0);
+        break;
+    case 0x3F: /* NCCT */
+        ncc(0);
+        ncc(1);
+        ncc(2);
+        break;
+    case 0x1C: /* CC */
+        ncc(-1);
+        break;
+    case 0x13: /* NCDS */
+        ncd(0);
+        break;
+    case 0x16: /* NCDT */
+        ncd(0);
+        ncd(1);
+        ncd(2);
+        break;
+    case 0x14: /* CDP */
+        ncd(-1);
+        break;
+    case 0x10: /* DPCS */
+        dpc(d[6]);
+        break;
+    case 0x2A: /* DPCT: three times on the oldest FIFO colour */
+        dpc(d[20]);
+        dpc(d[20]);
+        dpc(d[20]);
+        break;
+    case 0x11: /* INTPL */
+        interpolate((s64)IR1 << 12, (s64)IR2 << 12, (s64)IR3 << 12);
+        break;
+    case 0x29: { /* DCPL */
+        s64 m1, m2, m3;
+        color_mul(&m1, &m2, &m3);
+        interpolate(m1, m2, m3);
+        break;
+    }
+    case 0x3D: /* GPF */
+        mac_set(1, (s64)IR1 * IR0);
+        mac_set(2, (s64)IR2 * IR0);
+        mac_set(3, (s64)IR3 * IR0);
+        mac_to_ir(lm);
+        push_color();
+        break;
+    case 0x3E: /* GPL */
+        mac_set(1, ((s64)MAC(1) << sf) + (s64)IR1 * IR0);
+        mac_set(2, ((s64)MAC(2) << sf) + (s64)IR2 * IR0);
+        mac_set(3, ((s64)MAC(3) << sf) + (s64)IR3 * IR0);
+        mac_to_ir(lm);
+        push_color();
+        break;
+    default: {
+        static int warned;
+        if (!warned++)
+            fprintf(stderr, "gte: unknown command %07X\n", op);
+        break;
+    }
+    }
+    if (FLAG & 0x7F87E000u)
+        FLAG |= 0x80000000u;
+}
+
+/* ---- register access (mfc2/mtc2/lwc2/swc2, cfc2/ctc2) ---------------------- */
+static u32 orgb(void)
+{
+    s32 c[3] = {IR1 >> 7, IR2 >> 7, IR3 >> 7};
+    u32 v = 0;
+    for (int i = 0; i < 3; i++) {
+        s32 x = c[i] < 0 ? 0 : c[i] > 0x1F ? 0x1F : c[i];
+        v |= (u32)x << (5 * i);
+    }
+    return v;
+}
 
 u32 gte_read_data(CPU *c, int reg)
 {
     (void)c;
-    return gte_data[reg];
-}
-
-u32 gte_read_ctrl(CPU *c, int reg)
-{
-    (void)c;
-    return gte_ctrl[reg];
+    switch (reg) {
+    case 1: case 3: case 5: case 8: case 9: case 10: case 11:
+        return (u32)LO16(d[reg]);
+    case 7: case 16: case 17: case 18: case 19:
+        return d[reg] & 0xFFFF;
+    case 15:
+        return d[14];
+    case 28: case 29:
+        return orgb();
+    default:
+        return d[reg];
+    }
 }
 
 void gte_write_data(CPU *c, int reg, u32 v)
 {
     (void)c;
-    gte_data[reg] = v;
+    switch (reg) {
+    case 15: /* SXYP: push */
+        d[12] = d[13];
+        d[13] = d[14];
+        d[14] = v;
+        break;
+    case 28: /* IRGB: expand to IR1-3 */
+        d[28] = v & 0x7FFF;
+        set_ir(1, (v & 0x1F) << 7);
+        set_ir(2, ((v >> 5) & 0x1F) << 7);
+        set_ir(3, ((v >> 10) & 0x1F) << 7);
+        break;
+    case 29: /* ORGB: read only */
+        break;
+    case 30: { /* LZCS: count leading sign bits into LZCR */
+        d[30] = v;
+        u32 x = (v & 0x80000000u) ? ~v : v;
+        d[31] = x ? (u32)__builtin_clz(x) : 32;
+        break;
+    }
+    case 31: /* LZCR: read only */
+        break;
+    default:
+        d[reg] = v;
+        break;
+    }
+}
+
+u32 gte_read_ctrl(CPU *c, int reg)
+{
+    (void)c;
+    switch (reg) {
+    case 4: case 12: case 20: case 26: case 27: case 29: case 30:
+        return (u32)LO16(k[reg]);
+    default:
+        return k[reg];
+    }
 }
 
 void gte_write_ctrl(CPU *c, int reg, u32 v)
 {
     (void)c;
-    gte_ctrl[reg] = v;
-}
-
-void gte_command(CPU *c, u32 op)
-{
-    static int warned;
-    (void)c;
-    if (!warned++)
-        fprintf(stderr, "gte: command %07X not implemented yet\n", op);
+    if (reg == 31) {
+        k[31] = v & 0x7FFFF000u;
+        if (k[31] & 0x7F87E000u)
+            k[31] |= 0x80000000u;
+        return;
+    }
+    k[reg] = v;
 }
