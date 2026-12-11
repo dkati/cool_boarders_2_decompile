@@ -7,7 +7,7 @@ INCLUDE_ASM("asm/ovl/tm/nonmatchings/tm", ovl_tm_entry);
 
 INCLUDE_ASM("asm/ovl/tm/nonmatchings/tm", func_8005AF44);
 
-INCLUDE_ASM("asm/ovl/tm/nonmatchings/tm", s_bp_8005B4A4);
+#include "ovl/shared/s_bp_8005B4A4.c"
 
 #include "ovl/shared/s_bp_8005B720.c"
 

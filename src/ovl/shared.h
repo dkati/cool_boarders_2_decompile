@@ -182,7 +182,8 @@ extern ShTrack *sd_comb_800A4D80;
 extern s32 sd_comb_8009A4FC;
 extern s32 sd_comb_800A5D28; /* text colour entries */
 extern s32 sd_comb_800A5D34;
-extern SVECTOR *sd_comb_800A4D50; /* sky dome points (160) */
+extern SVECTOR *sd_comb_800A4D50;
+void s_comb_80078D80(u8 r, u8 g, u8 b, s32 a, s32 el); /* sky dome points (160) */
 /* Text drawing (shared files) */
 s32 s_comb_80095D20(u32 *ot, ShColor *c, u8 *s, s16 x, s32 y, s32 dx, s32 dy, s32 wrap);
 void s_comb_8009624C(s32 i, s32 on, u8 r, u8 g, u8 b);

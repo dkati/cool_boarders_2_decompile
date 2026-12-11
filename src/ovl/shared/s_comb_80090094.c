@@ -1,0 +1,57 @@
+typedef struct {
+    s16 v[3][3];
+} S80090094_T;
+extern S80090094_T sd_comb_80099DA4;
+extern void *s_comb_80090DA4();
+extern void *s_comb_80090354();
+extern void *s_comb_8009042C();
+extern void *s_comb_80090920();
+extern SPRT *s_comb_80090750(u_long *ot, SPRT *p);
+
+#ifdef NON_MATCHING
+/* The board-stats panel for board kind: its frame, title and labels, then
+   three bars (values from the table, growing with t), then a texture page
+   for the next drawing */
+void *s_comb_80090094(u_long *ot, void *p, s32 a2, s32 kind, s32 t) {
+    S80090094_T tab = sd_comb_80099DA4;
+    u8 col[3][8];
+    RECT r;
+    u16 i;
+    s32 cap, v;
+    DR_TPAGE *tp;
+
+    col[0][0] = 0x40; col[0][4] = 0;
+    col[0][1] = 0x7F; col[0][5] = 0;
+    col[0][2] = 0x7F; col[0][6] = 0x7F;
+    col[1][0] = 0x60; col[1][4] = 0;
+    col[1][1] = 0x7F; col[1][5] = 0x7F;
+    col[1][2] = 0x60; col[1][6] = 0;
+    col[2][0] = 0xC0; col[2][4] = 0x7F;
+    col[2][1] = 0x40; col[2][5] = 0;
+    col[2][2] = 0x40; col[2][6] = 0;
+    r.x = 0;
+    r.w = 0;
+    r.y = t * 0x30;
+    p = s_comb_80090DA4(ot, p, a2, &r, (s16)kind);
+    p = s_comb_80090354(ot, p);
+    p = s_comb_8009042C(ot, p, kind);
+    p = s_comb_80090750(ot, p);
+    cap = ((t & 0xFFFF) * 3) >> 1;
+    for (i = 0; i < 3; i++) {
+        v = tab.v[(s16)kind][i] * 9;
+        p = s_comb_80090920(ot, p, 0xDC, (s16)(i * 0x2E + 0x70), (s16)(v < (cap & 0xFFFF) ? v : cap), col[i]);
+    }
+    tp = p;
+    p = tp + 1;
+    setlen(tp, 1);
+    if (GetGraphType() == 1 || GetGraphType() == 2) {
+        tp->code[0] = 0xE1001000 | (GetTPage(0, 1, 0x140, 0) & 0x27FF);
+    } else {
+        tp->code[0] = 0xE1000400 | (GetTPage(0, 1, 0x140, 0) & 0x9FF);
+    }
+    addPrim(ot, tp);
+    return p;
+}
+#else
+INCLUDE_ASM(OVL_ASM_DIR, s_comb_80090094);
+#endif

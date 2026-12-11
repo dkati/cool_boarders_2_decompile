@@ -8,7 +8,7 @@ typedef struct {
 } S80090354; /* SPRT */
 
 /* A 192x24 sprite at (-96,-104) */
-S80090354 *s_comb_80090354(u32 *ot, S80090354 *q) {
+void *s_comb_80090354(u32 *ot, S80090354 *q) {
     S80090354 *p = q++;
 
     setlen(p, 4);

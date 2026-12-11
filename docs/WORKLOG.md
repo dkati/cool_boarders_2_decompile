@@ -1977,6 +1977,21 @@ NON_MATCHING, the matching build does not (still byte-identical, sha1 checked).
 - Checked: all 15 files match their sha1; both play tests (port/playtest.sh
   all) unchanged, demo-race camera included.
 
+### 125. Twenty-second batch (3 NON_MATCHING)
+- s_bp_8005B4A4 (bp/omt/tm: allocate the race: the 0x491C-byte rider, its
+  0x1B8 block, its list, three record buffers, two 0x20C0 buffers, the work
+  area; then the course light; 0 when memory runs out). The Big Air play
+  test runs through it.
+- s_comb_8008EBB0 (the "continue?" panel: title slides down, the 3-item
+  menu slides in and bounces from frame 0xD2)
+- s_comb_80090094 (board-stats panel: frame, labels, three growing bars,
+  then a texture page)
+- Declarations: s_comb_8007A104 and s_comb_80090354 now return `void *`
+  (all shared files of an overlay are one translation unit, so a file can't
+  name another file's local struct types); s_comb_80078D80 (u8 parameters)
+  got a prototype in shared.h.
+- Checked: all 15 files match their sha1; both play tests unchanged.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.

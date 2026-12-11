@@ -542,7 +542,7 @@ INCLUDE_ASM("asm/ovl/hp/nonmatchings/hp", func_80086DD4);
 
 INCLUDE_ASM("asm/ovl/hp/nonmatchings/hp", func_800870C0);
 
-INCLUDE_ASM("asm/ovl/hp/nonmatchings/hp", s_comb_8008EBB0);
+#include "ovl/shared/s_comb_8008EBB0.c"
 
 #include "ovl/shared/s_comb_8008EE7C.c"
 
