@@ -1720,6 +1720,26 @@ NON_MATCHING, the matching build does not (still byte-identical, sha1 checked).
 - Checked: all 15 files match their sha1; PC build and play test unchanged
   (the results screen text now comes from the C text functions).
 
+### 112. Ninth batch of shared overlay functions (9: 2 matching, 7 NON_MATCHING)
+- Shared functions of 92-111 instructions in 9 overlays: rotating a short
+  vector by the inverse world rotation, double-size text (string and one
+  character as POLY_FT4), a new text/sprite colour entry, a number to text
+  (width, padding, sign), a "three points close together" test, a pulsing
+  semi-transparent rectangle, fade curve 9, and a number drawn with the
+  digit sprite.
+- s_comb_8006FEE8 left as asm: its first draft has too many unclear stack
+  values.
+- PC build: functions with s16 parameters can't be called through an
+  unprototyped declaration, and every file that declares a function must
+  agree on its return type (s_comb_80076FA0 and s_comb_80078A7C return the
+  count drawn; their declarations in s_comb_8006AB40, s_hp_8006A874 and
+  s_comb_80078924 now say s32).
+- Matching lesson: `if ((s16)v < 0)` compiles to sll/bgez, `v & 0x8000` to
+  andi/beqz.
+- NON_MATCHING: s_comb_80076D68, s_comb_80076FA0, s_comb_80078A7C,
+  s_comb_80078BFC, s_comb_8007DE98, s_comb_800920FC, s_comb_80095AEC.
+- Checked: all 15 files match their sha1; PC build and play test unchanged.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.

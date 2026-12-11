@@ -1,4 +1,4 @@
-extern void s_comb_80078A7C();
+extern s32 s_comb_80078A7C();
 extern void s_comb_80096D78();
 
 #ifdef NON_MATCHING

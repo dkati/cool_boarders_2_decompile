@@ -2,7 +2,7 @@ typedef struct {
     s32 unk0;
     u8 *unk4;
 } S8006AB40;
-extern void s_comb_80076FA0();
+extern s32 s_comb_80076FA0();
 
 #ifdef NON_MATCHING
 /* Draw n / 1000 with 2 digits (at most 99) */
