@@ -1093,6 +1093,15 @@ git clone --depth 1 https://github.com/simonlindholm/asm-differ.git third_party/
     `ret = -4; if (r >= 0) ret = r & 1;`.
 - Result: `game: 109/163 functions in C, 0 mismatching`; all 15 binaries OK.
 
+### 78. Controller init retry (parked again)
+- Retried `func_8001B228` (controller init) with the `StickCal`/`TwistCal` types. The
+  logic is right and the size is the same, but the order of the constant loads and
+  stores differs in every chain order tried. The draft is in
+  `docs/nonmatching/func_8001B228.c`.
+- The TIM uploader family (`func_8001EC78` etc.) was left alone; it was already
+  researched in depth (step 52).
+- Result: unchanged, `game: 109/163 functions in C, 0 mismatching`; all 15 binaries OK.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.
