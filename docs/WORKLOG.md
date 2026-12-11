@@ -1202,6 +1202,13 @@ git clone --depth 1 https://github.com/simonlindholm/asm-differ.git third_party/
 - So the main game code done so far is about 10% of all unique game code. Decompiling
   everything by hand before anything runs would take a very long time.
 
+### 86. Port plan: static recompilation + runtime
+- Decided how to reach a running PC build: see `docs/PORT_PLAN.md`. A recompiler turns
+  all the remaining MIPS code into plain C automatically, a PC runtime stands in for
+  the PS1 hardware and PsyQ library (memory, GTE, GPU, CD from the disc image, pad;
+  sound stubbed), and hand-decompiled functions replace the recompiled ones over time.
+- Milestones M1 (main exe recompiles and builds on PC) through M5 (a race is playable).
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.
