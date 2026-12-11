@@ -1185,6 +1185,23 @@ git clone --depth 1 https://github.com/simonlindholm/asm-differ.git third_party/
   `RaceSetup2` (2 players, course at +0x14, mode at +0x18), `RaceFiles2`.
 - Result: unchanged, `game: 113/163 functions in C, 0 mismatching`; all 15 binaries OK.
 
+### 85. New goal: native build first. Survey of what's left
+- User decision: the first goal is to **compile the game and run it natively on PC**;
+  exact matching is secondary. 2-player (link cable) and sound are not needed for now.
+- Survey of the code (by instruction count):
+  - Main executable `game` segment: 163 functions, ~13.6k instructions. 113 are in
+    C, and about 15 more are near-match drafts in `docs/nonmatching/`.
+  - PsyQ SDK library (`asm/psyq.s`): ~1000 functions. These don't get decompiled; a PC
+    port replaces them (graphics, CD, pad, memory card, sound) with its own layer.
+  - 14 code overlays (`asm/ovl/*`): 3,700 functions / 578k instructions, but many are
+    copies. By shape there are **~944 unique functions / ~215k instructions**. The 9
+    race overlays (bp, comb, free, hp, omt, sbc1, sbc2, tm, vs) share 218 functions
+    (28k instructions) exactly.
+  - The race code uses the GTE (3D coprocessor: `lwc2/swc2/mtc2/ctc2`), which a PC
+    build has to emulate in software.
+- So the main game code done so far is about 10% of all unique game code. Decompiling
+  everything by hand before anything runs would take a very long time.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.
