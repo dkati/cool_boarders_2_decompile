@@ -123,6 +123,9 @@ extern CardTitle D_80010A48;
 extern CardClut D_80010A8C;
 extern CardIcon D_80010AAC;
 extern u8 D_80010A3C[];
+extern CardTitle D_8001030C;
+extern CardClut D_80010350;
+extern CardIcon D_80010370;
 extern void func_80018044(u8 *buf, s32 type, s32 frames, CardClut *clut, CardIcon *icon, CardTitle *title);
 extern s32 func_80013C70(void);
 extern void func_8001EC78(void *data); /* upload image data */
@@ -1377,7 +1380,59 @@ s32 func_80018808(void) {
     return result;
 }
 
-INCLUDE_ASM("asm/nonmatchings/game", func_80018968);
+/* Open memory card file `name` (a `buf` of 0x2000 bytes is read from it). If
+   it doesn't exist or its tag is wrong, create a fresh header in `buf`.
+   Returns the file opened for writing, or < 0 */
+s32 func_80018968(char *name, u8 *buf) {
+    CardTitle title;
+    CardClut clut;
+    CardIcon icon;
+    s32 fd;
+    s32 create;
+    u8 *hdr;
+    u8 *src;
+    s32 i;
+
+    create = 0;
+    src = D_80010300;
+    title = D_8001030C;
+    clut = D_80010350;
+    icon = D_80010370;
+    fd = open(name, 1);
+    hdr = buf + 0x200;
+    if (fd >= 0) {
+        read(fd, buf, 0x2000);
+        close(fd);
+        for (i = 0; i < 8; i++) {
+            if (hdr[i] != src[i]) {
+                create = 1;
+            }
+        }
+    } else {
+        fd = open(name, 0x10200);
+        if (fd >= 0) {
+            close(fd);
+            create = 1;
+        }
+    }
+    if (create && fd >= 0) {
+        for (i = 0x1FFF; i >= 0; i--) {
+            buf[i] = 0;
+        }
+        func_80018044(buf, 1, 3, &clut, &icon, &title);
+        for (i = 0; i < 8; i++) {
+            hdr[i] = src[i];
+        }
+        ((s32 *)hdr)[3] = 0;
+        ((s32 *)hdr)[4] = 0;
+        ((s32 *)hdr)[5] = 0;
+        ((s32 *)hdr)[6] = 0;
+    }
+    if (fd >= 0) {
+        fd = open(name, 0x8002);
+    }
+    return fd;
+}
 
 INCLUDE_ASM("asm/nonmatchings/game", func_80018CC0);
 

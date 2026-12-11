@@ -1010,6 +1010,17 @@ git clone --depth 1 https://github.com/simonlindholm/asm-differ.git third_party/
 - Added prototypes for `func_8001EC78` and `func_80013FB8`.
 - Result: `game: 104/163 functions in C, 0 mismatching`; all 15 binaries OK.
 
+### 71. Memory card file opener → 105/163
+- `func_80018968(name, buf)`: **opens the main save file**. It reads 0x2000 bytes
+  into `buf` and checks the 8-byte tag `"CB2ASAVE"` (`D_80010300`) at +0x200. If the
+  file is missing (it is created with mode 0x10200) or the tag is wrong, it clears
+  `buf` and builds a new header with `func_80018044` (3 icon frames; title
+  `D_8001030C`, palette `D_80010350`, icon `D_80010370`). Then it writes the tag
+  and zeroes the four words after it, and reopens the file for writing (0x8002).
+  It is the counterpart of `func_8001AAD0` (step 67).
+  - Matching: the tag pointer is set once at the top and used by both loops.
+- Result: `game: 105/163 functions in C, 0 mismatching`; all 15 binaries OK.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.
