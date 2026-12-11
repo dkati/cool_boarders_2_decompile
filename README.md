@@ -5,7 +5,9 @@ US release **SCUS-94358**. The goals:
 
 1. A **matching** decompilation: C source that compiles to the original executable
    byte for byte.
-2. Later, a **native PC port** built from that source.
+2. A **native PC port** (Windows): every MIPS function is statically recompiled to C
+   and runs on a small PC runtime (software GPU, GTE, MDEC, CD from your disc image).
+   Hand-decompiled C replaces recompiled code over time.
 
 This repository contains **no game data**. You need your own copy of the game.
 
@@ -18,6 +20,23 @@ This repository contains **no game data**. You need your own copy of the game.
 - [x] Split and rebuild all 14 code overlays (3428 functions), all matching
 - [x] C toolchain: GCC 2.7.2 + maspsx (ASPSX 2.56), `-O2 -G0`
 - [ ] Decompile functions to C (main game code: 113 / 163)
+- [x] Native port: boots, title screen, menus with keyboard, the demo race runs in 3D
+- [ ] Native port: intro movie (skipped for now), sound and 2-player (deferred)
+
+## Native port (Windows)
+
+Needs the matching build's ELFs (`make`, see Setup) and a clang that targets Windows
+(llvm-mingw). Build with `sh port/build.sh`, then run `build/port/cb2.exe` from the
+repository folder; it reads `disc/SCUS_943.58` and the BIN in `original_rom/`.
+
+Keys: arrows = d-pad, Z = cross, X = circle, A = square, S = triangle,
+Enter = Start, Space = Select, Q/W = L1/R1, 1/2 = L2/R2, Esc = quit.
+
+Testing options (environment variables): `CB2_HEADLESS=1` (no window),
+`CB2_FRAMES=n` (stop after n frames), `CB2_SHOT=n,n` (screenshots),
+`CB2_INPUT=frame:button,...` (scripted presses), `CB2_PROBE=x,y,frame` (log what draws
+a pixel), `CB2_VRAM=file` (dump VRAM at the end), `CB2_VERBOSE=1..3`, `CB2_FASTCD=n`,
+`CB2_MOVIES=1` (try the intro movie).
 
 ## Setup
 

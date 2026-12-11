@@ -122,6 +122,31 @@ static void save_bmp(const char *path)
     fclose(f);
 }
 
+/* CB2_INPUT=frame:button,frame:button,...  presses a button for 6 frames from
+   that frame on (for testing without a keyboard). Buttons: select start up right
+   down left l2 r2 l1 r1 triangle circle cross square */
+static void scripted_input(void)
+{
+    static const char *names[16] = {"select", "", "", "start", "up", "right", "down", "left",
+                                    "l2", "r2", "l1", "r1", "triangle", "circle", "cross", "square"};
+    const char *e = getenv("CB2_INPUT");
+    if (!e)
+        return;
+    char buf[1024], *tok, *save;
+    snprintf(buf, sizeof buf, "%s", e);
+    for (tok = strtok_r(buf, ",", &save); tok; tok = strtok_r(NULL, ",", &save)) {
+        char *colon = strchr(tok, ':');
+        if (!colon)
+            continue;
+        unsigned f = (unsigned)atoi(tok);
+        if (frames < f || frames >= f + 6)
+            continue;
+        for (int i = 0; i < 16; i++)
+            if (names[i][0] && !strcmp(colon + 1, names[i]))
+                rt_pad_buttons &= ~(1u << i);
+    }
+}
+
 static void read_keys(void)
 {
     static const struct { int vk, bit; } map[] = {
@@ -149,6 +174,23 @@ void plat_frame(void)
     frames++;
     gpu_display(pixels, &pic_w, &pic_h);
 
+    /* CB2_PROBE=x,y,frame: log what draws on screen pixel x,y during that frame */
+    {
+        extern int gpu_probe_x, gpu_probe_y;
+        static int px = -2, py, pf;
+        if (px == -2) {
+            const char *e = getenv("CB2_PROBE");
+            px = -1;
+            if (e)
+                sscanf(e, "%d,%d,%d", &px, &py, &pf);
+        }
+        if (px >= 0) {
+            int on = (int)frames >= pf - 4 && (int)frames < pf;
+            gpu_probe_x = on ? px : -1;
+            gpu_probe_y = on ? py : -1;
+        }
+    }
+
     const char *shots = getenv("CB2_SHOT");
     if (shots) {
         char buf[256], *tok;
@@ -170,7 +212,10 @@ void plat_frame(void)
         InvalidateRect(wnd, NULL, FALSE);
         UpdateWindow(wnd);
         read_keys();
+    } else {
+        rt_pad_buttons = 0xFFFF;
     }
+    scripted_input();
     if (!fast) { /* 60 frames a second */
         LARGE_INTEGER now;
         next.QuadPart += freq.QuadPart / 60;

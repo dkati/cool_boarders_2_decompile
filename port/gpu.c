@@ -69,11 +69,28 @@ static inline u16 blend(u16 back, u16 front, int mode)
     return (u16)(r | gg << 5 | b << 10 | (front & 0x8000));
 }
 
+/* debugging: CB2_PROBE=x,y logs every primitive that draws on that VRAM pixel */
+int gpu_probe_x = -1, gpu_probe_y = -1;
+static const u32 *cur_cmd;
+static int cur_len;
+
+static int probe_y;
+static void probe_hit(u16 old, u16 c, int semi, int semi_mode)
+{
+    fprintf(stderr, "probe: y%d %04X -> %04X semi %d/%d texpage %03X cmd", probe_y, old, c, semi, semi_mode,
+            g.texpage);
+    for (int i = 0; i < cur_len && i < 12; i++)
+        fprintf(stderr, " %08X", cur_cmd[i]);
+    fprintf(stderr, "\n");
+}
+
 static inline void plot(int x, int y, u16 c, int semi, int semi_mode)
 {
     if (x < g.area_x0 || x > g.area_x1 || y < g.area_y0 || y > g.area_y1)
         return;
     u16 *p = &gpu_vram[y & 511][x & 1023];
+    if (x == gpu_probe_x && (y & 255) == gpu_probe_y)
+        probe_y = y, probe_hit(*p, c, semi, semi_mode);
     if (g.check_mask && (*p & 0x8000))
         return;
     if (semi)
@@ -317,6 +334,11 @@ static int cmd_words(u32 w)
 static void execute(const u32 *w, int n)
 {
     u32 op = w[0] >> 24;
+    cur_cmd = w;
+    cur_len = n;
+    if (gpu_probe_x >= 0 && (op == 0x02 || (op >= 0x80 && op < 0xE0)))
+        fprintf(stderr, "probe: op %08X %08X %08X %08X\n", w[0], n > 1 ? w[1] : 0,
+                n > 2 ? w[2] : 0, n > 3 ? w[3] : 0);
     if (op == 0x02) { /* fill rectangle (ignores drawing area and mask) */
         int x = w[1] & 0x3F0, y = (w[1] >> 16) & 0x1FF;
         int ww = ((w[2] & 0x3FF) + 15) & ~15, hh = (w[2] >> 16) & 0x1FF;
@@ -581,4 +603,11 @@ void gpu_debug(void)
     fprintf(stderr, "gpu: display %s at %d,%d mode %02X, draw area %d,%d-%d,%d offset %d,%d\n",
             g.disp_enabled ? "on" : "off", g.disp_x, g.disp_y, g.disp_mode, g.area_x0, g.area_y0,
             g.area_x1, g.area_y1, g.off_x, g.off_y);
+    if (getenv("CB2_VRAM")) { /* raw 1024x512 16-bit dump for inspection */
+        FILE *f = fopen(getenv("CB2_VRAM"), "wb");
+        if (f) {
+            fwrite(gpu_vram, sizeof gpu_vram, 1, f);
+            fclose(f);
+        }
+    }
 }

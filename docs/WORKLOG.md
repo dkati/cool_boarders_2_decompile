@@ -1295,6 +1295,21 @@ git clone --depth 1 https://github.com/simonlindholm/asm-differ.git third_party/
   **demo race plays in 3D** (course, rider, scenery, checkpoint, "DEMO PLAY").
   Known glitch: a white box behind the rider (likely semi-transparency).
 
+### 91. Menus work with input; testing tools
+- `CB2_INPUT=frame:button,...` presses pad buttons from a script (headless tests).
+  With it: title -> main menu (Competition / Free Style / Big Air / Half Pipe...)
+  -> "Now Loading" -> boarder / course / board screen -> boarder select with the
+  rotating 3D model and the wear menu. All draw correctly.
+- `CB2_PROBE=x,y,frame` logs every GPU primitive that draws a pixel (with its
+  colour, blend mode and command words); `CB2_VRAM=file` dumps VRAM.
+- The white box behind the rider in the demo: the snow-spray sprite is drawn
+  with additive blending over near-white snow; its palette and texture look
+  right (index 15 transparent), so it saturates to white on hardware too. Left
+  as is unless a comparison with the real console shows otherwise.
+- Speed: 6000 frames (100 s of game, including the 3D demo race) run in about
+  4 s without the frame limit, about 25x faster than needed.
+- README: native port section (build, run, keys, testing options).
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.
