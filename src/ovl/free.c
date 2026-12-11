@@ -117,13 +117,13 @@ INCLUDE_ASM("asm/ovl/free/nonmatchings/free", s_comb_80062694);
 
 INCLUDE_ASM("asm/ovl/free/nonmatchings/free", s_comb_80062978);
 
-INCLUDE_ASM("asm/ovl/free/nonmatchings/free", s_comb_80062B2C);
+#include "ovl/shared/s_comb_80062B2C.c"
 
 #include "ovl/shared/s_comb_80062C94.c"
 
-INCLUDE_ASM("asm/ovl/free/nonmatchings/free", s_comb_80062CF8);
+#include "ovl/shared/s_comb_80062CF8.c"
 
-INCLUDE_ASM("asm/ovl/free/nonmatchings/free", s_comb_80062E8C);
+#include "ovl/shared/s_comb_80062E8C.c"
 
 INCLUDE_ASM("asm/ovl/free/nonmatchings/free", func_800628C4);
 

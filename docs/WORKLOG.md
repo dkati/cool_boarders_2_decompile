@@ -1806,6 +1806,26 @@ NON_MATCHING, the matching build does not (still byte-identical, sha1 checked).
   build).
 - Checked: all 15 files match their sha1; PC build and play test unchanged.
 
+### 117. Fourteenth batch: shared functions in 2-8 overlays (10: 1 matching, 9 NON_MATCHING)
+- Matching: s_comb_80086EF8, ranking the 8 riders by score (mode 1 first
+  run, 2 both runs, 3 points from placings via D_80047DA0). Lessons: the
+  ranking loop reuses the first loops' counter; in mode 3 the sum is read
+  into a temporary before the "pts >= 0" test.
+- NON_MATCHING:
+  - slope ahead/sideways averaged over 16 frames: s_comb_80062B2C /
+    s_bp_80061ABC
+  - pushing the rider in one of four directions: s_comb_80062CF8 and
+    s_comb_80062E8C (byte-identical twins) / s_bp_80061C88, s_bp_80061E1C
+  - results-bar spacing: s_comb_80087080
+  - a screen with its own double-buffered draw loop (main_sel/omt):
+    s_omt_80085F24
+- The sbc1 table from step 115 (8 entries of 0xA8) is the riders' results:
+  two run scores at +0x2/+0x4 of each entry, a bar position at +0x8E,
+  placings at +0x94.
+- shared.h: prototype for s_comb_800702F4 (struct tag S800702F4) so callers
+  in earlier files compile in the PC build.
+- Checked: all 15 files match their sha1; PC build and play test unchanged.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.

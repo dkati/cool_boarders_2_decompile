@@ -223,7 +223,7 @@ INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_80077654);
 
 INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_800779A0);
 
-INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", s_omt_80085F24);
+#include "ovl/shared/s_omt_80085F24.c"
 
 INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", s_omt_800860A0);
 

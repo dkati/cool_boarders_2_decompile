@@ -34,6 +34,8 @@ extern int strlen();
 extern int sprintf();
 extern void *memset();
 s32 s_comb_80095588(s16 x, s16 y);
+struct S800702F4;
+s32 s_comb_800702F4(struct S800702F4 *q, s16 ang);
 
 /* The world rotation (s_comb_800966A8 sets it): sd_comb_800A5D70 rotates by
    it, sd_comb_800A5EB8 by its inverse; sd_comb_800A5AF8 is the angle they

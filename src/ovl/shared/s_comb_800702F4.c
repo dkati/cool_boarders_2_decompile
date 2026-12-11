@@ -1,4 +1,4 @@
-typedef struct {
+typedef struct S800702F4 {
     s32 unk0;
     s32 x, y, z;      /* 0x4 */
     s32 unk10;
