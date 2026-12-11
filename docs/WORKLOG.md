@@ -1054,6 +1054,19 @@ git clone --depth 1 https://github.com/simonlindholm/asm-differ.git third_party/
 - Added `LINE_F2`, `LINE_F4`, `POLY_G4` and their set macros to `psyq.h`.
 - Still `game: 105/163 functions in C, 0 mismatching`; binary OK.
 
+### 75. Retrying old parks → 106/163
+- `func_8001EB94(x, y, cx, cy)` (parked in step 45) now matches: it **sets the 2D
+  sprite state** for a texture at VRAM (x, y) with its CLUT at (cx, cy). That covers
+  the u/v offsets (`(x % 64) * 4`, `y % 256`), the CLUT id, a neutral 0x80 colour,
+  320x240, and the texture page `((y & 0x100) >> 4) | ((x & 0x3C0) >> 6)`.
+  - The fix was statement order: the texture page is assigned before the colour.
+- Retried `func_8001F1A0` (heap alloc from the front). It is still a near match; the
+  draft is in `docs/nonmatching/func_8001F1A0.c`.
+  - New trick: the `break 1, 7` out-of-memory trap is written as
+    `__asm__ volatile("break 0x407")`, because maspsx rewrites `break N` as
+    `break N>>10, N&0x3FF`.
+- Result: `game: 106/163 functions in C, 0 mismatching`; all 15 binaries OK.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.

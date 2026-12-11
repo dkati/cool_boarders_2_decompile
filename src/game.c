@@ -184,7 +184,7 @@ extern void func_8001B59C(void);
 extern void func_8001B64C(void);
 extern void func_8001263C(void);
 extern void func_80044938(void);
-extern void *func_8001F1A0(s32 size); /* heap alloc */
+extern void *func_8001F1A0(u32 size); /* heap alloc */
 extern void *func_8001F28C(s32 size);
 extern void *func_8001F4A8(void *ptr, u32 size);
 extern s32 func_80018768(u8 *data);
@@ -2643,7 +2643,18 @@ s32 func_8001EB28(char *name) {
     return ret;
 }
 
-INCLUDE_ASM("asm/nonmatchings/game", func_8001EB94);
+/* Set up the 2D sprite state for a texture at VRAM (x, y) with CLUT at
+   (cx, cy): u/v offset, CLUT id, neutral colour, 320x240, texture page */
+void func_8001EB94(s32 x, s32 y, s32 cx, s32 cy) {
+    D_8005AB28 = (x % 64) * 4;
+    D_8005AB30 = y % 256;
+    D_80058F68 = (cy << 6) | ((cx >> 4) & 0x3F);
+    D_8005A7B0 = ((y & 0x100) >> 4) | ((x & 0x3C0) >> 6);
+    D_8005AB20 = D_8005AB21 = D_8005AB22 = 0x80;
+    D_80058B14 = 320;
+    D_80058B16 = 240;
+    D_8005802C = 0;
+}
 
 void func_8001EC50(s32 arg0, s32 arg1) {
     D_80058B14 = arg0;
