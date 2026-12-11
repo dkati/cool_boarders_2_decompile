@@ -1826,6 +1826,23 @@ NON_MATCHING, the matching build does not (still byte-identical, sha1 checked).
   in earlier files compile in the PC build.
 - Checked: all 15 files match their sha1; PC build and play test unchanged.
 
+### 118. Fifteenth batch: shared functions in 2-8 overlays (9: 2 matching, 7 NON_MATCHING)
+- Matching: steering in the start gate, turning with the pad and pushing off
+  (s_comb_80075894 / s_bp_80073CE4). Lesson: write `<< pad * 16` in each test
+  rather than keeping the shift in a variable.
+- NON_MATCHING:
+  - turning the speed towards the facing (s_comb_80062978 / s_bp_80061908)
+  - one start-gate frame (s_bp_80073B2C)
+  - place 1 or 2 in a two-rider race (s_comb_8005F398)
+  - clearing the run record and loading a saved one (s_comb_80074DB4)
+  - pose matrices with the in-air variant (s_omt_80068814)
+- bp.c now defines OVL_BP: in bp the sound-effect call of s_bp_80073B2C goes
+  to an empty stub (func_80068B10) instead of s_comb_80069D40, so the shared
+  file picks the name with #ifdef OVL_BP.
+- shared.h: sd_comb_800A4CB0 and sd_comb_800A5AE0 (type ShSet12) declared
+  once; prototype for s_comb_800966A8.
+- Checked: all 15 files match their sha1; PC build and play test unchanged.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.

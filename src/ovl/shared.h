@@ -35,6 +35,7 @@ extern int sprintf();
 extern void *memset();
 s32 s_comb_80095588(s16 x, s16 y);
 struct S800702F4;
+void s_comb_800966A8(SVECTOR *r);
 s32 s_comb_800702F4(struct S800702F4 *q, s16 ang);
 
 /* The world rotation (s_comb_800966A8 sets it): sd_comb_800A5D70 rotates by
@@ -69,6 +70,11 @@ typedef struct {
     ShPoint p[58];
 } ShPointSet; /* 0x2B8 */
 extern ShPointSet sd_comb_8009A910[10];
+extern ShPointSet *sd_comb_800A4CB0;
+typedef struct {
+    u8 b[0xC];
+} ShSet12;
+extern ShSet12 *sd_comb_800A5AE0;
 
 /* 8 coloured entries of 0x34 bytes */
 typedef struct {
