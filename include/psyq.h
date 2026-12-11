@@ -182,6 +182,10 @@ typedef struct {
 } SPRT_16;
 
 extern int DrawSync(int mode);
+extern DRAWENV *PutDrawEnv(DRAWENV *env);
+extern DISPENV *PutDispEnv(DISPENV *env);
+extern void DrawPrim(void *p);
+extern int MoveImage(RECT *rect, int x, int y);
 extern void SetDispMask(int mask);
 extern int ResetGraph(int mode);
 extern int SetVideoMode(long mode);

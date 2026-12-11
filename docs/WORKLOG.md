@@ -928,6 +928,19 @@ git clone --depth 1 https://github.com/simonlindholm/asm-differ.git third_party/
   keeps a copy of `x` in `s1` and saves an unused `s2`). Draft is in `docs/nonmatching/`.
 - Still `game: 99/163 functions in C, 0 mismatching`; all 15 binaries OK.
 
+### 65. Boot screen → 100/163
+- `func_80015508`: **boot screen**. Loads a random loading screen
+  (`func_8001579C`, which now returns the buffer), uploads it to VRAM (0, 0x1FF)
+  and frees it. Then it sets a plain 320x240 draw/display environment and draws two
+  sprites straight away with `DrawPrim`: 256 px from the 8-bit page at (0, 256) plus
+  64 px from the next page. It waits like the loading screen (`func_80013C70`, reading
+  the pad), sets `D_8004534C = 1`, and copies the screen to y = 256 with `MoveImage`.
+  - Matching: the two `DR_TPAGE`s and the two `SPRT`s are arrays (`tp[2]`,
+    `sprt[2]`); separate variables get 8-byte stack alignment. The wait loop has the
+    same shape as `func_80014388`.
+- Added `PutDrawEnv`, `PutDispEnv`, `DrawPrim` and `MoveImage` to `psyq.h`.
+- Result: `game: 100/163 functions in C, 0 mismatching`; all 15 binaries OK.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.

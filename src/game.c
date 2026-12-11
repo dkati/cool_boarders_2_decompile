@@ -116,6 +116,9 @@ typedef struct {
 
 extern s32 func_80018808(void);
 extern s32 func_80013C70(void);
+extern void *func_8001579C(void); /* load a random loading screen */
+extern void func_8001EFE4(void *data, s32 x, s32 y, s32 a3, s32 a4); /* image upload */
+extern s16 D_8004534C;
 extern u32 func_8001B320(s32 port, u8 *info); /* read pad */
 extern s32 func_8001F378(void *ptr);
 extern s32 func_8003D714(s32, s32, s32);
@@ -688,13 +691,89 @@ void func_8001507C(DRAWENV *draw, DISPENV *disp) {
 
 INCLUDE_ASM("asm/nonmatchings/game", func_8001514C);
 
-INCLUDE_ASM("asm/nonmatchings/game", func_80015508);
+/* Boot: show a random loading screen while loading finishes, then copy it to
+   the second display buffer */
+void func_80015508(void) {
+    DRAWENV draw;
+    DISPENV disp;
+    RECT rect;
+    DR_TPAGE tp[2];
+    SPRT sprt[2];
+    s32 remaining;
+    void *image;
+
+    image = func_8001579C();
+    func_8001EFE4(image, 0, 0x1FF, 0, 0x100);
+    DrawSync(0);
+    func_8001F378(image);
+    SetDefDrawEnv(&draw, 0, 0, 320, 240);
+    draw.dtd = 0;
+    draw.r0 = draw.g0 = draw.b0 = 0;
+    draw.isbg = 1;
+    draw.r0 = draw.g0 = draw.b0 = 0;
+    SetDefDispEnv(&disp, 0, 0, 320, 240);
+    disp.screen.h = 239;
+    disp.screen.y = 0;
+    VSync(0);
+    PutDrawEnv(&draw);
+    PutDispEnv(&disp);
+
+    /* left 256 pixels: 8-bit texture page at (0, 256) */
+    setlen(&tp[0], 1);
+    tp[0].code[0] = (GetGraphType() == 1 || GetGraphType() == 2) ? 0xE1001090 : 0xE1000490;
+    DrawPrim(&tp[0]);
+    setSprt(&sprt[0]);
+    sprt[0].w = 256;
+    sprt[0].h = 240;
+    sprt[0].clut = 0x7FC0;
+    sprt[0].x0 = 0;
+    sprt[0].y0 = 0;
+    sprt[0].v0 = 0;
+    sprt[0].u0 = 0;
+    sprt[0].r0 = sprt[0].g0 = sprt[0].b0 = 0x80;
+    DrawPrim(&sprt[0]);
+
+    /* right 64 pixels: next texture page */
+    setlen(&tp[1], 1);
+    tp[1].code[0] = (GetGraphType() == 1 || GetGraphType() == 2) ? 0xE1001092 : 0xE1000492;
+    DrawPrim(&tp[1]);
+    setSprt(&sprt[1]);
+    sprt[1].x0 = 256;
+    sprt[1].w = 64;
+    sprt[1].h = 240;
+    sprt[1].clut = 0x7FC0;
+    sprt[1].y0 = 0;
+    sprt[1].v0 = 0;
+    sprt[1].u0 = 0;
+    sprt[1].r0 = sprt[1].g0 = sprt[1].b0 = 0x80;
+    DrawPrim(&sprt[1]);
+    DrawSync(0);
+    SetDispMask(1);
+
+    for (;;) {
+        remaining = func_80013C70() - 1;
+        func_8001B320(0, 0);
+        if (remaining < 0) {
+            break;
+        }
+        rand();
+        DrawSync(0);
+        VSync(0);
+    }
+    D_8004534C = 1;
+    rect.x = 0;
+    rect.y = 0;
+    rect.w = 320;
+    rect.h = 240;
+    MoveImage(&rect, 0, 256);
+    DrawSync(0);
+}
 
 /* Show one of 11 random loading screens from LOAD.DAT (0x26 sectors each) */
-void func_8001579C(void) {
+void *func_8001579C(void) {
     s32 screen = rand() % 11;
 
-    func_8001EA54(D_80010200, 0, screen * 0x26, 0x26);
+    return func_8001EA54(D_80010200, 0, screen * 0x26, 0x26);
 }
 
 INCLUDE_ASM("asm/nonmatchings/game", func_80015814);
