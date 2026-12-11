@@ -5,8 +5,8 @@ extern s32 sd_comb_800A5EAC;
 extern s32 sd_comb_800A5EB0;
 
 #ifdef NON_MATCHING
-/* Read both pads: buttons of pad 1 low, pad 2 high */
-void s_comb_80075A68(void) {
+/* Read both pads: buttons of pad 1 low, pad 2 high (also returned) */
+u32 s_comb_80075A68(void) {
     u32 p1 = func_8001B320(0, sd_bp_8009EBDC);
     u32 p2 = func_8001B320(1, sd_bp_8009EBDC + 0x24);
 
@@ -17,6 +17,7 @@ void s_comb_80075A68(void) {
     }
     sd_comb_800A5EB0 = 0;
     sd_comb_800A4CB8 = (p1 & 0xFFFF) | (p2 << 16);
+    return sd_comb_800A4CB8;
 }
 #else
 INCLUDE_ASM(OVL_ASM_DIR, s_comb_80075A68);

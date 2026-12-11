@@ -196,7 +196,7 @@ INCLUDE_ASM("asm/ovl/sbc1/nonmatchings/sbc1", func_80068EF0);
 
 #include "ovl/shared/s_comb_8006A230.c"
 
-INCLUDE_ASM("asm/ovl/sbc1/nonmatchings/sbc1", s_bp_80069028);
+#include "ovl/shared/s_bp_80069028.c"
 
 INCLUDE_ASM("asm/ovl/sbc1/nonmatchings/sbc1", s_comb_8006A4F8);
 

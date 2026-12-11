@@ -2058,6 +2058,20 @@ NON_MATCHING, the matching build does not (still byte-identical, sha1 checked).
   use the shared type. sd_comb_800A5B10 stays `[2]` everywhere.
 - Checked: all 15 files match their sha1; both play tests unchanged.
 
+### 131. Twenty-eighth batch (3 NON_MATCHING)
+- s_comb_8006A288 (comb/free/vs) and its twin s_bp_80069028: trick button
+  combos. 13 command entries of 0x48 bytes (comb 0x890, bp 0x888): timer,
+  window, step, length, state, trick id, key list. A finished combo
+  returns its trick id and resets the entries that may not follow it
+  (table of 5 pairs). A d-pad step followed by a d-pad key is taken in the
+  same frame.
+- s_comb_8008DB08 (bp/comb/free/vs): the pause menu with its own draw
+  loop (4 items; item 1 opens a 0..3 setting kept in *val).
+- s_comb_80075A68 now returns the pad value (the PS1 code leaves it in v0
+  and the pause menu uses it); s_comb_80075AFC is called without
+  arguments on the PC.
+- Checked: all 15 files match their sha1; both play tests unchanged.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.
