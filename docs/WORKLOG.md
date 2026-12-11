@@ -1740,6 +1740,19 @@ NON_MATCHING, the matching build does not (still byte-identical, sha1 checked).
   s_comb_80078BFC, s_comb_8007DE98, s_comb_800920FC, s_comb_80095AEC.
 - Checked: all 15 files match their sha1; PC build and play test unchanged.
 
+### 113. Tenth batch of shared overlay functions (5, all NON_MATCHING)
+- Shared functions of 112-128 instructions in 9 overlays: loading a TIM
+  image (and palette) into VRAM for a sprite, a rotated and scaled quad,
+  numbers in the text font (with fill digit) and in red with the digit
+  sprite, and a sign that slides in, waits and slides out.
+- Left as asm for now: s_comb_8007E728 (calls the sound-volume function
+  func_80015D84) and s_comb_80091220 (the packer for the row format that
+  s_comb_80091480 unpacks; to be done with it).
+- All five differ from the original only in instruction order or register
+  choice; they stay NON_MATCHING. Declarations of s_comb_8007735C fixed to
+  return s32 (the places drawn).
+- Checked: all 15 files match their sha1; PC build and play test unchanged.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.

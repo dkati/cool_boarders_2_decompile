@@ -1,0 +1,47 @@
+typedef struct {
+    s16 v[5];
+} S8007D780_C;
+extern S8007D780_C sd_comb_8009933C;
+extern s16 sd_comb_8009C50C[11];
+extern u32 *func_80013654();
+extern u32 *s_comb_8007D96C();
+
+#ifdef NON_MATCHING
+/* A sign that slides in, waits and slides out while *t counts (flags bit 0),
+   plus a second picture (bit 1) */
+u32 *s_comb_8007D780(u32 *ot, u32 *p, s32 flags, s32 *t, s32 paused, s32 a5) {
+    S8007D780_C cell = sd_comb_8009933C;
+    s32 k;
+
+    if (*t >= 0) {
+        if (flags & 1) {
+            k = *t;
+            if (k < 5) {
+                p = func_80013654(ot, p, 6, (5 - k) * 0xDF / 5 - 0x3F, -0x40, &cell);
+            } else if (k < 16) {
+                p = func_80013654(ot, p, sd_comb_8009C50C[k - 5], -0x3F, -0x40, &cell);
+            } else if (k < 36) {
+                p = func_80013654(ot, p, 0, -0x3F, -0x40, &cell);
+            } else if (k < 41) {
+                p = func_80013654(ot, p, 6, -(k - 36) * 0xDF / 5 - 0x3F, -0x40, &cell);
+            } else {
+                *t = -1;
+            }
+        } else if (*t >= 41) {
+            *t = -1;
+        }
+        if (flags & 2) {
+            if (*t < 0) {
+                return p;
+            }
+            p = s_comb_8007D96C(ot, p, 0, -0x4C, a5);
+        }
+        if (*t >= 0 && paused == 0) {
+            (*t)++;
+        }
+    }
+    return p;
+}
+#else
+INCLUDE_ASM(OVL_ASM_DIR, s_comb_8007D780);
+#endif
