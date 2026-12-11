@@ -1343,6 +1343,29 @@ Three bugs kept the movie from playing:
 - The full scripted run (movie skip, menus, Big Air event) still works. Speed:
   7000 frames in 5.6 s (about 20x real time) with the loop ticks.
 
+### 94. Memory card saving
+- `port/memcard.c`: slot 1 is a standard 128 KB memory card image
+  (`saves/card1.mcd`, the raw format emulators use, so saves can be swapped
+  with emulators; `CB2_CARD=file` picks another). A formatted card is created on
+  first run. It implements the real card layout (directory frames with state,
+  size, block chain, name and checksum; 15 data blocks of 8 KB).
+- `port/bios.c`: open (incl. create with a block count, and asynchronous mode),
+  read, write, lseek, close, format, `_card_info`, `_card_load`, `_card_write`
+  work on it and report "done" through the card events; slot 2 has no card.
+- Tested: Options -> Auto Save ON -> "Save Successful!", the card holds
+  `BASCUS-94358SAVE0` (1 block, standard "SC" save header). On the next start
+  the game reads it back: changing the volume then auto-saves (it does not with
+  a blank card), so the saved Auto Save setting was loaded. Competition LOAD
+  with no competition saved says "No data!" as it should.
+- Bug found on the way: the menu overlay calls an unnamed main-program
+  function directly (`jal 80045300`, memcmp-like code inside `memmove`). The
+  recompiler now also takes every overlay `jal` target in the main code as a
+  function start.
+- Removed `CB2_NOMOVIES`: hiding the movie file made the movie player wait
+  forever (it never really skipped the movie). Start skips the movie.
+- Also seen working: Tour Competition round 1 stage 2 (Boarder Cross downhill
+  race at White Resort) loads overlay SBC2 and plays.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.

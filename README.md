@@ -22,6 +22,7 @@ This repository contains **no game data**. You need your own copy of the game.
 - [ ] Decompile functions to C (main game code: 113 / 163)
 - [x] Native port: boots, title screen, menus with keyboard, demo race and competition events play
 - [x] Native port: intro movie (CD streaming + MDEC)
+- [x] Native port: memory card saves (`saves/card1.mcd`, standard 128 KB card image)
 - [ ] Native port: sound and 2-player (deferred)
 
 ## Native port (Windows)
@@ -31,13 +32,13 @@ Needs the matching build's ELFs (`make`, see Setup) and a clang that targets Win
 repository folder; it reads `disc/SCUS_943.58` and the BIN in `original_rom/`.
 
 Keys: arrows = d-pad, Z = cross, X = circle, A = square, S = triangle,
-Enter = Start, Space = Select, Q/W = L1/R1, 1/2 = L2/R2, Esc = quit.
+Enter = Start (also skips the intro movie), Space = Select, Q/W = L1/R1, 1/2 = L2/R2, Esc = quit.
 
 Testing options (environment variables): `CB2_HEADLESS=1` (no window),
 `CB2_FRAMES=n` (stop after n frames), `CB2_SHOT=n,n` (screenshots),
 `CB2_INPUT=frame:button,...` (scripted presses), `CB2_PROBE=x,y,frame` (log what draws
 a pixel), `CB2_VRAM=file` (dump VRAM at the end), `CB2_VERBOSE=1..3`, `CB2_FASTCD=n`,
-`CB2_NOMOVIES=1` (skip the intro movie), `CB2_COUNT=addr,...` (count calls).
+`CB2_COUNT=addr,...` (count calls), `CB2_CARD=file` (another memory card image).
 
 ## Setup
 

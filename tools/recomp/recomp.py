@@ -413,10 +413,18 @@ def add_pointer_targets(funcs, base, blob, ts, te, more=()):
     have = set(starts)
     words = struct.unpack_from(f"<{len(blob) // 4}I", blob)
     cands = list(words)
+    called = set()
     for path in more:  # other binaries (overlays) that hold pointers into this code
         raw = open(path, "rb").read()
-        cands += struct.unpack_from(f"<{len(raw) // 4}I", raw)
-    extra = set()
+        ws = struct.unpack_from(f"<{len(raw) // 4}I", raw)
+        cands += ws
+        # their direct calls (jal) into this code are function starts too
+        for w in ws:
+            if w >> 26 == 3:
+                t = 0x80000000 | (w & 0x3FFFFFF) << 2
+                if ts <= t < te:
+                    called.add(t)
+    extra = {t for t in called if t not in have}
     for w in cands:
         if ts <= w < te and not (w & 3) and w not in have:
             ins = words[(w - base) // 4]
@@ -432,7 +440,7 @@ def add_pointer_targets(funcs, base, blob, ts, te, more=()):
     for a in sorted(extra):
         out.append(Func(f"func_{a:08X}", a, nxt[a]))
     out.sort(key=lambda f: f.start)
-    print(f"{len(extra)} functions found through pointers", file=sys.stderr)
+    print(f"{len(extra)} functions found through pointers and overlay calls", file=sys.stderr)
     return out
 
 

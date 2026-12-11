@@ -156,10 +156,7 @@ void ovr_CdSearchFile(CPU *c)
     u32 fp = c->r[4];
     const char *name = (const char *)rt_ptr(c->r[5], 1);
     u32 lba, size;
-    /* movies need the MDEC video decoder, which is not emulated yet: hide them
-       (only with CB2_NOMOVIES=1, to skip them) */
-    int is_movie = name && strstr(name, ".STR") && getenv("CB2_NOMOVIES");
-    if (!name || is_movie || !iso_find(name, &lba, &size)) {
+    if (!name || !iso_find(name, &lba, &size)) {
         if (rt_verbose)
             fprintf(stderr, "CdSearchFile: %s not found\n", name ? name : "?");
         c->r[2] = 0;

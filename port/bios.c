@@ -9,7 +9,8 @@ extern int rt_verbose;
 
 static u32 rng_state = 0x24040001;
 
-/* events: the memory card ones fire "timeout" (= no card inserted) after any card call */
+/* events: card operations finish at once and report their result as an event:
+   0x0004 done (EvSpIOE), 0x0100 no card (EvSpTIMOUT) */
 #define MAX_EVENTS 32
 static struct { u32 cls, spec, pending; } events[MAX_EVENTS];
 static int n_events;
@@ -20,6 +21,15 @@ static void card_result(u32 spec)
         if (events[i].cls == 0xF4000001u || events[i].cls == 0xF0000011u)
             events[i].pending = events[i].spec == spec;
 }
+
+/* memcard.c */
+int mc_open(const char *dev, u32 flags);
+int mc_read(int fd, u8 *buf, int len);
+int mc_write(int fd, u8 *buf, int len);
+int mc_lseek(int fd, int off, int whence);
+int mc_close(int fd);
+int mc_format(const char *dev);
+int mc_present(u32 chan);
 
 static char *host_str(u32 addr)
 {
@@ -138,9 +148,9 @@ void bios_call(CPU *c, u32 table, u32 fn)
     case 0xA049: /* GPU_cw: one GP0 command word */
         rt_io_write(0x1F801810, a0, 4);
         break;
-    case 0xA0AB: /* _card_info */
-    case 0xA0AC: /* _card_load */
-        card_result(0x0100); /* EvSpTIMOUT: no card */
+    case 0xA0AB: /* _card_info(chan) */
+    case 0xA0AC: /* _card_load(chan) */
+        card_result(mc_present(a0) ? 0x0004 : 0x0100);
         v0 = 1;
         break;
 
@@ -189,16 +199,28 @@ void bios_call(CPU *c, u32 table, u32 fn)
     case 0xB017: /* ReturnFromException */
         rt_fatal(c, "ReturnFromException called");
         break;
-    case 0xB032: /* open: no memory card files yet */
-        v0 = 0xFFFFFFFF;
+    case 0xB032: /* open(name, flags) */
+        v0 = (u32)mc_open(host_str(a0), a1);
         break;
-    case 0xB033: /* lseek */
-    case 0xB034: /* read */
-    case 0xB035: /* write */
-    case 0xB036: /* close */
-    case 0xB041: /* format */
-    case 0xB04E: /* _card_write */
-        card_result(0x0100);
+    case 0xB033: /* lseek(fd, offset, whence) */
+        v0 = (u32)mc_lseek((int)a0, (int)a1, (int)a2);
+        break;
+    case 0xB034: /* read(fd, buf, len) */
+    case 0xB035: { /* write(fd, buf, len) */
+        u8 *buf = (u8 *)rt_ptr(a1, a2);
+        int n = buf ? (fn == 0x34 ? mc_read((int)a0, buf, (int)a2) : mc_write((int)a0, buf, (int)a2)) : -1;
+        card_result(n >= 0 ? 0x0004 : 0x8000); /* for asynchronous callers */
+        v0 = (u32)n;
+        break;
+    }
+    case 0xB036: /* close(fd) */
+        v0 = (u32)mc_close((int)a0);
+        break;
+    case 0xB041: /* format(dev) */
+        v0 = (u32)mc_format(host_str(a0));
+        break;
+    case 0xB04E: /* _card_write(chan, sector, buf): only used to clear the card's flag */
+        card_result(mc_present(a0) ? 0x0004 : 0x0100);
         v0 = 1;
         break;
     case 0xB050: /* _new_card */
