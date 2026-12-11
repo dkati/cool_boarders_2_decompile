@@ -4,7 +4,7 @@ typedef struct {
     s16 pad12;
     s32 unk14;
 } S800607B4_E; /* 0x18 */
-typedef struct {
+typedef struct S800607B4 {
     u8 pad0[0x84];
     s16 unk84;
     s16 pad86;

@@ -2072,6 +2072,19 @@ NON_MATCHING, the matching build does not (still byte-identical, sha1 checked).
   arguments on the PC.
 - Checked: all 15 files match their sha1; both play tests unchanged.
 
+### 132. Twenty-ninth batch (2 NON_MATCHING)
+- s_comb_8005FC84 (comb/free/vs) and its twin s_bp_8005F158: (re)start
+  the rider from a start record (settings, camera, model); from == -1
+  puts it on the course line moving downhill at the start speed;
+  reset == -1 also clears the ground queries and motion states and drops
+  the rider at the spot (or on its start line for a fixed start). The PS1
+  code passes a 4th argument to s_comb_80064418 that the callee ignores;
+  the PC call leaves it out.
+- s_comb_800607B4 (s16 parameter) now has a prototype in shared.h through
+  a struct tag (S800607B4); still matching. sd_comb_8009A4FC stays s32
+  (the spawn code reads its low half).
+- Checked: all 15 files match their sha1; both play tests unchanged.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.
