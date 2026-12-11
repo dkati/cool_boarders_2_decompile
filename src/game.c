@@ -209,9 +209,21 @@ extern u8 D_80010508[]; /* save magic, byte 7 = version */
 extern s32 D_80045370;
 extern s32 D_80057FDC;
 extern Unk16 D_80057FE0[2];
-extern s16 D_80057FC2, D_80057FC4, D_80057FC6, D_80057FC8, D_80057FCA, D_80057FCC;
-extern s16 D_80057FCE, D_80057FD0, D_80057FD2, D_80057FD4, D_80057FD6, D_80057FD8;
-extern s16 D_80057FDA;
+/* Analog calibration: two sticks (x/y centre, dead zone, range), then negCon */
+typedef struct {
+    u16 center[2];
+    u16 dead;
+    s16 range;
+} StickCal;
+typedef struct {
+    u16 min;
+    s16 range;
+} TwistCal;
+extern StickCal D_80057FC2[2];
+extern u16 D_80057FD2; /* negCon twist centre */
+extern u16 D_80057FD4; /* negCon twist dead zone */
+extern s16 D_80057FD6; /* negCon twist range */
+extern TwistCal D_80057FD8; /* negCon buttons I, II, L */
 /* Controller receive buffer (InitPAD), one per port */
 typedef struct {
     u8 status;     /* 0 = data valid */
@@ -1807,7 +1819,78 @@ void func_8001B64C(void) {
     }
 }
 
-INCLUDE_ASM("asm/nonmatchings/game", func_8001B6A8);
+/* Convert raw analog pad bytes `in` into calibrated values in `out`:
+   sticks to -128..127 around the centre, negCon buttons to 0..255 */
+void func_8001B6A8(u8 *in, u8 *out) {
+    s32 i;
+    s16 v;
+    s16 neg;
+    s16 d;
+
+    switch (in[4]) {
+        case 0x53:
+        case 0x73:
+            for (i = 0; i < 4; i++) {
+                v = in[i] - D_80057FC2[i / 2].center[i % 2];
+                if (v < 0) {
+                    v = -v;
+                    neg = -1;
+                } else {
+                    neg = 0;
+                }
+                d = v - D_80057FC2[i / 2].dead;
+                v = 0;
+                if (d >= 0) {
+                    if (D_80057FC2[i / 2].range < d) {
+                        v = 0x7F;
+                    } else {
+                        v = d * 0x7F / D_80057FC2[i / 2].range;
+                    }
+                }
+                out[i] = neg ? -v - 0x80 : v - 0x80;
+            }
+            break;
+        case 0x23:
+            v = in[0] - D_80057FD2;
+            if (v < 0) {
+                v = -v;
+                neg = -1;
+            } else {
+                neg = 0;
+            }
+            d = v - D_80057FD4;
+            v = 0;
+            if (d >= 0) {
+                if (D_80057FD6 < d) {
+                    v = 0x7F;
+                } else {
+                    v = d * 0x7F / D_80057FD6;
+                }
+            }
+            if (neg) {
+                out[0] = -v - 0x80;
+            } else {
+                out[0] = v - 0x80;
+            }
+            for (i = 1; i < 4; i++) {
+                d = in[i] - D_80057FD8.min;
+                if (d < 0) {
+                    out[i] = 0;
+                } else if (D_80057FD8.range < d) {
+                    out[i] = 0xFF;
+                } else {
+                    out[i] = d * 0xFF / D_80057FD8.range;
+                }
+            }
+            break;
+        default:
+            for (i = 0; i < 4; i++) {
+                out[i] = in[i];
+            }
+            break;
+    }
+    out[4] = in[4];
+}
 
 /* Open the link cable ("sio:") for 2-player VS and set it up */
 void func_8001B9A4(void) {

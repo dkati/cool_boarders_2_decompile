@@ -964,6 +964,21 @@ git clone --depth 1 https://github.com/simonlindholm/asm-differ.git third_party/
 - New types: `CardTitle`, `CardClut`, `CardIcon`.
 - Result: `game: 101/163 functions in C, 0 mismatching`; all 15 binaries OK.
 
+### 68. Analog pad converter → 102/163
+- `func_8001B6A8(in, out)`: **converts raw analog controller bytes**.
+  - Analog sticks (type 0x53/0x73): each of the 4 axes becomes -128..127 around the
+    calibrated centre, with a dead zone and a range (`D_80057FC2[2]`, new `StickCal`).
+  - negCon (0x23): the twist becomes -128..127 (`D_80057FD2/4/6`), and buttons
+    I/II/L become 0..255 (`D_80057FD8`, new `TwistCal`).
+  - Other pads: the bytes are copied as they are. The pad type is copied to `out[4]`.
+  - Matching: one variable holds the axis value and then its result; the store is a
+    ternary (`out[i] = neg ? -v - 0x80 : v - 0x80`). An if/else made GCC step a
+    pointer instead. The variable divisions only match because of `--expand-div`
+    (step 64).
+- Replaced the unused loose `s16` declarations of `D_80057FC2`..`D_80057FDA` with
+  these types.
+- Result: `game: 102/163 functions in C, 0 mismatching`; all 15 binaries OK.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.
