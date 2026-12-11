@@ -1,0 +1,31 @@
+# PsyQ library functions replaced by C in port/ (one name per line).
+# The recompiler skips these and calls ovr_NAME() instead.
+
+# controllers (overrides.c)
+InitPAD
+StartPAD
+StopPAD
+
+# vertical blank (overrides.c)
+VSync
+VSyncCallback
+SendPAD
+
+# CD-ROM (cdrom.c): sectors come from the disc image
+CdInit
+CdSearchFile
+CdControl
+CdControlB
+CdControlF
+CdRead
+CdReadSync
+CdReadCallback
+CdReadyCallback
+CdSyncCallback
+CdDataCallback
+CdGetSector
+CdSync
+CdReady
+CdFlush
+CdMix
+CdStatus

@@ -59,6 +59,17 @@ typedef struct FuncEntry {
     const char *name;
 } FuncEntry;
 
+/* A recompiled overlay (all are loaded at the same address; the signature
+   windows tell which one is in RAM) */
+typedef struct OverlayInfo {
+    const char *name;
+    u32 text_start, text_end;
+    const FuncEntry *table;
+    int count;
+    u32 sig_addr[3];
+    u8 sig[3][64];
+} OverlayInfo;
+
 /* ---- memory --------------------------------------------------------------
  * 2 MB main RAM (mirrored through KUSEG/KSEG0/KSEG1) and the 1 KB scratchpad
  * are plain arrays; everything else (hardware registers, BIOS ROM) goes to the
@@ -70,6 +81,11 @@ extern u8 rt_scratch[0x400];
 
 u32 rt_io_read(u32 phys, int size);
 void rt_io_write(u32 phys, u32 value, int size);
+
+/* debugging: CB2_WATCH=address reports every store to that word */
+extern u32 rt_watch;
+void rt_watch_hit(u32 addr, u32 value);
+#define WATCH(a, v) do { if (rt_watch == ((a) & 0x1FFFFC)) rt_watch_hit(a, v); } while (0)
 
 static inline u8 *rt_ptr(u32 addr, int size)
 {
@@ -109,6 +125,7 @@ static inline u32 MEM_LB(u32 a)
 }
 static inline void MEM_SW(u32 a, u32 v)
 {
+    WATCH(a, v);
     u8 *p = rt_ptr(a, 4);
     if (!p) {
         rt_io_write(a & 0x1FFFFFFF, v, 4);
@@ -118,6 +135,7 @@ static inline void MEM_SW(u32 a, u32 v)
 }
 static inline void MEM_SH(u32 a, u32 v)
 {
+    WATCH(a, v);
     u8 *p = rt_ptr(a, 2);
     u16 h = (u16)v;
     if (!p) {
@@ -128,6 +146,7 @@ static inline void MEM_SH(u32 a, u32 v)
 }
 static inline void MEM_SB(u32 a, u32 v)
 {
+    WATCH(a, v);
     u8 *p = rt_ptr(a, 1);
     if (!p) {
         rt_io_write(a & 0x1FFFFFFF, v & 0xFF, 1);
@@ -195,6 +214,9 @@ static inline void rt_divu(CPU *c, u32 a, u32 b)
         c->hi = a % b;
     }
 }
+
+void rt_fn_enter(u32 addr);
+#define FN_ENTER(a) rt_fn_enter(a)
 
 /* ---- control flow and system ---------------------------------------------- */
 void rt_call(CPU *c, u32 addr);           /* call code at a computed address */

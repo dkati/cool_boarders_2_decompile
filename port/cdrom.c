@@ -1,0 +1,356 @@
+/* CD-ROM: PC versions of the PsyQ libcd functions the game uses. Sectors come
+ * from the user's own disc image (raw 2352-byte sectors, track 1). */
+#include "runtime.h"
+#include <stdio.h>
+#include <stdlib.h>
+#include <ctype.h>
+
+void rt_fatal(CPU *c, const char *fmt, ...);
+u32 rt_call_guest2(CPU *c, u32 addr, u32 a0, u32 a1);
+extern int rt_verbose;
+
+#define RAW 2352
+#define CD_RESULT_ADDR 0x80000E00u /* small result buffer in unused kernel RAM */
+
+static FILE *disc;
+static u32 cur_lba;     /* next sector to read */
+static u8 sector[RAW];  /* last sector read */
+static u32 sector_pos;  /* read position in it (CdGetSector continues) */
+static u32 cd_mode;     /* CdlSetmode value */
+static int reading;     /* CdlReadN/ReadS in progress */
+static u32 ready_cb, sync_cb, read_cb;
+static u32 read_left, read_dst; /* CdRead in progress */
+
+static int bcd(int v)
+{
+    return (v >> 4) * 10 + (v & 15);
+}
+
+static int tobcd(int v)
+{
+    return ((v / 10) << 4) | (v % 10);
+}
+
+static void open_disc(void)
+{
+    const char *path = getenv("CB2_DISC");
+    if (disc)
+        return;
+    if (!path)
+        path = "original_rom/Cool Boarders 2 (Track 01).bin";
+    disc = fopen(path, "rb");
+    if (!disc) {
+        fprintf(stderr, "cannot open the disc image %s (set CB2_DISC)\n", path);
+        exit(1);
+    }
+}
+
+static int read_raw(u32 lba, u8 *out)
+{
+    open_disc();
+    if (lba < 150 || fseek(disc, (long)(lba - 150) * RAW, SEEK_SET))
+        return 0;
+    return fread(out, 1, RAW, disc) == RAW;
+}
+
+/* user data of a Mode 2 Form 1 sector */
+static int read_data(u32 lba, u8 *out2048)
+{
+    u8 raw[RAW];
+    if (!read_raw(lba, raw))
+        return 0;
+    memcpy(out2048, raw + 24, 2048);
+    return 1;
+}
+
+/* ---- ISO 9660 lookup ------------------------------------------------------ */
+static int find_in_dir(u32 lba, u32 size, const char *name, u32 *out_lba, u32 *out_size, int *is_dir)
+{
+    u8 buf[2048];
+    for (u32 off = 0; off < size; off += 2048) {
+        if (!read_data(lba + off / 2048, buf))
+            return 0;
+        for (u32 p = 0; p < 2048 && buf[p];) {
+            u8 *r = buf + p;
+            int len = r[0], nlen = r[32];
+            char nm[64];
+            memcpy(nm, r + 33, nlen);
+            nm[nlen] = 0;
+            char *semi = strchr(nm, ';');
+            if (semi)
+                *semi = 0;
+            if (!strcmp(nm, name)) {
+                memcpy(out_lba, r + 2, 4);
+                memcpy(out_size, r + 10, 4);
+                *is_dir = (r[25] & 2) != 0;
+                return 1;
+            }
+            p += len;
+        }
+    }
+    return 0;
+}
+
+static int iso_find(const char *path, u32 *lba, u32 *size)
+{
+    u8 pvd[2048];
+    char part[64];
+    int is_dir = 1;
+    if (!read_data(150 + 16, pvd))
+        return 0;
+    memcpy(lba, pvd + 156 + 2, 4);
+    memcpy(size, pvd + 156 + 10, 4);
+    while (*path) {
+        while (*path == '\\' || *path == '/')
+            path++;
+        if (!*path)
+            break;
+        int n = 0;
+        while (*path && *path != '\\' && *path != '/' && *path != ';' && n < 63)
+            part[n++] = (char)toupper((unsigned char)*path++);
+        part[n] = 0;
+        if (*path == ';')
+            while (*path && *path != '\\')
+                path++;
+        if (!is_dir || !find_in_dir(*lba + 150, *size, part, lba, size, &is_dir))
+            return 0;
+    }
+    *lba += 150; /* sector numbers on the disc start after the 2-second lead-in */
+    return 1;
+}
+
+/* ---- libcd ---------------------------------------------------------------- */
+static void lba_to_loc(u32 lba, u32 addr)
+{
+    MEM_SB(addr + 0, tobcd(lba / (60 * 75)));
+    MEM_SB(addr + 1, tobcd((lba / 75) % 60));
+    MEM_SB(addr + 2, tobcd(lba % 75));
+    MEM_SB(addr + 3, 0);
+}
+
+static u32 loc_to_lba(u32 addr)
+{
+    return bcd(MEM_LB(addr)) * 60 * 75 + bcd(MEM_LB(addr + 1)) * 75 + bcd(MEM_LB(addr + 2));
+}
+
+void ovr_CdInit(CPU *c)
+{
+    open_disc();
+    c->r[2] = 1;
+}
+
+/* DMA channel 3 (CD-ROM -> RAM) from the current sector, used by the streaming library */
+void cd_dma_read(u32 dst, u32 words)
+{
+    u32 off = ((cd_mode & 0x20) ? 12 : 24) + sector_pos;
+    for (u32 i = 0; i < words * 4 && off + i < RAW; i++)
+        MEM_SB(dst + i, sector[off + i]);
+    sector_pos += words * 4;
+}
+
+/* CdlFILE *CdSearchFile(CdlFILE *fp, char *name) */
+void ovr_CdSearchFile(CPU *c)
+{
+    u32 fp = c->r[4];
+    const char *name = (const char *)rt_ptr(c->r[5], 1);
+    u32 lba, size;
+    /* movies need the MDEC video decoder, which is not emulated yet: hide them
+       (CB2_MOVIES=1 lets them through) */
+    int is_movie = name && strstr(name, ".STR") && !getenv("CB2_MOVIES");
+    if (!name || is_movie || !iso_find(name, &lba, &size)) {
+        if (rt_verbose)
+            fprintf(stderr, "CdSearchFile: %s not found\n", name ? name : "?");
+        c->r[2] = 0;
+        return;
+    }
+    lba_to_loc(lba, fp);
+    MEM_SW(fp + 4, size);
+    for (int i = 0; i < 16; i++) {
+        char ch = name[i];
+        MEM_SB(fp + 8 + i, ch);
+        if (!ch)
+            break;
+    }
+    if (rt_verbose > 1)
+        fprintf(stderr, "CdSearchFile %s -> lba %u size %u\n", name, lba, size);
+    c->r[2] = fp;
+}
+
+static void control(CPU *c, u32 com, u32 param, u32 result)
+{
+    (void)c;
+    if (rt_verbose > 1)
+        fprintf(stderr, "CdControl %02X param %02X %02X %02X (lba %u, ready_cb %08X)\n", com,
+                param ? MEM_LB(param) : 0, param ? MEM_LB(param + 1) : 0,
+                param ? MEM_LB(param + 2) : 0, cur_lba, ready_cb);
+    switch (com) {
+    case 0x02: /* Setloc */
+        if (param)
+            cur_lba = loc_to_lba(param);
+        break;
+    case 0x06: /* ReadN */
+    case 0x1B: /* ReadS */
+        if (param) /* with a position: seek there first */
+            cur_lba = loc_to_lba(param);
+        reading = 1;
+        break;
+    case 0x08: /* Stop */
+    case 0x09: /* Pause */
+    case 0x0A: /* Init */
+        reading = 0;
+        break;
+    case 0x0E: /* Setmode */
+        if (param)
+            cd_mode = MEM_LB(param);
+        break;
+    case 0x15: /* SeekL */
+    case 0x16: /* SeekP */
+        if (param)
+            cur_lba = loc_to_lba(param);
+        reading = 0;
+        break;
+    case 0x10: /* GetlocL */
+    case 0x11: /* GetlocP */
+        if (result)
+            lba_to_loc(cur_lba, result + 5);
+        break;
+    default: /* Nop, Play, Mute, Demute, Setfilter, GetTN... (CD audio comes later) */
+        break;
+    }
+    if (result)
+        MEM_SB(result, 0x02); /* status: motor on */
+}
+
+/* int CdControl(u_char com, u_char *param, u_char *result) and the B/F variants */
+void ovr_CdControl(CPU *c)
+{
+    control(c, c->r[4] & 0xFF, c->r[5], c->r[6]);
+    c->r[2] = 1;
+}
+
+void ovr_CdControlB(CPU *c)
+{
+    ovr_CdControl(c);
+}
+
+void ovr_CdControlF(CPU *c)
+{
+    control(c, c->r[4] & 0xFF, c->r[5], 0);
+    c->r[2] = 1;
+}
+
+/* int CdRead(int sectors, u_long *buf, int mode): done at once */
+void ovr_CdRead(CPU *c)
+{
+    read_left = c->r[4];
+    read_dst = c->r[5];
+    cd_mode = c->r[6] & 0xFF;
+    if (rt_verbose > 1)
+        fprintf(stderr, "CdRead %u sectors at lba %u to %08X mode %02X\n", read_left, cur_lba,
+                read_dst, cd_mode);
+    int size = (cd_mode & 0x20) ? 2340 : 2048, off = (cd_mode & 0x20) ? 12 : 24;
+    while (read_left) {
+        if (!read_raw(cur_lba, sector))
+            break;
+        for (int i = 0; i < size; i++)
+            MEM_SB(read_dst + i, sector[off + i]);
+        read_dst += size;
+        cur_lba++;
+        read_left--;
+    }
+    c->r[2] = 1;
+    if (read_cb)
+        rt_call_guest2(c, read_cb, 2 /* CdlComplete */, CD_RESULT_ADDR);
+}
+
+/* int CdReadSync(int mode, u_char *result): sectors still to read */
+void ovr_CdReadSync(CPU *c)
+{
+    if (c->r[5])
+        MEM_SB(c->r[5], 0x02);
+    c->r[2] = 0;
+}
+
+void ovr_CdReadCallback(CPU *c)
+{
+    u32 old = read_cb;
+    read_cb = c->r[4];
+    c->r[2] = old;
+}
+
+void ovr_CdReadyCallback(CPU *c)
+{
+    u32 old = ready_cb;
+    ready_cb = c->r[4];
+    c->r[2] = old;
+}
+
+void ovr_CdSyncCallback(CPU *c)
+{
+    u32 old = sync_cb;
+    sync_cb = c->r[4];
+    c->r[2] = old;
+}
+
+void ovr_CdDataCallback(CPU *c)
+{
+    c->r[2] = 0;
+}
+
+/* int CdGetSector(void *madr, int size_in_words): copy from the current sector */
+void ovr_CdGetSector(CPU *c)
+{
+    u32 dst = c->r[4], words = c->r[5];
+    u32 off = ((cd_mode & 0x20) ? 12 : 24) + sector_pos;
+    for (u32 i = 0; i < words * 4 && off + i < RAW; i++)
+        MEM_SB(dst + i, sector[off + i]);
+    sector_pos += words * 4;
+    c->r[2] = 1;
+}
+
+/* int CdSync(int mode, u_char *result) */
+void ovr_CdSync(CPU *c)
+{
+    if (c->r[5])
+        MEM_SB(c->r[5], 0x02);
+    c->r[2] = 2; /* CdlComplete */
+}
+
+void ovr_CdReady(CPU *c)
+{
+    c->r[2] = 0; /* CdlNoIntr */
+}
+
+void ovr_CdFlush(CPU *c)
+{
+    (void)c;
+}
+
+void ovr_CdMix(CPU *c)
+{
+    c->r[2] = 1;
+}
+
+void ovr_CdStatus(CPU *c)
+{
+    c->r[2] = 0x02;
+}
+
+/* Called once per vblank: hand sectors of a ReadN/ReadS to the ready callback.
+   (A real 2x drive gives 150 sectors a second, 2.5 a frame; loading here is faster.) */
+void cd_vblank(CPU *c)
+{
+    for (int n = 0; n < 16 && reading; n++) {
+        if (!read_raw(cur_lba, sector)) {
+            reading = 0;
+            break;
+        }
+        cur_lba++;
+        sector_pos = 0;
+        MEM_SB(CD_RESULT_ADDR, 0x22); /* status: motor on, reading */
+        if (ready_cb)
+            rt_call_guest2(c, ready_cb, 1 /* CdlDataReady */, CD_RESULT_ADDR);
+        else
+            break;
+    }
+}

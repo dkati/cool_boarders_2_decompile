@@ -204,43 +204,98 @@ class Recompiler:
         self.starts = {f.start: f for f in funcs}
         self.data_words = data_words             # every aligned word in the image
         self.warnings = []
+        self.prefix = ""
+        self.extern = set()  # function addresses of the main executable (for overlays)
 
     def word(self, a):
         return struct.unpack_from("<I", self.blob, a - self.base)[0]
 
+    def cname(self, a):
+        return f"f_{self.prefix}{a:08X}"
+
     def callee(self, target):
         if target in self.starts:
+            return f"{self.cname(target)}(c);"
+        if target in self.extern:
             return f"f_{target:08X}(c);"
         return f"rt_call(c, 0x{target:08X});"
 
-    def gen(self, f):
-        insns = [Insn(a, self.word(a)) for a in range(f.start, f.end, 4)]
-        inside = lambda a: f.start <= a < f.end  # noqa: E731
-        labels = set()
-        has_jr_table = False
-        for i in insns:
-            k = i.kind()
-            if k == "branch" and inside(i.btarget):
-                labels.add(i.btarget)
-            elif k == "j" and inside(i.target):
-                labels.add(i.target)
-            elif k == "jr" and i.rs != 31:
-                has_jr_table = True
-        jt = []
-        if has_jr_table:
-            jt = sorted({w for w in self.data_words if inside(w) and w & 3 == 0 and w != f.start})
-            labels.update(jt)
+    def reach(self, f):
+        """Addresses a function's code can get to without calling: branch and jump
+        targets may lie past the next symbol (PsyQ code shares tails between
+        functions), so the extent comes from following the code, not the symbols."""
+        targets = {f.start}
+        reached = set()
+        table_jumps = False
+        changed = True
+        while changed:
+            changed = False
+            for t in sorted(targets):
+                a = t
+                while self.text_lo <= a < self.text_hi and a not in reached:
+                    if a != f.start and a in self.starts and a not in targets:
+                        break  # falls through into the next function
+                    reached.add(a)
+                    i = Insn(a, self.word(a))
+                    k = i.kind()
+                    if k == "branch" and i.btarget not in targets:
+                        targets.add(i.btarget)
+                        changed = True
+                    elif k == "j" and (i.target not in self.starts or i.target == f.start) \
+                            and i.target not in targets:
+                        targets.add(i.target)
+                        changed = True
+                    elif k == "jr" and i.rs != 31:
+                        table_jumps = True
+                    if k in ("j", "jr"):
+                        reached.add(a + 4)
+                        break
+                    a += 4
+            if table_jumps:
+                lo, hi = min(reached), max(max(reached) + 4, f.end)
+                for w in self.data_words:
+                    if lo <= w < hi and w & 3 == 0 and w not in targets and w != f.start:
+                        targets.add(w)
+                        changed = True
+        return reached, targets, table_jumps
 
-        out = [f"void f_{f.start:08X}(CPU *c) /* {f.name} */", "{", "    int bc; u32 jt;",
-               "    (void)bc; (void)jt;"]
+    def gen(self, f):
+        reached, targets, table_jumps = self.reach(f)
+        lo, hi = min(reached), max(reached) + 4
+        insns = [Insn(a, self.word(a)) for a in range(lo, hi, 4)]
+        inside = lambda a: lo <= a < hi  # noqa: E731
+        labels = {t for t in targets if inside(t)}
+        jt = sorted(t for t in targets if inside(t) and t != f.start) if table_jumps else []
+        self.jintra = lambda t: inside(t) and (t not in self.starts or t == f.start)  # noqa: E731
+
+        out = [f"void {self.cname(f.start)}(CPU *c) /* {f.name} */", "{", "    int bc; u32 jt;",
+               "    (void)bc; (void)jt;", f"    FN_ENTER(0x{f.start:08X});"]
+        if lo != f.start:
+            out.append(f"    goto L_{f.start:08X};")
+        f = Func(f.name, f.start, hi)
         emit = lambda s: out.append("    " + s)  # noqa: E731
         n = len(insns)
         idx = 0
+        falls = False  # does the code just emitted continue into the next address?
+
+        def fall_into(a):
+            if a in self.starts or a in self.extern:
+                emit(f"{self.callee(a)} return; /* falls through */")
+            else:
+                emit(f"rt_fell_off(c, 0x{a:08X}); return;")
+
         while idx < n:
             i = insns[idx]
+            if i.addr not in reached:
+                if falls:
+                    fall_into(i.addr)
+                falls = False
+                idx += 1
+                continue
             if i.addr in labels:
                 out.append(f"L_{i.addr:08X}:;")
             k = i.kind()
+            falls = k not in ("j", "jr")
             if k is None:
                 emit(translate(i))
                 idx += 1
@@ -272,7 +327,7 @@ class Recompiler:
                 emit(f"if (bc) {{ {self.callee(i.btarget)} }}")
             elif k == "j":
                 emit(dtext)
-                if inside(i.target):
+                if self.jintra(i.target):
                     emit(f"goto L_{i.target:08X};")
                 else:
                     emit(f"{self.callee(i.target)} return;")
@@ -306,10 +361,8 @@ class Recompiler:
                 labels.add(ret)
             idx += 2
         # falling off the end of the range
-        if f.end in self.starts:
-            emit(f"f_{f.end:08X}(c); /* falls through */")
-        else:
-            emit(f"rt_fell_off(c, 0x{f.end:08X});")
+        if falls:
+            fall_into(f.end)
         out.append("}")
         # a label may have been asked for at the end address
         text = "\n".join(out)
@@ -357,6 +410,9 @@ def main():
     ap.add_argument("--text-end", default="main_TEXT_END")
     ap.add_argument("--per-file", type=int, default=150)
     ap.add_argument("--skip", default="", help="file with function names left to the runtime")
+    ap.add_argument("--prefix", default="", help="C name prefix (overlays: 'init_')")
+    ap.add_argument("--extern", default="", help="ELF whose functions are called directly")
+    ap.add_argument("--overlay", default="", help="emit an OverlayInfo with this name")
     a = ap.parse_args()
 
     elf = Elf(a.elf)
@@ -370,6 +426,13 @@ def main():
         skip = {l.split("#")[0].strip() for l in open(a.skip)} - {""}
     data_words = set(struct.unpack_from(f"<{len(blob) // 4}I", blob))
     rc = Recompiler(base, blob, funcs, data_words)
+    rc.text_lo, rc.text_hi = ts, te
+    rc.prefix = a.prefix
+    if a.extern:
+        ee = Elf(a.extern)
+        ev = {s["name"]: s["value"] for s in ee.symbols}
+        rc.extern = {f.start for f in collect_functions(
+            ee, ev.get("main_TEXT_START"), ev.get("main_TEXT_END"))}
 
     outdir = os.path.dirname(a.out_prefix) or "."
     stem = os.path.basename(a.out_prefix)
@@ -378,14 +441,35 @@ def main():
     with open(f"{a.out_prefix}_funcs.h", "w", newline="\n") as h:
         h.write("/* generated by tools/recomp/recomp.py - do not edit */\n#pragma once\n"
                 "#include \"runtime.h\"\n")
+        if a.extern:
+            h.write("#include \"main_funcs.h\"\n")
         for f in funcs:
-            h.write(f"void f_{f.start:08X}(CPU *c); /* {f.name} */\n")
+            h.write(f"void {rc.cname(f.start)}(CPU *c); /* {f.name} */\n")
     with open(f"{a.out_prefix}_table.c", "w", newline="\n") as t:
         t.write(f"/* generated - address -> function table */\n#include \"{stem}_funcs.h\"\n"
                 f"const FuncEntry {stem}_func_table[] = {{\n")
         for f in funcs:
-            t.write(f"    {{0x{f.start:08X}u, f_{f.start:08X}, \"{f.name}\"}},\n")
+            t.write(f"    {{0x{f.start:08X}u, {rc.cname(f.start)}, \"{f.name}\"}},\n")
         t.write(f"}};\nconst int {stem}_func_count = {len(funcs)};\n")
+        if a.overlay:
+            # three 64-byte windows of the code tell which overlay is in RAM
+            span = te - ts
+            offs = [ts, ts + (span // 2 & ~3), te - 64]
+            t.write(f"const OverlayInfo {stem}_overlay = {{\n    \"{a.overlay}\", 0x{ts:08X}u, "
+                    f"0x{te:08X}u, {stem}_func_table, {len(funcs)},\n    {{"
+                    + ", ".join(f"0x{o:08X}u" for o in offs) + "},\n    {\n")
+            for o in offs:
+                b = blob[o - base:o - base + 64]
+                t.write("        {" + ",".join(str(x) for x in b) + "},\n")
+            t.write("    }\n};\n")
+    with open(f"{a.out_prefix}_ovr.c", "w", newline="\n") as o:
+        o.write(f"/* generated: functions replaced by the runtime (port/overrides.txt) */\n"
+                f"#include \"{stem}_funcs.h\"\n\n")
+        for f in funcs:
+            if f.name in skip:
+                o.write(f"void ovr_{f.name}(CPU *c);\n"
+                        f"void {rc.cname(f.start)}(CPU *c) {{ FN_ENTER(0x{f.start:08X}); "
+                        f"ovr_{f.name}(c); }}\n")
     nfiles = 0
     for k in range(0, len(gen), a.per_file):
         with open(f"{a.out_prefix}_{nfiles:02d}.c", "w", newline="\n") as o:
@@ -394,8 +478,8 @@ def main():
             for f in gen[k:k + a.per_file]:
                 o.write(rc.gen(f) + "\n\n")
         nfiles += 1
-    print(f"{len(funcs)} functions ({len(skip & {f.name for f in funcs})} left to the runtime), "
-          f"{sum((f.end - f.start) // 4 for f in gen)} instructions, {nfiles} files, "
+    print(f"{stem}: {len(funcs)} functions ({len(skip & {f.name for f in funcs})} left to the "
+          f"runtime), {sum((f.end - f.start) // 4 for f in gen)} instructions, {nfiles} files, "
           f"{len(rc.warnings)} warnings")
     for w in rc.warnings[:30]:
         print("  warning:", w)

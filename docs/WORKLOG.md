@@ -1226,6 +1226,33 @@ git clone --depth 1 https://github.com/simonlindholm/asm-differ.git third_party/
 - Next (M2): `port/runtime.c` with memory, the function table lookup, BIOS calls
   and a `main()` that loads `disc/SCUS_943.58` into RAM and starts the game.
 
+### 88. Milestone 2: the game boots natively and runs its frame loop
+- `port/` now holds the PC runtime, built into `build/port/cb2.exe` by `sh port/build.sh`
+  (llvm-mingw clang, about 2 minutes for a full build; ~580k recompiled instructions):
+  - `runtime.c`: loads `disc/SCUS_943.58` into the emulated RAM and calls its entry
+    point; function lookup for computed calls (main executable + whichever overlay is
+    in RAM, recognized by three 64-byte code signatures); hardware register stubs;
+    DMA channel 3 (CD); debugging aids: `CB2_VERBOSE`, `CB2_FRAMES=n` (stop after n
+    frames), `CB2_WATCH=addr` (report stores to a word), `CB2_DUMP=file` (RAM dump),
+    and a watchdog that prints the last 64 functions entered when frames stop.
+  - `bios.c`: the BIOS calls PsyQ makes (C library, events, memory card = "no card",
+    SPU transfer events finish at once).
+  - `cdrom.c`: libcd replaced at the function level. Files are found through the
+    disc's ISO 9660 directory and sectors are read from the user's own
+    `original_rom/... (Track 01).bin` (`CB2_DISC` to change).
+  - `overrides.c` + `overrides.txt`: library functions replaced by C (controllers,
+    VSync, CD). The recompiler calls `ovr_NAME` for them.
+  - `gte.c`: GTE registers only (commands come later); `platform.c`: frame counter.
+- Recompiler improvements: overlays (`--prefix`, `--extern`, `--overlay`); each
+  function's extent comes from following its branches (PsyQ functions share tails);
+  only reachable code is emitted.
+- Bugs found on the way: CdGetSector must continue within a sector; ReadN carries a
+  seek position; ISO sector numbers were offset twice.
+- Result: the game runs start-up, loads INIT.BIN and its data (LZ-compressed files
+  decompress correctly), then MODE_SEL.BIN, and runs ~590 frames until the intro
+  movie, which needs the MDEC video decoder and CD streaming (not done yet;
+  `.STR` files are hidden for now). Nothing is drawn yet: the GPU is next.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.
