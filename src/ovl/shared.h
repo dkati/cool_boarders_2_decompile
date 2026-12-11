@@ -86,6 +86,7 @@ typedef struct {
     s16 unk14;
     s16 pad16;
     s32 unk18;
+    s16 unk1C;
 } ShRace;
 extern ShRace *sd_comb_800A5D5C;
 
@@ -122,6 +123,10 @@ extern ShAnimCount sd_comb_8009C5C4;
 /* Screen size (main program) */
 extern s32 D_80058E10, D_80058E18;
 
+/* The riders (2 slots; 1-player overlays use the first). Their structure is
+   laid out differently in BP, so files cast it to their own type. */
+extern u8 *sd_comb_800A5B10[2];
+
 /* libgs / libgte functions overlays call */
 extern void GsInitCoordinate2(void *super, void *base);
 extern int GsSetRefView2(void *pv);
@@ -134,5 +139,8 @@ extern void ReadGeomOffset(long *ofx, long *ofy);
 extern long ReadGeomScreen(void);
 extern void InitClip(void *evbfad, long h, long v, long h2, long near, long far);
 extern void GsLinkObject3(u32 pmd_base, void *objp);
+extern void GsSetFlatLight(int id, void *lt);
+extern void GsSetAmbient(long r, long g, long b);
+extern u16 GetClut(int x, int y);
 
 #endif /* OVL_SHARED_H */

@@ -9,7 +9,7 @@ INCLUDE_ASM("asm/ovl/ending/nonmatchings/ending", func_8005B158);
 
 INCLUDE_ASM("asm/ovl/ending/nonmatchings/ending", func_8005B398);
 
-INCLUDE_ASM("asm/ovl/ending/nonmatchings/ending", s_main_sel_80069814);
+#include "ovl/shared/s_main_sel_80069814.c"
 
 INCLUDE_ASM("asm/ovl/ending/nonmatchings/ending", s_main_sel_8005D7D0);
 
@@ -57,9 +57,9 @@ INCLUDE_ASM("asm/ovl/ending/nonmatchings/ending", s_comb_80078FAC);
 
 #include "ovl/shared/s_main_sel_80074AE0.c"
 
-INCLUDE_ASM("asm/ovl/ending/nonmatchings/ending", s_main_sel_80074B38);
+#include "ovl/shared/s_main_sel_80074B38.c"
 
-INCLUDE_ASM("asm/ovl/ending/nonmatchings/ending", s_main_sel_80074C28);
+#include "ovl/shared/s_main_sel_80074C28.c"
 
 #include "ovl/shared/s_main_sel_80074CC8.c"
 

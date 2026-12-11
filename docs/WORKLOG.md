@@ -1654,6 +1654,23 @@ NON_MATCHING, the matching build does not (still byte-identical, sha1 checked).
 - Checked: all 15 files match their sha1; PC build and play test unchanged
   (the PC build now reads the pads through the C version).
 
+### 109. Sixth batch of shared overlay functions (11: 5 matching, 6 NON_MATCHING)
+- Shared functions of up to 60 instructions found in 2-6 overlays: freeing
+  the riders' memory at the end of a race (1-player and 2-player versions),
+  updating each rider, the result of a run (2, 1 or 0), a rider's trick
+  points, a 192x24 sprite, three flat lights plus ambient (menus), and a
+  list of model slots (take a free slot / free one).
+- shared.h: `sd_comb_800A5B10` (the rider pointers) declared once; ShRace
+  gains unk1C; GsSetFlatLight, GsSetAmbient, GetClut declared.
+- Matching lessons: two arrays 4 bytes apart (sd_bp_8009E928/8009E92C) must
+  stay two symbols; a value passed to a call and then read back is kept in a
+  pointer variable (`s32 *q = &x; f(q); y = *q;`); a global address used in
+  a loop can be hoisted with a local pointer; returning one variable instead
+  of two `return`s keeps the shared `move v0` at the end.
+- NON_MATCHING: s_bp_8005F024, s_comb_8005FB48, s_comb_800605A8,
+  s_comb_80060660, s_comb_8006B2D0, s_main_sel_80074B38.
+- Checked: all 15 files match their sha1; PC build and play test unchanged.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.
