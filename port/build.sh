@@ -19,7 +19,7 @@ mkdir -p build/recomp build/port/obj $G
 
 # 0. the hand-decompiled C (src/game.c) replaces the recompiled versions of its
 #    functions (GAME_C=0 builds with recompiled code only, for comparison)
-GAMEFLAGS="-std=gnu89 -O2 -g -DM2CTX -DNON_MATCHING -fwrapv -fno-strict-aliasing -fno-builtin -Iinclude -w"
+GAMEFLAGS="-std=gnu89 -O2 -g -DM2CTX -DNON_MATCHING -Wno-error=incompatible-pointer-types -fwrapv -fno-strict-aliasing -fno-builtin -Iinclude -w"
 if [ "${GAME_C:-1}" = 1 ]; then
     if [ ! -f $G/game_glue.c ] || [ src/game.c -nt $G/game_glue.c ] \
        || [ tools/port/gen_game_glue.py -nt $G/game_glue.c ] || [ include/psyq.h -nt $G/game_glue.c ]; then

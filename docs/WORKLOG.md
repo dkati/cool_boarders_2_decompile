@@ -1421,6 +1421,27 @@ NON_MATCHING, the matching build does not (still byte-identical, sha1 checked).
   recompiled-only build), auto-save to a fresh card. The 2-player loader
   (func_8001D0EC) is untested (2-player is deferred).
 
+### 98. Main exe: image upload, heap resize and text functions
+- New tool `tools/diff_func.py NAME...` (or `--all`): compares single functions
+  of the built exe with the original even after earlier functions moved; call
+  targets are compared by name (from the asm files, symbol_addrs.txt,
+  symbols_psyq.txt), jumps inside a function by offset.
+- Matching (4): func_8001EC78 (upload a TIM: palette if flag bit 3, then
+  pixels), func_8001ED74 (same, at given places; negative = keep stored),
+  func_8001EEE0 / func_8001EFE4 (packed image: 4-byte header, two rects, pixels).
+  Keys: the parameter itself is the walking `u16 *` pointer (a separate pointer
+  lets GCC fold the steps), `r.x = (x >= 0) ? x : r.x`, `n += 2`, w*h order.
+  The compare caught a real bug in the first draft (the 4-byte header).
+- NON_MATCHING (4): func_8001F4A8 (heap resize in place; scheduling only),
+  func_80013A20 (nibble mirror), func_80012C30 (draw a string with font
+  sprites), func_800130F0 (right-aligned number) - the last two are the
+  func_80012EA0 family with the same register-allocation problem.
+- PC build: `-Wno-error=incompatible-pointer-types` for src/game.c (newer
+  clang makes it an error; GCC 2.7 only warns); casts added at two callers.
+- Both builds checked: matching sha1 identical; PC build runs the full test
+  the same. The PC build now runs 142 C functions (117 matching + 25
+  NON_MATCHING) of the main exe's 163.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.

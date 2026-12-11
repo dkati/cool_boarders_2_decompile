@@ -129,17 +129,17 @@ extern CardIcon D_80010370;
 extern s32 func_80018044(u8 *buf, s32 type, s32 frames, u8 *clut, u8 *icon, u8 *title);
 extern TILE *func_80018604(u_long *ot, TILE *tile);
 /* Draw string `text` at (x, y) with font cells from `font` (func_80012C30) */
-extern void *func_80012C30(u_long *ot, void *p, RECT *font, s32 clut, s32 x, s32 y, char *text, u8 *rgb, s32 flag);
+extern void *func_80012C30(u_long *ot, void *p, RECT *font, s32 clut, s32 x, s32 y, char *text, u8 *rgb, u16 flag);
 typedef struct { u8 c[8]; } RgbPair; /* two 4-byte colours */
 extern RECT D_80010250;
 extern RgbPair D_80010258;
 extern char D_80010260[], D_80010270[], D_80010280[], D_800102A4[];
 extern char D_800102B4[], D_800102C4[], D_800102D4[];
 extern s32 func_80013C70(void);
-extern void func_8001EC78(void *data); /* upload image data */
+extern s32 func_8001EC78(u16 *tim); /* upload a TIM image */
 extern void func_80013FB8(s32 slot);
 extern void *func_8001579C(void); /* load a random loading screen */
-extern void func_8001EFE4(void *data, s32 x, s32 y, s32 a3, s32 a4); /* image upload */
+extern s32 func_8001EFE4(u16 *img, s32 x, s32 y, s32 cx, s32 cy); /* image upload at given places */
 extern s16 D_8004534C;
 extern u32 func_8001B320(s32 port, u8 *info); /* read pad */
 extern s32 func_8001F378(void *ptr);
@@ -207,7 +207,7 @@ extern void func_800178AC(void);
 extern void func_8001BF08(void);
 extern void func_8003D10C(void);
 extern s32 func_8001E968(char *name, void **out, s32 high);
-extern s32 func_8001EEE0(u32 *img);
+extern s32 func_8001EEE0(u16 *img);
 extern void *func_8001EA54(char *name, void *buf, s32 sector, s32 count);
 extern u32 func_800181D4(u8 *data, u32 size);
 extern s32 File_Read(s32 index, void *dest, void *arg2, s32 arg3);
@@ -602,7 +602,69 @@ DR_TPAGE *func_80012B6C(u_long *ot, DR_TPAGE *p, s32 tpage) {
     return p;
 }
 
+#ifdef NON_MATCHING
+/* NON_MATCHING: works like the original (used by the PC build) but does not yet
+   compile to the same bytes; the matching build uses the assembly.
+   Same family as func_80012EA0: logic and stores right, register allocation and
+   scheduling differ (the original keeps text in t1, x in t5, p in a1/t0). */
+/* Draw string `text` at (x, y) with glyph sprites cut from the font sheet at
+   `font` (VRAM rect, one w x h cell per glyph code, 16 cells per row), then set
+   the sheet's texture page. `rgb` (NULL = neutral) gives the colour, and rgb[3]
+   is subtracted from each code (the sheet's first character). flag >= 0x80
+   makes the text semi-transparent with blend mode flag & 3 */
+void *func_80012C30(u_long *ot, void *prims, RECT *font, s32 clut, s32 x, s32 y, char *text, u8 *rgb, u16 flag) {
+    SPRT *p = prims;
+    SPRT *sprt;
+    DR_TPAGE *tp;
+    DR_TPAGE *dp;
+    s32 u;
+    s32 v;
+    s32 tpage;
+    u8 c;
+    u8 code;
+
+    u = (s16)(font->x % 64) * 4;
+    v = (s16)(font->y % 256);
+    c = *text;
+    while (c != 0) {
+        code = c;
+        sprt = p++;
+        setSprt(sprt);
+        text++;
+        sprt->w = font->w;
+        sprt->x0 = x;
+        sprt->y0 = y;
+        sprt->h = font->h;
+        if (rgb != NULL) {
+            setRGB0(sprt, rgb[0], rgb[1], rgb[2]);
+            code = c - rgb[3];
+        } else {
+            sprt->r0 = sprt->g0 = sprt->b0 = 0x80;
+        }
+        sprt->u0 = u + (code & 0xF) * font->w;
+        sprt->clut = clut;
+        sprt->v0 = v + (code >> 4) * font->h;
+        if (flag >= 0x80) {
+            setSemiTrans(sprt, 1);
+        } else {
+            setSemiTrans(sprt, 0);
+        }
+        addPrim(ot, sprt);
+        c = *text;
+        x += font->w;
+    }
+    tp = (DR_TPAGE *)p;
+    dp = tp + 1;
+    setlen(tp, 1);
+    tpage = ((flag & 3) << 5) | ((font->y & 0x100) >> 4) | ((font->x & 0x3FF) >> 6);
+    tp->code[0] = 0xE1000000 |
+                  ((GetGraphType() == 1 || GetGraphType() == 2) ? tpage & 0x27FF : tpage & 0x9FF);
+    addPrim(ot, tp);
+    return dp;
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/game", func_80012C30);
+#endif
 
 #ifdef NON_MATCHING
 /* NON_MATCHING: works like the original (used by the PC build) but does not yet
@@ -664,7 +726,60 @@ DR_TPAGE *func_80012EA0(u_long *ot, SPRT *p, RECT *strip, s16 clut, s32 x, s32 y
 INCLUDE_ASM("asm/nonmatchings/game", func_80012EA0);
 #endif
 
+#ifdef NON_MATCHING
+/* NON_MATCHING: works like the original (used by the PC build) but does not yet
+   compile to the same bytes; the matching build uses the assembly.
+   Same family as func_80012EA0 / func_80012C30. */
+/* Draw `value` in decimal, right-aligned in a field of `width` digits starting at
+   (x, y), with digit sprites cut from the strip at `strip` (one w x h cell per
+   digit); stops early when the remaining value is 0. Then sets the strip's page */
+DR_TPAGE *func_800130F0(u_long *ot, SPRT *p, RECT *strip, s16 clut, s32 x, s32 y, s32 value, s32 width, u8 *rgb) {
+    SPRT *sprt;
+    DR_TPAGE *tp;
+    DR_TPAGE *dp;
+    s32 u;
+    s32 v;
+    s32 i;
+    s32 tpage;
+    s16 xx;
+
+    xx = x + strip->w * width;
+    u = (s16)(strip->x % 64) * 4;
+    v = (s16)(strip->y % 256);
+    for (i = 0; i < width; i++) {
+        sprt = p++;
+        setSprt(sprt);
+        sprt->w = strip->w;
+        xx -= strip->w;
+        sprt->x0 = xx;
+        sprt->y0 = y;
+        sprt->h = strip->h;
+        if (rgb != NULL) {
+            setRGB0(sprt, rgb[0], rgb[1], rgb[2]);
+        } else {
+            sprt->r0 = sprt->g0 = sprt->b0 = 0x80;
+        }
+        sprt->v0 = v;
+        sprt->clut = clut;
+        sprt->u0 = u + (value % 10) * strip->w;
+        value /= 10;
+        addPrim(ot, sprt);
+        if (value == 0) {
+            break;
+        }
+    }
+    tp = (DR_TPAGE *)p;
+    dp = tp + 1;
+    setlen(tp, 1);
+    tpage = ((strip->y & 0x100) >> 4) | ((strip->x & 0x3FF) >> 6);
+    tp->code[0] = 0xE1000000 |
+                  ((GetGraphType() == 1 || GetGraphType() == 2) ? tpage & 0x27FF : tpage & 0x9FF);
+    addPrim(ot, tp);
+    return dp;
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/game", func_800130F0);
+#endif
 
 /* Texture cell: position in the texture page, size, palette and page */
 typedef struct {
@@ -813,7 +928,34 @@ void func_800139C4(u8 *buf) {
 INCLUDE_ASM("asm/nonmatchings/game", func_800139C4);
 #endif
 
+#ifdef NON_MATCHING
+/* NON_MATCHING: works like the original (used by the PC build) but does not yet
+   compile to the same bytes; the matching build uses the assembly.
+   Same register-allocation problem as func_800139C4. */
+/* Mirror two 2048-byte rows of 4-bit pixels: swap bytes end to end and swap the
+   two pixels (nibbles) inside each byte */
+void func_80013A20(u8 *buf) {
+    s32 i, j;
+    u8 *a, *b;
+    u8 x, y;
+
+    for (i = 0; i < 2; i++) {
+        for (j = 0; j < 0x400;) {
+            a = &buf[(i << 11) + j];
+            j++;
+            b = &buf[(i + 1) * 0x800 - j];
+            x = *a;
+            y = *b;
+            x = ((x << 4) & 0xF0) | (x >> 4);
+            y = ((y << 4) & 0xF0) | (y >> 4);
+            *a = y;
+            *b = x;
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/game", func_80013A20);
+#endif
 
 /* Look up every file name once and remember where it is on the disc.
    Entry 0 (INIT.BIN) is filled by main() before INIT runs. */
@@ -3373,8 +3515,8 @@ void func_8001CC14(RaceFiles *rf, s16 *setup, s32 board, s32 mode) {
         if (mode == 1) {
             DrawSync(0);
             img = rf->f1C;
-            func_8001EC78(img + img[1]);
-            func_8001EC78(img + img[2]);
+            func_8001EC78((u16 *)(img + img[1]));
+            func_8001EC78((u16 *)(img + img[2]));
             DrawSync(0);
         }
         break;
@@ -4143,13 +4285,142 @@ void func_8001EC68(s32 arg0) {
     D_8005802C = arg0;
 }
 
-INCLUDE_ASM("asm/nonmatchings/game", func_8001EC78);
+/* Upload a TIM image to VRAM at the places stored in it: the palette (if the
+   flags have bit 3) and then the pixels. Returns 2 if a palette was loaded, plus
+   1 for the pixels */
+s32 func_8001EC78(u16 *p) {
+    RECT r;
+    s32 n;
+    u32 flags;
 
-INCLUDE_ASM("asm/nonmatchings/game", func_8001ED74);
+    n = 0;
+    p += 2;
+    flags = *(u32 *)p;
+    p += 2;
+    if (flags & 8) {
+        p += 2;
+        r.x = *p++;
+        r.y = *p++;
+        r.w = *p++;
+        r.h = *p++;
+        LoadImage(&r, (u_long *)p);
+        n = 2;
+        p += r.h * r.w;
+    }
+    p += 2;
+    r.x = *p++;
+    r.y = *p++;
+    r.w = *p++;
+    r.h = *p++;
+    if (r.w > 0 && r.h > 0) {
+        LoadImage(&r, (u_long *)p);
+        n++;
+    }
+    return n;
+}
 
-INCLUDE_ASM("asm/nonmatchings/game", func_8001EEE0);
+/* Like func_8001EC78, but the palette goes to (cx, cy) and the pixels to (x, y);
+   a negative coordinate keeps the one stored in the TIM */
+s32 func_8001ED74(u16 *p, s32 cx, s32 cy, s32 x, s32 y) {
+    RECT r;
+    s32 n;
+    u32 flags;
 
-INCLUDE_ASM("asm/nonmatchings/game", func_8001EFE4);
+    n = 0;
+    p += 2;
+    flags = *(u32 *)p;
+    p += 2;
+    if (flags & 8) {
+        p += 2;
+        r.x = *p++;
+        r.y = *p++;
+        r.w = *p++;
+        r.h = *p++;
+        r.x = (cx >= 0) ? cx : r.x;
+        r.y = (cy >= 0) ? cy : r.y;
+        LoadImage(&r, (u_long *)p);
+        n += 2;
+        p += r.h * r.w;
+    }
+    p += 2;
+    r.x = *p++;
+    r.y = *p++;
+    r.w = *p++;
+    r.h = *p++;
+    r.x = (x >= 0) ? x : r.x;
+    r.y = (y >= 0) ? y : r.y;
+    if (r.w > 0 && r.h > 0) {
+        LoadImage(&r, (u_long *)p);
+        n++;
+    }
+    return n;
+}
+
+/* Upload a packed image: a 4-byte header, two rectangles, then their pixels;
+   an empty rectangle is skipped. Returns 2 + 1 as func_8001EC78, or -1 if neither */
+s32 func_8001EEE0(u16 *p) {
+    RECT r[2];
+    s32 n;
+
+    n = 0;
+    p += 2;
+    r[0].x = *p++;
+    r[0].y = *p++;
+    r[0].w = *p++;
+    r[0].h = *p++;
+    r[1].x = *p++;
+    r[1].y = *p++;
+    r[1].w = *p++;
+    r[1].h = *p++;
+    if (r[0].w > 0 && r[0].h > 0) {
+        LoadImage(&r[0], (u_long *)p);
+        n = 2;
+        p += r[0].w * r[0].h;
+    }
+    if (r[1].w > 0 && r[1].h > 0) {
+        LoadImage(&r[1], (u_long *)p);
+        n++;
+    }
+    if (n == 0) {
+        return -1;
+    }
+    return n;
+}
+
+/* Like func_8001EEE0, with the first rectangle moved to (x, y) and the second
+   to (cx, cy); a negative coordinate keeps the stored one */
+s32 func_8001EFE4(u16 *p, s32 x, s32 y, s32 cx, s32 cy) {
+    RECT r[2];
+    s32 n;
+
+    n = 0;
+    p += 2;
+    r[0].x = *p++;
+    r[0].y = *p++;
+    r[0].w = *p++;
+    r[0].h = *p++;
+    r[1].x = *p++;
+    r[1].y = *p++;
+    r[1].w = *p++;
+    r[1].h = *p++;
+    r[0].x = (x >= 0) ? x : r[0].x;
+    r[0].y = (y >= 0) ? y : r[0].y;
+    r[1].x = (cx >= 0) ? cx : r[1].x;
+    r[1].y = (cy >= 0) ? cy : r[1].y;
+    if (r[0].w > 0 && r[0].h > 0) {
+        LoadImage(&r[0], (u_long *)p);
+        n += 2;
+        p += r[0].w * r[0].h;
+    }
+    if (r[1].w > 0 && r[1].h > 0) {
+        LoadImage(&r[1], (u_long *)p);
+        n++;
+    }
+    if (n == 0) {
+        return -1;
+    }
+    return n;
+}
 
 /* Set up the heap between start and end (16-byte aligned) */
 void func_8001F150(s32 start, s32 end) {
@@ -4326,4 +4597,60 @@ s32 func_8001F378(void *ptr) {
     return 0;
 }
 
+#ifdef NON_MATCHING
+/* NON_MATCHING: works like the original (used by the PC build) but does not yet
+   compile to the same bytes; the matching build uses the assembly.
+   Near match (76 vs 77 instructions): the original computes the return value
+   b + 1 from b (t1 + 0x10) instead of reusing ptr, and stores n->used later. */
+/* Heap resize in place: shrink the block, or grow it into the free block after
+   it. Returns ptr, or NULL if the block is free or there is no room. (Like the
+   original, it does not fix the following block's `prev` link.) */
+void *func_8001F4A8(void *ptr, u32 size) {
+    HeapBlock *b;
+    HeapBlock *next;
+    HeapBlock *n;
+    HeapBlock t;
+    u32 asize;
+
+    asize = (size + 15) & ~15;
+    next = ((HeapBlock *)ptr)[-1].next;
+    b = (HeapBlock *)ptr - 1;
+    if (b->used == 0) {
+        return NULL;
+    }
+    if (size == b->size) {
+        return ptr;
+    }
+    if (next == NULL || next->used == 1) {
+        if (b->size < size) {
+            return NULL;
+        }
+        n = (HeapBlock *)((u8 *)b + asize) + 1;
+        n->prev = b;
+        n->next = b->next;
+        n->used = 0;
+        n->size = b->size - asize - 0x10;
+        b->next = n;
+        b->size = asize;
+        if (n->next == NULL) {
+            D_8005AB1C = n;
+        }
+        return b + 1;
+    }
+    t = *next;
+    t.size = b->size + (t.size + 0x10);
+    if (t.size < asize) {
+        return NULL;
+    }
+    n = (HeapBlock *)((u8 *)b + asize) + 1;
+    n->prev = b;
+    n->next = t.next;
+    n->used = 0;
+    n->size = t.size - asize - 0x10;
+    b->next = n;
+    b->size = asize;
+    return b + 1;
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/game", func_8001F4A8);
+#endif
