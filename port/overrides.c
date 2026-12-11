@@ -2,6 +2,7 @@
  * Each ovr_NAME gets its arguments in a0-a3 (then the stack) and returns in v0,
  * like the original. */
 #include "runtime.h"
+#include <stdlib.h>
 #include <stdio.h>
 
 extern int rt_verbose;
@@ -89,7 +90,14 @@ void ovr_VSync(CPU *c)
         return;
     }
     if (mode == 1) {
-        c->r[2] = rt_vblank_count_cycles() / 2154; /* cycles per line */
+        /* CB2_VSYNC1=n fixes the value (tests: the C and recompiled builds
+           count cycles differently, and games seed random effects with it) */
+        static int fixed = -2;
+        if (fixed == -2) {
+            const char *e = getenv("CB2_VSYNC1");
+            fixed = e ? atoi(e) : -1;
+        }
+        c->r[2] = fixed >= 0 ? (u32)fixed : rt_vblank_count_cycles() / 2154; /* cycles per line */
         return;
     }
     int n = mode == 0 ? 1 : mode;

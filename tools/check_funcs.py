@@ -6,6 +6,7 @@ original addresses from the same files, and built addresses from the linker map.
 Prints functions that differ, plus decompilation progress.
 
 Usage (repo root, after make): python3 tools/check_funcs.py [unit]   (default unit: game)
+       python3 tools/check_funcs.py ovl/init                  (an overlay: src/ovl/init.c)
 """
 import glob
 import os
@@ -18,8 +19,21 @@ MAP = "build/scus_943.58.map"
 VRAM, FILE_OFF = 0x80010000, 0x800
 
 
+OVL_VRAM = 0x8005AB68
+
+
+def target(unit):
+    """(original file, built file, map, vram, file offset, nonmatchings dir, C file)"""
+    if unit.startswith("ovl/"):
+        name = unit[4:]
+        return (f"disc/{name.upper()}.BIN", f"build/ovl/{name.upper()}.BIN", f"build/ovl/{name}.map",
+                OVL_VRAM, 0, f"asm/ovl/{name}/nonmatchings/{name}", f"src/ovl/{name}.c")
+    return ORIG, BUILT, MAP, VRAM, FILE_OFF, f"asm/nonmatchings/{unit}", f"src/{unit}.c"
+
+
 def main():
     unit = sys.argv[1] if len(sys.argv) > 1 else "game"
+    ORIG, BUILT, MAP, VRAM, FILE_OFF, NM, SRC = target(unit)
     orig = open(ORIG, "rb").read()
     built = open(BUILT, "rb").read()
     built_addr = {}
@@ -28,9 +42,9 @@ def main():
         if m:
             built_addr[m.group(2)] = int(m.group(1), 16) & 0xFFFFFFFF
 
-    src = open(f"src/{unit}.c").read()
+    src = open(SRC).read()
     funcs = []
-    for path in glob.glob(os.path.join("asm", "nonmatchings", unit, "*.s")):
+    for path in glob.glob(os.path.join(NM, "*.s")):
         text = open(path).read()
         m = re.search(r"nonmatching (\w+), (0x[0-9A-Fa-f]+)", text)
         # first address after the function's own "nonmatching" line (a .s file can
@@ -41,7 +55,7 @@ def main():
 
     bad, done = [], 0
     for addr, name, size in sorted(funcs):
-        in_c = f'INCLUDE_ASM("asm/nonmatchings/{unit}", {name});' not in src
+        in_c = f'INCLUDE_ASM("{NM}", {name});' not in src
         done += in_c
         b = built_addr.get(name)
         if b is None:

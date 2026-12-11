@@ -21,7 +21,7 @@ This repository contains **no game data**. You need your own copy of the game.
 - [x] Identify PsyQ library functions (PsyQ 3.7, 978 names from signatures)
 - [x] Split and rebuild all 14 code overlays (3428 functions), all matching
 - [x] C toolchain: GCC 2.7.2 + maspsx (ASPSX 2.56), `-O2 -G0`
-- [ ] Decompile functions to C (main game code: 113 / 163)
+- [ ] Decompile functions to C (main game code: 118 / 163 matching, all non-sound ones in C; overlays: INIT 8 / 8 in C, 5 matching)
 - [x] Native port: boots, title screen, menus with keyboard, demo race and competition events play
 - [x] Native port: intro movie (CD streaming + MDEC)
 - [x] Native port: memory card saves (`saves/card1.mcd`, standard 128 KB card image)
@@ -79,9 +79,13 @@ Requirements: WSL Ubuntu (or Linux), `binutils-mips-linux-gnu`, `make`, Python 3
 
 Inside WSL, from the repo root (tools need `third_party/m2c` and `third_party/asm-differ`):
 
-1. `sh tools/m2c.sh func_XXXXXXXX`: first-draft C from the function's assembly.
-2. Replace its `INCLUDE_ASM(...)` line in `src/game.c` with the cleaned-up C.
-3. `make`, then `python3 tools/check_funcs.py` lists any function that doesn't match.
+1. `sh tools/m2c.sh func_XXXXXXXX`: first-draft C from the function's assembly
+   (an overlay function: `OVL=init sh tools/m2c.sh func_XXXXXXXX`).
+2. Replace its `INCLUDE_ASM(...)` line in `src/game.c` (or `src/ovl/<name>.c`)
+   with the cleaned-up C.
+3. `make`, then `python3 tools/check_funcs.py` (or `python3 tools/check_funcs.py ovl/init`)
+   lists any function that doesn't match; `python3 tools/diff_func.py [--ovl init] NAME`
+   compares one function even when later code has moved.
 4. `~/.venvs/cb2/bin/python third_party/asm-differ/diff.py --format plain func_XXXXXXXX`
    shows original vs ours side by side.
 

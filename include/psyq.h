@@ -217,6 +217,11 @@ extern int rcos(int a);
 extern DRAWENV *PutDrawEnv(DRAWENV *env);
 extern DISPENV *PutDispEnv(DISPENV *env);
 extern void DrawPrim(void *p);
+extern void SetSprt(SPRT *p);
+extern void SetDrawTPage(DR_TPAGE *p, int dfe, int dtd, int tpage);
+#define getTPage(tp, abr, x, y) \
+    ((((tp) & 0x3) << 7) | (((abr) & 0x3) << 5) | (((y) & 0x100) >> 4) | (((x) & 0x3ff) >> 6) | \
+     (((y) & 0x200) << 2))
 extern int MoveImage(RECT *rect, int x, int y);
 extern void SetDispMask(int mask);
 extern int ResetGraph(int mode);
@@ -303,6 +308,7 @@ extern void ExitCriticalSection(void);
 /* ---- libetc / libc ---- */
 extern int VSync(int mode);
 extern int rand(void);
+extern void srand(unsigned int seed);
 
 /* ---- libcard / libapi ---- */
 extern void InitCARD(long val);

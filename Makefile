@@ -70,9 +70,11 @@ $(EXE): $(ELF)
 
 # ---- overlays ----
 define OVERLAY_RULES
-$(1)_S   := $$(shell find asm/ovl/$(1) -name '*.s' 2>/dev/null)
+$(1)_S   := $$(shell find asm/ovl/$(1) -name '*.s' -not -path '*/nonmatchings/*' 2>/dev/null)
 $(1)_B   := $$(wildcard assets/$(1)_*.bin)
-$(1)_O   := $$(patsubst %.s,$(BUILD)/%.o,$$($(1)_S)) $$(patsubst %.bin,$(BUILD)/%.o,$$($(1)_B))
+$(1)_C   := $$(wildcard src/ovl/$(1).c)
+$(1)_O   := $$(patsubst %.s,$(BUILD)/%.o,$$($(1)_S)) $$(patsubst %.bin,$(BUILD)/%.o,$$($(1)_B)) \
+            $$(patsubst %.c,$(BUILD)/%.o,$$($(1)_C))
 $(1)_UP  := $$(shell echo $(1) | tr a-z A-Z)
 
 $(BUILD)/ovl/$(1).elf: $$($(1)_O) ovl/$(1).ld

@@ -9,13 +9,7 @@ typedef struct {
 
 extern FileEntry g_FileTable[];
 
-/* Shared state passed from main() to every overlay entry */
-typedef struct {
-    s32 mode;    /* overlay/mode to run next (see docs/overlays.md) */
-    s32 unk4;
-    s32 unk8;
-    s32 unkC[13];
-} GameState;
+#include "game.h"
 
 /* 12-byte record searched by func_8001DA98 / func_8001DAD4 (3 entries) */
 typedef struct {
@@ -350,7 +344,6 @@ extern s32 D_80050698; /* memory card file handles, -1 = closed */
 extern s32 D_8005069C;
 extern s32 D_800506B0;
 extern s32 D_800506B4;
-extern s16 D_800570C8[];
 extern s16 D_800570CA;
 extern s16 D_800570CC;
 extern s16 D_800570CE;
@@ -2556,7 +2549,7 @@ s32 func_800195F8(u8 *data, u8 *body) {
     *base = *(s16 *)(body + 4);
     D_800570EC = *(u16 *)(body + 0x10);
     D_800570EE = *(u16 *)(body + 0x12);
-    D_800570C8[0] = *(u16 *)(body + 6);
+    D_800570C8.sel[0].v[0] = *(u16 *)(body + 6);
     i = 0;
     D_800570CA = *(u16 *)(body + 8);
     p = body;
@@ -3613,7 +3606,7 @@ s32 func_8001C3C4(GameState *state, s16 *choice) {
     state->mode = 13;
     File_Read(0x6E, 0, NULL, 0x104);
     File_Read(0x6F, 0, &state->unk8, 1);
-    File_Read(a.v[D_800570C8[0]], 0, &state->unkC[0], 1);
+    File_Read(a.v[D_800570C8.sel[0].v[0]], 0, &state->unkC[0], 1);
     File_Read(b.v[choice[0]], 0, &state->unkC[1], 1);
     File_Read(c.v[choice[1]], 0, &state->unkC[2], 1);
     File_Read(d.v[choice[2]], 0, &state->unkC[3], 1);
@@ -3639,7 +3632,7 @@ void func_8001C67C(GameState *state, s32 arg1) {
     s32 i;
 
     if (D_800570E0 == 6) {
-        D_800570C8[0] = 0;
+        D_800570C8.sel[0].v[0] = 0;
         D_800570CA = 0;
         D_800570CC = 0;
         D_800570CE = 0;
@@ -3651,48 +3644,7 @@ void func_8001C67C(GameState *state, s32 arg1) {
     func_8001C6EC(state, arg1);
 }
 
-/* Per-rider record in the game setup (0xA8 bytes, 8 of them at D_80057124) */
-typedef struct {
-    u8 pad0[6];
-    u8 unk6;
-    u8 pad7[0x21];
-    u8 unk28;
-    u8 pad29[0x1B];
-} RiderSub; /* 0x44 */
-typedef struct {
-    union {
-        struct {
-            s16 unk0;
-            s16 unk2[2];
-        } h;
-        RiderSub sub[2];
-    } u;
-    u8 pad88[6];
-    s16 unk8E;
-    s32 unk90;
-    s16 unk94[10]; /* per stage: result index, -1 = none */
-} RiderRec;
-
-/* The 5 selections (course, ...) kept in the game setup */
-typedef struct {
-    s16 v[5];
-} Sel5;
-
-/* Game setup block at D_800570C8 (the symbols D_800570C8..D_80057124 are its
-   fields) */
-typedef struct {
-    Sel5 cur;     /* 0x00 D_800570C8 */
-    Sel5 saved;   /* 0x0A */
-    s16 unk14;    /* 0x14 D_800570DC */
-    s16 pad16;
-    s32 mode;     /* 0x18 D_800570E0 */
-    u8 pad1C[0x34];
-    s32 stage;    /* 0x50 D_80057118 */
-    s32 unk54;
-    s32 unk58;
-    RiderRec rec[8]; /* 0x5C D_80057124 */
-} GameSetup;
-#define g_Setup ((GameSetup *)D_800570C8)
+/* GameSetup, RiderRec and g_Setup are in include/game.h */
 
 extern s16 D_80010D3C[];   /* 10 values: course setting per stage */
 extern s16 D_80010CD4[];   /* points per result; D_80010CD6 = D_80010CD4 + 1: rank thresholds */
@@ -3737,11 +3689,11 @@ s32 func_8001C6EC(GameState *state, s32 arg1) {
             g->unk54 = 0;
             rec = (RiderRec *)D_80057124;
             for (i = 0; i < 8; i++, rec++) {
-                rec->u.h.unk0 = g->cur.v[1];
+                rec->unk0 = g->sel[0].v[1];
                 for (k = 0; k < 2; k++) {
-                    rec->u.h.unk2[k] = -1;
-                    rec->u.sub[k].unk6 = 0;
-                    rec->u.sub[k].unk28 = 0;
+                    rec->unk2[k] = -1;
+                    rec->name[k][0][0] = 0;
+                    rec->name[k][1][0] = 0;
                     rec->unk8E = 0;
                     rec->unk90 = 0;
                 }
@@ -3817,12 +3769,12 @@ s32 func_8001C6EC(GameState *state, s32 arg1) {
             v = func_8001D8B4(0x801F1E00 - state->unk4);
             switch (arg1) {
                 case 1:
-                    g->cur = g->saved;
+                    g->sel[0] = g->sel[1];
                     g->unk14 = v;
                     break;
                 case 2:
                     state->unkC[8] = ~func_8001D968(state);
-                    g->saved = g->cur;
+                    g->sel[1] = g->sel[0];
                     break;
             }
             func_8001D0EC(state, g);
@@ -3833,7 +3785,7 @@ s32 func_8001C6EC(GameState *state, s32 arg1) {
     }
     if ((u32)g->mode < 2) {
         sum = 0;
-        rec = &g->rec[g->cur.v[0]];
+        rec = &g->rec[g->sel[0].v[0]];
         for (i = 0; i < g->stage; i++) {
             if (rec->unk94[i] >= 0) {
                 sum += D_80010CD4[rec->unk94[i]];
@@ -4311,7 +4263,7 @@ INCLUDE_ASM("asm/nonmatchings/game", func_8001D8B4);
    the race setup (and derive the course slot), then advance the rotation.
    Returns the rotation index used */
 s16 func_8001D968(void) {
-    s16 *setup = D_800570C8;
+    s16 *setup = (s16 *)&D_800570C8;
     u8 *hdr;
     s16 a, c;
     s32 idx;

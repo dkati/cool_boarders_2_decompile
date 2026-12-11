@@ -7,6 +7,7 @@ so only real differences are reported.
 
 Usage (repo root, after make): python3 tools/diff_func.py func_8001EC78 [...]
        python3 tools/diff_func.py --all      every function written in C
+       python3 tools/diff_func.py --ovl init NAME... | --all   (an overlay)
 """
 import os
 import re
@@ -27,10 +28,10 @@ def load_map():
     return addr
 
 
-def orig_info():
+def orig_info(asm_root):
     """name -> (original address, size) from splat's asm files"""
     info = {}
-    for root, _, files in os.walk("asm/nonmatchings"):
+    for root, _, files in os.walk(asm_root):
         for f in files:
             if not f.endswith(".s"):
                 continue
@@ -48,20 +49,30 @@ def words(blob, addr, size):
 
 
 def main():
+    global ORIG, BUILT, MAP, VRAM, FILE_OFF
+    args = sys.argv[1:]
+    asm_root, src_file, syms = "asm/nonmatchings", "src/game.c", []
+    if args[:1] == ["--ovl"]:
+        ovl = args[1]
+        args = args[2:]
+        ORIG, BUILT, MAP = f"disc/{ovl.upper()}.BIN", f"build/ovl/{ovl.upper()}.BIN", f"build/ovl/{ovl}.map"
+        VRAM, FILE_OFF = 0x8005AB68, 0
+        asm_root, src_file = f"asm/ovl/{ovl}/nonmatchings", f"src/ovl/{ovl}.c"
+        syms = [f"ovl/{ovl}.symbols.txt", f"ovl/{ovl}.undefined_funcs_auto.txt"]
     orig = open(ORIG, "rb").read()
     built = open(BUILT, "rb").read()
     built_addr = load_map()
-    info = orig_info()
+    info = orig_info(asm_root)
     orig_name = {a: n for n, (a, _) in info.items()}
-    for f in ("symbol_addrs.txt", "symbols_psyq.txt", "undefined_funcs_auto.txt"):
+    for f in ["symbol_addrs.txt", "symbols_psyq.txt", "undefined_funcs_auto.txt"] + syms:
         if os.path.exists(f):
             for m in re.finditer(r"^\s*(\w+)\s*=\s*0x([0-9A-Fa-f]+)", open(f).read(), re.M):
                 orig_name.setdefault(int(m.group(2), 16), m.group(1))
     built_name = {a: n for n, a in built_addr.items()}
-    names = sys.argv[1:]
+    names = args
     if names == ["--all"]:
-        src = open("src/game.c", encoding="utf-8").read()
-        names = sorted(set(re.findall(r"^[A-Za-z][\w \*]*\b(func_[0-9A-F]{8})\s*\([^;]*\{", src, re.M)))
+        src = open(src_file, encoding="utf-8").read()
+        names = sorted(set(re.findall(r"^[A-Za-z][\w \*]*\b((?:func_[0-9A-F]{8}|ovl_\w+))\s*\([^;]*\{", src, re.M)))
     bad = 0
     for n in names:
         if n not in info or n not in built_addr:

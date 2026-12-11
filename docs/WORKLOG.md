@@ -1496,6 +1496,44 @@ NON_MATCHING, the matching build does not (still byte-identical, sha1 checked).
 - Checked: matching sha1 identical; PC test shows the intro screen and then
   the results (JIN 134, NICK 44); memory card save still works.
 
+### 103. Overlays in C: INIT.BIN (5 matching, 3 NON_MATCHING)
+- The INIT overlay is now split into functions (`[0x4, c, init]` in
+  ovl/init.yaml, `src_path: src/ovl`), with its C in `src/ovl/init.c`. The
+  Makefile builds `src/ovl/<name>.c` into the overlay and skips the
+  `nonmatchings` folders; `tools/gen_overlay_configs.py` knows which overlays
+  are in C (C_OVERLAYS) so re-running it keeps them.
+- Tools: `check_funcs.py ovl/init`, `diff_func.py --ovl init NAME`,
+  `OVL=init tools/m2c.sh NAME`.
+- New `include/game.h`: types and functions of the main program that overlays
+  use too. The setup block at D_800570C8 is now one struct (GameSetup, 0xF5C
+  bytes: selections, 8 rider records with four 34-byte names each, course,
+  event and other best records) declared as `extern GameSetup D_800570C8`, so
+  code can address its fields directly as the original does. game.c updated
+  (all its functions still match).
+- INIT functions:
+  - ovl_init_entry (matching): on the first boot shows the warning (if
+    func_80018F44 says so), builds the disc file table, plays the opening.
+  - func_8005AC00 (matching): the warning screen (WARNING.FBD in 2 strips).
+  - func_8005C7C0 (matching): inverts a 256-colour palette in VRAM.
+  - func_8005C87C (matching): image upload that sets the semi-transparency bit.
+  - func_8005CA34 (matching): "LzP1" decompressor.
+  - func_8005ADC4 (NON_MATCHING, same size, two registers swapped): resets the
+    setup block and best records to the defaults stored in INIT.
+  - func_8005C2A4 (NON_MATCHING, its switch table is in INIT's data): sets up
+    the 320 particles of the opening in one of 7 patterns.
+  - func_8005B694 (NON_MATCHING): the "UEP Systems PRESENTS" opening at
+    640x480 (logo, particles forming the letters, fade out; skippable).
+- PC build: the glue generator handles overlay C files (names prefixed
+  `init_c_`, skip-list lines `init:NAME`); port/build.sh builds every
+  `src/ovl/*.c`, and clears an overlay's old recompiled files before
+  regenerating them.
+- Checked: all 15 files still match their sha1. The opening compared with the
+  recompiled-only build: with `CB2_VSYNC1` (new: fixes VSync(1)) and the 2
+  frames the C build boots faster taken into account, all 7 particle
+  patterns are pixel-identical. Full play test and memory card save work.
+  (The rivals' scores differ, 104 instead of 134: INIT seeds rand() with the
+  frame counter, and the C build reaches INIT 2 frames earlier.)
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.

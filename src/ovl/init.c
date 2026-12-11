@@ -1,0 +1,792 @@
+/* INIT.BIN: the first overlay after boot (loaded at 0x8005AB68) */
+#include "common.h"
+#include "psyq.h"
+#include "game.h"
+
+extern char *g_InitFileNames[]; /* names of the disc files (File_InitTable) */
+
+void func_8005AC00(void);
+void func_8005ADC4(void);
+s32 func_8005B694(s32 skippable);
+
+/* Entry: on the first boot show the warning screen (if func_80018F44 says so),
+   build the disc file table and run the setup; then go to the title */
+s32 ovl_init_entry(GameState *state) {
+    s32 first;
+
+    srand(VSync(-1));
+    first = state->unk8;
+    if (first == -1) {
+        func_8005ADC4();
+        if (func_80018F44() == first) {
+            func_8005AC00();
+        }
+        File_InitTable(g_InitFileNames, 0x144);
+        func_8005B694(0);
+    }
+    func_8001C130(state, 0);
+    return 6;
+}
+
+typedef struct {
+    s32 x[3];
+} Edges3;
+extern Edges3 D_8005CBBC; /* 0, 256, 320: the two strips of the screen */
+extern char D_8005CBC8[]; /* "\\LOAD\\WARNING.FBD;1" */
+
+/* Show the warning screen: load WARNING.FBD (a 4-bit image at y = 256 in VRAM)
+   and draw it in two strips (sprites are at most 256 wide) */
+void func_8005AC00(void) {
+    DRAWENV draw;
+    DISPENV disp;
+    SPRT sprt;
+    DR_TPAGE tpage;
+    Edges3 xs = D_8005CBBC;
+    s32 i;
+
+    SetDispMask(1);
+    func_8001EB28(D_8005CBC8);
+    SetDefDrawEnv(&draw, 0, 0, 320, 240);
+    draw.dtd = 0;
+    draw.dfe = 1;
+    draw.r0 = draw.g0 = draw.b0 = 0x80;
+    draw.isbg = 1;
+    draw.r0 = draw.g0 = draw.b0 = 0;
+    SetDefDispEnv(&disp, 0, 0, 320, 240);
+    disp.screen.h = 240;
+    disp.screen.y = 0;
+    PutDrawEnv(&draw);
+    PutDispEnv(&disp);
+    for (i = 0; i < 2; i++) {
+        SetDrawTPage(&tpage, 1, 0, getTPage(0, 0, xs.x[i] / 4, 256));
+        DrawPrim(&tpage);
+        SetSprt(&sprt);
+        sprt.x0 = xs.x[i];
+        sprt.y0 = 0;
+        sprt.w = xs.x[i + 1] - xs.x[i];
+        sprt.h = 240;
+        sprt.u0 = 0;
+        sprt.v0 = 0;
+        sprt.r0 = 0x80;
+        sprt.g0 = 0x80;
+        sprt.b0 = 0x80;
+        sprt.clut = 0x7FC0;
+        DrawPrim(&sprt);
+        DrawSync(0);
+    }
+    SetDispMask(1);
+}
+
+/* Default records, copied into the setup block by func_8005ADC4 */
+typedef struct {
+    s32 v[3];
+} S32x3;
+extern S32x3 D_8005ECB0[10];
+extern Record D_8005ED28[10][3];
+extern Record D_8005EE90[10][3];
+extern Record D_8005EFF8[10][3];
+extern s32 D_8005F160[10];
+extern char *D_8005F188[10];
+extern Record D_8005F1B0[3][3];
+extern char *D_8005F21C[3];
+extern Record D_8005F228[3];
+extern char *D_8005F24C;
+extern SetupUnk16 D_8005F250[3];
+
+#ifdef NON_MATCHING
+/* NON_MATCHING: works like the original (used by the PC build) but does not yet
+   compile to the same bytes; the matching build uses the assembly. Same size;
+   only the registers of the rider loop's two counters are swapped. */
+/* Reset the setup and records block to the defaults (a new game without a
+   memory card save) */
+void func_8005ADC4(void) {
+    s32 i;
+    s32 j;
+    s32 k;
+
+    D_800570C8.mode = 1;
+    D_800570C8.unk16 = 0;
+    D_800570C8.unk14 = 0;
+    for (i = 0; i < 2; i++) {
+        D_800570C8.sel[i].v[0] = 0;
+        D_800570C8.sel[i].v[1] = 0;
+        D_800570C8.sel[i].v[2] = i;
+        D_800570C8.sel[i].v[3] = i;
+        D_800570C8.sel[i].v[4] = 0;
+    }
+    D_800570C8.unk1C = 0;
+    D_800570C8.unk2A = 9;
+    D_800570C8.unk34 = 3;
+    D_800570C8.unk38 = 0xF;
+    D_800570C8.unk1E = 0;
+    D_800570C8.unk20 = 0;
+    D_800570C8.unk22 = 0;
+    D_800570C8.unk24 = 0;
+    D_800570C8.unk26 = 0;
+    D_800570C8.unk28 = 0;
+    D_800570C8.unk2C = 0;
+    D_800570C8.unk2D = 0;
+    D_800570C8.unk2E = 0;
+    D_800570C8.unk2F = 0;
+    D_800570C8.unk30 = 0;
+    D_800570C8.unk32 = 0;
+    D_800570C8.unk36 = 0;
+    D_800570C8.unk3A = 0;
+    D_800570C8.unk3C = 0;
+    D_800570C8.unk3E = 0;
+    D_800570C8.unk42 = 0;
+    D_800570C8.unk44 = 0;
+    D_800570C8.unk40 = 0;
+    D_800570C8.unk46 = 0;
+    D_800570C8.unk48 = 0;
+    D_800570C8.unk4A = -1;
+    D_800570C8.unk4C = -1;
+    D_800570C8.stage = 0;
+    D_800570C8.unk54 = 0;
+    D_800570C8.unk58 = 0;
+    for (i = 0; i < 8; i++) {
+        D_800570C8.rec[i].unk0 = 0;
+        D_800570C8.rec[i].unk2[1] = -1;
+        D_800570C8.rec[i].unk2[0] = -1;
+        for (j = 0; j < 4; j++) {
+            for (k = 0x21; k >= 0; k--) {
+                D_800570C8.rec[i].name[j / 2][j % 2][k] = 0;
+            }
+        }
+        D_800570C8.rec[i].unk8E = 0;
+        D_800570C8.rec[i].unk90 = 0;
+        for (j = 9; j >= 0; j--) {
+            D_800570C8.rec[i].unk94[j] = -1;
+        }
+    }
+    for (i = 0; i < 10; i++) {
+        for (k = 0; k < 3; k++) {
+            D_800570C8.course[i].unk0[k] = D_8005ECB0[i].v[k];
+        }
+        for (j = 0; j < 3; j++) {
+            D_800570C8.course[i].table[0][j].value = D_8005ED28[i][j].value;
+            for (k = 0; k < 4; k++) {
+                D_800570C8.course[i].table[0][j].name[k] = D_8005ED28[i][j].name[k];
+            }
+            D_800570C8.course[i].table[0][j].unk8 = D_8005ED28[i][j].unk8;
+            D_800570C8.course[i].table[0][j].unk9 = D_8005ED28[i][j].unk9;
+        }
+        for (j = 0; j < 3; j++) {
+            D_800570C8.course[i].table[1][j].value = D_8005EE90[i][j].value;
+            for (k = 0; k < 4; k++) {
+                D_800570C8.course[i].table[1][j].name[k] = D_8005EE90[i][j].name[k];
+            }
+            D_800570C8.course[i].table[1][j].unk8 = D_8005EE90[i][j].unk8;
+            D_800570C8.course[i].table[1][j].unk9 = D_8005EE90[i][j].unk9;
+        }
+        for (j = 0; j < 3; j++) {
+            D_800570C8.course[i].table[2][j].value = D_8005EFF8[i][j].value;
+            for (k = 0; k < 4; k++) {
+                D_800570C8.course[i].table[2][j].name[k] = D_8005EFF8[i][j].name[k];
+            }
+            D_800570C8.course[i].table[2][j].unk8 = D_8005EFF8[i][j].unk8;
+            D_800570C8.course[i].table[2][j].unk9 = D_8005EFF8[i][j].unk9;
+        }
+        D_800570C8.course[i].unk78 = D_8005F160[i];
+        for (k = 0; k < 0x22; k++) {
+            D_800570C8.course[i].name[k] = 0;
+            D_800570C8.course[i].name2[k] = 0;
+        }
+        for (k = 0; k < 0x22; k++) {
+            if (D_8005F188[i][k] == 0) {
+                break;
+            }
+            D_800570C8.course[i].name[k] = D_8005F188[i][k];
+        }
+    }
+    for (i = 0; i < 3; i++) {
+        for (j = 0; j < 3; j++) {
+            D_800570C8.event[i].best[j].value = D_8005F1B0[i][j].value;
+            for (k = 0; k < 4; k++) {
+                D_800570C8.event[i].best[j].name[k] = D_8005F1B0[i][j].name[k];
+            }
+            D_800570C8.event[i].best[j].unk8 = D_8005F1B0[i][j].unk8;
+            D_800570C8.event[i].best[j].unk9 = D_8005F1B0[i][j].unk9;
+        }
+        for (k = 0; k < 0x22; k++) {
+            D_800570C8.event[i].name[k] = 0;
+            D_800570C8.event[i].name2[k] = 0;
+        }
+        for (k = 0; k < 0x22; k++) {
+            if (D_8005F21C[i][k] == 0) {
+                break;
+            }
+            D_800570C8.event[i].name[k] = D_8005F21C[i][k];
+        }
+    }
+    for (j = 0; j < 3; j++) {
+        D_800570C8.best[j].value = D_8005F228[j].value;
+        for (k = 0; k < 4; k++) {
+            D_800570C8.best[j].name[k] = D_8005F228[j].name[k];
+        }
+        D_800570C8.best[j].unk8 = D_8005F228[j].unk8;
+        D_800570C8.best[j].unk9 = D_8005F228[j].unk9;
+    }
+    for (k = 0; k < 0x22; k++) {
+        D_800570C8.name[k] = 0;
+        D_800570C8.name2[k] = 0;
+    }
+    D_800570C8.unkE78 = 800;
+    for (k = 0; k < 0x22; k++) {
+        if (D_8005F24C[k] == 0) {
+            break;
+        }
+        D_800570C8.name[k] = D_8005F24C[k];
+    }
+    for (j = 0; j < 3; j++) {
+        for (k = 0; k < 4; k++) {
+            D_800570C8.unkEC0[j].unk0[k] = D_8005F250[j].unk0[k];
+        }
+        D_800570C8.unkEC0[j].unk4 = D_8005F250[j].unk4;
+        D_800570C8.unkEC0[j].unk6 = D_8005F250[j].unk6;
+        D_800570C8.unkEC0[j].unk8 = D_8005F250[j].unk8;
+        D_800570C8.unkEC0[j].unkC = D_8005F250[j].unkC;
+    }
+    D_800570C8.unkF14 = 0;
+    for (j = 0; j < 2; j++) {
+        D_800570C8.unkF18[j].v[0] = 0;
+        D_800570C8.unkF18[j].v[1] = 0;
+        D_800570C8.unkF18[j].v[2] = 0;
+        D_800570C8.unkF18[j].v[3] = 0;
+    }
+    D_800570C8.unkF38 = 0;
+    for (j = 0; j < 2; j++) {
+        D_800570C8.unkF3C[j].v[0] = 0;
+        D_800570C8.unkF3C[j].v[1] = 0;
+        D_800570C8.unkF3C[j].v[2] = 0;
+        D_800570C8.unkF3C[j].v[3] = 0;
+    }
+}
+#else
+INCLUDE_ASM("asm/ovl/init/nonmatchings/init", func_8005ADC4);
+#endif
+
+/* One particle of the intro effect (func_8005C2A4) */
+typedef struct {
+    s32 x;
+    s32 y;
+    s32 unk8;
+    s32 unkC;
+} Particle;
+
+extern s32 func_8001B320(s32 port, u8 *info); /* read pad */
+extern s32 func_8001E968(char *name, void **out, s32 high); /* load a file */
+extern s32 func_8001F378(void *ptr); /* heap free */
+extern void func_80015948(); /* sound: load a VAB */
+extern void func_80015E18(); /* sound: key on */
+extern char D_8005CBDC[]; /* "\\ETC\\PRESENTS.DAT" */
+extern char D_8005CBF0[]; /* "\\SOUND\\ETC\\UEP.VB;1" */
+s32 func_8005C2A4(Particle *p, s32 *kind, s32 n);
+void func_8005C7C0(void);
+s32 func_8005C87C(u16 *p, s32 x, s32 y, s32 cx, s32 cy);
+s32 func_8005CA34(u8 *src, u8 **out);
+
+#ifdef NON_MATCHING
+/* NON_MATCHING: works like the original (used by the PC build) but not yet
+   compared byte for byte (772 instructions; the original keeps many locals in
+   stack slots). */
+/* The "UEP Systems PRESENTS" opening at 640x480: the logo shows, 320
+   particles (func_8005C2A4) fly in and become the "PRESENTS" letters, then
+   everything fades out. With `skippable`, a button press ends it; returns 1
+   if it was skipped */
+s32 func_8005B694(s32 skippable) {
+    u8 *prims[2];
+    u_long ot[2];
+    DRAWENV draw;
+    DISPENV disp;
+    RECT r;
+    u32 *dat;
+    u8 *logo;
+    u8 *text;
+    s32 kind;
+    void *vb;
+    s32 buf;
+    u32 prev;
+    u32 pad;
+    s32 frame;
+    s32 skipped;
+    Particle *parts;
+    Particle *pt;
+    s32 dur;
+    s32 t;
+    s32 end;
+    s32 i;
+    s32 age;
+    s32 rem;
+    s32 size;
+    s32 ang;
+    s32 w;
+    s32 h;
+    s32 dx;
+    s32 dy;
+    s32 n;
+    s32 x;
+    s32 c;
+    u8 *p;
+    POLY_FT4 *poly;
+    SPRT *sprt;
+    DR_TPAGE *tp;
+    u_long *o;
+
+    func_8001E968(D_8005CBDC, (void **)&dat, 0);
+    buf = 0;
+    prev = -1;
+    frame = 0;
+    skipped = 0;
+    func_8005CA34((u8 *)dat + dat[1] * 4, &logo);
+    func_8005CA34((u8 *)dat + dat[3] * 4, &text);
+    func_8005C87C((u16 *)logo, 0x300, 0x1FD, 0x280, 0x100);
+    func_8005C87C((u16 *)text, 0x300, 0x1FF, 0x280, 0);
+    func_8001F378(dat);
+    DrawSync(0);
+    func_8001F378(logo);
+    t = -0x87;
+    func_8001F378(text);
+    func_8005C7C0();
+    parts = func_8001F1A0(0x1400);
+    dur = func_8005C2A4(parts, &kind, 320);
+    func_8001E968(D_8005CBF0, &vb, 0);
+    func_80015948(0, -1, vb, 0);
+    SetDefDrawEnv(&draw, 0, 0, 640, 480);
+    draw.r0 = draw.g0 = draw.b0 = 0;
+    draw.isbg = 1;
+    SetDefDispEnv(&disp, 0, 0, 640, 480);
+    disp.screen.h = 0xEF;
+    disp.screen.y = 0;
+    prims[0] = func_8001F1A0(0x10000);
+    prims[1] = func_8001F1A0(0x10000);
+    r.w = 640;
+    r.x = 0;
+    r.y = 0;
+    r.h = 512;
+    ClearImage(&r, 0, 0, 0);
+    DrawSync(0);
+    PutDispEnv(&disp);
+    PutDrawEnv(&draw);
+    VSync(0);
+    /* the frame when the particles have all arrived */
+    while (frame <= kind * 20 + dur / 16 + 0x10E) {
+        pad = func_8001B320(0, 0);
+        if (skippable != 0 && ((pad ^ (prev & pad)) & 0x940)) {
+            skipped = 1;
+            break;
+        }
+        prev = pad;
+        end = dur / 16 + kind * 20 + 0x87;
+        if (frame == end) {
+            func_80015E18(0x20000, 0);
+        }
+        p = prims[buf];
+        o = &ot[buf];
+        ClearOTag(o, 1);
+        /* particles */
+        if (frame >= 0x88) {
+            pt = parts;
+            age = t * 16;
+            for (i = 0; i < 320; i++) {
+                if (age >= 0 && dur >= age) {
+                    rem = dur - age;
+                    size = pt->unkC + (0x100 - pt->unkC) * age / dur;
+                    ang = pt->unk8 * rem / dur;
+                    h = rcos(ang) * size;
+                    w = rsin(ang) * size;
+                    poly = (POLY_FT4 *)p;
+                    setPolyFT4(poly);
+                    poly->r0 = poly->g0 = poly->b0 = ((age + 1) << 7) / (dur + 1);
+                    poly->x0 = pt->x + (i - (pt->x - 160)) * age / dur - (w >> 12) / 2;
+                    poly->x1 = poly->x0 + (w >> 12);
+                    poly->y0 = pt->y + (240 - pt->y) * age / dur - (h >> 12) / 2;
+                    poly->y1 = poly->y0 + (h >> 12);
+                    dx = poly->x0 - poly->x1;
+                    if (dx < 0) {
+                        dx = -dx;
+                    }
+                    dy = poly->y0 - poly->y1;
+                    if (dy < 0) {
+                        dy = -dy;
+                    }
+                    p += sizeof(POLY_FT4);
+                    if (dy < dx) {
+                        poly->x2 = poly->x0;
+                        poly->x3 = poly->x1;
+                        poly->y3 = poly->y1 + 2;
+                        poly->y2 = poly->y0 + 2;
+                    } else {
+                        poly->x2 = poly->x0 + 2;
+                        poly->x3 = poly->x1 + 2;
+                        poly->y2 = poly->y0;
+                        poly->y3 = poly->y1;
+                    }
+                    poly->u0 = poly->u1 = poly->u2 = poly->u3 = i % 256;
+                    poly->v1 = poly->v3 = 0xFF;
+                    poly->v0 = poly->v2 = 0;
+                    poly->clut = 0x7FB0;
+                    poly->tpage = getTPage(0, 2, i / 4 + 640, 0);
+                    setSemiTrans(poly, 1);
+                    addPrim(o, poly);
+                }
+                age -= kind;
+                pt++;
+            }
+        }
+        /* the logo, in 256-wide strips */
+        if (frame < 0x96) {
+            c = (frame + 1) * 8;
+            n = 640;
+            do {
+                sprt = (SPRT *)p;
+                setSprt(sprt);
+                sprt->x0 = 640 - n;
+                sprt->y0 = 200;
+                sprt->w = (n > 256) ? 256 : n;
+                sprt->h = 0x50;
+                sprt->u0 = 0;
+                sprt->v0 = 0;
+                if (frame < 15) {
+                    sprt->r0 = sprt->g0 = sprt->b0 = c;
+                } else {
+                    sprt->r0 = sprt->g0 = sprt->b0 = 0x80;
+                }
+                sprt->clut = 0x7F70;
+                setSemiTrans(sprt, 1);
+                addPrim(o, sprt);
+                tp = (DR_TPAGE *)(p + sizeof(SPRT));
+                p = (u8 *)(tp + 1);
+                SetDrawTPage(tp, 0, 0, getTPage(0, 1, (640 - n) / 4 + 640, 256));
+                addPrim(o, tp);
+                if (n <= 256) {
+                    n = 0;
+                } else {
+                    n -= 256;
+                }
+            } while (n > 0);
+        }
+        /* the "PRESENTS" letters, as far as the particles have arrived */
+        n = (t * 16 - dur) / kind;
+        if (n > 320) {
+            n = 320;
+        }
+        x = 0;
+        if (n > 0) {
+            do {
+                sprt = (SPRT *)p;
+                setSprt(sprt);
+                sprt->w = (n + 2 <= 256) ? n + 2 : 256;
+                sprt->x0 = x + 160;
+                sprt->h = 0x100;
+                sprt->y0 = 0x70;
+                sprt->u0 = 0;
+                sprt->v0 = 0;
+                end = dur / 16 + kind * 20 + 0x87;
+                if (frame >= end + 120) {
+                    if (frame < end + 135) {
+                        c = (end - t + 1) * 8;
+                    } else {
+                        c = 0;
+                    }
+                } else {
+                    c = 0x80;
+                }
+                sprt->r0 = sprt->g0 = sprt->b0 = c;
+                sprt->clut = 0x7FF0;
+                addPrim(o, sprt);
+                tp = (DR_TPAGE *)(p + sizeof(SPRT));
+                p = (u8 *)(tp + 1);
+                SetDrawTPage(tp, 0, 0, getTPage(0, 1, x / 4 + 640, 0));
+                x += 256;
+                addPrim(o, tp);
+                n -= 256;
+            } while (n > 0);
+        }
+        /* background: fades to white when the particles start, back to black
+           at the end */
+        if (frame >= 0) {
+            if (frame >= 0x87) {
+                c = frame - 0x86;
+                if (frame >= 0x96) {
+                    end = dur / 16 + kind * 20 + 0x87;
+                    if (frame >= end + 120) {
+                        if (frame < end + 135) {
+                            c = end - t + 1;
+                            draw.r0 = draw.g0 = draw.b0 = c * 0xFF / 16;
+                        } else {
+                            draw.r0 = draw.g0 = draw.b0 = 0;
+                        }
+                    } else {
+                        draw.r0 = draw.g0 = draw.b0 = 0xFF;
+                    }
+                } else {
+                    draw.r0 = draw.g0 = draw.b0 = c * 0xFF / 16;
+                }
+            } else {
+                draw.r0 = draw.g0 = draw.b0 = 0;
+            }
+        }
+        VSync(0);
+        ResetGraph(1);
+        PutDrawEnv(&draw);
+        DrawOTag(o);
+        buf = (buf + 1) % 2;
+        t++;
+        frame++;
+    }
+    DrawSync(0);
+    SpuSetKey(0, 0x20000);
+    func_8001F378(prims[0]);
+    func_8001F378(prims[1]);
+    func_8001F378(parts);
+    SetDefDispEnv(&disp, 0, 0, 320, 240);
+    VSync(0);
+    SetDispMask(0);
+    PutDispEnv(&disp);
+    r.w = 320;
+    r.x = 0;
+    r.y = 0;
+    r.h = 512;
+    ClearImage(&r, 0, 0, 0);
+    DrawSync(0);
+    SetDispMask(1);
+    return skipped;
+}
+#else
+INCLUDE_ASM("asm/ovl/init/nonmatchings/init", func_8005B694);
+#endif
+
+#ifdef NON_MATCHING
+/* NON_MATCHING: works like the original (used by the PC build) but not yet
+   compiled to the same bytes: its switch needs a jump table, which the
+   original keeps in INIT's data section (jtbl_8005CC04), not in .rodata. */
+/* Set up n particles in one of 7 patterns, picked from the frame counter:
+   circles, lines, waves, random spray. *kind gets the pattern's kind (8-11);
+   returns how many frames the effect runs */
+s32 func_8005C2A4(Particle *p, s32 *kind, s32 n) {
+    s32 seed;
+    s32 i;
+    s32 frames;
+    s32 a;
+    s32 b;
+    s32 r;
+
+    *kind = 11;
+    seed = VSync(-1);
+    seed += VSync(1);
+    frames = 0x3C0;
+    switch (seed % 7) {
+        case 1:
+            *kind = 10;
+            frames = 0x460;
+            a = seed * 19;
+            for (i = 0; i < n; i++) {
+                p->x = (rsin((seed << 12) / 48) * 384 >> 12) + 320;
+                p->y = (rcos((seed << 12) / 34) * 384 >> 12) + 240;
+                seed++;
+                p->unk8 = rsin(a);
+                a += 19;
+                p->unkC = 0x200;
+                p++;
+            }
+            break;
+        case 2:
+            *kind = 9;
+            frames = 800;
+            for (i = 0; i < n; i++) {
+                p->x = i - (frames / *kind - 160);
+                p->y = 240;
+                p->unk8 = 0x1000;
+                p->unkC = 0x200;
+                p++;
+            }
+            break;
+        case 3:
+            *kind = 9;
+            frames = 800;
+            r = rand() % 2;
+            for (i = 0; i < n; i++) {
+                p->x = n - (i - 160);
+                p->y = 240;
+                p->unk8 = 0;
+                p->unkC = r << 9;
+                p++;
+            }
+            break;
+        case 4:
+            *kind = 9;
+            frames = 0x370;
+            for (i = 0; i < n; i++) {
+                p->x = i - (frames / *kind - 160);
+                p->y = 240;
+                if (i & 1) {
+                    p->unk8 = 0x400;
+                } else {
+                    p->unk8 = -0x400;
+                }
+                p->unkC = 0x200;
+                p++;
+            }
+            break;
+        case 5:
+            *kind = 9;
+            frames = 800;
+            a = seed * 57;
+            for (i = 0; i < n; i++) {
+                p->x = i + ((rsin(a) >> 5) + 160);
+                a += 57;
+                p->y = 240;
+                p->unk8 = 0;
+                p->unkC = 0x200;
+                p++;
+            }
+            break;
+        case 6:
+            *kind = 9;
+            frames = 800;
+            a = seed * 57;
+            b = seed * 72;
+            for (i = 0; i < n; i++) {
+                p->x = i + ((rsin(a) >> 5) + 160);
+                p->y = (rsin(b) >> 5) + 240;
+                b += 72;
+                a += 57;
+                p->unk8 = 0;
+                p->unkC = 0x200;
+                p++;
+            }
+            break;
+        default:
+            *kind = 8;
+            for (i = 0; i < n; i++) {
+                p->x = rand() % 640;
+                p->y = rand() % 480;
+                p->unk8 = rand() % 0x2000 - 0x1000;
+                p->unkC = rand() % 0x200 + 4;
+                p++;
+            }
+            break;
+    }
+    return frames;
+}
+#else
+INCLUDE_ASM("asm/ovl/init/nonmatchings/init", func_8005C2A4);
+#endif
+
+/* Invert the colours of the 256-colour palette at (768, 511) in VRAM and store
+   the result at (768, 510); black (0) stays transparent */
+void func_8005C7C0(void) {
+    RECT r;
+    u16 clut[256];
+    s32 i;
+
+    r.x = 0x300;
+    r.y = 0x1FF;
+    r.w = 0x100;
+    r.h = 1;
+    StoreImage(&r, (u_long *)clut);
+    DrawSync(0);
+    for (i = 0; i < 256; i++) {
+        if (clut[i] != 0) {
+            clut[i] = (0x7FFF - (clut[i] & 0x7FFF)) | 0x8000;
+        }
+    }
+    r.x = 0x300;
+    r.y = 0x1FE;
+    r.w = 0x100;
+    r.h = 1;
+    LoadImage(&r, (u_long *)clut);
+    DrawSync(0);
+}
+
+/* Upload a packed image like func_8001EFE4 (header, two rectangles, pixels),
+   setting the semi-transparency bit of every non-black pixel first */
+s32 func_8005C87C(u16 *p, s32 x, s32 y, s32 cx, s32 cy) {
+    RECT r[2];
+    s32 n;
+    s32 i;
+
+    n = 0;
+    p += 2;
+    r[0].x = *p++;
+    r[0].y = *p++;
+    r[0].w = *p++;
+    r[0].h = *p++;
+    r[1].x = *p++;
+    r[1].y = *p++;
+    r[1].w = *p++;
+    r[1].h = *p++;
+    r[0].x = (x >= 0) ? x : r[0].x;
+    r[0].y = (y >= 0) ? y : r[0].y;
+    r[1].x = (cx >= 0) ? cx : r[1].x;
+    r[1].y = (cy >= 0) ? cy : r[1].y;
+    if (r[0].w > 0 && r[0].h > 0) {
+        for (i = 0; i < r[0].w * r[0].h; i++) {
+            if (p[i] != 0) {
+                p[i] |= 0x8000;
+            }
+        }
+        LoadImage(&r[0], (u_long *)p);
+        n += 2;
+        p += r[0].w * r[0].h;
+    }
+    if (r[1].w > 0 && r[1].h > 0) {
+        LoadImage(&r[1], (u_long *)p);
+        n++;
+    }
+    if (n == 0) {
+        return -1;
+    }
+    return n;
+}
+
+/* Unpack "LzP1" data (header: magic, unpacked size) into a new heap block,
+   stored in *out. A byte with the top bit set copies 2..65 bytes from up to 512
+   bytes back; otherwise 1..128 literal bytes follow. Returns the size, -1 if
+   not LzP data or out of memory, -2 for another LzP version */
+s32 func_8005CA34(u8 *src, u8 **out) {
+    u32 size;
+    u32 done;
+    u8 *dst;
+    u8 *from;
+    u8 c;
+    u16 len;
+    s32 i;
+
+    if (src[0] != 'L') {
+        return -1;
+    }
+    if (src[1] != 'z') {
+        return -1;
+    }
+    if (src[2] != 'P') {
+        return -1;
+    }
+    if (src[3] != '1') {
+        return -2;
+    }
+    size = *(u32 *)(src + 4);
+    dst = func_8001F1A0(size + 0x400);
+    if (dst == NULL) {
+        return -1;
+    }
+    src += 8;
+    *out = dst;
+    for (done = 0; done < size; done += len) {
+        c = *src++;
+        if (c & 0x80) {
+            from = dst - ((*src++ | ((c << 8) & 0x100)) + 1);
+            len = ((c >> 1) & 0x3F) + 2;
+            for (i = 0; i < len; i++) {
+                *dst++ = *from++;
+            }
+        } else {
+            len = (c & 0x7F) + 1;
+            for (i = 0; i < len; i++) {
+                *dst++ = *src++;
+            }
+        }
+    }
+    return size;
+}

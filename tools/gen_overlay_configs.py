@@ -33,7 +33,7 @@ options:
   compiler: PSYQ
 
   asm_path: asm/ovl/{name}
-  data_path: data
+{src_path}  data_path: data
   build_path: build
   ld_script_path: ovl/{name}.ld
   ld_dependencies: False
@@ -68,12 +68,17 @@ segments:
     vram: {vram:#x}
     subsegments:
       - [0x0, rodata]  # overlay ID word (must stay first)
-      - [0x4, asm]     # entry point = {entry:#x}
+{code_line}
       - [{text_end:#x}, data]
 {tail}  - [{size:#x}]
 """
 
 JR_RA = 0x03E00008
+
+# Overlays whose code is split into functions for decompiling: their C file is
+# src/ovl/<name>.c (functions not yet in C are INCLUDE_ASM'd from
+# asm/ovl/<name>/nonmatchings/<name>/). The others stay one assembly file.
+C_OVERLAYS = {"INIT"}
 
 
 def tail_bytes(data, name):
@@ -101,7 +106,11 @@ def main():
             f.write(TEMPLATE.format(NAME=NAME, name=name, sha1=sha1, gp=GP,
                                     vram=OVERLAY_VRAM, entry=OVERLAY_VRAM + 4,
                                     text_end=text_end(data), size=len(data),
-                                    tail=tail_bytes(data, name)))
+                                    tail=tail_bytes(data, name),
+                                    src_path="  src_path: src/ovl\n" if NAME in C_OVERLAYS else "",
+                                    code_line=(f"      - [0x4, c, {name}]  # entry point = {OVERLAY_VRAM + 4:#x}; C in src/ovl/{name}.c"
+                                               if NAME in C_OVERLAYS else
+                                               f"      - [0x4, asm]     # entry point = {OVERLAY_VRAM + 4:#x}")))
         sym = f"ovl/{name}.symbols.txt"
         if not os.path.exists(sym):
             with open(sym, "w", newline="\n") as f:

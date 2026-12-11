@@ -56,6 +56,16 @@ from now on is used by the PC build automatically.
   (`-DNON_MATCHING`) uses the C, the matching build keeps the assembly, and the
   function can be made exact later. These are checked by playing the PC build.
 - Up to 12 arguments cross the glue (a0-a3 plus 8 stack words).
+- C functions called from game code run on the game's own stack in PS1 RAM
+  (step 102), so their local buffers have PS1 addresses the GPU can follow.
+- Overlays (step 103): an overlay listed in `C_OVERLAYS` of
+  `tools/gen_overlay_configs.py` is split into functions, with its C in
+  `src/ovl/<name>.c` (INIT so far). The same generator makes its glue; there
+  every name gets the prefix `<name>_c_` (overlays share one address range,
+  so names repeat between them) and the skip list says `<name>:function`.
+- `CB2_VSYNC1=n` fixes the value of `VSync(1)`: games seed random effects with
+  it, and the C and recompiled builds count emulated time differently, so
+  comparing them needs it fixed.
 - Not handled yet: busy-wait loops written in C (no calls inside) do not let
   emulated time pass; none found so far.
 

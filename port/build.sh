@@ -17,18 +17,23 @@ NM=$(dirname "${CC%% *}")/llvm-nm
 G=build/port/game
 mkdir -p build/recomp build/port/obj $G
 
-# 0. the hand-decompiled C (src/game.c) replaces the recompiled versions of its
-#    functions (GAME_C=0 builds with recompiled code only, for comparison)
-GAMEFLAGS="-std=gnu89 -O2 -g -DM2CTX -DNON_MATCHING -Wno-error=incompatible-pointer-types -fwrapv -fno-strict-aliasing -fno-builtin -Iinclude -w"
+# 0. the hand-decompiled C (src/game.c, src/ovl/*.c) replaces the recompiled
+#    versions of its functions (GAME_C=0 builds with recompiled code only, for
+#    comparison). Each C file gets generated glue in $G (see gen_game_glue.py).
+GAMEFLAGS="-std=gnu89 -O2 -g -DM2CTX -DNON_MATCHING -Wno-error=incompatible-pointer-types -fwrapv -fno-strict-aliasing -fno-builtin -Iinclude -Isrc -w"
+OVL_C=$(ls src/ovl/*.c 2>/dev/null | sed 's|src/ovl/||; s|\.c$||')
+cp port/overrides.txt build/recomp/skip.txt.new
 if [ "${GAME_C:-1}" = 1 ]; then
-    if [ ! -f $G/game_glue.c ] || [ src/game.c -nt $G/game_glue.c ] \
-       || [ tools/port/gen_game_glue.py -nt $G/game_glue.c ] || [ include/psyq.h -nt $G/game_glue.c ]; then
-        $CC $GAMEFLAGS -c src/game.c -o $G/pass1.o
-        python tools/port/gen_game_glue.py "$NM" $G/pass1.o build/scus_943.58.elf src/game.c $G
-    fi
-    cat port/overrides.txt $G/game_funcs.txt > build/recomp/skip.txt.new
-else
-    cp port/overrides.txt build/recomp/skip.txt.new
+    for u in game $OVL_C; do
+        if [ $u = game ]; then src=src/game.c; elf=build/scus_943.58.elf; extra=""
+        else src=src/ovl/$u.c; elf=build/ovl/$u.elf; extra="$u build/scus_943.58.elf"; fi
+        if [ ! -f $G/${u}_glue.c ] || [ $src -nt $G/${u}_glue.c ] || [ $elf -nt $G/${u}_glue.c ] \
+           || [ tools/port/gen_game_glue.py -nt $G/${u}_glue.c ] || [ include/psyq.h -nt $G/${u}_glue.c ]; then
+            $CC $GAMEFLAGS -c $src -o $G/${u}_pass1.o
+            python tools/port/gen_game_glue.py "$NM" $G/${u}_pass1.o $elf $src $G $extra
+        fi
+        cat $G/${u}_funcs.txt >> build/recomp/skip.txt.new
+    done
 fi
 cmp -s build/recomp/skip.txt.new build/recomp/skip.txt || mv build/recomp/skip.txt.new build/recomp/skip.txt
 rm -f build/recomp/skip.txt.new
@@ -44,6 +49,7 @@ ovl_list=""
 for o in $OVERLAYS; do
     if [ ! -f build/recomp/${o}_table.c ] || [ build/ovl/$o.elf -nt build/recomp/${o}_table.c ] \
        || [ $R -nt build/recomp/${o}_table.c ] || [ build/recomp/skip.txt -nt build/recomp/${o}_table.c ]; then
+        rm -f build/recomp/${o}_[0-9]*.c
         python $R build/ovl/$o.elf build/recomp/$o --section .$o --text-start ${o}_TEXT_START \
             --text-end ${o}_TEXT_END --prefix ${o}_ --extern build/scus_943.58.elf --overlay $o \
             --skip build/recomp/skip.txt
@@ -66,14 +72,21 @@ mkdir -p build/port/obj
 pids=""
 objs=""
 game_srcs=""
-[ "${GAME_C:-1}" = 1 ] && game_srcs="src/game.c $G/game_glue.c"
+if [ "${GAME_C:-1}" = 1 ]; then
+    game_srcs="src/game.c $G/game_glue.c"
+    for u in $OVL_C; do game_srcs="$game_srcs src/ovl/$u.c $G/${u}_glue.c"; done
+fi
 for f in build/recomp/*.c port/*.c $game_srcs; do
-    o=build/port/obj/$(basename "${f%.c}").o
+    case $f in
+        src/ovl/*) o=build/port/obj/ovl_$(basename "${f%.c}").o; u=$(basename "${f%.c}") ;;
+        src/game.c) o=build/port/obj/game.o; u=game ;;
+        *) o=build/port/obj/$(basename "${f%.c}").o; u="" ;;
+    esac
     objs="$objs $o"
     if [ ! -f "$o" ] || [ "$f" -nt "$o" ] || [ port/runtime.h -nt "$o" ] \
-       || { [ "$f" = src/game.c ] && [ $G/game_rename.h -nt "$o" ]; }; then
+       || { [ -n "$u" ] && [ $G/${u}_rename.h -nt "$o" ]; }; then
         case $f in
-            src/game.c) flags="$GAMEFLAGS -include $G/game_rename.h" ;;
+            src/game.c|src/ovl/*) flags="$GAMEFLAGS -include $G/${u}_rename.h" ;;
             port/*|$G/*) flags=$CFLAGS ;;
             *) flags="$GENFLAGS -g0" ;;
         esac
@@ -86,8 +99,10 @@ for f in build/recomp/*.c port/*.c $game_srcs; do
 done
 for p in $pids; do wait $p; done
 if [ "${GAME_C:-1}" = 1 ]; then
-    $CC -c $G/game_syms.s -o build/port/obj/game_syms.o
-    objs="$objs build/port/obj/game_syms.o"
+    for u in game $OVL_C; do
+        $CC -c $G/${u}_syms.s -o build/port/obj/${u}_syms.o
+        objs="$objs build/port/obj/${u}_syms.o"
+    done
 fi
 $CC $objs -o build/port/cb2.exe $LDFLAGS -lgdi32 -luser32
 echo "built build/port/cb2.exe"
