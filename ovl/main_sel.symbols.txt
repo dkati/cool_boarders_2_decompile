@@ -1,2 +1,31 @@
 // Symbols local to MAIN_SEL.BIN (loaded at 0x8005ab68)
 ovl_main_sel_entry = 0x8005ab6c; // type:func
+// ---- shared names (tools/align_shared.py) ----
+s_main_sel_8005D7D0 = 0x8005D7D0; // type:func
+s_main_sel_80069814 = 0x80069814; // type:func
+s_main_sel_80074AE0 = 0x80074AE0; // type:func
+s_main_sel_80074B38 = 0x80074B38; // type:func
+s_main_sel_80074C28 = 0x80074C28; // type:func
+s_main_sel_80074CC8 = 0x80074CC8; // type:func
+s_main_sel_80074D10 = 0x80074D10; // type:func
+s_comb_80097074 = 0x80074D78; // type:func
+s_comb_8009711C = 0x80074E20; // type:func
+s_comb_800971C0 = 0x80074EC4; // type:func
+s_comb_80089C40 = 0x80075C08; // type:func
+s_comb_80089EB0 = 0x80075E78; // type:func
+s_comb_8008A50C = 0x800764D4; // type:func
+s_comb_8008AB98 = 0x80076B60; // type:func
+s_omt_80085F24 = 0x80077A8C; // type:func
+s_omt_800860A0 = 0x80077C08; // type:func
+s_main_sel_80079B9C = 0x80079B9C; // type:func
+s_main_sel_80079CD4 = 0x80079CD4; // type:func
+s_main_sel_80079E38 = 0x80079E38; // type:func
+sd_comb_800A5AB0 = 0x8007CD68;
+sd_main_sel_8007CD6C = 0x8007CD6C;
+sd_main_sel_8007CD70 = 0x8007CD70;
+sd_main_sel_8007CD74 = 0x8007CD74;
+sd_comb_800A5AC0 = 0x8007CD78;
+sd_comb_800A5AD0 = 0x8007CD88;
+sd_main_sel_8007CD98 = 0x8007CD98;
+sd_main_sel_8007CD9C = 0x8007CD9C;
+// ---- end of shared names ----

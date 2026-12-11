@@ -1534,6 +1534,33 @@ NON_MATCHING, the matching build does not (still byte-identical, sha1 checked).
   (The rivals' scores differ, 104 instead of 134: INIT seeds rand() with the
   frame counter, and the C build reaches INIT 2 frames earlier.)
 
+### 104. All overlays split into functions; code shared between overlays written once
+- The other 13 overlays are now split like INIT (`[0x4, c, <name>]`, C in
+  `src/ovl/<name>.c`, still all INCLUDE_ASM). 3430 functions in all.
+- The race overlays (BP, COMB, FREE, HP, OMT, SBC1, SBC2, TM, VS and parts of
+  others) carry copies of the same engine code at different addresses.
+  `tools/find_shared.py` finds identical functions (comparing the code with
+  addresses masked out): 452 groups cover 2750 of the 3430 functions
+  (list in docs/shared_functions.txt).
+- `tools/align_shared.py` gives each group one name in every overlay that has
+  it: `s_<overlay>_<address>` for functions (address in the first of comb,
+  ...) and `sd_<overlay>_<address>` for the variables they use. It writes these
+  into a marked section of each `ovl/<name>.symbols.txt` (hand-given names are
+  left alone) and the group list to docs/shared_groups.txt (426 groups, 2555
+  functions, 3813 variable names).
+- `tools/use_shared.py`: a shared function is decompiled once, into
+  `src/ovl/shared/<name>.c`; the script replaces its INCLUDE_ASM line with
+  `#include "ovl/shared/<name>.c"` in every overlay that has it. Each overlay
+  file starts with `#include "ovl/shared.h"` and defines `OVL_ASM_DIR` so a
+  NON_MATCHING shared file can fall back to `INCLUDE_ASM(OVL_ASM_DIR, name)`.
+  The Makefile now rebuilds overlays when a shared file changes.
+- First batch: 26 small shared functions (226 copies over 10 overlays): 22
+  matching, 4 NON_MATCHING (s_comb_80070C78, s_comb_80072164,
+  s_comb_8009621C, s_comb_80080770: same size, register or instruction order
+  only). Sound functions (SpuSetKey callers) are left as asm.
+- Checked: all 15 files match their sha1; the PC build compiles all 14
+  overlay C files; the play test runs a race to the results screen.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.

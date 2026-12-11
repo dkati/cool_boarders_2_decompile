@@ -78,7 +78,7 @@ JR_RA = 0x03E00008
 # Overlays whose code is split into functions for decompiling: their C file is
 # src/ovl/<name>.c (functions not yet in C are INCLUDE_ASM'd from
 # asm/ovl/<name>/nonmatchings/<name>/). The others stay one assembly file.
-C_OVERLAYS = {"INIT"}
+C_OVERLAYS = {"INIT", "MODE_SEL", "MAIN_SEL", "BDEDIT", "BP", "COMB", "ENDING", "FREE", "HP", "OMT", "SBC1", "SBC2", "TM", "VS"}
 
 
 def tail_bytes(data, name):

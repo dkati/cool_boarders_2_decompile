@@ -1,0 +1,428 @@
+# Functions written once for several overlays (tools/align_shared.py)
+# name  instructions  overlays
+s_comb_80097074 42 bp comb ending free hp main_sel omt sbc1 sbc2 tm vs
+s_comb_8009711C 41 bp comb ending free hp main_sel omt sbc1 sbc2 tm vs
+s_comb_80078D80 139 bp comb ending free hp omt sbc1 sbc2 tm vs
+s_comb_80078FAC 761 bp comb ending free hp omt sbc1 sbc2 tm vs
+s_comb_80079B90 10 bp comb ending free hp omt sbc1 sbc2 tm vs
+s_comb_8005AEA4 35 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_8005B968 22 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_8005B9C0 9 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_8005B9E4 9 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_8005BA08 8 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_8005BA28 54 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_8005BB00 54 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_8005DE24 48 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_8005DEE4 41 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_8005EB18 80 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_8005EC58 75 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_8005FC1C 26 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_8006009C 19 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_800606F0 14 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_800607B4 72 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_80060BD8 19 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_80061A64 19 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_80061AB0 19 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_80061AFC 33 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_80061B80 40 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_80063DDC 18 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_80063E24 146 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_8006406C 10 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_80064094 22 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_80064418 89 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_80065428 50 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_800654F0 69 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_800658FC 27 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_80065968 142 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_80065BA0 2 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_80065BA8 237 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_80069ACC 133 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_80069CE0 24 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_8006A1A0 36 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_8006A4F8 146 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_8006A740 77 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_8006A874 13 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_8006A8A8 81 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_8006AB94 32 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_8006AC14 26 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_8006AC7C 156 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_8006B528 254 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_8006BB20 15 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_8006BC98 15 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_8006BE3C 47 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_8006C2C8 36 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_8006C358 85 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_8006C8F8 133 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_8006D400 68 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_8006E230 193 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_8006E534 770 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_8006F13C 214 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_8006F494 390 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_8006FAAC 59 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_8006FC8C 151 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_8006FEE8 101 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_8007007C 158 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_800702F4 136 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_80070760 151 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_800709BC 175 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_80070C78 19 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_80072164 12 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_80072194 89 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_800722F8 189 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_800725EC 192 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_80074230 4 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_80074240 108 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_800743F0 216 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_80074750 367 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_80074D0C 19 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_80074D58 23 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_80074F6C 25 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_80075A48 8 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_80076864 162 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_80076AEC 80 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_80076C2C 79 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_80076D68 100 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_80076EF8 24 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_80076F58 18 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_80076FA0 111 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_8007715C 128 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_8007735C 123 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_80077548 135 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_80077EE4 92 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_80078054 263 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_80078560 239 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_80078924 86 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_80078A7C 96 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_80078BFC 97 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_80079BB8 51 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_80079C84 278 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_8007A0DC 10 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_8007A104 69 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_8007A218 268 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_8007ABC8 34 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_8007AC50 8 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_8007AC70 172 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_8007AF20 119 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_8007B0FC 171 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_8007B3A8 134 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_8007B5C0 601 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_8007BF24 246 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_8007C2FC 149 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_8007C550 230 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_8007C8E8 269 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_8007CD1C 592 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_8007D65C 73 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_8007D780 123 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_8007D96C 147 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_8007DBB8 74 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_8007DCE0 35 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_8007DD6C 38 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_8007DE04 37 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_8007DE98 108 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_8007E048 75 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_8007E174 9 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_8007E198 335 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_8007E6D4 21 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_8007E728 124 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_8007E918 18 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_8007E960 68 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_8007EA70 22 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_8007EAC8 411 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_8007F134 83 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_8007F280 21 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_8007F2D4 505 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_8007FAB8 364 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_80080068 20 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_800800B8 430 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_80080770 17 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_800807B4 21 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_80080808 48 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_800808C8 28 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_80080938 47 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_800809F4 47 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_80080AB0 178 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_80080D78 152 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_80080FD8 59 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_800810C4 48 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_80081184 59 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_800910E0 42 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_80091188 38 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_80091220 129 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_80091424 23 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_80091480 76 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_800915B0 693 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_80092084 30 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_800920FC 107 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_800922A8 713 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_80092DCC 690 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_80093894 419 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_80093F20 708 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_80094A30 646 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_80095448 50 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_80095510 4 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_80095520 4 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_80095530 22 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_80095588 26 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_800955F0 67 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_800956FC 252 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_80095AEC 102 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_80095C84 39 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_80095D20 92 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_80095E90 37 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_80095F24 83 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_80096070 29 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_800960E4 78 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_8009621C 12 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_8009624C 21 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_800962A0 92 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_80096410 92 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_80096580 74 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_800966A8 81 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_800967EC 50 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_800968B4 272 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_80096CF4 33 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_80096D78 28 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_80096DE8 112 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_80096FA8 51 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_800971C0 378 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_800977A8 22 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_80097800 44 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_800978B0 51 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_8009797C 39 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_80097A18 75 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_80097B44 21 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_80097B98 41 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_80097C3C 275 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_8005B8D0 38 bp comb free hp omt sbc1 sbc2 tm
+s_comb_8005BBD8 125 bp comb free hp omt sbc1 sbc2 tm
+s_comb_8005E9E0 78 bp comb free hp omt sbc1 sbc2 tm
+s_comb_80060C24 124 bp comb free omt sbc1 sbc2 tm vs
+s_comb_80065604 118 bp comb free hp omt sbc1 tm vs
+s_comb_80069D40 17 comb free hp omt sbc1 sbc2 tm vs
+s_comb_8006A230 22 bp comb free omt sbc1 sbc2 tm vs
+s_comb_8006A9EC 85 bp comb free hp omt sbc1 sbc2 tm
+s_comb_8006BB5C 22 bp comb free hp omt sbc1 tm vs
+s_comb_8006BCD4 25 bp comb free hp omt sbc1 sbc2 tm
+s_comb_8006FB98 61 bp comb free hp omt sbc1 sbc2 vs
+s_comb_80070CC4 83 comb free hp omt sbc1 sbc2 tm vs
+s_comb_80075A68 45 bp free hp omt sbc1 sbc2 tm vs
+s_comb_80077764 480 bp comb free hp omt sbc1 sbc2 vs
+s_comb_8007891C 2 bp comb free omt sbc1 sbc2 tm vs
+s_comb_8007A648 352 bp comb free hp omt sbc1 sbc2 tm
+s_comb_8005DF88 84 bp comb free hp omt sbc1 vs
+s_comb_8005E0D8 435 bp comb free hp omt sbc1 tm
+s_comb_80060728 17 bp comb free hp sbc2 tm vs
+s_comb_8006AB40 21 bp comb free omt sbc1 sbc2 vs
+s_comb_8006B920 128 bp comb free omt sbc1 sbc2 vs
+s_comb_80075AFC 2 bp free hp omt sbc1 sbc2 tm
+s_comb_80078470 60 comb free hp omt sbc1 tm vs
+s_comb_80081270 29 bp comb free hp omt tm vs
+s_comb_8008B9DC 59 bp comb free hp omt tm vs
+s_comb_80065278 108 bp comb hp omt sbc1 tm
+s_comb_8006B2D0 40 comb free hp omt sbc1 tm
+s_comb_8006B370 110 comb free omt sbc1 tm vs
+s_comb_80089C40 156 bp comb free main_sel mode_sel vs
+s_bp_8005F024 51 bp hp omt sbc1 tm
+s_comb_8006BBB4 20 comb free hp sbc2 tm
+s_comb_8006BC04 15 comb free hp sbc2 vs
+s_comb_8008EBB0 179 bp comb free hp vs
+s_comb_8008EE7C 127 bp comb free hp vs
+s_bp_8005B720 49 bp omt sbc1 tm
+s_bp_8005E6C0 16 bp omt sbc1 tm
+s_bp_8005E700 71 bp omt sbc1 tm
+s_bp_8005EA24 171 bp omt sbc1 tm
+s_bp_8005ECD0 213 bp omt sbc1 tm
+s_bp_8005F158 262 bp omt sbc1 tm
+s_bp_8005F5BC 65 bp omt sbc1 tm
+s_bp_8005F8F8 27 bp omt sbc1 tm
+s_bp_8005FE38 395 bp omt sbc1 tm
+s_bp_800607F0 166 bp omt sbc1 tm
+s_bp_80060C44 138 bp omt sbc1 tm
+s_bp_800612DC 239 bp omt sbc1 tm
+s_bp_80061698 156 bp omt sbc1 tm
+s_bp_80061908 109 bp omt sbc1 tm
+s_bp_80061ABC 90 bp omt sbc1 tm
+s_bp_80061C24 25 bp omt sbc1 tm
+s_bp_80061C88 101 bp omt sbc1 tm
+s_bp_80061E1C 101 bp omt sbc1 tm
+s_bp_80063510 259 bp hp omt tm
+s_bp_8006391C 79 bp omt sbc1 tm
+s_bp_80063A58 484 bp omt sbc1 tm
+s_bp_800685E4 30 bp omt sbc1 tm
+s_bp_8006865C 69 bp omt sbc1 tm
+s_bp_80068BA0 232 bp omt sbc1 tm
+s_bp_80069028 156 bp omt sbc1 tm
+s_bp_80069C8C 249 bp omt sbc1 tm
+s_bp_8006A79C 65 bp omt sbc1 tm
+s_bp_8006B29C 573 bp omt sbc1 tm
+s_bp_8006ECA4 147 bp omt sbc1 tm
+s_bp_8006FF34 459 bp omt sbc1 tm
+s_bp_80071D78 216 bp omt sbc1 tm
+s_bp_80073204 110 bp omt sbc1 tm
+s_bp_80073420 20 bp omt sbc1 tm
+s_bp_80073470 20 bp omt sbc1 tm
+s_bp_80073600 331 bp omt sbc1 tm
+s_bp_80073CE4 109 bp omt sbc1 tm
+s_comb_8005D774 103 comb sbc1 sbc2 tm
+s_comb_8006076C 18 bp omt sbc1 tm
+s_comb_80060940 166 bp omt sbc1 tm
+s_comb_800657DC 72 comb hp sbc1 vs
+s_comb_80089504 111 bp comb free vs
+s_comb_800896C0 352 bp comb free vs
+s_comb_8008B418 123 bp comb free vs
+s_comb_8008BAC8 487 bp comb free vs
+s_comb_8008C264 14 bp comb free vs
+s_comb_8008C29C 784 bp comb free vs
+s_comb_8008CEDC 437 bp comb free vs
+s_comb_8008D91C 123 bp comb free vs
+s_comb_8008DB08 241 bp comb free vs
+s_comb_8008DECC 687 bp comb free vs
+s_comb_8008E988 138 bp comb free vs
+s_comb_8008F078 894 bp comb free vs
+s_comb_8008FE70 137 bp comb free vs
+s_comb_80090094 176 bp comb free vs
+s_comb_80090354 54 bp comb free vs
+s_comb_8009042C 201 bp comb free vs
+s_comb_80090750 116 bp comb free vs
+s_comb_80090920 289 bp comb free vs
+s_comb_80090DA4 207 bp comb free vs
+s_bp_8005B4A4 159 bp omt tm
+s_bp_8005E0E0 143 bp omt tm
+s_bp_80060E6C 284 bp sbc1 tm
+s_bp_80061FB0 265 bp omt sbc1
+s_bp_8006BCA0 840 bp omt sbc1
+s_bp_8006F5A8 334 omt sbc1 tm
+s_bp_80073B2C 110 omt sbc1 tm
+s_bp_8007F4C8 5893 bp omt tm
+s_comb_8005D774 114 free hp omt
+s_comb_8005E7A4 143 comb free vs
+s_comb_8005ED84 16 comb free vs
+s_comb_8005EDC4 71 comb free vs
+s_comb_8005F544 170 comb free vs
+s_comb_8005F7EC 215 comb free vs
+s_comb_8005FC84 262 comb free vs
+s_comb_8006076C 18 comb free vs
+s_comb_800608D4 27 comb free vs
+s_comb_80060E14 395 comb free vs
+s_comb_80061440 227 comb free vs
+s_comb_800617CC 166 comb free vs
+s_comb_80061C20 138 comb free vs
+s_comb_800622D8 239 comb free vs
+s_comb_80062978 109 comb free vs
+s_comb_80062B2C 90 comb free vs
+s_comb_80062C94 25 comb free vs
+s_comb_80062CF8 101 comb free vs
+s_comb_80062E8C 101 comb free vs
+s_comb_80063714 390 comb free vs
+s_comb_80064984 79 comb free vs
+s_comb_80064AC0 494 comb free vs
+s_comb_80069814 30 comb free vs
+s_comb_8006988C 69 comb free vs
+s_comb_800699A0 75 comb free vs
+s_comb_80069E00 232 comb free vs
+s_comb_8006A288 156 comb free vs
+s_comb_8006BD38 65 comb free vs
+s_comb_8006CB0C 573 comb free vs
+s_comb_8006D510 840 comb free vs
+s_comb_80070514 147 comb free vs
+s_comb_80070E10 334 comb free vs
+s_comb_80071A38 459 comb free vs
+s_comb_80073254 88 comb free vs
+s_comb_80074DB4 110 comb free vs
+s_comb_80074FD0 20 comb free vs
+s_comb_80075020 20 comb free vs
+s_comb_80075894 109 comb free vs
+s_comb_800812E4 5893 comb free vs
+s_comb_80086EF8 98 comb omt sbc1
+s_comb_80087080 91 comb omt sbc1
+s_comb_800871EC 189 comb omt sbc1
+s_comb_800874E0 1510 comb omt sbc1
+s_comb_80088C78 422 comb omt sbc1
+s_comb_80089310 125 comb omt sbc1
+s_free_8006CB5C 208 free omt sbc1
+s_omt_800739F0 80 omt sbc1 tm
+s_bp_80060464 227 bp tm
+s_bp_80060464 206 omt sbc1
+s_bp_8006268C 373 hp omt
+s_bp_80068770 75 bp tm
+s_bp_8006A95C 181 bp sbc2
+s_bp_8006FB10 436 omt sbc1
+s_bp_800766E4 24 bp sbc2
+s_comb_8005B808 50 comb free
+s_comb_8005D910 265 omt sbc1
+s_comb_8005F23C 33 omt sbc1
+s_comb_8005F398 107 comb vs
+s_comb_8005FB48 53 comb free
+s_comb_800600E8 144 comb vs
+s_comb_80060328 160 comb vs
+s_comb_800605A8 46 comb vs
+s_comb_80060660 36 comb vs
+s_comb_80060940 166 comb free
+s_comb_80062694 185 comb vs
+s_comb_80063460 173 comb vs
+s_comb_8006457C 258 comb vs
+s_comb_80065278 126 free vs
+s_comb_800657DC 99 bp free
+s_comb_80069D84 31 bp free
+s_comb_8006AEEC 249 comb free
+s_comb_8006BC40 22 comb vs
+s_comb_800728EC 602 comb free
+s_comb_800728EC 602 omt sbc1
+s_comb_80073254 88 bp tm
+s_comb_80073254 95 omt sbc1
+s_comb_8007379C 216 comb free
+s_comb_80075070 80 comb free
+s_comb_800751B0 331 comb free
+s_comb_800971C0 386 ending main_sel
+s_hp_8006A874 22 hp tm
+s_hp_8006BCD0 187 hp vs
+s_main_sel_8005D7D0 61 ending main_sel
+s_main_sel_80069814 45 ending main_sel
+s_main_sel_80074AE0 22 ending main_sel
+s_main_sel_80074B38 60 ending main_sel
+s_main_sel_80074C28 40 ending main_sel
+s_main_sel_80074CC8 18 ending main_sel
+s_main_sel_80074D10 26 ending main_sel
+s_main_sel_80079B9C 78 main_sel mode_sel
+s_main_sel_80079CD4 89 main_sel mode_sel
+s_main_sel_80079E38 4 main_sel mode_sel
+s_mode_sel_800681B0 32 ending mode_sel
+s_mode_sel_800685A8 41 ending mode_sel
+s_mode_sel_8006864C 47 ending mode_sel
+s_mode_sel_80068708 32 ending mode_sel
+s_mode_sel_80068788 93 ending mode_sel
+s_mode_sel_800688FC 36 ending mode_sel
+s_mode_sel_8006898C 74 ending mode_sel
+s_mode_sel_80068AB4 30 ending mode_sel
+s_mode_sel_8006EFA4 14 ending mode_sel
+s_mode_sel_8006EFDC 35 ending mode_sel
+s_mode_sel_8006F068 39 ending mode_sel
+s_mode_sel_8006F104 3 ending mode_sel
+s_mode_sel_8006F110 31 ending mode_sel
+s_mode_sel_8006F18C 8 ending mode_sel
+s_mode_sel_8006F1AC 15 ending mode_sel
+s_mode_sel_8006F1E8 15 ending mode_sel
+s_mode_sel_8006F224 9 ending mode_sel
+s_mode_sel_8006F248 9 ending mode_sel
+s_mode_sel_8006F26C 63 ending mode_sel
+s_mode_sel_8006F368 37 ending mode_sel
+s_mode_sel_8006F3FC 36 ending mode_sel
+s_mode_sel_8006F48C 38 ending mode_sel
+s_mode_sel_8006F524 38 ending mode_sel
+s_mode_sel_8006F5BC 6 ending mode_sel
+s_mode_sel_8006F5D4 76 ending mode_sel
+s_mode_sel_8006F738 216 ending mode_sel
+s_mode_sel_8006FA98 58 ending mode_sel
+s_omt_8005E874 85 omt sbc1
+s_omt_8005F918 11 omt sbc1
+s_omt_80068814 102 omt sbc1
+s_omt_80068C64 10 sbc1 sbc2
+s_omt_80071CD0 304 omt sbc1
+s_omt_8008574C 75 omt sbc1
+s_omt_80085878 143 omt sbc1
+s_omt_80085AB4 168 omt sbc1
+s_omt_80085D54 116 omt sbc1
+s_omt_80085F24 95 main_sel omt
+s_sbc1_8005FBB0 45 sbc1 sbc2
+s_sbc2_8006684C 65 sbc2 tm
+s_tm_80088A60 246 mode_sel tm

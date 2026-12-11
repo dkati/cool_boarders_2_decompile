@@ -103,5 +103,6 @@ extern s32 func_80018F44(void);
 extern s32 func_8001C130(GameState *state, s16 arg1);
 extern s32 func_8001EB28(char *name);  /* load a file into VRAM */
 extern void *func_8001F1A0(u32 size);  /* heap alloc */
+extern s32 func_8001F378(void *ptr);   /* heap free */
 
 #endif /* GAME_H */

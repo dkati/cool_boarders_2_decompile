@@ -1,0 +1,454 @@
+# Groups of identical functions in several overlays (tools/find_shared.py)
+# instructions  copies  overlay:function ...
+   41  20  main_sel:func_80074E20 bp:func_80094910 bp:func_8009538C comb:func_8009711C comb:func_80097B98 ending:func_800612AC free:func_80095198 free:func_80095C14 hp:func_800908A0 hp:func_8009131C omt:func_80090C9C omt:func_80091718 sbc1:func_800896C8 sbc1:func_8008A144 sbc2:func_8008BE3C sbc2:func_8008C8B8 tm:func_80090E9C tm:func_80091918 vs:func_800949F8 vs:func_80095474
+   15  19  bp:func_8006A668 bp:func_8006A6FC comb:func_8006BB20 comb:func_8006BC98 free:func_8006C7DC free:func_8006C8FC hp:func_8006B950 hp:func_8006BA70 omt:func_8006AA00 omt:func_8006AA94 sbc1:func_8006B76C sbc1:func_8006B800 sbc2:func_8006C684 sbc2:func_8006C790 tm:func_8006AA70 tm:func_8006AB54 tm:func_8006B3A4 vs:func_8006BD1C vs:func_8006BEC0
+   10  19  bp:func_80077D74 bp:func_800782C0 comb:func_80079B90 comb:func_8007A0DC ending:func_80060F44 free:func_8007A218 free:func_8007A764 hp:func_8007935C hp:func_800798A8 omt:func_800783E4 omt:func_80078930 sbc1:func_800791C8 sbc1:func_80079714 sbc2:func_8007A080 sbc2:func_8007A5CC tm:func_80079A88 tm:func_80079FD4 vs:func_800796F0 vs:func_80079C3C
+   54  18  bp:func_8005B93C bp:func_8005BA14 comb:func_8005BA28 comb:func_8005BB00 free:func_8005BAE4 free:func_8005BBBC hp:func_8005B90C hp:func_8005B9E4 omt:func_8005B910 omt:func_8005B9E8 sbc1:func_8005B8D4 sbc1:func_8005B9AC sbc2:func_8005BBA0 sbc2:func_8005BC78 tm:func_8005B904 tm:func_8005B9DC vs:func_8005BAD0 vs:func_8005BBA8
+   19  18  bp:func_80060A88 bp:func_80060AD4 comb:func_80061A64 comb:func_80061AB0 free:func_80061368 free:func_800613B4 hp:func_80060C9C hp:func_80060CE8 omt:func_80060BE8 omt:func_80060C34 sbc1:func_80060F6C sbc1:func_80060FB8 sbc2:func_80062CE8 sbc2:func_80062D34 tm:func_80060BE8 tm:func_80060C34 vs:func_80061BD8 vs:func_80061C24
+    4  18  bp:func_80092D04 bp:func_80092D14 comb:func_80095510 comb:func_80095520 free:func_8009358C free:func_8009359C hp:func_8008EC94 hp:func_8008ECA4 omt:func_8008F090 omt:func_8008F0A0 sbc1:func_80087ABC sbc1:func_80087ACC sbc2:func_8008A230 sbc2:func_8008A240 tm:func_8008F290 tm:func_8008F2A0 vs:func_80092DEC vs:func_80092DFC
+    2  17  bp:func_80064B7C bp:func_80076B00 comb:func_80065BA0 comb:func_8007891C free:func_80066A34 free:func_80078FA4 hp:func_800780E8 omt:func_80064C3C omt:func_80077170 sbc1:func_80064ED4 sbc1:func_80077F54 sbc2:func_80066BF4 sbc2:func_80078E0C tm:func_80062E84 tm:func_80064C10 vs:func_80065E90 vs:func_8007847C
+   14  15  bp:func_80062D38 bp:func_80074524 comb:func_80063DA4 comb:func_80076204 free:func_80076888 hp:func_80062F28 hp:func_800759CC omt:func_80062E74 omt:func_80074A54 sbc1:func_80063120 sbc1:func_80075838 sbc2:func_80064DDC sbc2:func_80076830 tm:func_80075AF8 vs:func_80075D60
+   42  11  main_sel:func_80074D78 bp:func_80094868 comb:func_80097074 ending:func_80061204 free:func_800950F0 hp:func_800907F8 omt:func_80090BF4 sbc1:func_80089620 sbc2:func_8008BD94 tm:func_80090DF4 vs:func_80094950
+  761  10  bp:func_80077190 comb:func_80078FAC ending:func_80060360 free:func_80079634 hp:func_80078778 omt:func_80077800 sbc1:func_800785E4 sbc2:func_8007949C tm:func_80078EA4 vs:func_80078B0C
+  139  10  bp:func_80076F64 comb:func_80078D80 ending:func_80060134 free:func_80079408 hp:func_8007854C omt:func_800775D4 sbc1:func_800783B8 sbc2:func_80079270 tm:func_80078C78 vs:func_800788E0
+  770   9  bp:func_8006CCC4 comb:func_8006E534 free:func_8006ECBC hp:func_8006DDE0 omt:func_8006CE54 sbc1:func_8006DBC0 sbc2:func_8006EF60 tm:func_8006CD38 vs:func_8006E290
+  713   9  bp:func_8008FA9C comb:func_800922A8 free:func_80090324 hp:func_8008BA2C omt:func_8008BE28 sbc1:func_80084854 sbc2:func_80086FC8 tm:func_8008C028 vs:func_8008FB84
+  708   9  bp:func_80091714 comb:func_80093F20 free:func_80091F9C hp:func_8008D6A4 omt:func_8008DAA0 sbc1:func_800864CC sbc2:func_80088C40 tm:func_8008DCA0 vs:func_800917FC
+  693   9  bp:func_8008EDA4 comb:func_800915B0 free:func_8008F62C hp:func_8008AD34 omt:func_8008B130 sbc1:func_80083B5C sbc2:func_800862D0 tm:func_8008B330 vs:func_8008EE8C
+  690   9  bp:func_800905C0 comb:func_80092DCC free:func_80090E48 hp:func_8008C550 omt:func_8008C94C sbc1:func_80085378 sbc2:func_80087AEC tm:func_8008CB4C vs:func_800906A8
+  646   9  bp:func_80092224 comb:func_80094A30 free:func_80092AAC hp:func_8008E1B4 omt:func_8008E5B0 sbc1:func_80086FDC sbc2:func_80089750 tm:func_8008E7B0 vs:func_8009230C
+  601   9  bp:func_800797A4 comb:func_8007B5C0 free:func_8007BC48 hp:func_8007AD8C omt:func_80079E14 sbc1:func_8007ABF8 sbc2:func_8007BAB0 tm:func_8007B4B8 vs:func_8007B120
+  592   9  bp:func_8007AF00 comb:func_8007CD1C free:func_8007D3A4 hp:func_8007C4E8 omt:func_8007B570 sbc1:func_8007C354 sbc2:func_8007D20C tm:func_8007CC14 vs:func_8007C87C
+  505   9  bp:func_8007D4B8 comb:func_8007F2D4 free:func_8007F95C hp:func_8007EAA0 omt:func_8007DB28 sbc1:func_8007E90C sbc2:func_8007F7C4 tm:func_8007F1CC vs:func_8007EE34
+  430   9  bp:func_8007E29C comb:func_800800B8 free:func_80080740 hp:func_8007F884 omt:func_8007E90C sbc1:func_8007F6F0 sbc2:func_800805A8 tm:func_8007FFB0 vs:func_8007FC18
+  419   9  bp:func_80091088 comb:func_80093894 free:func_80091910 hp:func_8008D018 omt:func_8008D414 sbc1:func_80085E40 sbc2:func_800885B4 tm:func_8008D614 vs:func_80091170
+  411   9  bp:func_8007CCAC comb:func_8007EAC8 free:func_8007F150 hp:func_8007E294 omt:func_8007D31C sbc1:func_8007E100 sbc2:func_8007EFB8 tm:func_8007E9C0 vs:func_8007E628
+  390   9  bp:func_8006DC24 comb:func_8006F494 free:func_8006FC1C hp:func_8006ED40 omt:func_8006DDB4 sbc1:func_8006EB20 sbc2:func_8006FEC0 tm:func_8006DC98 vs:func_8006F1F0
+  378   9  bp:func_800949B4 comb:func_800971C0 free:func_8009523C hp:func_80090944 omt:func_80090D40 sbc1:func_8008976C sbc2:func_8008BEE0 tm:func_80090F40 vs:func_80094A9C
+  367   9  bp:func_80072BA0 comb:func_80074750 free:func_80074F04 hp:func_800740E4 omt:func_800730D0 sbc1:func_80073EB4 sbc2:func_80074EAC tm:func_80072D10 vs:func_80074454
+  364   9  bp:func_8007DC9C comb:func_8007FAB8 free:func_80080140 hp:func_8007F284 omt:func_8007E30C sbc1:func_8007F0F0 sbc2:func_8007FFA8 tm:func_8007F9B0 vs:func_8007F618
+  335   9  bp:func_8007C37C comb:func_8007E198 free:func_8007E820 hp:func_8007D964 omt:func_8007C9EC sbc1:func_8007D7D0 sbc2:func_8007E688 tm:func_8007E090 vs:func_8007DCF8
+  278   9  bp:func_80077E68 comb:func_80079C84 free:func_8007A30C hp:func_80079450 omt:func_800784D8 sbc1:func_800792BC sbc2:func_8007A174 tm:func_80079B7C vs:func_800797E4
+  275   9  bp:func_80095430 comb:func_80097C3C free:func_80095CB8 hp:func_800913C0 omt:func_800917BC sbc1:func_8008A1E8 sbc2:func_8008C95C tm:func_800919BC vs:func_80095518
+  272   9  bp:func_800940A8 comb:func_800968B4 free:func_80094930 hp:func_80090038 omt:func_80090434 sbc1:func_80088E60 sbc2:func_8008B5D4 tm:func_80090634 vs:func_80094190
+  269   9  bp:func_8007AACC comb:func_8007C8E8 free:func_8007CF70 hp:func_8007C0B4 omt:func_8007B13C sbc1:func_8007BF20 sbc2:func_8007CDD8 tm:func_8007C7E0 vs:func_8007C448
+  268   9  bp:func_800783FC comb:func_8007A218 free:func_8007A8A0 hp:func_800799E4 omt:func_80078A6C sbc1:func_80079850 sbc2:func_8007A708 tm:func_8007A110 vs:func_80079D78
+  263   9  bp:func_800762C8 comb:func_80078054 free:func_800786DC hp:func_80077820 omt:func_800768A8 sbc1:func_8007768C sbc2:func_800785D4 tm:func_80077C08 vs:func_80077BB4
+  254   9  bp:func_8006A070 comb:func_8006B528 free:func_8006C1E4 hp:func_8006B2BC omt:func_8006A408 sbc1:func_8006B174 sbc2:func_8006C08C tm:func_8006A448 vs:func_8006B724
+  252   9  bp:func_80092EF0 comb:func_800956FC free:func_80093778 hp:func_8008EE80 omt:func_8008F27C sbc1:func_80087CA8 sbc2:func_8008A41C tm:func_8008F47C vs:func_80092FD8
+  246   9  bp:func_8007A108 comb:func_8007BF24 free:func_8007C5AC hp:func_8007B6F0 omt:func_8007A778 sbc1:func_8007B55C sbc2:func_8007C414 tm:func_8007BE1C vs:func_8007BA84
+  239   9  bp:func_80076744 comb:func_80078560 free:func_80078BE8 hp:func_80077D2C omt:func_80076DB4 sbc1:func_80077B98 sbc2:func_80078A50 tm:func_80078114 vs:func_800780C0
+  237   9  bp:func_80064B84 comb:func_80065BA8 free:func_80066A3C hp:func_80064D50 omt:func_80064C44 sbc1:func_80064EDC sbc2:func_80066BFC tm:func_80064C18 vs:func_80065E98
+  230   9  bp:func_8007A734 comb:func_8007C550 free:func_8007CBD8 hp:func_8007BD1C omt:func_8007ADA4 sbc1:func_8007BB88 sbc2:func_8007CA40 tm:func_8007C448 vs:func_8007C0B0
+  216   9  bp:func_80072840 comb:func_800743F0 free:func_80074BA4 hp:func_80073D84 omt:func_80072D70 sbc1:func_80073B54 sbc2:func_80074B4C tm:func_800729B0 vs:func_800740F4
+  214   9  bp:func_8006D8CC comb:func_8006F13C free:func_8006F8C4 hp:func_8006E9E8 omt:func_8006DA5C sbc1:func_8006E7C8 sbc2:func_8006FB68 tm:func_8006D940 vs:func_8006EE98
+  203   9  bp:func_80063080 comb:func_800640EC free:func_80063BB8 hp:func_80063270 omt:func_800631BC sbc1:func_80063468 sbc2:func_80065124 tm:func_8006319C vs:func_80064358
+  193   9  bp:func_8006C9C0 comb:func_8006E230 free:func_8006E9B8 hp:func_8006DADC omt:func_8006CB50 sbc1:func_8006D8BC sbc2:func_8006EC5C tm:func_8006CA34 vs:func_8006DF8C
+  192   9  bp:func_80070AE8 comb:func_800725EC free:func_80072DA0 hp:func_80071E98 omt:func_80070EEC sbc1:func_80071C58 sbc2:func_8007301C tm:func_80070ED4 vs:func_80072348
+  189   9  bp:func_800707F4 comb:func_800722F8 free:func_80072AAC hp:func_80071BA4 omt:func_80070BF8 sbc1:func_80071964 sbc2:func_80072D28 tm:func_80070BE0 vs:func_80072054
+  178   9  bp:func_8007EC94 comb:func_80080AB0 free:func_80081138 hp:func_8008027C omt:func_8007F304 sbc1:func_800800E8 sbc2:func_80080FA0 tm:func_800809A8 vs:func_80080610
+  175   9  bp:func_8006F14C comb:func_800709BC free:func_80071144 hp:func_80070268 omt:func_8006F2DC sbc1:func_80070048 sbc2:func_800713E8 tm:func_8006F2A4 vs:func_80070718
+  172   9  bp:func_80078E54 comb:func_8007AC70 free:func_8007B2F8 hp:func_8007A43C omt:func_800794C4 sbc1:func_8007A2A8 sbc2:func_8007B160 tm:func_8007AB68 vs:func_8007A7D0
+  171   9  bp:func_800792E0 comb:func_8007B0FC free:func_8007B784 hp:func_8007A8C8 omt:func_80079950 sbc1:func_8007A734 sbc2:func_8007B5EC tm:func_8007AFF4 vs:func_8007AC5C
+  162   9  bp:func_80074AD8 comb:func_80076864 free:func_80076EEC hp:func_80076030 omt:func_800750B8 sbc1:func_80075E9C sbc2:func_80076DE4 tm:func_8007615C vs:func_800763C4
+  158   9  bp:func_8006E80C comb:func_8007007C free:func_80070804 hp:func_8006F928 omt:func_8006E99C sbc1:func_8006F708 sbc2:func_80070AA8 tm:func_8006E964 vs:func_8006FDD8
+  156   9  bp:func_80069A1C comb:func_8006AC7C free:func_8006B938 hp:func_8006A9B4 omt:func_80069B5C sbc1:func_8006A8C8 sbc2:func_8006BA38 tm:func_80069B9C vs:func_8006AE68
+  152   9  bp:func_8007EF5C comb:func_80080D78 free:func_80081400 hp:func_80080544 omt:func_8007F5CC sbc1:func_800803B0 sbc2:func_80081268 tm:func_80080C70 vs:func_800808D8
+  151   9  bp:func_8006E41C comb:func_8006FC8C free:func_80070414 hp:func_8006F538 omt:func_8006E5AC sbc1:func_8006F318 sbc2:func_800706B8 tm:func_8006E574 vs:func_8006F9E8
+  151   9  bp:func_8006EEF0 comb:func_80070760 free:func_80070EE8 hp:func_8007000C omt:func_8006F080 sbc1:func_8006FDEC sbc2:func_8007118C tm:func_8006F048 vs:func_800704BC
+  149   9  bp:func_8007A4E0 comb:func_8007C2FC free:func_8007C984 hp:func_8007BAC8 omt:func_8007AB50 sbc1:func_8007B934 sbc2:func_8007C7EC tm:func_8007C1F4 vs:func_8007BE5C
+  147   9  bp:func_8007BB50 comb:func_8007D96C free:func_8007DFF4 hp:func_8007D138 omt:func_8007C1C0 sbc1:func_8007CFA4 sbc2:func_8007DE5C tm:func_8007D864 vs:func_8007D4CC
+  146   9  bp:func_80062DB8 comb:func_80063E24 free:func_800638F0 hp:func_80062FA8 omt:func_80062EF4 sbc1:func_800631A0 sbc2:func_80064E5C tm:func_80062ED4 vs:func_80064090
+  146   9  bp:func_80069298 comb:func_8006A4F8 free:func_8006B1B4 hp:func_8006969C omt:func_800693D8 sbc1:func_8006A144 sbc2:func_8006B2B4 tm:func_80069388 vs:func_8006A6F0
+  142   9  bp:func_80064944 comb:func_80065968 free:func_800667FC hp:func_80064AC8 omt:func_80064A04 sbc1:func_80064C9C sbc2:func_800669BC tm:func_800649D8 vs:func_80065C58
+  136   9  bp:func_8006EA84 comb:func_800702F4 free:func_80070A7C hp:func_8006FBA0 omt:func_8006EC14 sbc1:func_8006F980 sbc2:func_80070D20 tm:func_8006EBDC vs:func_80070050
+  135   9  bp:func_800757BC comb:func_80077548 free:func_80077BD0 hp:func_80076D14 omt:func_80075D9C sbc1:func_80076B80 sbc2:func_80077AC8 tm:func_80076E40 vs:func_800770A8
+  134   9  bp:func_8007958C comb:func_8007B3A8 free:func_8007BA30 hp:func_8007AB74 omt:func_80079BFC sbc1:func_8007A9E0 sbc2:func_8007B898 tm:func_8007B2A0 vs:func_8007AF08
+  133   9  bp:func_8006889C comb:func_80069ACC free:func_8006A788 hp:func_80068BEC omt:func_800689AC sbc1:func_80068C10 sbc2:func_8006A8DC tm:func_80068994 vs:func_80069CAC
+  133   9  bp:func_8006B088 comb:func_8006C8F8 free:func_8006D080 hp:func_8006C1A0 omt:func_8006B218 sbc1:func_8006BF84 sbc2:func_8006D324 tm:func_8006B3E0 vs:func_8006C654
+  129   9  bp:func_8008EA14 comb:func_80091220 free:func_8008F29C hp:func_8008A9A4 omt:func_8008ADA0 sbc1:func_800837CC sbc2:func_80085F40 tm:func_8008AFA0 vs:func_8008EAFC
+  128   9  bp:func_800753D0 comb:func_8007715C free:func_800777E4 hp:func_80076928 omt:func_800759B0 sbc1:func_80076794 sbc2:func_800776DC tm:func_80076A54 vs:func_80076CBC
+  124   9  bp:func_8007C90C comb:func_8007E728 free:func_8007EDB0 hp:func_8007DEF4 omt:func_8007CF7C sbc1:func_8007DD60 sbc2:func_8007EC18 tm:func_8007E620 vs:func_8007E288
+  123   9  bp:func_800755D0 comb:func_8007735C free:func_800779E4 hp:func_80076B28 omt:func_80075BB0 sbc1:func_80076994 sbc2:func_800778DC tm:func_80076C54 vs:func_80076EBC
+  123   9  bp:func_8007B964 comb:func_8007D780 free:func_8007DE08 hp:func_8007CF4C omt:func_8007BFD4 sbc1:func_8007CDB8 sbc2:func_8007DC70 tm:func_8007D678 vs:func_8007D2E0
+  119   9  bp:func_80079104 comb:func_8007AF20 free:func_8007B5A8 hp:func_8007A6EC omt:func_80079774 sbc1:func_8007A558 sbc2:func_8007B410 tm:func_8007AE18 vs:func_8007AA80
+  112   9  bp:func_800945DC comb:func_80096DE8 free:func_80094E64 hp:func_8009056C omt:func_80090968 sbc1:func_80089394 sbc2:func_8008BB08 tm:func_80090B68 vs:func_800946C4
+  111   9  bp:func_80075214 comb:func_80076FA0 free:func_80077628 hp:func_8007676C omt:func_800757F4 sbc1:func_800765D8 sbc2:func_80077520 tm:func_80076898 vs:func_80076B00
+  108   9  bp:func_80072690 comb:func_80074240 free:func_800749F4 hp:func_80073BD4 omt:func_80072BC0 sbc1:func_800739A4 sbc2:func_8007499C tm:func_80072800 vs:func_80073F44
+  108   9  bp:func_8007C07C comb:func_8007DE98 free:func_8007E520 hp:func_8007D664 omt:func_8007C6EC sbc1:func_8007D4D0 sbc2:func_8007E388 tm:func_8007DD90 vs:func_8007D9F8
+  107   9  bp:func_8008F8F0 comb:func_800920FC free:func_80090178 hp:func_8008B880 omt:func_8008BC7C sbc1:func_800846A8 sbc2:func_80086E1C tm:func_8008BE7C vs:func_8008F9D8
+  102   9  bp:func_800932E0 comb:func_80095AEC free:func_80093B68 hp:func_8008F270 omt:func_8008F66C sbc1:func_80088098 sbc2:func_8008A80C tm:func_8008F86C vs:func_800933C8
+  101   9  bp:func_8006E678 comb:func_8006FEE8 free:func_80070670 hp:func_8006F794 omt:func_8006E808 sbc1:func_8006F574 sbc2:func_80070914 tm:func_8006E7D0 vs:func_8006FC44
+  100   9  bp:func_80074FDC comb:func_80076D68 free:func_800773F0 hp:func_80076534 omt:func_800755BC sbc1:func_800763A0 sbc2:func_800772E8 tm:func_80076660 vs:func_800768C8
+   97   9  bp:func_80076DE0 comb:func_80078BFC free:func_80079284 hp:func_800783C8 omt:func_80077450 sbc1:func_80078234 sbc2:func_800790EC tm:func_80078AF4 vs:func_8007875C
+   96   9  bp:func_80076C60 comb:func_80078A7C free:func_80079104 hp:func_80078248 omt:func_800772D0 sbc1:func_800780B4 sbc2:func_80078F6C tm:func_80078974 vs:func_800785DC
+   92   9  bp:func_80076158 comb:func_80077EE4 free:func_8007856C hp:func_800776B0 omt:func_80076738 sbc1:func_8007751C sbc2:func_80078464 tm:func_80077A98 vs:func_80077A44
+   92   9  bp:func_80093514 comb:func_80095D20 free:func_80093D9C hp:func_8008F4A4 omt:func_8008F8A0 sbc1:func_800882CC sbc2:func_8008AA40 tm:func_8008FAA0 vs:func_800935FC
+   92   9  bp:func_80093A94 comb:func_800962A0 free:func_8009431C hp:func_8008FA24 omt:func_8008FE20 sbc1:func_8008884C sbc2:func_8008AFC0 tm:func_80090020 vs:func_80093B7C
+   92   9  bp:func_80093C04 comb:func_80096410 free:func_8009448C hp:func_8008FB94 omt:func_8008FF90 sbc1:func_800889BC sbc2:func_8008B130 tm:func_80090190 vs:func_80093CEC
+   89   9  bp:func_800633AC comb:func_80064418 free:func_80063EE4 hp:func_8006359C omt:func_800634E8 sbc1:func_80063794 sbc2:func_80065450 tm:func_800634C8 vs:func_80064684
+   89   9  bp:func_80070690 comb:func_80072194 free:func_80072948 hp:func_80071A40 omt:func_80070A94 sbc1:func_80071800 sbc2:func_80072BC4 tm:func_80070A7C vs:func_80071EF0
+   86   9  bp:func_80076B08 comb:func_80078924 free:func_80078FAC hp:func_800780F0 omt:func_80077178 sbc1:func_80077F5C sbc2:func_80078E14 tm:func_8007881C vs:func_80078484
+   85   9  bp:func_8006ACC0 comb:func_8006C358 free:func_8006CF2C hp:func_8006C04C omt:func_8006B0C4 sbc1:func_8006BE30 sbc2:func_8006CD54 tm:func_8006B1A0 vs:func_8006C46C
+   83   9  bp:func_8007D318 comb:func_8007F134 free:func_8007F7BC hp:func_8007E900 omt:func_8007D988 sbc1:func_8007E76C sbc2:func_8007F624 tm:func_8007F02C vs:func_8007EC94
+   83   9  bp:func_80093718 comb:func_80095F24 free:func_80093FA0 hp:func_8008F6A8 omt:func_8008FAA4 sbc1:func_800884D0 sbc2:func_8008AC44 tm:func_8008FCA4 vs:func_80093800
+   81   9  bp:func_80069648 comb:func_8006A8A8 free:func_8006B564 hp:func_8006A5DC omt:func_80069788 sbc1:func_8006A4F4 sbc2:func_8006B664 tm:func_800697C4 vs:func_8006AAA0
+   81   9  bp:func_80093E9C comb:func_800966A8 free:func_80094724 hp:func_8008FE2C omt:func_80090228 sbc1:func_80088C54 sbc2:func_8008B3C8 tm:func_80090428 vs:func_80093F84
+   80   9  bp:func_8005E454 comb:func_8005EB18 free:func_8005E7A4 hp:func_8005E440 omt:func_8005E4AC sbc1:func_8005E38C sbc2:func_8005EB34 tm:func_8005E410 vs:func_8005EC34
+   80   9  bp:func_80074D60 comb:func_80076AEC free:func_80077174 hp:func_800762B8 omt:func_80075340 sbc1:func_80076124 sbc2:func_8007706C tm:func_800763E4 vs:func_8007664C
+   79   9  bp:func_80074EA0 comb:func_80076C2C free:func_800772B4 hp:func_800763F8 omt:func_80075480 sbc1:func_80076264 sbc2:func_800771AC tm:func_80076524 vs:func_8007678C
+   78   9  bp:func_800938D8 comb:func_800960E4 free:func_80094160 hp:func_8008F868 omt:func_8008FC64 sbc1:func_80088690 sbc2:func_8008AE04 tm:func_8008FE64 vs:func_800939C0
+   77   9  bp:func_800694E0 comb:func_8006A740 free:func_8006B3FC hp:func_800698E4 omt:func_80069620 sbc1:func_8006A38C sbc2:func_8006B4FC tm:func_800695D0 vs:func_8006A938
+   77   9  bp:func_800743A8 comb:func_80076088 free:func_8007670C hp:func_80075850 omt:func_800748D8 sbc1:func_800756BC sbc2:func_800766B4 tm:func_8007597C vs:func_80075BE4
+   76   9  bp:func_8008EC74 comb:func_80091480 free:func_8008F4FC hp:func_8008AC04 omt:func_8008B000 sbc1:func_80083A2C sbc2:func_800861A0 tm:func_8008B200 vs:func_8008ED5C
+   75   9  bp:func_8005E594 comb:func_8005EC58 free:func_8005E8E4 hp:func_8005E580 omt:func_8005E5EC sbc1:func_8005E4CC sbc2:func_8005EC74 tm:func_8005E550 vs:func_8005ED74
+   75   9  bp:func_8007C22C comb:func_8007E048 free:func_8007E6D0 hp:func_8007D814 omt:func_8007C89C sbc1:func_8007D680 sbc2:func_8007E538 tm:func_8007DF40 vs:func_8007DBA8
+   75   9  bp:func_8009520C comb:func_80097A18 free:func_80095A94 hp:func_8009119C omt:func_80091598 sbc1:func_80089FC4 sbc2:func_8008C738 tm:func_80091798 vs:func_800952F4
+   74   9  bp:func_8007BD9C comb:func_8007DBB8 free:func_8007E240 hp:func_8007D384 omt:func_8007C40C sbc1:func_8007D1F0 sbc2:func_8007E0A8 tm:func_8007DAB0 vs:func_8007D718
+   74   9  bp:func_80093D74 comb:func_80096580 free:func_800945FC hp:func_8008FD04 omt:func_80090100 sbc1:func_80088B2C sbc2:func_8008B2A0 tm:func_80090300 vs:func_80093E5C
+   73   9  bp:func_8007B840 comb:func_8007D65C free:func_8007DCE4 hp:func_8007CE28 omt:func_8007BEB0 sbc1:func_8007CC94 sbc2:func_8007DB4C tm:func_8007D554 vs:func_8007D1BC
+   72   9  bp:func_8005F7D8 comb:func_800607B4 free:func_800600B8 hp:func_8005FA78 omt:func_8005F98C sbc1:func_8005FD10 sbc2:func_80061A38 tm:func_8005F878 vs:func_8006088C
+   69   9  bp:func_80064460 comb:func_800654F0 free:func_80065038 hp:func_80064650 omt:func_8006459C sbc1:func_80064824 sbc2:func_80066500 tm:func_8006457C vs:func_800657A4
+   69   9  bp:func_800782E8 comb:func_8007A104 free:func_8007A78C hp:func_800798D0 omt:func_80078958 sbc1:func_8007973C sbc2:func_8007A5F4 tm:func_80079FFC vs:func_80079C64
+   68   9  bp:func_8006BB90 comb:func_8006D400 free:func_8006DB88 hp:func_8006CCA8 omt:func_8006BD20 sbc1:func_8006CA8C sbc2:func_8006DE2C tm:func_8006BEE8 vs:func_8006D15C
+   68   9  bp:func_8007CB44 comb:func_8007E960 free:func_8007EFE8 hp:func_8007E12C omt:func_8007D1B4 sbc1:func_8007DF98 sbc2:func_8007EE50 tm:func_8007E858 vs:func_8007E4C0
+   67   9  bp:func_80092DE4 comb:func_800955F0 free:func_8009366C hp:func_8008ED74 omt:func_8008F170 sbc1:func_80087B9C sbc2:func_8008A310 tm:func_8008F370 vs:func_80092ECC
+   59   9  bp:func_8006E23C comb:func_8006FAAC free:func_80070234 hp:func_8006F358 omt:func_8006E3CC sbc1:func_8006F138 sbc2:func_800704D8 tm:func_8006E2B0 vs:func_8006F808
+   59   9  bp:func_8007F1BC comb:func_80080FD8 free:func_80081660 hp:func_800807A4 omt:func_8007F82C sbc1:func_80080610 sbc2:func_800814C8 tm:func_80080ED0 vs:func_80080B38
+   59   9  bp:func_8007F368 comb:func_80081184 free:func_8008180C hp:func_80080950 omt:func_8007F9D8 sbc1:func_800807BC sbc2:func_80081674 tm:func_8008107C vs:func_80080CE4
+   51   9  bp:func_80077D9C comb:func_80079BB8 free:func_8007A240 hp:func_80079384 omt:func_8007840C sbc1:func_800791F0 sbc2:func_8007A0A8 tm:func_80079AB0 vs:func_80079718
+   51   9  bp:func_8009479C comb:func_80096FA8 free:func_80095024 hp:func_8009072C omt:func_80090B28 sbc1:func_80089554 sbc2:func_8008BCC8 tm:func_80090D28 vs:func_80094884
+   51   9  bp:func_800950A4 comb:func_800978B0 free:func_8009592C hp:func_80091034 omt:func_80091430 sbc1:func_80089E5C sbc2:func_8008C5D0 tm:func_80091630 vs:func_8009518C
+   50   9  bp:func_80064398 comb:func_80065428 free:func_80064F70 hp:func_80064588 omt:func_800644D4 sbc1:func_8006475C sbc2:func_80066438 tm:func_800644B4 vs:func_800656DC
+   50   9  bp:func_80092C3C comb:func_80095448 free:func_800934C4 hp:func_8008EBCC omt:func_8008EFC8 sbc1:func_800879F4 sbc2:func_8008A168 tm:func_8008F1C8 vs:func_80092D24
+   50   9  bp:func_80093FE0 comb:func_800967EC free:func_80094868 hp:func_8008FF70 omt:func_8009036C sbc1:func_80088D98 sbc2:func_8008B50C tm:func_8009056C vs:func_800940C8
+   48   9  bp:func_8005D760 comb:func_8005DE24 free:func_8005DAB0 hp:func_8005D74C omt:func_8005D7B8 sbc1:func_8005D784 sbc2:func_8005DE98 tm:func_8005D86C vs:func_8005E0D4
+   48   9  bp:func_8007E9EC comb:func_80080808 free:func_80080E90 hp:func_8007FFD4 omt:func_8007F05C sbc1:func_8007FE40 sbc2:func_80080CF8 tm:func_80080700 vs:func_80080368
+   48   9  bp:func_8007F2A8 comb:func_800810C4 free:func_8008174C hp:func_80080890 omt:func_8007F918 sbc1:func_800806FC sbc2:func_800815B4 tm:func_80080FBC vs:func_80080C24
+   47   9  bp:func_8006A8A0 comb:func_8006BE3C free:func_8006CAA0 hp:func_8006BC14 omt:func_8006AC38 sbc1:func_8006B9A4 sbc2:func_8006C934 tm:func_8006ACF8 vs:func_8006C034
+   47   9  bp:func_8007EB1C comb:func_80080938 free:func_80080FC0 hp:func_80080104 omt:func_8007F18C sbc1:func_8007FF70 sbc2:func_80080E28 tm:func_80080830 vs:func_80080498
+   47   9  bp:func_8007EBD8 comb:func_800809F4 free:func_8008107C hp:func_800801C0 omt:func_8007F248 sbc1:func_8008002C sbc2:func_80080EE4 tm:func_800808EC vs:func_80080554
+   44   9  bp:func_80094FF4 comb:func_80097800 free:func_8009587C hp:func_80090F84 omt:func_80091380 sbc1:func_80089DAC sbc2:func_8008C520 tm:func_80091580 vs:func_800950DC
+   42   9  bp:func_8008E8D4 comb:func_800910E0 free:func_8008F15C hp:func_8008A864 omt:func_8008AC60 sbc1:func_8008368C sbc2:func_80085E00 tm:func_8008AE60 vs:func_8008E9BC
+   41   9  bp:func_8005D820 comb:func_8005DEE4 free:func_8005DB70 hp:func_8005D80C omt:func_8005D878 sbc1:func_8005D844 sbc2:func_8005DF58 tm:func_8005D92C vs:func_8005E194
+   40   9  bp:func_80060BA4 comb:func_80061B80 free:func_80061484 hp:func_80060DB8 omt:func_80060D04 sbc1:func_80061088 sbc2:func_80062E04 tm:func_80060D04 vs:func_80061CF4
+   39   9  bp:func_80093478 comb:func_80095C84 free:func_80093D00 hp:func_8008F408 omt:func_8008F804 sbc1:func_80088230 sbc2:func_8008A9A4 tm:func_8008FA04 vs:func_80093560
+   39   9  bp:func_80095170 comb:func_8009797C free:func_800959F8 hp:func_80091100 omt:func_800914FC sbc1:func_80089F28 sbc2:func_8008C69C tm:func_800916FC vs:func_80095258
+   38   9  bp:func_8007BF50 comb:func_8007DD6C free:func_8007E3F4 hp:func_8007D538 omt:func_8007C5C0 sbc1:func_8007D3A4 sbc2:func_8007E25C tm:func_8007DC64 vs:func_8007D8CC
+   38   9  bp:func_8008E97C comb:func_80091188 free:func_8008F204 hp:func_8008A90C omt:func_8008AD08 sbc1:func_80083734 sbc2:func_80085EA8 tm:func_8008AF08 vs:func_8008EA64
+   37   9  bp:func_8007BFE8 comb:func_8007DE04 free:func_8007E48C hp:func_8007D5D0 omt:func_8007C658 sbc1:func_8007D43C sbc2:func_8007E2F4 tm:func_8007DCFC vs:func_8007D964
+   37   9  bp:func_80093684 comb:func_80095E90 free:func_80093F0C hp:func_8008F614 omt:func_8008FA10 sbc1:func_8008843C sbc2:func_8008ABB0 tm:func_8008FC10 vs:func_8009376C
+   36   9  bp:func_80068F40 comb:func_8006A1A0 free:func_8006AE5C hp:func_80069338 omt:func_80069080 sbc1:func_80069DEC sbc2:func_8006AF5C tm:func_80069030 vs:func_8006A398
+   36   9  bp:func_8006AC30 comb:func_8006C2C8 free:func_8006CE9C hp:func_8006BFBC omt:func_8006B034 sbc1:func_8006BDA0 sbc2:func_8006CCC4 tm:func_8006B110 vs:func_8006C3DC
+   35   9  bp:func_8005AEA8 comb:func_8005AEA4 free:func_8005AF4C hp:func_8005AEB8 omt:func_8005AEB8 sbc1:func_8005AEB4 sbc2:func_8005AEE0 tm:func_8005AEB8 vs:func_8005AEA8
+   35   9  bp:func_8007BEC4 comb:func_8007DCE0 free:func_8007E368 hp:func_8007D4AC omt:func_8007C534 sbc1:func_8007D318 sbc2:func_8007E1D0 tm:func_8007DBD8 vs:func_8007D840
+   34   9  bp:func_8007455C comb:func_8007623C free:func_800768C0 hp:func_80075A04 omt:func_80074A8C sbc1:func_80075870 sbc2:func_80076868 tm:func_80075B30 vs:func_80075D98
+   34   9  bp:func_80078DAC comb:func_8007ABC8 free:func_8007B250 hp:func_8007A394 omt:func_8007941C sbc1:func_8007A200 sbc2:func_8007B0B8 tm:func_8007AAC0 vs:func_8007A728
+   33   9  bp:func_80060B20 comb:func_80061AFC free:func_80061400 hp:func_80060D34 omt:func_80060C80 sbc1:func_80061004 sbc2:func_80062D80 tm:func_80060C80 vs:func_80061C70
+   33   9  bp:func_800944E8 comb:func_80096CF4 free:func_80094D70 hp:func_80090478 omt:func_80090874 sbc1:func_800892A0 sbc2:func_8008BA14 tm:func_80090A74 vs:func_800945D0
+   32   9  bp:func_80069934 comb:func_8006AB94 free:func_8006B850 hp:func_8006A8CC omt:func_80069A74 sbc1:func_8006A7E0 sbc2:func_8006B950 tm:func_80069AB4 vs:func_8006AD80
+   30   9  bp:func_8008F878 comb:func_80092084 free:func_80090100 hp:func_8008B808 omt:func_8008BC04 sbc1:func_80084630 sbc2:func_80086DA4 tm:func_8008BE04 vs:func_8008F960
+   29   9  bp:func_80093864 comb:func_80096070 free:func_800940EC hp:func_8008F7F4 omt:func_8008FBF0 sbc1:func_8008861C sbc2:func_8008AD90 tm:func_8008FDF0 vs:func_8009394C
+   28   9  bp:func_80074630 comb:func_80076310 free:func_80076994 hp:func_80075AD8 omt:func_80074B60 sbc1:func_80075944 sbc2:func_8007693C tm:func_80075C04 vs:func_80075E6C
+   28   9  bp:func_8007EAAC comb:func_800808C8 free:func_80080F50 hp:func_80080094 omt:func_8007F11C sbc1:func_8007FF00 sbc2:func_80080DB8 tm:func_800807C0 vs:func_80080428
+   28   9  bp:func_8009456C comb:func_80096D78 free:func_80094DF4 hp:func_800904FC omt:func_800908F8 sbc1:func_80089324 sbc2:func_8008BA98 tm:func_80090AF8 vs:func_80094654
+   27   9  bp:func_800648D8 comb:func_800658FC free:func_80066790 hp:func_80064A5C omt:func_80064998 sbc1:func_80064C30 sbc2:func_80066950 tm:func_8006496C vs:func_80065BEC
+   26   9  bp:func_8005F0F0 comb:func_8005FC1C free:func_8005F61C hp:func_8005F198 omt:func_8005F118 sbc1:func_8005EFF8 sbc2:func_8005FD70 tm:func_8005F150 vs:func_8005FCF4
+   26   9  bp:func_800699B4 comb:func_8006AC14 free:func_8006B8D0 hp:func_8006A94C omt:func_80069AF4 sbc1:func_8006A860 sbc2:func_8006B9D0 tm:func_80069B34 vs:func_8006AE00
+   26   9  bp:func_80092D7C comb:func_80095588 free:func_80093604 hp:func_8008ED0C omt:func_8008F108 sbc1:func_80087B34 sbc2:func_8008A2A8 tm:func_8008F308 vs:func_80092E64
+   25   9  bp:func_800733BC comb:func_80074F6C free:func_80075720 hp:func_800748F4 omt:func_800738EC sbc1:func_800746D0 sbc2:func_800756C8 tm:func_8007352C vs:func_80074C70
+   24   9  bp:func_80068AB0 comb:func_80069CE0 free:func_8006A99C hp:func_80068E00 omt:func_80068BC0 sbc1:func_80068E24 sbc2:func_8006AAF0 tm:func_80068BA8 vs:func_80069EC0
+   24   9  bp:func_8007516C comb:func_80076EF8 free:func_80077580 hp:func_800766C4 omt:func_8007574C sbc1:func_80076530 sbc2:func_80077478 tm:func_800767F0 vs:func_80076A58
+   23   9  bp:func_800731A8 comb:func_80074D58 free:func_8007550C hp:func_800746EC omt:func_800736D8 sbc1:func_800744BC sbc2:func_800754B4 tm:func_80073318 vs:func_80074A5C
+   23   9  bp:func_8008EC18 comb:func_80091424 free:func_8008F4A0 hp:func_8008ABA8 omt:func_8008AFA4 sbc1:func_800839D0 sbc2:func_80086144 tm:func_8008B1A4 vs:func_8008ED00
+   22   9  bp:func_8005B87C comb:func_8005B968 free:func_8005BA24 hp:func_8005B84C omt:func_8005B850 sbc1:func_8005B814 sbc2:func_8005BAE0 tm:func_8005B844 vs:func_8005BA10
+   22   9  bp:func_80063028 comb:func_80064094 free:func_80063B60 hp:func_80063218 omt:func_80063164 sbc1:func_80063410 sbc2:func_800650CC tm:func_80063144 vs:func_80064300
+   22   9  bp:func_800749E0 comb:func_8007676C free:func_80076DF4 hp:func_80075F38 omt:func_80074FC0 sbc1:func_80075DA4 sbc2:func_80076CEC tm:func_80076064 vs:func_800762CC
+   22   9  bp:func_8007CC54 comb:func_8007EA70 free:func_8007F0F8 hp:func_8007E23C omt:func_8007D2C4 sbc1:func_8007E0A8 sbc2:func_8007EF60 tm:func_8007E968 vs:func_8007E5D0
+   22   9  bp:func_80092D24 comb:func_80095530 free:func_800935AC hp:func_8008ECB4 omt:func_8008F0B0 sbc1:func_80087ADC sbc2:func_8008A250 tm:func_8008F2B0 vs:func_80092E0C
+   22   9  bp:func_80094F9C comb:func_800977A8 free:func_80095824 hp:func_80090F2C omt:func_80091328 sbc1:func_80089D54 sbc2:func_8008C4C8 tm:func_80091528 vs:func_80095084
+   21   9  bp:func_8007C8B8 comb:func_8007E6D4 free:func_8007ED5C hp:func_8007DEA0 omt:func_8007CF28 sbc1:func_8007DD0C sbc2:func_8007EBC4 tm:func_8007E5CC vs:func_8007E234
+   21   9  bp:func_8007D464 comb:func_8007F280 free:func_8007F908 hp:func_8007EA4C omt:func_8007DAD4 sbc1:func_8007E8B8 sbc2:func_8007F770 tm:func_8007F178 vs:func_8007EDE0
+   21   9  bp:func_8007E998 comb:func_800807B4 free:func_80080E3C hp:func_8007FF80 omt:func_8007F008 sbc1:func_8007FDEC sbc2:func_80080CA4 tm:func_800806AC vs:func_80080314
+   21   9  bp:func_80093A40 comb:func_8009624C free:func_800942C8 hp:func_8008F9D0 omt:func_8008FDCC sbc1:func_800887F8 sbc2:func_8008AF6C tm:func_8008FFCC vs:func_80093B28
+   21   9  bp:func_80095338 comb:func_80097B44 free:func_80095BC0 hp:func_800912C8 omt:func_800916C4 sbc1:func_8008A0F0 sbc2:func_8008C864 tm:func_800918C4 vs:func_80095420
+   20   9  bp:func_80074A38 comb:func_800767C4 free:func_80076E4C hp:func_80075F90 omt:func_80075018 sbc1:func_80075DFC sbc2:func_80076D44 tm:func_800760BC vs:func_80076324
+   20   9  bp:func_80074A88 comb:func_80076814 free:func_80076E9C hp:func_80075FE0 omt:func_80075068 sbc1:func_80075E4C sbc2:func_80076D94 tm:func_8007610C vs:func_80076374
+   20   9  bp:func_8007E24C comb:func_80080068 free:func_800806F0 hp:func_8007F834 omt:func_8007E8BC sbc1:func_8007F6A0 sbc2:func_80080558 tm:func_8007FF60 vs:func_8007FBC8
+   19   9  bp:func_8005F570 comb:func_8006009C free:func_8005FA9C hp:func_8005F618 omt:func_8005F598 sbc1:func_8005F478 sbc2:func_800601F0 tm:func_8005F5D0 vs:func_80060174
+   19   9  bp:func_8005FBFC comb:func_80060BD8 free:func_800604DC hp:func_8005FE9C omt:func_8005FDB0 sbc1:func_80060134 sbc2:func_80061E5C tm:func_8005FC9C vs:func_80060D4C
+   19   9  bp:func_8006F408 comb:func_80070C78 free:func_80071400 hp:func_80070524 omt:func_8006F598 sbc1:func_80070304 sbc2:func_800716A4 tm:func_8006F560 vs:func_800709D4
+   19   9  bp:func_8007315C comb:func_80074D0C free:func_800754C0 hp:func_800746A0 omt:func_8007368C sbc1:func_80074470 sbc2:func_80075468 tm:func_800732CC vs:func_80074A10
+   19   9  bp:func_800745E4 comb:func_800762C4 free:func_80076948 hp:func_80075A8C omt:func_80074B14 sbc1:func_800758F8 sbc2:func_800768F0 tm:func_80075BB8 vs:func_80075E20
+   18   9  bp:func_80062D70 comb:func_80063DDC free:func_800638A8 hp:func_80062F60 omt:func_80062EAC sbc1:func_80063158 sbc2:func_80064E14 tm:func_80062E8C vs:func_80064048
+   18   9  bp:func_800744DC comb:func_800761BC free:func_80076840 hp:func_80075984 omt:func_80074A0C sbc1:func_800757F0 sbc2:func_800767E8 tm:func_80075AB0 vs:func_80075D18
+   18   9  bp:func_800751CC comb:func_80076F58 free:func_800775E0 hp:func_80076724 omt:func_800757AC sbc1:func_80076590 sbc2:func_800774D8 tm:func_80076850 vs:func_80076AB8
+   18   9  bp:func_8007CAFC comb:func_8007E918 free:func_8007EFA0 hp:func_8007E0E4 omt:func_8007D16C sbc1:func_8007DF50 sbc2:func_8007EE08 tm:func_8007E810 vs:func_8007E478
+   17   9  bp:func_8007E954 comb:func_80080770 free:func_80080DF8 hp:func_8007FF3C omt:func_8007EFC4 sbc1:func_8007FDA8 sbc2:func_80080C60 tm:func_80080668 vs:func_800802D0
+   14   9  bp:func_8005F714 comb:func_800606F0 free:func_8005FFF4 hp:func_8005F9B4 omt:func_8005F8E0 sbc1:func_8005FC64 sbc2:func_80061974 tm:func_8005F7B4 vs:func_800607C8
+   13   9  bp:func_80069614 comb:func_8006A874 free:func_8006B530 hp:func_80069A18 omt:func_80069754 sbc1:func_8006A4C0 sbc2:func_8006B630 tm:func_80069704 vs:func_8006AA6C
+   12   9  bp:func_80070660 comb:func_80072164 free:func_80072918 hp:func_80071A10 omt:func_80070A64 sbc1:func_800717D0 sbc2:func_80072B94 tm:func_80070A4C vs:func_80071EC0
+   12   9  bp:func_80093A10 comb:func_8009621C free:func_80094298 hp:func_8008F9A0 omt:func_8008FD9C sbc1:func_800887C8 sbc2:func_8008AF3C tm:func_8008FF9C vs:func_80093AF8
+   10   9  bp:func_80063000 comb:func_8006406C free:func_80063B38 hp:func_800631F0 omt:func_8006313C sbc1:func_800633E8 sbc2:func_800650A4 tm:func_8006311C vs:func_800642D8
+    9   9  bp:func_8005B8D4 comb:func_8005B9C0 free:func_8005BA7C hp:func_8005B8A4 omt:func_8005B8A8 sbc1:func_8005B86C sbc2:func_8005BB38 tm:func_8005B89C vs:func_8005BA68
+    9   9  bp:func_8005B8F8 comb:func_8005B9E4 free:func_8005BAA0 hp:func_8005B8C8 omt:func_8005B8CC sbc1:func_8005B890 sbc2:func_8005BB5C tm:func_8005B8C0 vs:func_8005BA8C
+    9   9  bp:func_8007C358 comb:func_8007E174 free:func_8007E7FC hp:func_8007D940 omt:func_8007C9C8 sbc1:func_8007D7AC sbc2:func_8007E664 tm:func_8007E06C vs:func_8007DCD4
+    8   9  bp:func_8005B91C comb:func_8005BA08 free:func_8005BAC4 hp:func_8005B8EC omt:func_8005B8F0 sbc1:func_8005B8B4 sbc2:func_8005BB80 tm:func_8005B8E4 vs:func_8005BAB0
+    8   9  bp:func_80073E98 comb:func_80075A48 free:func_800761FC hp:func_80075340 omt:func_800743C8 sbc1:func_800751AC sbc2:func_800761A4 tm:func_80074008 vs:func_800756D4
+    8   9  bp:func_80078E34 comb:func_8007AC50 free:func_8007B2D8 hp:func_8007A41C omt:func_800794A4 sbc1:func_8007A288 sbc2:func_8007B140 tm:func_8007AB48 vs:func_8007A7B0
+    4   9  bp:func_80072680 comb:func_80074230 free:func_800749E4 hp:func_80073BC4 omt:func_80072BB0 sbc1:func_80073994 sbc2:func_8007498C tm:func_800727F0 vs:func_80073F34
+  480   8  bp:func_800759D8 comb:func_80077764 free:func_80077DEC hp:func_80076F30 omt:func_80075FB8 sbc1:func_80076D9C sbc2:func_80077CE4 vs:func_800772C4
+  352   8  bp:func_8007882C comb:func_8007A648 free:func_8007ACD0 hp:func_80079E14 omt:func_80078E9C sbc1:func_80079C80 sbc2:func_8007AB38 tm:func_8007A540
+  125   8  bp:func_8005BAEC comb:func_8005BBD8 free:func_8005BC94 hp:func_8005BABC omt:func_8005BAC0 sbc1:func_8005BA84 sbc2:func_8005BD50 tm:func_8005BAB4
+  124   8  bp:func_8005FC48 comb:func_80060C24 free:func_80060528 omt:func_8005FDFC sbc1:func_80060180 sbc2:func_80061EA8 tm:func_8005FDA8 vs:func_80060D98
+  118   8  bp:func_80064574 comb:func_80065604 free:func_8006642C hp:func_80064764 omt:func_800646B0 sbc1:func_80064938 tm:func_80064690 vs:func_800658F4
+  101   8  bp:func_80061C88 bp:func_80061E1C omt:func_80061DFC omt:func_80061F90 sbc1:func_8006216C sbc1:func_80062300 tm:func_80061DE8 tm:func_80061F7C
+   85   8  bp:func_8006978C comb:func_8006A9EC free:func_8006B6A8 hp:func_8006A720 omt:func_800698CC sbc1:func_8006A638 sbc2:func_8006B7A8 tm:func_80069908
+   83   8  comb:func_80070CC4 free:func_8007144C hp:func_80070570 omt:func_8006F5E4 sbc1:func_80070350 sbc2:func_800716F0 tm:func_8006F5AC vs:func_80070A20
+   78   8  bp:func_8005E31C comb:func_8005E9E0 free:func_8005E66C hp:func_8005E308 omt:func_8005E374 sbc1:func_8005E254 sbc2:func_8005E9FC tm:func_8005E2D8
+   61   8  bp:func_8006E328 comb:func_8006FB98 free:func_80070320 hp:func_8006F444 omt:func_8006E4B8 sbc1:func_8006F224 sbc2:func_800705C4 vs:func_8006F8F4
+   45   8  bp:func_80073EB8 free:func_8007621C hp:func_80075360 omt:func_800743E8 sbc1:func_800751CC sbc2:func_800761C4 tm:func_80074028 vs:func_800756F4
+   38   8  bp:func_8005B7E4 comb:func_8005B8D0 free:func_8005B98C hp:func_8005B7B4 omt:func_8005B7B8 sbc1:func_8005B77C sbc2:func_8005BA48 tm:func_8005B7AC
+   25   8  bp:func_8006A738 comb:func_8006BCD4 free:func_8006C938 hp:func_8006BAAC omt:func_8006AAD0 sbc1:func_8006B83C sbc2:func_8006C7CC tm:func_8006AB90
+   22   8  bp:func_80068FD0 comb:func_8006A230 free:func_8006AEEC omt:func_80069110 sbc1:func_80069E7C sbc2:func_8006AFEC tm:func_800690C0 vs:func_8006A428
+   22   8  bp:func_8006A6A4 comb:func_8006BB5C free:func_8006C818 hp:func_8006B98C omt:func_8006AA3C sbc1:func_8006B7A8 tm:func_8006AAAC vs:func_8006BD58
+   17   8  comb:func_80069D40 free:func_8006A9FC hp:func_80068E60 omt:func_80068C20 sbc1:func_80068E84 sbc2:func_8006AB50 tm:func_80068C08 vs:func_80069F20
+  435   7  bp:func_8005DA14 comb:func_8005E0D8 free:func_8005DD64 hp:func_8005DA00 omt:func_8005DA6C sbc1:func_8005DA38 tm:func_8005D9D0
+  128   7  bp:func_8006A468 comb:func_8006B920 free:func_8006C5DC omt:func_8006A800 sbc1:func_8006B56C sbc2:func_8006C484 vs:func_8006BB1C
+   86   7  comb:func_80076614 free:func_80076C9C hp:func_80075DE0 omt:func_80074E68 sbc1:func_80075C4C tm:func_80075F0C vs:func_80076174
+   84   7  bp:func_8005D8C4 comb:func_8005DF88 free:func_8005DC14 hp:func_8005D8B0 omt:func_8005D91C sbc1:func_8005D8E8 vs:func_8005E238
+   60   7  comb:func_80078470 free:func_80078AF8 hp:func_80077C3C omt:func_80076CC4 sbc1:func_80077AA8 tm:func_80078024 vs:func_80077FD0
+   59   7  bp:func_800891D0 comb:func_8008B9DC free:func_80089A58 hp:func_8008A778 omt:func_80088568 tm:func_8008AD74 vs:func_800892B8
+   34   7  mode_sel:func_8006B318 mode_sel:func_8006C970 bp:func_80088DF8 comb:func_8008B604 free:func_80089680 omt:func_80086C84 vs:func_80088EE0
+   29   7  bp:func_8007F454 comb:func_80081270 free:func_800818F8 hp:func_80080A3C omt:func_8007FAC4 tm:func_80081168 vs:func_80080DD0
+   21   7  bp:func_800698E0 comb:func_8006AB40 free:func_8006B7FC omt:func_80069A20 sbc1:func_8006A78C sbc2:func_8006B8FC vs:func_8006AD2C
+   17   7  bp:func_8005F74C comb:func_80060728 free:func_8006002C hp:func_8005F9EC sbc2:func_800619AC tm:func_8005F7EC vs:func_80060800
+    2   7  bp:func_80073F6C free:func_800762D0 hp:func_80075414 omt:func_8007449C sbc1:func_80075280 sbc2:func_80076278 tm:func_800740DC
+  419   6  mode_sel:func_8006A220 main_sel:func_800764D4 bp:func_80087D00 comb:func_8008A50C free:func_80088588 vs:func_80087DE8
+  407   6  mode_sel:func_80069BC4 main_sel:func_80075E78 bp:func_800876A4 comb:func_80089EB0 free:func_80087F2C vs:func_8008778C
+  280   6  mode_sel:func_8006A8AC main_sel:func_80076B60 bp:func_8008838C comb:func_8008AB98 free:func_80088C14 vs:func_80088474
+  269   6  bp:func_80073F74 comb:func_80075C54 free:func_800762D8 sbc1:func_80075288 tm:func_80075548 vs:func_800757B0
+  264   6  bp:func_800887EC comb:func_8008AFF8 free:func_80089074 hp:func_80088A34 omt:func_80086864 vs:func_800888D4
+  166   6  free:func_80076A04 hp:func_80075B48 omt:func_80074BD0 sbc1:func_800759B4 tm:func_80075C74 vs:func_80075EDC
+  156   6  mode_sel:func_80069954 main_sel:func_80075C08 bp:func_80087434 comb:func_80089C40 free:func_80087CBC vs:func_8008751C
+  110   6  comb:func_8006B370 free:func_8006C02C omt:func_8006A250 sbc1:func_8006AFBC tm:func_8006A290 vs:func_8006B56C
+  108   6  bp:func_800641E8 comb:func_80065278 hp:func_800643D8 omt:func_80064324 sbc1:func_800645AC tm:func_80064304
+  101   6  comb:func_80062CF8 comb:func_80062E8C free:func_8006259C free:func_80062730 vs:func_80062E8C vs:func_80063020
+   40   6  comb:func_8006B2D0 free:func_8006BF8C hp:func_8006B008 omt:func_8006A1B0 sbc1:func_8006AF1C tm:func_8006A1F0
+   30   6  bp:func_80062CC0 comb:func_80063D2C hp:func_80062EB0 omt:func_80062DFC sbc1:func_800630A8 sbc2:func_80064D64
+  212   5  bp:func_80088E80 comb:func_8008B68C free:func_80089708 omt:func_80086D0C vs:func_80088F68
+  179   5  bp:func_8008C3A4 comb:func_8008EBB0 free:func_8008CC2C hp:func_80087228 vs:func_8008C48C
+  127   5  bp:func_8008C670 comb:func_8008EE7C free:func_8008CEF8 hp:func_800874F4 vs:func_8008C758
+   51   5  bp:func_8005F024 hp:func_8005F0CC omt:func_8005F04C sbc1:func_8005EF2C tm:func_8005F084
+   20   5  comb:func_8006BBB4 free:func_8006C870 hp:func_8006B9E4 sbc2:func_8006C704 tm:func_8006AB04
+   15   5  comb:func_8006BC04 free:func_8006C8C0 hp:func_8006BA34 sbc2:func_8006C754 vs:func_8006BE2C
+  894   4  bp:func_8008C86C comb:func_8008F078 free:func_8008D0F4 vs:func_8008C954
+  784   4  bp:func_80089A90 comb:func_8008C29C free:func_8008A318 vs:func_80089B78
+  687   4  bp:func_8008B6C0 comb:func_8008DECC free:func_8008BF48 vs:func_8008B7A8
+  573   4  bp:func_8006B29C omt:func_8006B42C sbc1:func_8006C198 tm:func_8006B5F4
+  487   4  bp:func_800892BC comb:func_8008BAC8 free:func_80089B44 vs:func_800893A4
+  484   4  bp:func_80063A58 omt:func_80063B94 sbc1:func_80063E1C tm:func_80063B74
+  459   4  bp:func_8006FF34 omt:func_80070338 sbc1:func_800710A4 tm:func_80070320
+  437   4  bp:func_8008A6D0 comb:func_8008CEDC free:func_8008AF58 vs:func_8008A7B8
+  395   4  bp:func_8005FE38 omt:func_8005FFEC sbc1:func_80060370 tm:func_8005FF98
+  352   4  bp:func_80086EB4 comb:func_800896C0 free:func_8008773C vs:func_80086F9C
+  331   4  bp:func_80073600 omt:func_80073B30 sbc1:func_80074914 tm:func_80073770
+  289   4  bp:func_8008E114 comb:func_80090920 free:func_8008E99C vs:func_8008E1FC
+  262   4  bp:func_8005F158 omt:func_8005F180 sbc1:func_8005F060 tm:func_8005F1B8
+  259   4  bp:func_80063510 hp:func_80063700 omt:func_8006364C tm:func_8006362C
+  249   4  bp:func_80069C8C omt:func_80069DCC sbc1:func_8006AB38 tm:func_80069E0C
+  241   4  bp:func_8008B2FC comb:func_8008DB08 free:func_8008BB84 vs:func_8008B3E4
+  239   4  bp:func_800612DC omt:func_80061450 sbc1:func_800617C0 tm:func_8006143C
+  232   4  bp:func_80068BA0 omt:func_80068CE0 sbc1:func_80069A4C tm:func_80068C90
+  219   4  bp:func_8008ADA4 comb:func_8008D5B0 free:func_8008B62C vs:func_8008AE8C
+  216   4  bp:func_80071D78 omt:func_80072190 sbc1:func_80072EFC tm:func_80071E3C
+  213   4  bp:func_8005ECD0 omt:func_8005ECF8 sbc1:func_8005EBD8 tm:func_8005ED30
+  207   4  bp:func_8008E598 comb:func_80090DA4 free:func_8008EE20 vs:func_8008E680
+  201   4  bp:func_8008DC20 comb:func_8009042C free:func_8008E4A8 vs:func_8008DD08
+  176   4  bp:func_8008D888 comb:func_80090094 free:func_8008E110 vs:func_8008D970
+  171   4  bp:func_8005EA24 omt:func_8005EA4C sbc1:func_8005E92C tm:func_8005EA84
+  166   4  bp:func_8005F964 omt:func_8005FB18 sbc1:func_8005FE9C tm:func_8005FA04
+  166   4  bp:func_800607F0 omt:func_80060950 sbc1:func_80060CD4 tm:func_80060950
+  156   4  bp:func_80061698 omt:func_8006180C sbc1:func_80061B7C tm:func_800617F8
+  156   4  bp:func_80069028 omt:func_80069168 sbc1:func_80069ED4 tm:func_80069118
+  147   4  bp:func_8006ECA4 omt:func_8006EE34 sbc1:func_8006FBA0 tm:func_8006EDFC
+  138   4  bp:func_80060C44 omt:func_80060DA4 sbc1:func_80061128 tm:func_80060DA4
+  138   4  bp:func_8008C17C comb:func_8008E988 free:func_8008CA04 vs:func_8008C264
+  137   4  bp:func_8008D664 comb:func_8008FE70 free:func_8008DEEC vs:func_8008D74C
+  123   4  bp:func_80088C0C comb:func_8008B418 free:func_80089494 vs:func_80088CF4
+  123   4  bp:func_8008B110 comb:func_8008D91C free:func_8008B998 vs:func_8008B1F8
+  116   4  bp:func_8008DF44 comb:func_80090750 free:func_8008E7CC vs:func_8008E02C
+  111   4  bp:func_80086CF8 comb:func_80089504 free:func_80087580 vs:func_80086DE0
+  110   4  bp:func_80073204 omt:func_80073734 sbc1:func_80074518 tm:func_80073374
+  109   4  bp:func_80061908 omt:func_80061A7C sbc1:func_80061DEC tm:func_80061A68
+  109   4  bp:func_80073CE4 omt:func_80074214 sbc1:func_80074FF8 tm:func_80073E54
+  103   4  comb:func_8005D774 sbc1:func_8005D1C4 sbc2:func_8005D744 tm:func_8005D28C
+   90   4  bp:func_80061ABC omt:func_80061C30 sbc1:func_80061FA0 tm:func_80061C1C
+   79   4  bp:func_8006391C omt:func_80063A58 sbc1:func_80063CE0 tm:func_80063A38
+   72   4  comb:func_800657DC hp:func_8006493C sbc1:func_80064B10 vs:func_80065ACC
+   71   4  bp:func_8005E700 omt:func_8005E758 sbc1:func_8005E638 tm:func_8005E6BC
+   69   4  bp:func_8006865C omt:func_80068700 sbc1:func_80068964 tm:func_80068754
+   65   4  bp:func_8005F5BC omt:func_8005F5E4 sbc1:func_8005F4C4 tm:func_8005F61C
+   65   4  bp:func_8006A79C omt:func_8006AB34 sbc1:func_8006B8A0 tm:func_8006ABF4
+   54   4  bp:func_8008DB48 comb:func_80090354 free:func_8008E3D0 vs:func_8008DC30
+   49   4  bp:func_8005B720 omt:func_8005B6F4 sbc1:func_8005B6B8 tm:func_8005B6E8
+   30   4  bp:func_800685E4 omt:func_80068688 sbc1:func_800688EC tm:func_800686DC
+   27   4  bp:func_8005F8F8 omt:func_8005FAAC sbc1:func_8005FE30 tm:func_8005F998
+   25   4  bp:func_80061C24 omt:func_80061D98 sbc1:func_80062108 tm:func_80061D84
+   20   4  bp:func_80073420 omt:func_80073950 sbc1:func_80074734 tm:func_80073590
+   20   4  bp:func_80073470 omt:func_800739A0 sbc1:func_80074784 tm:func_800735E0
+   18   4  bp:func_8005F790 omt:func_8005F944 sbc1:func_8005FCC8 tm:func_8005F830
+   16   4  bp:func_8005E6C0 omt:func_8005E718 sbc1:func_8005E5F8 tm:func_8005E67C
+   14   4  bp:func_80089A58 comb:func_8008C264 free:func_8008A2E0 vs:func_80089B40
+ 5893   3  bp:func_8007F4C8 omt:func_8007FB38 tm:func_800811DC
+ 5893   3  comb:func_800812E4 free:func_8008196C vs:func_80080E44
+ 1510   3  comb:func_800874E0 omt:func_80088C3C sbc1:func_80081668
+  840   3  bp:func_8006BCA0 omt:func_8006BE30 sbc1:func_8006CB9C
+  840   3  comb:func_8006D510 free:func_8006DC98 vs:func_8006D26C
+  573   3  comb:func_8006CB0C free:func_8006D294 vs:func_8006C868
+  494   3  comb:func_80064AC0 free:func_800645C0 vs:func_80064D2C
+  459   3  comb:func_80071A38 free:func_800721EC vs:func_80071794
+  422   3  comb:func_80088C78 omt:func_8008A3D4 sbc1:func_80082E00
+  395   3  comb:func_80060E14 free:func_80060718 vs:func_80060F88
+  390   3  comb:func_80063714 free:func_80063114 vs:func_800638B4
+  360   3  mode_sel:func_8006BFB0 main_sel:func_80077E1C omt:func_800862C4
+  334   3  comb:func_80070E10 free:func_80071598 vs:func_80070B6C
+  334   3  omt:func_8006F730 sbc1:func_8007049C tm:func_8006F6F8
+  284   3  bp:func_80060E6C sbc1:func_80061350 tm:func_80060FCC
+  279   3  mode_sel:func_8006D100 main_sel:func_80078E10 hp:func_800885D8
+  265   3  bp:func_80061FB0 omt:func_80062124 sbc1:func_80062494
+  262   3  comb:func_8005FC84 free:func_8005F684 vs:func_8005FD5C
+  239   3  comb:func_800622D8 free:func_80061BF0 vs:func_8006246C
+  232   3  comb:func_80069E00 free:func_8006AABC vs:func_80069FF8
+  227   3  comb:func_80061440 free:func_80060D44 vs:func_800615B4
+  215   3  comb:func_8005F7EC free:func_8005F1EC vs:func_8005F894
+  211   3  hp:ovl_hp_entry omt:ovl_omt_entry tm:ovl_tm_entry
+  208   3  free:func_8006CB5C omt:func_8006ACF4 sbc1:func_8006BA60
+  189   3  comb:func_800871EC omt:func_80088948 sbc1:func_80081374
+  170   3  comb:func_8005F544 free:func_8005EF44 vs:func_8005F5EC
+  166   3  comb:func_800617CC free:func_800610D0 vs:func_80061940
+  159   3  bp:func_8005B4A4 omt:func_8005B478 tm:func_8005B46C
+  156   3  comb:func_8006A288 free:func_8006AF44 vs:func_8006A480
+  147   3  comb:func_80070514 free:func_80070C9C vs:func_80070270
+  143   3  bp:func_8005E0E0 omt:func_8005E138 tm:func_8005E09C
+  143   3  comb:func_8005E7A4 free:func_8005E430 vs:func_8005E9F8
+  138   3  comb:func_80061C20 free:func_80061524 vs:func_80061D94
+  125   3  comb:func_80089310 omt:func_8008AA6C sbc1:func_80083498
+  114   3  free:func_8005D4BC hp:func_8005D170 omt:func_8005D1CC
+  110   3  comb:func_80074DB4 free:func_80075568 vs:func_80074AB8
+  110   3  omt:func_8007405C sbc1:func_80074E40 tm:func_80073C9C
+  109   3  comb:func_80062978 free:func_8006221C vs:func_80062B0C
+  109   3  comb:func_80075894 free:func_80076048 vs:func_80075520
+   98   3  comb:func_80086EF8 omt:func_80088654 sbc1:func_80081080
+   91   3  comb:func_80087080 omt:func_800887DC sbc1:func_80081208
+   90   3  comb:func_80062B2C free:func_800623D0 vs:func_80062CC0
+   88   3  comb:func_80073254 free:func_80073A08 vs:func_80072FB0
+   80   3  omt:func_800739F0 sbc1:func_800747D4 tm:func_80073630
+   79   3  comb:func_80064984 free:func_80064484 vs:func_80064BF0
+   75   3  comb:func_800699A0 free:func_8006A65C vs:func_80069B80
+   71   3  comb:func_8005EDC4 free:func_8005EA50 vs:func_8005EEE0
+   69   3  comb:func_8006988C free:func_8006A548 vs:func_80069A6C
+   65   3  comb:func_8006BD38 free:func_8006C99C vs:func_8006BF30
+   62   3  mode_sel:func_8006D008 mode_sel:func_8006DFF0 main_sel:func_80078D18
+   45   3  main_sel:func_80069814 ending:func_8005B49C ending:func_8005F7E0
+   30   3  comb:func_80069814 free:func_8006A4D0 vs:func_800699F4
+   27   3  comb:func_800608D4 free:func_800601D8 vs:func_800609AC
+   25   3  comb:func_80062C94 free:func_80062538 vs:func_80062E28
+   20   3  comb:func_80074FD0 free:func_80075784 vs:func_80074CD4
+   20   3  comb:func_80075020 free:func_800757D4 vs:func_80074D24
+   18   3  comb:func_8006076C free:func_80060070 vs:func_80060844
+   16   3  comb:func_8005ED84 free:func_8005EA10 vs:func_8005EEA0
+  602   2  comb:func_800728EC free:func_800730A0
+  602   2  omt:func_800711EC sbc1:func_80071F58
+  436   2  omt:func_8006FC68 sbc1:func_800709D4
+  386   2  main_sel:func_80074EC4 ending:func_80061350
+  373   2  hp:func_800628DC omt:func_80062828
+  331   2  comb:func_800751B0 free:func_80075964
+  304   2  omt:func_80071CD0 sbc1:func_80072A3C
+  265   2  omt:func_8005D394 sbc1:func_8005D360
+  258   2  comb:func_8006457C vs:func_800647E8
+  249   2  comb:func_8006AEEC free:func_8006BBA8
+  246   2  mode_sel:func_8006E778 tm:func_80088A60
+  227   2  bp:func_80060464 tm:func_800605C4
+  216   2  mode_sel:func_8006F738 ending:func_80062A68
+  216   2  comb:func_8007379C free:func_8007403C
+  207   2  bp:ovl_bp_entry vs:ovl_vs_entry
+  206   2  omt:func_80060618 sbc1:func_8006099C
+  194   2  hp:func_8008A470 omt:func_80088260
+  187   2  hp:func_8006BCD0 vs:func_8006C0F0
+  185   2  comb:func_80062694 vs:func_80062828
+  181   2  bp:func_8006A95C sbc2:func_8006C9F0
+  177   2  mode_sel:func_8006E0E8 tm:func_800883D0
+  173   2  comb:func_80063460 vs:func_80063600
+  168   2  omt:func_80085AB4 sbc1:func_80080C10
+  166   2  comb:func_80060940 free:func_80060244
+  160   2  comb:func_80060328 vs:func_80060400
+  144   2  comb:func_800600E8 vs:func_800601C0
+  143   2  omt:func_80085878 sbc1:func_800809D4
+  132   2  bp:func_800746A0 sbc2:func_800769AC
+  126   2  free:func_80064D78 vs:func_800654E4
+  116   2  omt:func_80085D54 sbc1:func_80080EB0
+  107   2  comb:func_8005F398 vs:func_8005F440
+  102   2  omt:func_80068814 sbc1:func_80068A78
+   99   2  bp:func_8006474C free:func_80066604
+   95   2  main_sel:func_80077A8C omt:func_80085F24
+   95   2  omt:func_80071B54 sbc1:func_800728C0
+   93   2  mode_sel:func_80068788 ending:func_80061F30
+   89   2  mode_sel:func_8006DE8C tm:func_80088164
+   89   2  mode_sel:func_8006EE30 main_sel:func_80079CD4
+   89   2  main_sel:func_80078BB4 hp:func_8008836C
+   88   2  bp:func_80071744 tm:func_80071B3C
+   85   2  omt:func_8005E874 sbc1:func_8005E754
+   80   2  comb:func_80075070 free:func_80075824
+   78   2  mode_sel:func_8006ECF8 main_sel:func_80079B9C
+   76   2  mode_sel:func_8006F5D4 ending:func_80062904
+   76   2  bp:func_800748B0 sbc2:func_80076BBC
+   75   2  bp:func_80068770 tm:func_80068868
+   75   2  omt:func_8008574C sbc1:func_800808A8
+   74   2  mode_sel:func_8006898C ending:func_80062134
+   73   2  free:func_8006372C vs:func_80063ECC
+   66   2  hp:func_800884D0 tm:func_800882C8
+   65   2  sbc2:func_8006684C tm:func_80064868
+   63   2  mode_sel:func_8006F26C ending:func_8006259C
+   61   2  main_sel:func_8005D7D0 ending:func_8005B550
+   60   2  main_sel:func_80074B38 ending:func_80060FC4
+   58   2  mode_sel:func_8006FA98 ending:func_80062DC8
+   53   2  comb:func_8005FB48 free:func_8005F548
+   50   2  comb:func_8005B808 free:func_8005B8C4
+   47   2  mode_sel:func_8006864C ending:func_80061DF4
+   46   2  comb:func_800605A8 vs:func_80060680
+   45   2  sbc1:func_8005FBB0 sbc2:func_800618C0
+   41   2  mode_sel:func_800685A8 ending:func_80061D50
+   40   2  main_sel:func_80074C28 ending:func_800610B4
+   39   2  mode_sel:func_8006F068 ending:func_80062398
+   38   2  mode_sel:func_8006F48C ending:func_800627BC
+   38   2  mode_sel:func_8006F524 ending:func_80062854
+   37   2  mode_sel:func_8006F368 ending:func_80062698
+   36   2  mode_sel:func_800688FC ending:func_800620A4
+   36   2  mode_sel:func_8006F3FC ending:func_8006272C
+   36   2  comb:func_80060660 vs:func_80060738
+   35   2  mode_sel:func_8006EFDC ending:func_8006230C
+   33   2  omt:func_8005E9C8 sbc1:func_8005E8A8
+   32   2  mode_sel:func_800681B0 ending:func_80061958
+   32   2  mode_sel:func_80068708 ending:func_80061EB0
+   31   2  mode_sel:func_8006F110 ending:func_80062440
+   31   2  bp:func_80068B24 free:func_8006AA40
+   30   2  mode_sel:func_80068AB4 ending:func_8006225C
+   26   2  main_sel:func_80074D10 ending:func_8006119C
+   24   2  bp:func_800766E4 sbc2:func_800789F0
+   22   2  main_sel:func_80074AE0 ending:func_80060F6C
+   22   2  comb:func_8006BC40 vs:func_8006BE68
+   22   2  free:func_80063850 vs:func_80063FF0
+   22   2  hp:func_8006A874 tm:func_80069A5C
+   18   2  main_sel:func_80074CC8 ending:func_80061154
+   15   2  mode_sel:func_8006F1AC ending:func_800624DC
+   15   2  mode_sel:func_8006F1E8 ending:func_80062518
+   14   2  mode_sel:func_8006EFA4 ending:func_800622D4
+   11   2  omt:func_8005F918 sbc1:func_8005FC9C
+   10   2  sbc1:func_80068EC8 sbc2:func_8006AB94
+    9   2  mode_sel:func_8006F224 ending:func_80062554
+    9   2  mode_sel:func_8006F248 ending:func_80062578
+    8   2  mode_sel:func_8006F18C ending:func_800624BC
+    6   2  mode_sel:func_8006F5BC ending:func_800628EC
+    4   2  mode_sel:func_8006EF94 main_sel:func_80079E38
+    3   2  mode_sel:func_8006F104 ending:func_80062434

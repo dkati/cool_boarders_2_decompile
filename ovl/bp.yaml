@@ -9,6 +9,7 @@ options:
   compiler: PSYQ
 
   asm_path: asm/ovl/bp
+  src_path: src/ovl
   data_path: data
   build_path: build
   ld_script_path: ovl/bp.ld
@@ -44,6 +45,6 @@ segments:
     vram: 0x8005ab68
     subsegments:
       - [0x0, rodata]  # overlay ID word (must stay first)
-      - [0x4, asm]     # entry point = 0x8005ab6c
+      - [0x4, c, bp]  # entry point = 0x8005ab6c; C in src/ovl/bp.c
       - [0x3ad14, data]
   - [0x45360]

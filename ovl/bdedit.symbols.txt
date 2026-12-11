@@ -1,2 +1,4 @@
 // Symbols local to BDEDIT.BIN (loaded at 0x8005ab68)
 ovl_bdedit_entry = 0x8005ab6c; // type:func
+// ---- shared names (tools/align_shared.py) ----
+// ---- end of shared names ----
