@@ -1044,6 +1044,16 @@ git clone --depth 1 https://github.com/simonlindholm/asm-differ.git third_party/
   allocation is left. Parked in `docs/nonmatching/func_8001514C.c`.
 - Still `game: 105/163 functions in C, 0 mismatching`; binary OK.
 
+### 74. Panel drawer parked
+- `func_8001DFCC(ot, p, x, y, w, h, e, rgb, alpha, flags)`: **draws a framed
+  panel** (menu window). Two `LINE_F4`s and two `LINE_F2`s make a bevelled border,
+  shaded by `alpha`. A `POLY_G4` fill gets a diagonal gradient of `rgb` (semi-
+  transparent if flags & 0x80), and a texture page sets the blend mode (flags & 3).
+- The draft has the same size and instruction order as the original; only register
+  numbers differ. Parked in `docs/nonmatching/func_8001DFCC.c` with notes.
+- Added `LINE_F2`, `LINE_F4`, `POLY_G4` and their set macros to `psyq.h`.
+- Still `game: 105/163 functions in C, 0 mismatching`; binary OK.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.

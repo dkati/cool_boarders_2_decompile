@@ -119,7 +119,35 @@ typedef struct {
     u_char u3, v3;
     u_short pad2;
 } POLY_FT4;
+
+typedef struct {
+    u_long tag;
+    u_char r0, g0, b0, code;
+    short x0, y0, x1, y1;
+} LINE_F2;
+
+typedef struct {
+    u_long tag;
+    u_char r0, g0, b0, code;
+    short x0, y0, x1, y1, x2, y2, x3, y3;
+    u_long pad;
+} LINE_F4;
+
+typedef struct {
+    u_long tag;
+    u_char r0, g0, b0, code;
+    short x0, y0;
+    u_char r1, g1, b1, pad1;
+    short x1, y1;
+    u_char r2, g2, b2, pad2;
+    short x2, y2;
+    u_char r3, g3, b3, pad3;
+    short x3, y3;
+} POLY_G4;
 #define setPolyFT4(p) setlen(p, 9), setcode(p, 0x2C)
+#define setLineF2(p) setlen(p, 3), setcode(p, 0x40)
+#define setLineF4(p) setlen(p, 6), setcode(p, 0x4C), (p)->pad = 0x55555555
+#define setPolyG4(p) setlen(p, 8), setcode(p, 0x38)
 
 typedef struct {
     u_long tag;
