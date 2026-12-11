@@ -115,6 +115,15 @@ typedef struct {
 } Unk22;
 
 extern s32 func_80018808(void);
+/* Memory card save header pieces */
+typedef struct { u8 b[0x41]; } CardTitle;
+typedef struct { u8 b[0x20]; } CardClut;
+typedef struct { u8 b[0x180]; } CardIcon;
+extern CardTitle D_80010A48;
+extern CardClut D_80010A8C;
+extern CardIcon D_80010AAC;
+extern u8 D_80010A3C[];
+extern void func_80018044(u8 *buf, s32 type, s32 frames, CardClut *clut, CardIcon *icon, CardTitle *title);
 extern s32 func_80013C70(void);
 extern void *func_8001579C(void); /* load a random loading screen */
 extern void func_8001EFE4(void *data, s32 x, s32 y, s32 a3, s32 a4); /* image upload */
@@ -1587,7 +1596,50 @@ s32 func_8001A900(u32 slot, s16 kind, u16 *clut, u8 *pixels) {
     return result;
 }
 
-INCLUDE_ASM("asm/nonmatchings/game", func_8001AAD0);
+/* Create (or reopen) memory card file `name` for writing and build its header
+   in `buf`; `n` > 0 puts a full-width digit at the end of the title */
+s32 func_8001AAD0(char *name, u8 *buf, s32 n) {
+    CardTitle title;
+    CardClut clut;
+    CardIcon icon;
+    s32 fd;
+    s32 ok;
+    u8 *p;
+    u8 *hdr;
+    u8 *src;
+    s32 i;
+
+    ok = 1;
+    title = D_80010A48;
+    clut = D_80010A8C;
+    icon = D_80010AAC;
+    if (n > 0) {
+        title.b[0x3E] = 0x82;
+        title.b[0x3F] = n + 0x50;
+    }
+    fd = open(name, 1);
+    if (fd >= 0 || (fd = open(name, 0x20200)) >= 0) {
+        close(fd);
+    } else {
+        ok = 0;
+    }
+    if (ok) {
+        fd = open(name, 0x8002);
+    }
+    p = buf;
+    do {
+        *p++ = 0;
+    } while (p < buf + 0x2280);
+    func_80018044(buf, 2, 1, &clut, &icon, &title);
+    hdr = buf + 0x200;
+    src = D_80010A3C;
+    for (i = 0; i < 8; i++) {
+        hdr[i] = src[i];
+    }
+    ((s32 *)hdr)[2] = 0;
+    ((s32 *)hdr)[3] = 0;
+    return fd;
+}
 
 void func_8001ADC8(Image8 *dst, u16 *clut, u8 *pixels) {
     s32 i;

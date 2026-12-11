@@ -951,6 +951,19 @@ git clone --depth 1 https://github.com/simonlindholm/asm-differ.git third_party/
   types to `src/game.c`.
 - Still `game: 100/163 functions in C, 0 mismatching`; binary OK.
 
+### 67. Memory card file creator → 101/163
+- `func_8001AAD0(name, buf, n)`: **creates a memory card save file**. It makes local
+  copies of the save title (`D_80010A48`, 0x41 bytes, Shift-JIS), the icon palette
+  (`D_80010A8C`, 0x20) and the icon (`D_80010AAC`, 0x180). If `n > 0` it ends the
+  title with a full-width digit (0x82, 0x50+n). It checks the file can be opened
+  (or created with mode 0x20200), reopens it for writing (0x8002), clears the
+  0x2280-byte buffer, builds the header with `func_80018044` and puts an 8-byte tag
+  (`D_80010A3C`) at +0x200. It returns the file handle.
+  - Matching: the clear loop is a `do`-`while`; the tag copy uses a `src` pointer
+    variable (`hdr[i] = src[i]`), which also fixed a register swap.
+- New types: `CardTitle`, `CardClut`, `CardIcon`.
+- Result: `game: 101/163 functions in C, 0 mismatching`; all 15 binaries OK.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.
