@@ -33,7 +33,9 @@ def main():
     for path in glob.glob(os.path.join("asm", "nonmatchings", unit, "*.s")):
         text = open(path).read()
         m = re.search(r"nonmatching (\w+), (0x[0-9A-Fa-f]+)", text)
-        a = re.search(r"/\* [0-9A-F]+ ([0-9A-F]{8}) ", text)
+        # first address after the function's own "nonmatching" line (a .s file can
+        # start with migrated rodata such as a jump table)
+        a = m and re.compile(r"/\* [0-9A-F]+ ([0-9A-F]{8}) ").search(text, m.end())
         if m and a:
             funcs.append((int(a.group(1), 16), m.group(1), int(m.group(2), 16)))
 

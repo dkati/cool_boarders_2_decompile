@@ -227,7 +227,10 @@ typedef struct SpriteTile2 { SpriteTile t[2]; } SpriteTile2;
 extern SpriteTile2 D_8001125C;
 extern CardName D_80010A24;    /* "bu00:BASCUS-94358BOARDn" for writing */
 extern s32 func_8001AAD0(char *name, u8 *buf, s32 slot);
-extern void func_8001ADC8(Image8 *dst, u16 *clut, u8 *pixels); /* {0, -1, -2, 1, -3}: ok, error, timeout, new card (ok), new card (error) */    /* card file name, byte 22 = slot digit */    /* "bu00:BASCUS-94358BOARDn" */
+extern void func_8001ADC8(Image8 *dst, u16 *clut, u8 *pixels);
+typedef struct FileIds10 { s16 v[10]; } FileIds10;
+extern FileIds10 D_80010C58; /* course file per course number */
+extern s16 D_800570EA; /* {0, -1, -2, 1, -3}: ok, error, timeout, new card (ok), new card (error) */    /* card file name, byte 22 = slot digit */    /* "bu00:BASCUS-94358BOARDn" */
 extern char D_8001006C[]; /* "\\INIT.BIN;1" */
 extern s16 D_80058C0A;   /* GsDISPENV.screen.y? */
 extern s16 D_80058C0E;   /* GsDISPENV.screen.h? */
@@ -1758,7 +1761,50 @@ s32 func_8001C130(GameState *state, s16 arg1) {
     return 6;
 }
 
-INCLUDE_ASM("asm/nonmatchings/game", func_8001C208);
+/* Init game mode 2: load the mode's files and the course for D_800570E0/D_800570DC */
+s32 func_8001C208(GameState *state, s16 arg1) {
+    FileIds10 ids = D_80010C58;
+    s32 i;
+    s32 id;
+    s32 *mode;
+
+    for (i = 15; i >= 0; i--) {
+        ((s32 *)state)[i] = 0;
+    }
+    state->mode = 2;
+    mode = &D_800570E0;
+    state->unk4 = 0x4000;
+    if (*mode == 0) {
+        D_800570DC = D_80057118;
+    }
+    File_Read(0x5D, 0, NULL, 0x104);
+    id = 0x5E;
+    if (D_800570EA != 0 && *mode != 0) {
+        id = 0x5F;
+    }
+    File_Read(id, 0, &state->unk8, 1);
+    switch (D_800570E0) {
+        case 0:
+            File_Read(ids.v[D_800570DC], 0, &state->unkC[0], 1);
+            break;
+        case 2:
+        case 3:
+        case 4:
+            File_Read(0x60, 0, &state->unkC[0], 1);
+            break;
+        case 7:
+            File_Read(0x62, 0, &state->unkC[0], 1);
+            break;
+        case 8:
+            File_Read(0x63, 0, &state->unkC[0], 1);
+            break;
+        case 5:
+            File_Read(0x61, 0, &state->unkC[0], 1);
+            break;
+    }
+    state->unkC[1] = arg1;
+    return 6;
+}
 
 INCLUDE_ASM("asm/nonmatchings/game", func_8001C3C4);
 

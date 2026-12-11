@@ -836,6 +836,23 @@ git clone --depth 1 https://github.com/simonlindholm/asm-differ.git third_party/
   Found: the file size must be written as `w * (h + h + h)`.
 - Result: `game: 95/163 functions in C, 0 mismatching`; all 15 binaries OK.
 
+### 59. First switch with a jump table → 96/163
+- `func_8001C208(state, arg1)`: **init for game mode 2**: clears the 16-word state,
+  loads files 0x5D/0x5E (or 0x5F), then picks the course file by `D_800570E0` (a switch;
+  course 0 uses the table `D_80010C58[D_800570DC]`).
+- **Jump tables:** GCC puts a switch's jump table in `.rodata`, and the linker places
+  `game.o(.rodata)` wherever splat says. In `scus_943.58.yaml` the old rodata piece at
+  0x800 was split as `[0x1470, .rodata, game]` (the 0x24-byte table) +
+  `[0x1494, rodata]`, then `make split-main` was re-run. With `INCLUDE_ASM` the table
+  comes from the function's `.s` (splat migrated it there). In C, GCC emits it in the
+  same place. Note: after a re-split, do `make clean`, because make doesn't notice the
+  changed `.s` includes.
+- `tools/check_funcs.py`: read the function address after its `nonmatching` line (the
+  `.s` now starts with the migrated table).
+- Matching lesson: the original keeps `&D_800570E0` in a saved register. A local
+  `s32 *mode = &D_800570E0;` set at the same point reproduces it.
+- Result: `game: 96/163 functions in C, 0 mismatching`; all 15 binaries OK.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.

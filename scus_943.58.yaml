@@ -62,6 +62,8 @@ segments:
     # bss_size: Please fill out this value when you figure out the bss size
     subsegments:
       - [0x800, rodata]
+      - [0x1470, .rodata, game]  # jump table of func_8001C208 (game.c's rodata goes here)
+      - [0x1494, rodata]
       - [0x1554, rodata]
       - [0x1A88, rodata]
       - [0x2024, rodata]
