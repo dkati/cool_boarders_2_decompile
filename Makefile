@@ -23,7 +23,7 @@ GCC_DIR   := third_party/gcc-2.7.2-psx
 # Modern host cpp: the 1997 32-bit cpp can't stat files on /mnt/c (EOVERFLOW)
 CPP       := cpp
 CC1       := $(GCC_DIR)/cc1
-MASPSX    := $(PYTHON) third_party/maspsx/maspsx.py --aspsx-version=2.56
+MASPSX    := $(PYTHON) third_party/maspsx/maspsx.py --aspsx-version=2.56 --expand-div
 CPP_FLAGS := -nostdinc -undef -Iinclude -Isrc -Dmips -D__GNUC__=2 -D__OPTIMIZE__ \
              -D_LANGUAGE_C -DLANGUAGE_C -DPSX
 CC1_FLAGS := -quiet -O2 -G0 -mcpu=3000 -mgas -msoft-float -fno-builtin

@@ -916,6 +916,18 @@ git clone --depth 1 https://github.com/simonlindholm/asm-differ.git third_party/
   declared `volatile` (the original re-reads them after each `++`).
 - Result: `game: 99/163 functions in C, 0 mismatching`; all 15 binaries OK.
 
+### 64. Division checks: maspsx `--expand-div`
+- The original assembler (ASPSX) wraps every division by a variable in
+  divide-by-zero / overflow checks (`bnez ...; break 7` and `... break 6`). Our
+  maspsx didn't, so any C function that divides by a variable came out shorter.
+  Added `--expand-div` to `MASPSX` in the `Makefile`. With the new function back as
+  asm, every existing binary still matched (no C function so far divided by a variable).
+- Added `POLY_FT4` / `setPolyFT4` to `include/psyq.h`.
+- Parked `func_80013654` (draws a texture cell as 3 stacked quads, each shifted right
+  by `step`). The whole loop body matches; only the prologue doesn't (the original
+  keeps a copy of `x` in `s1` and saves an unused `s2`). Draft is in `docs/nonmatching/`.
+- Still `game: 99/163 functions in C, 0 mismatching`; all 15 binaries OK.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.
