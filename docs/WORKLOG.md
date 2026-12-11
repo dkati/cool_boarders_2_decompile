@@ -2034,6 +2034,16 @@ NON_MATCHING, the matching build does not (still byte-identical, sha1 checked).
 - Checked: all 15 files match their sha1; both play tests give the same
   frames as before.
 
+### 129. Twenty-sixth batch (3 NON_MATCHING)
+- s_comb_80089504 (bp/comb/free/vs: a menu screen with its own draw loop,
+  like s_omt_80085F24; s_comb_800896C0 draws it; returns the chosen item)
+- s_comb_8008FE70 (bp/comb/free/vs: shows the board-stats panel until a
+  face button or 301 frames, with a DR_OFFSET for the buffer)
+- s_comb_80089310 (comb/omt/sbc1: draw a time in tenths: icon, tenths
+  digit, separator, two-digit seconds). The PC compiler refuses to assign
+  between two anonymous structs, so the byte copies use named types.
+- Checked: all 15 files match their sha1; both play tests unchanged.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.

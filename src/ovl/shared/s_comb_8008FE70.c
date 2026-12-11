@@ -1,0 +1,70 @@
+typedef struct {
+    DRAWENV draw;
+    DISPENV disp;
+    u_long *ot;
+    void *pk;
+    void *cur;
+} S_8008FE70_DB;
+extern s16 D_8004534C;
+extern u16 D_80047DC0;
+extern void func_80012868();
+extern u32 func_8001B320(s32 port, u8 *info);
+extern void func_80015B70();
+extern void func_8002EE40();
+extern void *s_comb_80090094(u_long *ot, void *p, s32 a2, s32 kind, s32 t);
+
+#ifdef NON_MATCHING
+/* Show the board-stats panel until a face button or 301 frames;
+   returns the frame count */
+u32 s_comb_8008FE70(s32 kind, s32 a1) {
+    S_8008FE70_DB db[2];
+    u_long ot0[3];
+    u_long ot1[3];
+    S_8008FE70_DB *d;
+    u32 *o;
+    u_short xy[2];
+    s32 done = 0;
+    u32 t = 0;
+    s32 cur = -1;
+    s32 prev;
+    s32 buf;
+
+    func_80015B70(0x12, 0x80);
+    func_80012868(db, 0x2000);
+    db[0].ot = ot0;
+    db[1].ot = ot1;
+    func_8002EE40(0x200);
+    buf = D_8004534C;
+    do {
+        prev = cur;
+        cur = func_8001B320(0, 0);
+        if (((cur ^ (prev & cur)) & 0x70) || t >= 0x12D) {
+            done = -1;
+        }
+        d = &db[buf];
+        d->cur = d->pk;
+        ClearOTag(d->ot, 3);
+        o = s_comb_80090094(d->ot + 2, d->cur, a1, kind, t);
+        d->cur = o + 3; /* past the DR_OFFSET */
+        xy[0] = 0xA0;
+        xy[1] = buf != 0 ? 0x78 : 0x178;
+        SetDrawOffset((void *)o, xy);
+        addPrim(d->ot, o);
+        DrawSync(0);
+        VSync(0);
+        PutDispEnv(&d->disp);
+        PutDrawEnv(&d->draw);
+        t++;
+        DrawOTag(d->ot);
+        D_80047DC0++;
+        buf = (buf + 1) % 2;
+    } while (done >= 0);
+    DrawSync(0);
+    func_8001F378(db[0].pk);
+    func_8001F378(db[1].pk);
+    D_8004534C = buf;
+    return t;
+}
+#else
+INCLUDE_ASM(OVL_ASM_DIR, s_comb_8008FE70);
+#endif
