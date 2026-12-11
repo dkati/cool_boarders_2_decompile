@@ -49,7 +49,7 @@ INCLUDE_ASM("asm/ovl/ending/nonmatchings/ending", func_8005FA7C);
 
 INCLUDE_ASM("asm/ovl/ending/nonmatchings/ending", func_8005FCF0);
 
-INCLUDE_ASM("asm/ovl/ending/nonmatchings/ending", s_comb_80078D80);
+#include "ovl/shared/s_comb_80078D80.c"
 
 INCLUDE_ASM("asm/ovl/ending/nonmatchings/ending", s_comb_80078FAC);
 

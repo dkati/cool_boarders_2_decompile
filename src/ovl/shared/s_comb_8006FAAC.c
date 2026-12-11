@@ -23,7 +23,7 @@ typedef struct {
     s16 unk94;
 } S8006FAAC;
 extern s32 sd_comb_800A5AE8;
-extern void s_comb_8006FB98();
+extern s32 s_comb_8006FB98();
 
 #ifdef NON_MATCHING
 /* Find what lies under the object. -1 if found, else 0. */

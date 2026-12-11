@@ -11,7 +11,7 @@ typedef struct {
 } S80064418;
 extern S80064418_T sd_comb_80098374;
 extern S80064418_T sd_comb_80098434;
-extern void s_comb_80069ACC();
+extern s32 s_comb_80069ACC();
 
 #ifdef NON_MATCHING
 void s_comb_80064418(S80064418 *o, s32 i, s32 dir) {

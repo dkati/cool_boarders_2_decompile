@@ -1753,6 +1753,26 @@ NON_MATCHING, the matching build does not (still byte-identical, sha1 checked).
   return s32 (the places drawn).
 - Checked: all 15 files match their sha1; PC build and play test unchanged.
 
+### 114. Eleventh batch of shared overlay functions (6: 2 matching, 4 NON_MATCHING)
+- The last shared functions of 129-139 instructions in 9 overlays: putting
+  an object on the ground near a triangle, a course's extra path tables
+  (mirrored for mirror mode), two pictures that drop in and rise out, a
+  gauge (POLY_GT4), the slope of the ground in a direction, and the sky
+  dome points (3 + 7 rings of 16).
+- With this, every shared function of 9+ overlays up to 140 instructions is
+  in C, except sound callers, s_comb_8006FEE8, s_comb_8007E728 (sound
+  volume) and s_comb_80091220 (packer). The 761-instruction s_comb_80078FAC
+  remains.
+- shared.h: memset; sd_comb_800A4D50 (sky dome) declared once.
+- PC build fixes: s_comb_8007B3A8's third argument is a pointer (the
+  counter), so s_comb_8006BC98's declaration and parameter now say s32 *;
+  s_comb_80069ACC takes s32 offsets (cast to s16 inside) so the
+  unprototyped call in s_comb_80064418 stays valid; func_80012B6C declared
+  the same way everywhere.
+- NON_MATCHING: s_comb_80069ACC, s_comb_800702F4, s_comb_80077548,
+  s_comb_80078D80.
+- Checked: all 15 files match their sha1; PC build and play test unchanged.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.

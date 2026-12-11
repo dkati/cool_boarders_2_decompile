@@ -184,7 +184,7 @@ INCLUDE_ASM("asm/ovl/vs/nonmatchings/vs", s_comb_8006988C);
 
 INCLUDE_ASM("asm/ovl/vs/nonmatchings/vs", s_comb_800699A0);
 
-INCLUDE_ASM("asm/ovl/vs/nonmatchings/vs", s_comb_80069ACC);
+#include "ovl/shared/s_comb_80069ACC.c"
 
 INCLUDE_ASM("asm/ovl/vs/nonmatchings/vs", s_comb_80069CE0);
 
@@ -254,7 +254,7 @@ INCLUDE_ASM("asm/ovl/vs/nonmatchings/vs", s_hp_8006BCD0);
 
 INCLUDE_ASM("asm/ovl/vs/nonmatchings/vs", func_8006C5C0);
 
-INCLUDE_ASM("asm/ovl/vs/nonmatchings/vs", s_comb_8006C8F8);
+#include "ovl/shared/s_comb_8006C8F8.c"
 
 INCLUDE_ASM("asm/ovl/vs/nonmatchings/vs", s_comb_8006CB0C);
 
@@ -280,7 +280,7 @@ INCLUDE_ASM("asm/ovl/vs/nonmatchings/vs", s_comb_8006FEE8);
 
 INCLUDE_ASM("asm/ovl/vs/nonmatchings/vs", s_comb_8007007C);
 
-INCLUDE_ASM("asm/ovl/vs/nonmatchings/vs", s_comb_800702F4);
+#include "ovl/shared/s_comb_800702F4.c"
 
 INCLUDE_ASM("asm/ovl/vs/nonmatchings/vs", s_comb_80070514);
 
@@ -394,7 +394,7 @@ INCLUDE_ASM("asm/ovl/vs/nonmatchings/vs", s_comb_80076864);
 
 #include "ovl/shared/s_comb_8007735C.c"
 
-INCLUDE_ASM("asm/ovl/vs/nonmatchings/vs", s_comb_80077548);
+#include "ovl/shared/s_comb_80077548.c"
 
 INCLUDE_ASM("asm/ovl/vs/nonmatchings/vs", s_comb_80077764);
 
@@ -415,7 +415,7 @@ void s_comb_8007891C(void) {
 
 #include "ovl/shared/s_comb_80078BFC.c"
 
-INCLUDE_ASM("asm/ovl/vs/nonmatchings/vs", s_comb_80078D80);
+#include "ovl/shared/s_comb_80078D80.c"
 
 INCLUDE_ASM("asm/ovl/vs/nonmatchings/vs", s_comb_80078FAC);
 
@@ -443,7 +443,7 @@ INCLUDE_ASM("asm/ovl/vs/nonmatchings/vs", s_comb_8007AC70);
 
 INCLUDE_ASM("asm/ovl/vs/nonmatchings/vs", s_comb_8007B0FC);
 
-INCLUDE_ASM("asm/ovl/vs/nonmatchings/vs", s_comb_8007B3A8);
+#include "ovl/shared/s_comb_8007B3A8.c"
 
 INCLUDE_ASM("asm/ovl/vs/nonmatchings/vs", s_comb_8007B5C0);
 
