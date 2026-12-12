@@ -2104,6 +2104,16 @@ NON_MATCHING, the matching build does not (still byte-identical, sha1 checked).
   status register); the PC port will play movies its own way.
 - Checked: all 15 files match their sha1; both play tests unchanged.
 
+### 135. Thirty-second batch (2 NON_MATCHING)
+- s_comb_8006457C (comb/vs) and its twin s_bp_80063510 (bp/hp/omt/tm):
+  fill a rider's start record from the course tables (speed per set,
+  course and rider kind, the speed percent per course, the start slot;
+  kinds 5 and 6 have fixed slots 12 and 13), then work out the start
+  position in a 0x4F4-byte scratch block. The bp copy passes
+  "is mirrored" where comb passes its second argument.
+- Checked: all 15 files match their sha1; both play tests unchanged
+  (both races are set up through these).
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.
