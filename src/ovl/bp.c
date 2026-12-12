@@ -169,7 +169,7 @@ void s_comb_80065BA0(s32 demo) {
 
 #include "ovl/shared/s_comb_80065BA8.c"
 
-INCLUDE_ASM("asm/ovl/bp/nonmatchings/bp", s_comb_80065F5C);
+#include "ovl/shared/s_comb_80065F5C.c"
 
 #include "ovl/shared/s_bp_800685E4.c"
 

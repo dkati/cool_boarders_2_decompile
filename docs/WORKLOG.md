@@ -2924,6 +2924,23 @@ Both are in all 9 race overlays. "Run" is what coverage.sh reports.
 - Checks: 15 files match, PC build and play tests pass (pictures unchanged),
   audits silent. Number check: constants folded by the compiler only.
 
+## Step 187: one frame of a rider (1 function, 9 copies)
+
+`s_comb_80065F5C` (3499 instructions, used by 9 overlays) is the heart of the
+game: it crouches, jumps, steers, spins, lands, falls, chooses the next pose
+of the rider and plays it. It is one shared file split into small helper
+functions (`_rider_jump`, `_rider_turn`, `_rider_lands`, `_rider_takes_off`,
+`_rider_air_pose`, `_rider_ground_pose`, ...).
+
+| Topic | What was done |
+|---|---|
+| Overlays | bp comb free hp omt sbc1 sbc2 tm vs. They differ in function names, voice and tune numbers, the lean angles (halved, or whole and kept in the air), the Half Pipe's height and landing angle, and Trick Master's own points call |
+| Matching | no (NON_MATCHING); the 15 sha1 checks still pass |
+| Play tests | pictures unchanged; the demo calls it 2482 times |
+| Compared with the original | 497 calls of the demo race, each with 20 sets of buttons and rider fields (19 of them random): 9940 runs, the rider is the same every time. All of memory is also the same, except the screen refresh counter (C costs no emulated time) and addresses of PC code |
+| Not run | the bp, hp, omt, sbc1, sbc2, tm and vs copies (compiled, numbers and calls compared only); the Half Pipe and Trick Master parts among them |
+| Temporary changes | a logger in port/gte.c and its call in s_bp_8005BCE0.c, both removed again |
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.
