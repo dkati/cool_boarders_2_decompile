@@ -2997,6 +2997,25 @@ functions (`_rider_jump`, `_rider_turn`, `_rider_lands`, `_rider_takes_off`,
   6000 combo). Packets and memory identical except the address of a temporary
   rectangle on the stack.
 
+### 192. HP's own functions: the judges of the half-pipe (batch 84)
+
+- 14 functions of the half-pipe (HP): points of a jump (`s_bp_80068BA0`), its
+  record and the sums of the run (`HpJudge`), the voice that names the trick,
+  the five judges' marks and their table on the screen. HP is now in C except
+  sound and two-player code. The sprite helper of BP and HP is shared
+  (`panel_sprite.h`).
+- Compared with the original on 30000 random states in a real run. The first
+  time 999 of 6000 judgings differed: I had read one sum as unsigned. Fixed,
+  then no difference.
+- Crash found by playing a run to the end, in C from an earlier batch: in view
+  5 (fixed camera) the game writes through an empty pointer. On the PS1 this
+  hits address 0 and does nothing; on Windows it stops the program. The write is
+  now skipped (`s_bp_80060E6C`, and the same line in `s_bp_80073600` and
+  `s_comb_800751B0`).
+- New play test `sh port/playtest.sh pipe`: a half-pipe run, judges, replay,
+  ranking. 8 pictures of this run are equal to those of a build with HP's
+  original code.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.

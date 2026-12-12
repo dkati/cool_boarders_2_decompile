@@ -140,7 +140,9 @@ s32 s_bp_80060E6C(u8 *r, s32 hold) {
             roll = *(s32 *)(cam + 0x24);
         }
     }
-    **(s32 **)(cam + 0x28) = 0;
+    if (*(s32 **)(cam + 0x28) != NULL) { /* empty in view 5; the PS1 wrote to address 0 */
+        **(s32 **)(cam + 0x28) = 0;
+    }
     GsSetRefView2L(cam + 0xC);
     *(s32 *)(cam + 0x24) = roll;
     return ret;

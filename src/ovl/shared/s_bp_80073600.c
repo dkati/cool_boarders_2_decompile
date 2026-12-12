@@ -52,7 +52,9 @@ void s_bp_80073600(u8 *r, s32 pad) {
         s_comb_80061A64(r, r + RO(0x48C4));
         break;
     }
-    **(s32 **)(cam + 0x28) = 0;
+    if (*(s32 **)(cam + 0x28) != NULL) { /* empty in view 5; the PS1 wrote to address 0 */
+        **(s32 **)(cam + 0x28) = 0;
+    }
     t = --*(s32 *)(r + RO(0x48BC));
     if (t < 30 && hold <= 0 && (s8)r[RO(0x491E)] <= 0) {
         v = ((40 - t) << 8) / 40;

@@ -6,6 +6,7 @@
 #   sh port/playtest.sh demo      no input: intro movie, title, then the 3D
 #                                 demo race (rider, course, trick names)
 #   sh port/playtest.sh park      the menus, then a run in Board Park with jumps
+#   sh port/playtest.sh pipe      a run in the half-pipe, the judges, the replay, the ranking
 #   sh port/playtest.sh all       all of them
 # A crash prints "CRASH: ... at ADDR"; find the function with
 #   llvm-addr2line -f -e build/port/cb2.exe ADDR
@@ -45,4 +46,11 @@ if [ "$what" = park ] || [ "$what" = all ]; then
     run 2350,3540,5800,7000 7000 1650:start,1900:start,2150:down,2200:down,2250:down,2300:down,2400:cross,3400:down,3480:down,3560:cross,5200:cross,5400:cross,5600:cross,5800:cross,6000:cross,6200:cross
     strip build/port/test_park.png 2350 3540 5800 7000
     echo "park: build/port/test_park.png"
+fi
+if [ "$what" = pipe ] || [ "$what" = all ]; then
+    mkdir -p saves
+    cp build/port/card_saved.mcd saves/card1.mcd
+    run 6500,7500,8000,9500 9500 1650:start,1900:start,2150:down,2200:down,2250:down,2400:cross,3400:down,3480:down,3560:cross,5200:left,5300:cross,5500:cross,5700:cross
+    strip build/port/test_pipe.png 6500 7500 8000 9500
+    echo "pipe: build/port/test_pipe.png"
 fi

@@ -632,29 +632,7 @@ u32 *func_800864A4(u32 *ot, u32 *p, s16 x, s16 y, s16 trick);
 u32 *func_80086634(u32 *ot, u32 *p, s16 x, s16 y, s16 trick);
 u32 *func_80086B3C(u32 *ot, u32 *p, u8 *text, s16 x, s16 y);
 
-static u32 *_bp_sprite(u32 *ot, u32 *p, s32 x, s32 y, s32 u, s32 v, s32 w, s32 h, s32 cx, s32 cy, s32 trans) {
-    SPRT *s = (SPRT *)p;
-
-    setSprt(s);
-    setRGB0(s, 0x80, 0x80, 0x80);
-    setSemiTrans(s, trans);
-    s->clut = GetClut(cx, cy);
-    s->x0 = x;
-    s->y0 = y;
-    s->u0 = u;
-    s->v0 = v;
-    s->w = w;
-    s->h = h;
-    addPrim(ot, s);
-    return (u32 *)(s + 1);
-}
-
-static u32 *_bp_page(u32 *ot, u32 *p, s32 tpage) {
-    setlen(p, 1);
-    p[1] = 0xE1000400 | (tpage & 0x9FF);
-    addPrim(ot, p);
-    return p + 2;
-}
+#include "ovl/shared/panel_sprite.h"
 
 /* The whole panel at (x, y), the bar at (bx, by), for a frame of the
    demonstration */
@@ -671,7 +649,7 @@ u32 *func_8008510C(u32 *ot, u32 *p, s16 x, s16 y, s16 bx, s16 by, s16 frame, s16
     for (i = 0; i < 10; i++) {
         if (frame >= t.e[i].from && frame <= t.e[i].to) {
             p = func_800864A4(ot, p, x, y, t.e[i].trick);
-            p = _bp_page(ot, p, GetTPage(0, 0, 0x140, 0x100));
+            p = _panel_page(ot, p, GetTPage(0, 0, 0x140, 0x100));
             break;
         }
     }
@@ -691,9 +669,9 @@ u32 *func_8008510C(u32 *ot, u32 *p, s16 x, s16 y, s16 bx, s16 by, s16 frame, s16
             }
         }
     }
-    p = _bp_page(ot, p, GetTPage(0, 0, 0x140, 0));
+    p = _panel_page(ot, p, GetTPage(0, 0, 0x140, 0));
     p = func_80086108(ot, p, x, y);
-    p = _bp_page(ot, p, GetTPage(1, 0, 0x140, 0));
+    p = _panel_page(ot, p, GetTPage(1, 0, 0x140, 0));
     if (++D_8009F700 >= 10) {
         D_8009F700 = 0;
     }
@@ -784,7 +762,7 @@ u32 *func_80085D60(u32 *ot, u32 *p, s32 x, s32 y, s16 power) {
     POLY_G4 *g;
     s32 c;
 
-    p = _bp_sprite(ot, p, x - 160, y - 24, 0x80, 0x80, 128, 16, 0x390, 0x1D4, 0);
+    p = _panel_sprite(ot, p, x - 160, y - 24, 0x80, 0x80, 128, 16, 0x390, 0x1D4, 0);
     if (power != 0) {
         if (power == 100) {
             D_8009F708++;
@@ -819,7 +797,7 @@ INCLUDE_ASM(OVL_ASM_DIR, func_80085D60);
 #ifdef NON_MATCHING
 /* The lower part of the panel */
 u32 *func_80086008(u32 *ot, u32 *p, s32 x, s32 y) {
-    return _bp_sprite(ot, p, x - 160, y - 58, 0, 0x80, 128, 32, 0x320, 0x1D4, 1);
+    return _panel_sprite(ot, p, x - 160, y - 58, 0, 0x80, 128, 32, 0x320, 0x1D4, 1);
 }
 #else
 INCLUDE_ASM(OVL_ASM_DIR, func_80086008);
@@ -828,7 +806,7 @@ INCLUDE_ASM(OVL_ASM_DIR, func_80086008);
 #ifdef NON_MATCHING
 /* The picture of the pad */
 u32 *func_80086108(u32 *ot, u32 *p, s32 x, s32 y) {
-    return _bp_sprite(ot, p, x - 160, y - 120, 0, 0, 128, 96, 0x300, 0x1D2, 0);
+    return _panel_sprite(ot, p, x - 160, y - 120, 0, 0, 128, 96, 0x300, 0x1D2, 0);
 }
 #else
 INCLUDE_ASM(OVL_ASM_DIR, func_80086108);
@@ -847,7 +825,7 @@ u32 *func_800861F4(u32 *ot, u32 *p, s32 x, s32 y, s16 button) {
     const BpIcon *c = &icons[button];
 
     if (button >= 0 && button != 10) {
-        p = _bp_sprite(ot, p, x - 160 + c->a, y - 120 + c->b, c->u, c->v, 16, 16, c->cx, c->cy, 1);
+        p = _panel_sprite(ot, p, x - 160 + c->a, y - 120 + c->b, c->u, c->v, 16, 16, c->cx, c->cy, 1);
     }
     return p;
 }
@@ -889,7 +867,7 @@ u32 *func_80086634(u32 *ot, u32 *p, s16 x, s16 y, s16 trick) {
 
     if (trick == 9) { /* the last one: only the second sign, at the left */
         c = &icons[1];
-        return _bp_sprite(ot, p, x - 144, y - 120, c->u, c->v, c->a, c->b, c->cx, c->cy, 0);
+        return _panel_sprite(ot, p, x - 144, y - 120, c->u, c->v, c->a, c->b, c->cx, c->cy, 0);
     }
     for (i = 0; i < 3; i++) {
         if (D_8009D5E8[trick][i] != -1) {
@@ -899,7 +877,7 @@ u32 *func_80086634(u32 *ot, u32 *p, s16 x, s16 y, s16 trick) {
     for (i = 0; i < 3; i++) {
         if (D_8009D5E8[trick][i] != -1) {
             c = &icons[D_8009D5E8[trick][i]];
-            p = _bp_sprite(ot, p, left + (128 - width) / 2 + x - 160, y - 120, c->u, c->v, c->a, c->b, c->cx, c->cy, 0);
+            p = _panel_sprite(ot, p, left + (128 - width) / 2 + x - 160, y - 120, c->u, c->v, c->a, c->b, c->cx, c->cy, 0);
             left += c->a + 4;
         }
     }
@@ -918,7 +896,7 @@ u32 *func_80086B3C(u32 *ot, u32 *p, u8 *text, s16 x, s16 y) {
     for (i = 0; i < len; i++, p += sizeof(SPRT) / 4) {
         c = text[i] - ' ';
         if (c != 0) {
-            _bp_sprite(ot, p, x - 160 + i * 8, y - 120, c % 16 * 8, c / 16 * 12, 8, 12, 0x3E0, 0x1CC, 0);
+            _panel_sprite(ot, p, x - 160 + i * 8, y - 120, c % 16 * 8, c / 16 * 12, 8, 12, 0x3E0, 0x1CC, 0);
         }
     }
     return p;

@@ -3,7 +3,7 @@
 #   sh port/build.sh && sh tools/port/coverage.sh
 # Builds build/port/cb2_cov.exe (the C compiled with -finstrument-functions),
 # runs the play tests and writes build/port/cover_results.txt,
-# cover_demo.txt and cover_park.txt: "overlay function calls".
+# cover_demo.txt, cover_park.txt and cover_pipe.txt: "overlay function calls".
 set -e
 cd "$(dirname "$0")/../.."
 BIN=$HOME/.local/share/retcomm/toolchains/cmake-clang-v1/latest/bin
@@ -25,7 +25,7 @@ done
 $CC -O2 -c tools/port/cover.c -o $O/cover.o
 $CC $objs $O/cover.o -o build/port/cb2_cov.exe -Wl,--large-address-aware -Wl,--image-base=0x60000000 -Wl,--disable-dynamicbase -Wl,--nxcompat -lgdi32 -luser32
 $BIN/llvm-nm build/port/cb2_cov.exe > $O/nm.txt
-for t in results demo park; do
+for t in results demo park pipe; do
     CB2_COVER=build/port/cover_raw.txt CB2_EXE=./build/port/cb2_cov.exe sh port/playtest.sh $t
     python - $O/nm.txt build/port/cover_raw.txt > build/port/cover_$t.txt <<'PY'
 import sys
