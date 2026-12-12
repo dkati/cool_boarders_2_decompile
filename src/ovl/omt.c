@@ -524,9 +524,9 @@ INCLUDE_ASM("asm/ovl/omt/nonmatchings/omt", s_bp_8007F4C8);
 
 #include "ovl/shared/s_omt_80085F24.c"
 
-INCLUDE_ASM("asm/ovl/omt/nonmatchings/omt", s_omt_800860A0);
+#include "ovl/shared/s_omt_800860A0.c"
 
-INCLUDE_ASM("asm/ovl/omt/nonmatchings/omt", s_omt_800862C4);
+#include "ovl/shared/s_omt_800862C4.c"
 
 #include "ovl/shared/s_comb_8008AFF8.c"
 

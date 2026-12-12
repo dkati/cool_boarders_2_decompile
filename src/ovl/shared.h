@@ -264,6 +264,13 @@ typedef struct {
     u32 point;
     u32 *tag;
 } ShGsOT;
+/* A rectangular picture (POLY_FT4) of the menus: texture corners, then screen
+   corners */
+#define MENU_PIC(q, U0, V0, U1, V1, X0, Y0, X1, Y1) \
+    (q)->u0 = (q)->u2 = (U0), (q)->u1 = (q)->u3 = (U1), \
+    (q)->v0 = (q)->v1 = (V0), (q)->v2 = (q)->v3 = (V1), \
+    (q)->x0 = (q)->x2 = (X0), (q)->x1 = (q)->x3 = (X1), \
+    (q)->y0 = (q)->y1 = (Y0), (q)->y2 = (q)->y3 = (Y1)
 /* Per player (1 here) and per display buffer */
 extern ShGsOT sd_comb_800A49E4[1][2];
 extern ShGsOT *sd_comb_800A5D0C[1];

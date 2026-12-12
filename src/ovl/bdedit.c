@@ -41,7 +41,7 @@ INCLUDE_ASM("asm/ovl/bdedit/nonmatchings/bdedit", func_8005D764);
 
 INCLUDE_ASM("asm/ovl/bdedit/nonmatchings/bdedit", func_8005D860);
 
-INCLUDE_ASM("asm/ovl/bdedit/nonmatchings/bdedit", func_8005D8C4);
+#include "ovl/shared/func_8005D8C4__bdedit.c"
 
 INCLUDE_ASM("asm/ovl/bdedit/nonmatchings/bdedit", func_8005D908);
 

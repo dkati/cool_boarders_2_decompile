@@ -14,11 +14,11 @@ INCLUDE_ASM("asm/ovl/mode_sel/nonmatchings/mode_sel", func_8005C078);
 
 INCLUDE_ASM("asm/ovl/mode_sel/nonmatchings/mode_sel", func_8005C308);
 
-INCLUDE_ASM("asm/ovl/mode_sel/nonmatchings/mode_sel", s_main_sel_8005BA2C);
+#include "ovl/shared/s_main_sel_8005BA2C.c"
 
 INCLUDE_ASM("asm/ovl/mode_sel/nonmatchings/mode_sel", func_8005C7D4);
 
-INCLUDE_ASM("asm/ovl/mode_sel/nonmatchings/mode_sel", s_main_sel_8005BE14);
+#include "ovl/shared/s_main_sel_8005BE14.c"
 
 INCLUDE_ASM("asm/ovl/mode_sel/nonmatchings/mode_sel", func_8005CA78);
 
@@ -66,9 +66,9 @@ INCLUDE_ASM("asm/ovl/mode_sel/nonmatchings/mode_sel", func_80064668);
 
 INCLUDE_ASM("asm/ovl/mode_sel/nonmatchings/mode_sel", func_800648B4);
 
-INCLUDE_ASM("asm/ovl/mode_sel/nonmatchings/mode_sel", s_main_sel_8006917C);
+#include "ovl/shared/s_main_sel_8006917C.c"
 
-INCLUDE_ASM("asm/ovl/mode_sel/nonmatchings/mode_sel", func_80064B04);
+#include "ovl/shared/func_80064B04__mode_sel.c"
 
 INCLUDE_ASM("asm/ovl/mode_sel/nonmatchings/mode_sel", func_80064E3C);
 
@@ -78,9 +78,9 @@ INCLUDE_ASM("asm/ovl/mode_sel/nonmatchings/mode_sel", func_800652E0);
 
 INCLUDE_ASM("asm/ovl/mode_sel/nonmatchings/mode_sel", func_80065530);
 
-INCLUDE_ASM("asm/ovl/mode_sel/nonmatchings/mode_sel", s_main_sel_8005EE0C);
+#include "ovl/shared/s_main_sel_8005EE0C.c"
 
-INCLUDE_ASM("asm/ovl/mode_sel/nonmatchings/mode_sel", func_80065978);
+#include "ovl/shared/func_80065978.c"
 
 INCLUDE_ASM("asm/ovl/mode_sel/nonmatchings/mode_sel", func_80065BD4);
 
@@ -94,13 +94,13 @@ INCLUDE_ASM("asm/ovl/mode_sel/nonmatchings/mode_sel", func_800665D0);
 
 INCLUDE_ASM("asm/ovl/mode_sel/nonmatchings/mode_sel", func_80066B4C);
 
-INCLUDE_ASM("asm/ovl/mode_sel/nonmatchings/mode_sel", s_main_sel_8006E608);
+#include "ovl/shared/s_main_sel_8006E608.c"
 
 INCLUDE_ASM("asm/ovl/mode_sel/nonmatchings/mode_sel", func_8006717C);
 
 INCLUDE_ASM("asm/ovl/mode_sel/nonmatchings/mode_sel", func_800672D0);
 
-INCLUDE_ASM("asm/ovl/mode_sel/nonmatchings/mode_sel", s_main_sel_8007438C);
+#include "ovl/shared/s_main_sel_8007438C.c"
 
 INCLUDE_ASM("asm/ovl/mode_sel/nonmatchings/mode_sel", func_80067878);
 
@@ -150,13 +150,13 @@ INCLUDE_ASM("asm/ovl/mode_sel/nonmatchings/mode_sel", func_8006B7DC);
 
 INCLUDE_ASM("asm/ovl/mode_sel/nonmatchings/mode_sel", func_8006BAB4);
 
-INCLUDE_ASM("asm/ovl/mode_sel/nonmatchings/mode_sel", s_omt_800862C4);
+#include "ovl/shared/s_omt_800862C4.c"
 
-INCLUDE_ASM("asm/ovl/mode_sel/nonmatchings/mode_sel", s_main_sel_800783BC);
+#include "ovl/shared/s_main_sel_800783BC.c"
 
 #include "ovl/shared/s_omt_80086C84.c"
 
-INCLUDE_ASM("asm/ovl/mode_sel/nonmatchings/mode_sel", s_main_sel_80078868);
+#include "ovl/shared/s_main_sel_80078868.c"
 
 INCLUDE_ASM("asm/ovl/mode_sel/nonmatchings/mode_sel", func_8006CD48);
 
@@ -186,7 +186,7 @@ INCLUDE_ASM("asm/ovl/mode_sel/nonmatchings/mode_sel", func_8006D008);
 
 #include "ovl/shared/s_main_sel_80079B9C.c"
 
-INCLUDE_ASM("asm/ovl/mode_sel/nonmatchings/mode_sel", s_main_sel_80079CD4);
+#include "ovl/shared/s_main_sel_80079CD4.c"
 
 #include "ovl/shared/s_main_sel_80079E38.c"
 

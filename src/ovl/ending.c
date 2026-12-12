@@ -8,7 +8,7 @@ INCLUDE_ASM("asm/ovl/ending/nonmatchings/ending", func_8005AEDC);
 
 INCLUDE_ASM("asm/ovl/ending/nonmatchings/ending", func_8005B158);
 
-INCLUDE_ASM("asm/ovl/ending/nonmatchings/ending", s_main_sel_8005BE14);
+#include "ovl/shared/s_main_sel_8005BE14.c"
 
 #include "ovl/shared/s_main_sel_80069814.c"
 

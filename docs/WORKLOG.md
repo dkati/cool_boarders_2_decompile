@@ -2746,6 +2746,29 @@ Both are in all 9 race overlays. "Run" is what coverage.sh reports.
   reached through the ranking's address, harmless). No play test runs these
   screens.
 
+### 177. Course rankings, start of the menus and their pictures (batch 70)
+
+- 19 functions from assembly to C, 32 overlay copies: s_omt_800862C4 (ranking
+  of one course), s_omt_800860A0 (a page of it), s_main_sel_800783BC and
+  s_main_sel_80078868 (the menus' copies of a ranking row and its points),
+  s_main_sel_8005BE14 (pads), s_main_sel_8005BA2C (display, lists, light),
+  s_main_sel_80079CD4 (choices over the link cable), s_main_sel_8005EE0C,
+  8006917C, 8007438C and 8006E608 (pictures), func_8005D8C4 (BDEDIT: palette;
+  MAIN_SEL: screen shake), func_80064B04 (MAIN_SEL: course panel; MODE_SEL: one
+  or two), func_80065978 (MODE_SEL letters), func_80066B00, func_8006688C and
+  func_80066F44 (MAIN_SEL course pictures).
+- `MENU_PIC` in src/ovl/shared.h sets the corners of a menu picture.
+- Functions of two overlays that only share an address (func_8005D8C4,
+  func_80064B04) are separate files with `__OVERLAY` in the name.
+- Comments of s_main_sel_80079B9C corrected: it talks over the link cable, not
+  to the memory card.
+- Seen in the original: s_main_sel_8005BA2C sets up three lights but fills in
+  only the first; the other two come from whatever is on the stack. Kept.
+- Checks: 15 files match, PC build and play tests pass, pictures unchanged,
+  audits silent; number check: 32 compared, 3 listed, harmless (array members
+  with their own symbol, a table written as `static`). No play test runs the
+  menus.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.
