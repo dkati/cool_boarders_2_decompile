@@ -2798,6 +2798,29 @@ Both are in all 9 race overlays. "Run" is what coverage.sh reports.
   Only s_omt_80071CD0 (without its first part) and s_bp_80060E6C run in the
   play tests, both in FREE.
 
+### 179. Lines of the course, course start-up (batch 72)
+
+- 6 functions from assembly to C, 18 overlay copies:
+  - s_comb_80071348 (COMB, FREE, HP, VS) and s_bp_8006FB10 (BP, OMT, SBC1,
+    SBC2, TM): which of the numbered lines on the course did the rider's step
+    cross, and what does that set off (steps of the start, a new track of the
+    score, sounds of the surroundings, the announcer, the crowd). One body for
+    both names, in src/ovl/shared/lines_crossed.h. TM also has a short
+    function under the first name (a counter).
+  - s_comb_8005E0D8 (drawing the course around the rider): SBC2 and VS versions.
+  - s_bp_8006268C (course start-up): BP, SBC1, SBC2 and TM versions. TM sets up
+    13 parts of the course one after the other.
+  - func_80066614 and func_800666A4 (SBC2): board pictures of the 8 riders.
+- tools/m2c_jtbl.py: the zeros that pad a jump table are no longer taken for
+  jump targets.
+- In BP the line number 0x33 has code, but the list before it never lets it
+  through. Kept as in the original.
+- Checks: 15 files match, PC build and play tests pass (pictures unchanged),
+  audits silent; number check: 27 compared, 3 listed, harmless (fields with
+  their own symbol, a function calling itself). The play tests run the FREE
+  copies of the first two kinds and SBC1's start-up; BP, SBC2, TM, HP and VS
+  are compiled and compared only.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.

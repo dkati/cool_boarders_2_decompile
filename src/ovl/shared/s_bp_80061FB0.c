@@ -49,7 +49,8 @@ typedef struct {
     s32 parts, head, tmd;
     s32 unkC, unk10;
     u8 models[0x200];
-    u8 coords[0x2E0];
+    u8 coords[0x280];
+    s32 corner[8][3]; /* first point of the first 8 triangles */
 } S80061FB0_T; /* 0x4F4 */
 extern S80061FB0_T D_8009DD18[13];
 extern void *D_8009C8CC;

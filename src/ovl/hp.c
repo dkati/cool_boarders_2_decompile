@@ -298,7 +298,7 @@ INCLUDE_ASM("asm/ovl/hp/nonmatchings/hp", func_8006A41C);
 
 #include "ovl/shared/s_comb_80070E10.c"
 
-INCLUDE_ASM("asm/ovl/hp/nonmatchings/hp", s_comb_80071348);
+#include "ovl/shared/s_comb_80071348.c"
 
 #include "ovl/shared/s_bp_8006FF34.c"
 

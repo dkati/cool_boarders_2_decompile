@@ -26,6 +26,7 @@ for n in names:
             continue
         body = s[i:s.find(f"enddlabel {n}", i)]
         words = re.findall(r"\.word\s+(?:0x|\.L|func_)([0-9A-F]{8})", body)
+        words = [w for w in words if int(w, 16)]  # padding after the table
         break
     rodata += f"\n.align 2\ndlabel {n}\n"
     for w in words:

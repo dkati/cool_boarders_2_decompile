@@ -1,3 +1,4 @@
+/* for: bp comb free hp omt sbc1 sbc2 tm vs */
 extern s32 sd_comb_800A5AE8;
 extern s32 sd_comb_800A4A28;  /* triangles drawn this frame */
 extern void *sd_comb_800A4A2C; /* their list */
@@ -11,6 +12,16 @@ extern void GsGetLs();
 extern void GsSetLsMatrix();
 extern void func_80032908();
 extern void s_comb_800915B0();
+#ifdef OVL_SBC2
+typedef struct {
+    s16 tri;
+    u8 pad2;
+    u8 slot;
+    u8 pad4[0x1284];
+} S8005E0D8_R; /* 0x1288 */
+extern u8 D_80091054[];  /* 8 of these: the riders, in a short form */
+extern u8 D_80091020[];  /* how far away each slot's rider is, in triangles */
+#endif
 extern s32 s_comb_8005EC58();
 extern void s_comb_8005E9E0(s32 a0, s32 a1, s32 kind, s32 id);
 extern void PushMatrix(void);
@@ -46,6 +57,15 @@ void s_comb_8005E0D8(u8 *ot, u8 *cam, s32 *off, s32 tri, s32 from, s32 depth, s3
         *(s32 *)(co + 0x20) -= off[2];
         *(s32 *)co = 0;
         vis = 0;
+#ifdef OVL_SBC2
+        for (i = 0; i < 8; i++) {
+            S8005E0D8_R *w = (S8005E0D8_R *)D_80091054 + i;
+
+            if (w->tri == tri) {
+                D_80091020[w->slot] = sd_comb_800A4A90 >= 0 ? depth : depth + 1;
+            }
+        }
+#endif
         if (near < depth) {
             d.vx = *(s32 *)(cam + 0x18) - *(s32 *)(cam + 0xC);
             d.vy = *(s32 *)(cam + 0x1C) - *(s32 *)(cam + 0x10);
@@ -70,7 +90,11 @@ void s_comb_8005E0D8(u8 *ot, u8 *cam, s32 *off, s32 tri, s32 from, s32 depth, s3
             a = (sd_comb_800A5F00 != 0) * 8;
             b = a;
             if (hi >= depth) {
+#ifdef OVL_VS
+                a |= 0x200;
+#else
                 a |= tri == sd_comb_800A4A90 ? 0x400 : 0x200;
+#endif
                 b |= 0x200;
             }
             close = depth < 2;
@@ -87,14 +111,25 @@ void s_comb_8005E0D8(u8 *ot, u8 *cam, s32 *off, s32 tri, s32 from, s32 depth, s3
         }                                                          \
         *(s32 *)(ot + 4) -= (BIAS);                                \
     }
+#ifdef OVL_VS
+            DRAW(0x24, (sd_comb_800A5F00 != 0) * 8, 0x20, 0)
+            DRAW(0x28, b, 0xC0, 0)
+#else
             DRAW(0x24, b, 0x20, 0)
             DRAW(0x28, b, 0xC0, 1)
+#endif
             DRAW(0x2C, b, 0x20, 1)
             DRAW(0x30, a, 0x80, 1)
+#ifdef OVL_VS
+            DRAW(0x34, b, 0x20, 0)
+#else
             DRAW(0x34, b, 0x20, 1)
+#endif
             DRAW(0x20, a, 0x60, 1)
 #undef DRAW
+#ifndef OVL_VS
             s_comb_8005E9E0((s32)ot, shift, course, tri);
+#endif
         }
         co = *(u8 **)(*(u8 **)(t + 0x20) + 4);
         *(s32 *)(co + 0x18) += off[0];
