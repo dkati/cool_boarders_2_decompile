@@ -3110,6 +3110,17 @@ functions (`_rider_jump`, `_rider_turn`, `_rider_lands`, `_rider_takes_off`,
   (`func_80063F6C`).
 - Only compiled, not tested.
 
+### 200. main_sel: the boarder, clothes, course and music screens (batch 92)
+
+- 8 functions in C: the boarder part of the menu (func_8005F890), the boarder
+  window from the menu and back (func_8005FE6C), its data (func_8006040C),
+  choosing the boarder (func_80060C8C) and his clothes (func_800615F8), the
+  course window with its records (func_80064D54), the music part of the menu
+  (func_800718B0) and choosing the music (func_80071A94).
+- Comments corrected: func_80063D18 dresses a boarder (jacket and trousers);
+  it has nothing to do with the boards. func_80063AE8 takes a direction.
+- Only compiled, not tested.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.

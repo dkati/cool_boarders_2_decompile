@@ -154,10 +154,10 @@ INCLUDE_ASM(OVL_ASM_DIR, func_8005BC48);
 #include "ovl/shared/s_main_sel_8005BE14.c"
 
 void *func_8005EB14(ShGsOT *ot, void *p, s16 on);
-extern void *func_8005F890();
+void *func_8005F890(ShGsOT *ot, void *p, s16 state);
 void *func_80064B04(ShGsOT *ot, void *p, s16 state);
 extern void *func_800698C8();
-extern void *func_800718B0();
+void *func_800718B0(ShGsOT *ot, void *p, s16 state);
 
 #ifdef NON_MATCHING
 /* Draw the menu: state 0 to 5 the chosen item, 6 to 9 one part alone (the others
@@ -578,15 +578,562 @@ void *func_8005F350(ShGsOT *ot, void *p, s16 on) {
 INCLUDE_ASM(OVL_ASM_DIR, func_8005F350);
 #endif
 
-INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_8005F890);
+s16 func_80063AE8(s16 who, s16 way);
+void *func_80062F94(ShGsOT *ot, void *p, s32 x, s32 y, s16 state, s16 who);
+void *func_80063414(ShGsOT *ot, void *p, s32 x, s32 y, s16 state, s16 who);
+void *func_80062748(ShGsOT *ot, void *p, s16 state);
+void *func_8006299C(ShGsOT *ot, void *p, s32 x, s32 y, s16 state);
 
-INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_8005FE6C);
+#ifdef NON_MATCHING
+/* With L1 held, left and right change the boarder in the menu itself */
+static void _quick_boarder(s16 player, s32 press) {
+    s16 *who = &g_Setup->sel[player].v[0];
 
-INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_8006040C);
+    if (press & 0x2000) {
+        func_80015B70(3, 0x7F, 0);
+        *who = func_80063AE8(*who, -1);
+    } else if (press & 0x8000) {
+        func_80015B70(3, 0x7F, 0);
+        *who = func_80063AE8(*who, 1);
+    }
+}
 
-INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_80060C8C);
+/* Both players the same boarder in the same clothes */
+static s32 _same_boarder(void) {
+    s16 *a = g_Setup->sel[0].v, *b = g_Setup->sel[1].v;
 
-INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_800615F8);
+    return a[0] == b[0] && a[2] == b[2] && a[3] == b[3];
+}
+
+static void _next_jacket(s16 *v) {
+    if (++*v >= 3) {
+        *v = 0;
+    }
+}
+#endif
+
+#ifdef NON_MATCHING
+/* The boarder part of the menu. State: 0 chosen, | 0x3000 chosen but bright
+   without a jump, 6 alone in front, 10 bright, 11 dark */
+void *func_8005F890(ShGsOT *ot, void *p, s16 state) {
+    Sel5 *sel = g_Setup->sel;
+    s32 mode = g_Setup->mode;
+    s32 word = state;
+    s32 on;
+
+    if (mode == 3) {
+        if (((sd_main_sel_8007CDA6 | sd_main_sel_8007CDA8) & 8) && (state & 0xF) == 0) {
+            _quick_boarder(0, sd_main_sel_8007CDAE);
+            _quick_boarder(1, sd_main_sel_8007CDB0);
+            if (sel[0].v[0] == sel[1].v[0] && sel[0].v[2] == sel[1].v[2] && sel[0].v[3] == sel[0].v[2]) {
+                _next_jacket(&sel[1].v[2]);
+            }
+        }
+    } else if ((mode != 0 || g_Setup->unk14 == 0) && (sd_main_sel_8007CDA6 & 8) && state == 0) {
+        _quick_boarder(0, sd_main_sel_8007CDAE);
+    }
+    /* boarders 2 and 3 have only whole suits */
+    if (g_Setup->unk22 != 0 && mode != 0) {
+        if (sel[0].v[0] == 2 || sel[0].v[0] == 3) {
+            sel[0].v[3] = sel[0].v[2];
+        }
+        if (sel[1].v[0] == 2 || sel[1].v[0] == 3) {
+            sel[1].v[3] = sel[1].v[2];
+        }
+    }
+    if (state & 0x3000) {
+        if ((state & 0xF) == 0) {
+            word = 10;
+        }
+    } else if (state == 6) {
+        word = 10;
+        state = 11;
+    }
+    p = func_8006299C(ot, p, 4, 0x10, word);
+    if (mode == 3) {
+        on = (state & 0xF) == 0;
+        p = func_80063414(ot, p, 0x98, 0x10, on ? 10 : 11, sel[0].v[0]);
+        p = func_80063414(ot, p, 0x98, 0x33, on ? 10 : 11, sel[1].v[0]);
+        p = func_8005CB70(ot, p, 0x77, 7, on ? 10 : 11, 0, on);
+        p = func_8005CB70(ot, p, 0x77, 0x2A, on ? 10 : 11, 1, on);
+    } else {
+        p = func_80062F94(ot, p, 0x7A, 0xC, state, sel[0].v[0]);
+        p = func_80063414(ot, p, 0x40, 0x36, state, sel[0].v[0]);
+    }
+    p = func_80062748(ot, p, state & 0xF);
+    /* link cable: the second console gives way */
+    if (mode == 4 && _same_boarder() && D_8005AB5C == 2) {
+        _next_jacket(&sel[0].v[2]);
+    }
+    return p;
+}
+#else
+INCLUDE_ASM(OVL_ASM_DIR, func_8005F890);
+#endif
+
+extern POLY_FT4 *D_8007AF34;
+extern s16 D_8007AF38[];       /* the boarder each player is choosing, */
+extern s16 D_8007AF3C[2][2];   /* his jacket and trousers */
+extern s16 D_8007AFD4[4];      /* box of a flying word */
+extern s32 D_8007C028[];       /* the boarder's place */
+extern s16 D_8007C038[];       /* and rotation */
+s32 func_8005D8C4(void);
+void func_80063D18(s16 *sel, s16 k);
+void func_80063EA0(void);
+void func_80064674(s16 who);
+s16 func_80060C8C(ShGsOT *ot, s16 player);
+s16 func_800615F8(ShGsOT *ot, s16 player);
+
+#ifdef NON_MATCHING
+static void _set_box(s16 *box, s32 x, s32 y, s32 w, s32 h) {
+    box[0] = x;
+    box[1] = y;
+    box[2] = w;
+    box[3] = h;
+}
+
+/* The picture of a word that flies (func_8005D9B4 places it), palette (0x300, cy).
+   The packet pointer D_80058ACC goes on behind it */
+static POLY_FT4 *_fly_title(POLY_FT4 **cur, void *p, s32 cy, s32 v0, s32 u1, s32 v1) {
+    POLY_FT4 *q = _menu_pic(cur, p, 1, 0x1C0, 0x100, 0x300, cy, 0x7F);
+
+    q->u0 = q->u2 = 0;
+    q->u1 = q->u3 = u1;
+    q->v0 = q->v1 = v0;
+    q->v2 = q->v3 = v1;
+    D_80058ACC = (u32 *)(q + 1);
+    return q;
+}
+
+static POLY_FT4 *_boarder_word(void *p) {
+    _set_box(D_8007AFD4, -0x9C, -0x68, 0x78, 0x20);
+    return _fly_title(&D_8007AF34, p, 0x1C2, 0, 0x77, 0x1F);
+}
+#endif
+
+#ifdef NON_MATCHING
+/* The boarder window from the menu and back: choose the boarder (func_80060C8C),
+   then, for the first four, the clothes (func_800615F8) */
+void func_8005FE6C(ShGsOT *ot, s16 player) {
+    s16 none[2];
+    s32 i, k, r, state, end;
+    s32 free = g_Setup->mode != 0 || g_Setup->unk14 == 0; /* not during a competition */
+    POLY_FT4 *q;
+
+    D_8007C028[0] = 0;
+    D_8007C028[1] = -0x400;
+    D_8007C028[2] = 0x2400;
+    D_8007C038[0] = D_8007C038[1] = D_8007C038[2] = 0;
+    for (k = 0; k < 2; k++) {
+        D_8007AF38[k] = g_Setup->sel[k].v[0];
+        D_8007AF3C[k][0] = g_Setup->sel[k].v[2];
+        D_8007AF3C[k][1] = g_Setup->sel[k].v[3];
+    }
+    func_80063EA0();
+    func_80064674(D_8007AF38[player]);
+    none[0] = none[1] = 0;
+    for (i = 0; i < 4; i++) {
+        func_80063D18(none, i);
+    }
+    if (D_8007AF38[player] < 4) {
+        func_80063D18(D_8007AF3C[player], D_8007AF38[player]);
+    }
+    do {
+        q = _boarder_word(func_8005BF24(ot, D_80058ACC, 11));
+        end = func_8005D9B4(ot, D_8007AFD4, 0, 0, q);
+        func_8005BC48(ot);
+    } while (!end);
+
+    for (;;) {
+        if (free) {
+            r = func_80060C8C(ot, player);
+            if (r == 0 || D_8007AF38[player] >= 4) {
+                break;
+            }
+        }
+        r = func_800615F8(ot, player);
+        if (!free || r == 1) {
+            break;
+        }
+        func_80063D18(D_8007AF3C[player], D_8007AF38[player]);
+    }
+    if (r != 0) {
+        for (k = 0; k < 2; k++) {
+            g_Setup->sel[k].v[0] = D_8007AF38[k];
+            g_Setup->sel[k].v[2] = D_8007AF3C[k][0];
+            g_Setup->sel[k].v[3] = D_8007AF3C[k][1];
+        }
+    }
+
+    state = 11;
+    for (end = 0;;) {
+        q = _boarder_word(func_8005BF24(ot, D_80058ACC, state));
+        if (!end) {
+            end = func_8005D9B4(ot, D_8007AFD4, 1, 0, q);
+        } else if (func_8005D8C4()) {
+            func_8005BC48(ot);
+            return;
+        }
+        func_8005BC48(ot);
+        if (end) {
+            state = 6;
+        }
+    }
+}
+#else
+INCLUDE_ASM(OVL_ASM_DIR, func_8005FE6C);
+#endif
+
+/* A 3D object (GsCOORDINATE2, GsDOBJ2) */
+typedef struct MsCoord {
+    u32 flg;
+    MATRIX coord;
+    MATRIX workm;
+    void *param;
+    struct MsCoord *super;
+    struct MsCoord *sub;
+} MsCoord;
+typedef struct {
+    u32 attribute;
+    MsCoord *coord2;
+    void *tmd;
+    s32 id;
+} MsObj;
+
+extern u32 *D_8007C0B0[4][3];  /* clothes of the first four boarders: jackets */
+extern u32 *D_8007C0E0[4][3];  /* and trousers */
+void s_main_sel_8005D7D0();
+
+extern MsCoord D_8007AFDC;     /* the boarder: where he is */
+extern s16 D_8007C040[7][2];   /* of each boarder two movements: length, */
+extern s16 D_8007C05C[7][2];   /* first frame, */
+extern u8 *D_8007C078[7][2];   /* data */
+extern u8 *D_8007C110[7];      /* and his models */
+extern s16 D_8007AF44[6];      /* the boarder window: the six labels, */
+extern s16 D_8007AF50[7][6];   /* the gauges of the seven boarders, */
+extern s16 D_8007AFA4[6][2];   /* where they are */
+extern u8 D_8007AFBC[3][8];    /* and their colours */
+extern void GsMapModelingData();
+extern void GsInitCoordinate2();
+
+#ifdef NON_MATCHING
+/* Get everything for the boarder window. The file starts with a table of where
+   things are: for each of the first four boarders three pairs of clothes, for
+   all of them two movements and the models */
+void func_8006040C(u32 *file) {
+    static const s16 value[7][6] = {{6, 8, 4, 4, 6, 2},   {4, 4, 8, 1, 2, 10},   {4, 6, 4, 2, 6, 6},
+                                    {5, 6, 2, 10, 10, 2}, {8, 8, 8, 7, 10, 8},   {8, 10, 2, 10, 10, 1},
+                                    {4, 2, 10, 0, 10, 10}};
+    static const s16 place[6][2] = {{20, 112}, {20, 158}, {20, 204}, {220, 112}, {220, 158}, {220, 204}};
+    static const s16 label[6] = {3, 4, 5, 6, 7, 0};
+    static const u8 colour[3][2][3] = {{{0x40, 0x7F, 0x7F}, {0, 0, 0x7F}},
+                                       {{0x60, 0x7F, 0x60}, {0, 0x7F, 0}},
+                                       {{0xC0, 0x40, 0x40}, {0x7F, 0, 0}}};
+    u32 *t = file + 1;
+    s32 i, k;
+
+    for (i = 0; i < 3; i++) {
+        for (k = 0; k < 3; k++) {
+            D_8007AFBC[i][k] = colour[i][0][k];
+            D_8007AFBC[i][4 + k] = colour[i][1][k];
+        }
+    }
+    for (i = 0; i < 6; i++) {
+        for (k = 0; k < 7; k++) {
+            D_8007AF50[k][i] = value[k][i];
+        }
+        D_8007AFA4[i][0] = place[i][0];
+        D_8007AFA4[i][1] = place[i][1];
+        D_8007AF44[i] = label[i];
+    }
+    for (i = 0; i < 7; i++) {
+        if (i < 4) {
+            for (k = 0; k < 3; k++) {
+                D_8007C0B0[i][k] = file + *t++;
+                D_8007C0E0[i][k] = file + *t++;
+            }
+        }
+        for (k = 0; k < 2; k++) {
+            D_8007C078[i][k] = (u8 *)(file + *t++);
+            D_8007C040[i][k] = ((u32 *)D_8007C078[i][k])[1];
+            D_8007C05C[i][k] = ((u32 *)D_8007C078[i][k])[3];
+        }
+        D_8007C110[i] = (u8 *)(file + *t++);
+        GsMapModelingData(D_8007C110[i] + 4);
+    }
+    GsInitCoordinate2(0, &D_8007AFDC);
+}
+#else
+INCLUDE_ASM(OVL_ASM_DIR, func_8006040C);
+#endif
+
+extern u16 sd_main_sel_8007CDAA, sd_main_sel_8007CDAC; /* released, ports 1 and 2 */
+void *func_80062250(ShGsOT *ot, void *p, s16 player, s16 *value, s16 title);
+void *func_800624A8(ShGsOT *ot, void *p, s16 player, s16 title);
+void func_80063F6C(ShGsOT *ot, s16 player);
+
+#ifdef NON_MATCHING
+/* The gauges grow to the boarder's values */
+static void _grow_gauges(s16 player, s16 *value) {
+    s32 i, max;
+
+    for (i = 0; i < 6; i++) {
+        max = D_8007AF50[D_8007AF38[player]][i] * 9;
+        value[i] += 8;
+        if (value[i] > max) {
+            value[i] = max;
+        }
+    }
+}
+
+/* Player 2 has his own pad */
+static void _use_pad(s16 player) {
+    if (g_Setup->mode == 3 && player == 1) {
+        sd_main_sel_8007CDAE = sd_main_sel_8007CDB0;
+        sd_main_sel_8007CDA6 = sd_main_sel_8007CDA8;
+        sd_main_sel_8007CDAA = sd_main_sel_8007CDAC;
+    }
+}
+
+/* The window belongs to both players */
+static void _use_both_pads(void) {
+    if (g_Setup->mode == 3) {
+        sd_main_sel_8007CDAE |= sd_main_sel_8007CDB0;
+        sd_main_sel_8007CDA6 |= sd_main_sel_8007CDA8;
+        sd_main_sel_8007CDAA |= sd_main_sel_8007CDAC;
+    }
+}
+#endif
+
+#ifdef NON_MATCHING
+/* Choose the boarder: left and right push him out of the picture and the next one
+   in. Returns 1 chosen, 0 back */
+s16 func_80060C8C(ShGsOT *ot, s16 player) {
+    static const s16 speed[10] = {768, 1024, 1024, 1280, 1280, 1024, 768, 512, 256, 256};
+    s16 value[6];
+    s32 free = g_Setup->mode != 0 || g_Setup->unk14 == 0;
+    s32 i, end, chosen;
+    s32 way = 0, step = 0;
+    void *p;
+    POLY_FT4 *q;
+
+    for (i = 0; i < 6; i++) {
+        value[i] = 0;
+    }
+    for (end = 0;;) {
+        p = func_8005BF24(ot, D_80058ACC, 12);
+        q = _boarder_word(func_80062250(ot, p, player, value, end));
+        if (!end) {
+            end = func_8005D9B4(ot, D_8007AFD4, 1, 0, q);
+        } else if (func_8005D8C4()) {
+            func_8005BC48(ot);
+            break;
+        }
+        func_8005BC48(ot);
+        D_8007C038[1] += 0x40;
+        _grow_gauges(player, value);
+    }
+
+    for (;;) {
+        func_8005D734();
+        p = func_8005BF24(ot, D_80058ACC, 12);
+        p = func_80062250(ot, p, player, value, 1);
+        if (g_Setup->mode == 3) {
+            p = func_8005CB70(ot, p, 0x10, 0x20, 10, player, 1);
+        }
+        if (way == 0 && free) {
+            p = func_8005C108(ot, p, 0xC8, 0x68, 1);
+            p = func_8005C108(ot, p, 0x68, 0x68, 0);
+        }
+        D_80058ACC = (u32 *)p;
+        func_8005BC48(ot);
+        D_8007C038[1] += 0x40;
+        _grow_gauges(player, value);
+        if (way != 0) {
+            D_8007C028[0] += way * speed[step++];
+            if (step == 4) {
+                D_8007C028[0] = way < 0 ? 0x1000 : -0x1000;
+                D_8007AF38[player] = func_80063AE8(D_8007AF38[player], way);
+                func_80064674(D_8007AF38[player]);
+                for (i = 0; i < 6; i++) {
+                    value[i] = 0;
+                }
+            }
+            if (step == 10) {
+                way = 0;
+                step = 0;
+            }
+            continue;
+        }
+        _use_pad(player);
+        if (sd_main_sel_8007CDAE & 0x40) {
+            func_80015B70(4, 0x7F, 0);
+            chosen = 1;
+            break;
+        }
+        if (sd_main_sel_8007CDAE & 0x30) {
+            func_80015B70(5, 0x7F, 0);
+            chosen = 0;
+            break;
+        }
+        if (free) {
+            if (sd_main_sel_8007CDAE & 0x8000) {
+                func_80015B70(3, 0x7F, 0);
+                way = 1;
+            } else if (sd_main_sel_8007CDAE & 0x2000) {
+                func_80015B70(3, 0x7F, 0);
+                way = -1;
+            }
+        }
+    }
+
+    if (chosen && D_8007AF38[player] >= 4) {
+        func_80063F6C(ot, player);
+    }
+    for (;;) {
+        p = func_8005BF24(ot, D_80058ACC, 12);
+        q = _boarder_word(func_80062250(ot, p, player, value, 0));
+        end = func_8005D9B4(ot, D_8007AFD4, 0, 0, q);
+        func_8005BC48(ot);
+        if (end) {
+            return chosen;
+        }
+        if (D_8007AF38[player] < 4) {
+            D_8007C038[1] += 0x40;
+        }
+        _grow_gauges(player, value);
+    }
+}
+#else
+INCLUDE_ASM(OVL_ASM_DIR, func_80060C8C);
+#endif
+
+void *func_8006375C(ShGsOT *ot, void *p, s16 second);
+
+#ifdef NON_MATCHING
+/* The second word of the title (the clothes), flying as word 4 */
+static void *_clothes_word(ShGsOT *ot, void *p, s16 back) {
+    POLY_FT4 *q = _menu_pic(&D_8007AF34, p, 0, 0x240, 0x100, 0x3F0, 0x1CF, 0x7F);
+
+    q->u0 = q->u2 = 0x50;
+    q->u1 = q->u3 = 0xA0;
+    q->v0 = q->v1 = 0x18;
+    q->v2 = q->v3 = 0x30;
+    _set_box(D_8007AFD4, -0x50, -0x60, 0x78, 0x20);
+    func_8005D9B4(ot, D_8007AFD4, back, 4, q);
+    return q + 1;
+}
+#endif
+
+#ifdef NON_MATCHING
+/* Choose jacket (row 0) and trousers (row 1) of the boarder. Returns 1 chosen,
+   0 back */
+s16 func_800615F8(ShGsOT *ot, s16 player) {
+    s32 who = D_8007AF38[player];
+    s16 *wear = D_8007AF3C[player];
+    Sel5 *sel = &g_Setup->sel[player];
+    s32 suit = g_Setup->unk22 != 0 && g_Setup->mode != 0 && (who == 2 || who == 3);
+    s32 row = 0;
+    s32 end, chosen, way, y;
+    s16 *w;
+    void *p;
+
+    if (who != sel->v[0]) {
+        wear[0] = 0;
+        wear[1] = 0;
+    }
+    for (end = 0;;) {
+        p = func_8005BF24(ot, D_80058ACC, 12);
+        p = func_800624A8(ot, p, player, end);
+        D_80058ACC = (u32 *)p;
+        if (!end) {
+            p = _boarder_word(_clothes_word(ot, p, 1));
+            end = func_8005D9B4(ot, D_8007AFD4, 1, 0, p);
+        } else if (func_8005D8C4()) {
+            func_8005BC48(ot);
+            break;
+        }
+        func_8005BC48(ot);
+        D_8007C038[1] += 0x40;
+    }
+
+    for (;;) {
+        func_8005D734();
+        p = func_8005BF24(ot, D_80058ACC, 12);
+        p = func_800624A8(ot, p, player, 1);
+        if (!suit) {
+            p = func_8006375C(ot, p, row);
+        }
+        if (g_Setup->mode == 3) {
+            p = func_8005CB70(ot, p, 0x10, 0x20, 10, player, 1);
+        }
+        y = suit ? 0x68 : row == 0 ? 0x58 : 0x88;
+        p = func_8005C108(ot, p, 0xC8, y, 1);
+        p = func_8005C108(ot, p, 0x68, y, 0);
+        D_80058ACC = (u32 *)p;
+        func_8005BC48(ot);
+        D_8007C038[1] += 0x40;
+        _use_pad(player);
+        if (sd_main_sel_8007CDAE & 0x40) {
+            if (g_Setup->mode == 3 && D_8007AF3C[0][0] == D_8007AF3C[1][0] && D_8007AF3C[0][1] == D_8007AF3C[1][1] &&
+                D_8007AF38[0] == D_8007AF38[1]) {
+                func_80015B70(6, 0x7F, 0); /* not the same for both */
+            } else {
+                func_80015B70(4, 0x7F, 0);
+                chosen = 1;
+                break;
+            }
+        }
+        if (sd_main_sel_8007CDAE & 0x30) {
+            func_80015B70(5, 0x7F, 0);
+            chosen = 0;
+            break;
+        }
+        way = sd_main_sel_8007CDAE & 0x8000 ? 1 : sd_main_sel_8007CDAE & 0x2000 ? -1 : 0;
+        if (way != 0) {
+            func_80015B70(3, 0x7F, 0);
+            w = &wear[suit ? 0 : row];
+            *w += way;
+            if (*w >= 3) {
+                *w = 0;
+            } else if (*w < 0) {
+                *w = 2;
+            }
+            if (suit) {
+                wear[1] = wear[0];
+            }
+            func_80063D18(wear, who);
+        } else if (!suit) {
+            if (sd_main_sel_8007CDAE & 0x1000) {
+                if (row != 0) {
+                    func_80015B70(3, 0x7F, 0);
+                    row = 0;
+                }
+            } else if ((sd_main_sel_8007CDAE & 0x4000) && row == 0) {
+                func_80015B70(3, 0x7F, 0);
+                row = 1;
+            }
+        }
+    }
+
+    if (!chosen) {
+        wear[0] = who != sel->v[0] ? 0 : sel->v[2];
+        wear[1] = who != sel->v[0] ? 0 : sel->v[3];
+    } else if (who < 4) {
+        func_80063F6C(ot, player);
+    }
+    do {
+        p = func_8005BF24(ot, D_80058ACC, 12);
+        p = func_800624A8(ot, p, player, 0);
+        p = _boarder_word(_clothes_word(ot, p, 0));
+        end = func_8005D9B4(ot, D_8007AFD4, 0, 0, p);
+        func_8005BC48(ot);
+    } while (!end);
+    return chosen;
+}
+#else
+INCLUDE_ASM(OVL_ASM_DIR, func_800615F8);
+#endif
 
 extern POLY_FT4 *D_8007AF34;
 extern s16 D_8007AF38[];       /* the boarder each player has chosen */
@@ -777,10 +1324,10 @@ INCLUDE_ASM(OVL_ASM_DIR, func_8006375C);
 #endif
 
 #ifdef NON_MATCHING
-/* The boarder after (left button: buttons & 0x8000) or before who. Modes 2 to 5
+/* The boarder after (way < 0) or before who. Modes 2 to 5
    and 8 have everybody who is free (g_Setup->unk38), mode 7 all but the last,
    the others only the first four */
-s16 func_80063AE8(s16 who, s16 buttons) {
+s16 func_80063AE8(s16 who, s16 way) {
     s16 list[8];
     s32 mode = g_Setup->mode;
     s32 all = (mode >= 2 && mode <= 5) || mode == 8;
@@ -797,7 +1344,7 @@ s16 func_80063AE8(s16 who, s16 buttons) {
     }
     for (i = 0; i < 7 && list[i] != who; i++) {
     }
-    if (buttons < 0) {
+    if (way < 0) {
         i++;
         if (all || mode == 7) {
             if (i >= 7 || list[i] < 0 || (mode == 7 && list[i] == 6)) {
@@ -822,29 +1369,9 @@ s16 func_80063AE8(s16 who, s16 buttons) {
 INCLUDE_ASM(OVL_ASM_DIR, func_80063AE8);
 #endif
 
-/* A 3D object (GsCOORDINATE2, GsDOBJ2) */
-typedef struct MsCoord {
-    u32 flg;
-    MATRIX coord;
-    MATRIX workm;
-    void *param;
-    struct MsCoord *super;
-    struct MsCoord *sub;
-} MsCoord;
-typedef struct {
-    u32 attribute;
-    MsCoord *coord2;
-    void *tmd;
-    s32 id;
-} MsObj;
-
-extern u32 *D_8007C0B0[4][3];  /* pictures of the boards: kind */
-extern u32 *D_8007C0E0[4][3];  /* and type */
-void s_main_sel_8005D7D0();
-
 #ifdef NON_MATCHING
-/* Load the pictures of the board sel[0], sel[1] for place k, and put its kind's
-   strip of three on top */
+/* Dress boarder k: jacket sel[0], trousers sel[1]; the three small pictures of the
+   jackets turn until the one worn is on top */
 void func_80063D18(s16 *sel, s16 k) {
     u32 strip[0x600];
     RECT area;
@@ -1046,7 +1573,230 @@ INCLUDE_ASM(OVL_ASM_DIR, func_80064830);
 
 #include "ovl/shared/func_80064B04__main_sel.c"
 
-INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_80064D54);
+extern POLY_FT4 *sd_main_sel_8007C184;
+extern u32 *D_8007C188[10];        /* the courses' pictures (TIM) */
+extern s16 D_8007C1B0;             /* the course shown, */
+extern s16 D_8007C1B8;             /* how many can be chosen */
+extern s16 D_8007C1BC;             /* and the first of them */
+extern s32 D_8007C3A8[];           /* the model's place */
+extern s16 D_8007C3B8[];           /* and rotation */
+extern u16 D_80047DC0;             /* random numbers: counts while the player waits */
+void *func_80066468(ShGsOT *ot, void *p, s16 y, s16 mode, s16 title);
+s16 func_80069534(s16 way);
+void *s_comb_800896C0(u_long *ot, void *p, s32 hit, s32 *st, s32 x, s32 y);
+void *s_omt_800860A0(u_long *ot, void *p, s32 keys, s32 *st, s32 x, s32 y);
+void *s_hp_800884D0(u_long *ot, void *p, s32 keys, s32 *st, s32 x, s32 y);
+
+#ifdef NON_MATCHING
+static POLY_FT4 *_course_word(void *p) {
+    return _fly_title(&sd_main_sel_8007C184, p, 0x1C4, 0xC0, 0x5F, 0xFF);
+}
+
+static void _course_picture(s32 course) {
+    s_main_sel_8005D7D0(D_8007C188[course - D_8007C1BC]);
+}
+#endif
+
+#ifdef NON_MATCHING
+/* The course window from the menu and back. Left and right: the next course; down:
+   the window moves up (scroll) and the records come in from below */
+void func_80064D54(ShGsOT *ot) {
+    static const s16 speed[8] = {128, 256, 484, 788, 788, 484, 256, 128};
+    s32 mode = g_Setup->mode;
+    s16 box[4];
+    s32 race[8], air[6], pipe[4]; /* states of the three kinds of records */
+    s32 way = 0, step = 0;        /* to another course */
+    s32 scroll = 0, y = 0;
+    s32 fade = 0;
+    s32 end, chosen, state, keys;
+    void *p;
+    POLY_FT4 *q;
+    u_long *org;
+
+    D_8007C3B8[0] = 0x180;
+    D_8007C3B8[1] = 0;
+    D_8007C3B8[2] = 0;
+    D_8007C3A8[0] = -0x100;
+    D_8007C3A8[1] = 0x100;
+    D_8007C3A8[2] = 0x640;
+    race[2] = 1;
+    air[2] = 1;
+    pipe[0] = 1;
+    D_8007C1B0 = g_Setup->unk14;
+    _set_box(box, -0x94, -0x26, 0x60, 0x40);
+    do {
+        q = _course_word(func_8005BF24(ot, D_80058ACC, 11));
+        end = func_8005D9B4(ot, box, 0, 1, q);
+        func_8005BC48(ot);
+    } while (!end);
+    _set_box(box, -0x98, -0x68, 0x60, 0x40);
+    for (end = 0;;) {
+        p = func_8005BF24(ot, D_80058ACC, 12);
+        q = _course_word(func_80066468(ot, p, 0, mode, end));
+        if (!end) {
+            end = func_8005D9B4(ot, box, 1, 1, q);
+        } else if (func_8005D8C4()) {
+            func_8005BC48(ot);
+            break;
+        }
+        func_8005BC48(ot);
+        D_8007C3B8[1] -= 0x10;
+    }
+
+    for (;;) {
+        _use_both_pads();
+        func_8005D734();
+        p = func_8005BF24(ot, D_80058ACC, 12);
+        if (way == 0 && scroll == 0 && y != -0xF0) {
+            if (D_8007C1B0 != D_8007C1BC) {
+                p = func_8005C108(ot, p, 0x18, 0x88, 0);
+            }
+            if (D_8007C1B0 != D_8007C1BC + D_8007C1B8 - 1) {
+                p = func_8005C108(ot, p, 0xAC, 0x88, 1);
+            }
+        }
+        if (y != -0xF0) {
+            p = func_80066468(ot, p, y, mode, 1);
+        }
+        if (y != 0) {
+            org = (u_long *)ot[GsGetActiveBuff()].org;
+            keys = sd_main_sel_8007CDA4 != 0 ? -1 : sd_main_sel_8007CDAE;
+            if (mode >= 2 && mode <= 4) {
+                p = s_comb_800896C0(org, p, keys, race, -0xA0, y + 0x78);
+            } else if (mode == 5) {
+                p = s_omt_800860A0(org, p, keys, air, -0xA0, y + 0x78);
+            } else if (mode == 7) {
+                p = s_hp_800884D0(org, p, keys, pipe, -0xA0, y + 0x78);
+            }
+        }
+        D_80058ACC = (u32 *)p;
+        func_8005BC48(ot);
+        _use_both_pads();
+        D_8007C3B8[1] -= 0x10;
+        if (fade != 0) {
+            fade = func_80069534(fade);
+        }
+        if (way != 0) {
+            D_8007C3A8[0] += way * speed[step++];
+            if (step == 4) {
+                if (way > 0) {
+                    D_8007C3A8[0] = -0x778;
+                    D_8007C1B0--;
+                } else {
+                    D_8007C3A8[0] = 0x578;
+                    D_8007C1B0++;
+                }
+                _course_picture(D_8007C1B0);
+                fade = func_80069534(1);
+            } else if (step == 8) {
+                step = 0;
+                way = 0;
+            }
+            continue;
+        }
+        if (scroll < 0) {
+            y -= 20;
+            D_8007C3A8[1] -= 100;
+            if (y == -0xF0) {
+                sd_main_sel_8007CDA4 = 0;
+                scroll = 0;
+            }
+            continue;
+        }
+        if (scroll > 0) {
+            y += 20;
+            D_8007C3A8[1] += 100;
+            if (y == 0) {
+                scroll = 0;
+            }
+            continue;
+        }
+        D_80047DC0++;
+        if (y == -0xF0) { /* the records are there */
+            if ((race[2] == 0 && (sd_main_sel_8007CDAE & 0x830)) || air[2] == -1 || pipe[0] == -1) {
+                func_80015B70(5, 0x7F, 0);
+                sd_main_sel_8007CDA4 = 2;
+                scroll = 1;
+            }
+            continue;
+        }
+        if (sd_main_sel_8007CDAE & 0x40) {
+            func_80015B70(4, 0x7F, 0);
+            chosen = 1;
+            break;
+        }
+        if (sd_main_sel_8007CDAE & 0x30) {
+            func_80015B70(5, 0x7F, 0);
+            chosen = 0;
+            break;
+        }
+        if (sd_main_sel_8007CDAE & 0x8000) {
+            if (D_8007C1B0 != D_8007C1BC) {
+                func_80015B70(3, 0x7F, 0);
+                way = 1;
+                fade = func_80069534(2);
+            }
+        } else if (sd_main_sel_8007CDAE & 0x2000) {
+            if (D_8007C1B0 != D_8007C1BC + D_8007C1B8 - 1) {
+                func_80015B70(3, 0x7F, 0);
+                way = -1;
+                fade = func_80069534(2);
+            }
+        } else if ((sd_main_sel_8007CDAE & 0x4000) && g_Setup->unk26 == 0 && mode != 0 && mode != 8) {
+            scroll = -1;
+            func_80015B70(0, 0x7F, 0);
+            if (mode >= 2 && mode <= 4) {
+                race[0] = race[1] = D_8007C1B0;
+                race[2] = race[3] = race[4] = race[5] = race[6] = 0;
+            } else if (mode == 5) {
+                air[0] = air[1] = D_8007C1B0 - 10;
+                air[2] = 1;
+                air[4] = air[5] = 0;
+            } else if (mode == 7) {
+                pipe[0] = 1;
+                pipe[1] = -1;
+                pipe[2] = pipe[3] = 0;
+            }
+        }
+    }
+
+    for (;;) {
+        p = func_8005BF24(ot, D_80058ACC, 12);
+        q = _course_word(func_80066468(ot, p, y, mode, 0));
+        if (func_8005D9B4(ot, box, 0, 1, q)) {
+            break;
+        }
+        func_8005BC48(ot);
+        D_8007C3B8[1] -= 0x10;
+    }
+    if (mode != 0 && chosen) {
+        g_Setup->unk14 = D_8007C1B0;
+        if (mode >= 2 && mode <= 4) {
+            g_Setup->unk16 = D_8007C1B0; /* its music */
+        }
+    } else {
+        _course_picture(g_Setup->unk14);
+    }
+
+    state = 11;
+    _set_box(box, -0x94, -0x26, 0x60, 0x40);
+    for (end = 0;;) {
+        q = _course_word(func_8005BF24(ot, D_80058ACC, state));
+        if (!end) {
+            end = func_8005D9B4(ot, box, 1, 1, q);
+        } else if (func_8005D8C4()) {
+            func_8005BC48(ot);
+            return;
+        }
+        func_8005BC48(ot);
+        if (end) {
+            state = 7;
+        }
+    }
+}
+#else
+INCLUDE_ASM(OVL_ASM_DIR, func_80064D54);
+#endif
 
 /* GsF_LIGHT */
 typedef struct {
@@ -1512,7 +2262,7 @@ INCLUDE_ASM(OVL_ASM_DIR, func_80069534);
 INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_800698C8);
 
 extern s16 D_8007CCE4[4];      /* box of the word BOARD */
-extern s16 D_8007CC64[2];      /* the boards before: kind of both players, */
+extern s16 D_8007CC64[2];      /* the boards being chosen: kind of both players, */
 extern s16 D_8007CC68[2];      /* type */
 extern POLY_FT4 *D_8007CBD0;
 s32 func_8005D8C4(void);
@@ -1543,7 +2293,7 @@ static void _board_box(void) {
 
 #ifdef NON_MATCHING
 /* The board window from the menu and back: choose the kind (func_8006AF98), then
-   the board (func_8006CB9C). Without a choice the boards stay as they were */
+   the board (func_8006CB9C) */
 void func_8006A660(ShGsOT *ot, s16 player) {
     s32 state, end;
 
@@ -1926,9 +2676,107 @@ INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_80070EEC);
 
 INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_80071110);
 
-INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_800718B0);
+extern void *func_80071CEC();
+extern void *func_80072368();
+extern void *func_800727A0();
 
-INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_80071A94);
+#ifdef NON_MATCHING
+/* The music part of the menu (item 5; state 13: its window is open). With L1 held,
+   left and right change the piece */
+void *func_800718B0(ShGsOT *ot, void *p, s16 state) {
+    s32 mode = g_Setup->mode;
+    s32 press = sd_main_sel_8007CDAE;
+    s32 held = sd_main_sel_8007CDA6;
+
+    if (mode == 3) {
+        press |= sd_main_sel_8007CDB0;
+        held |= sd_main_sel_8007CDA8;
+    }
+    if (mode >= 2 && mode <= 4 && (held & 8) && (state & 0xF) == 5) {
+        if (press & 0x2000) {
+            if (g_Setup->unk16 < 10) {
+                g_Setup->unk16++;
+                func_80015B70(3, 0x7F, 0);
+            }
+        } else if (press & 0x8000) {
+            if (g_Setup->unk16 > 0) {
+                g_Setup->unk16--;
+                func_80015B70(3, 0x7F, 0);
+            }
+        }
+    }
+    if ((state & 0xF) == 13) {
+        state = 5;
+    }
+    p = func_80071CEC(ot, p, state);
+    p = func_80072368(ot, p, state, 0xCD, 8);
+    return func_800727A0(ot, p, state);
+}
+#else
+INCLUDE_ASM(OVL_ASM_DIR, func_800718B0);
+#endif
+
+extern void func_8001728C();       /* music: stop */
+extern void func_80017074();       /* music: play */
+
+#ifdef NON_MATCHING
+/* Choose the music: left and right, the first cross plays it, the second one (or
+   cross on the last entry) takes it, back leaves the old one */
+void func_80071A94(ShGsOT *ot) {
+    s16 *piece = &g_Setup->unk16;
+    s32 old = *piece;
+    s32 heard = 0;
+    s32 mode = g_Setup->mode;
+    void *p;
+
+    if (mode < 2 || mode > 4) {
+        return;
+    }
+    func_8001728C();
+    for (;;) {
+        func_8005D734();
+        p = func_8005BF24(ot, D_80058ACC, 13);
+        if (*piece != 10) {
+            p = func_8005C108(ot, p, 0xEC, 0xBC, 1);
+        }
+        if (*piece != 0) {
+            p = func_8005C108(ot, p, 0x4C, 0xBC, 0);
+        }
+        D_80058ACC = (u32 *)p;
+        func_8005BC48(ot);
+        _use_both_pads();
+        if (sd_main_sel_8007CDAE & 0x30) {
+            func_80015B70(5, 0x7F, 0);
+            *piece = old;
+            break;
+        }
+        if (sd_main_sel_8007CDAE & 0x40) {
+            func_80015B70(4, 0x7F, 0);
+            if (heard || *piece == 10) {
+                break;
+            }
+            heard = 1;
+            func_80017074(*piece + 4, 2);
+        }
+        if (sd_main_sel_8007CDAE & 0x8000) {
+            if (*piece != 0) {
+                --*piece;
+                func_80015B70(3, 0x7F, 0);
+            }
+            heard = 0;
+        } else if (sd_main_sel_8007CDAE & 0x2000) {
+            if (*piece != 10) {
+                ++*piece;
+                func_80015B70(3, 0x7F, 0);
+            }
+            heard = 0;
+        }
+    }
+    func_80017074(3, 2);
+}
+#else
+INCLUDE_ASM(OVL_ASM_DIR, func_80071A94);
+#endif
 
 INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_80071CEC);
 
