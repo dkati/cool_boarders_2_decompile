@@ -3100,6 +3100,16 @@ functions (`_rider_jump`, `_rider_turn`, `_rider_lands`, `_rider_takes_off`,
 - From here on no tests and no comparisons, by the user's wish: the user plays
   and reports. Batches are only compiled (PC build and matching build).
 
+### 199. main_sel: board window pictures, flying words, models (batch 91)
+
+- 19 functions: words that fly to the middle of the screen and back
+  (`func_8005D9B4`), the board window from the menu and back (`func_8006A660`),
+  its loader (`func_8006AA78`) and pictures, models of boards and signs turned
+  into packets (`func_800705F0`, `func_80070AB8`, `func_80070C8C`), and the
+  boarder: ready (`func_80064674`), drawn and moved (`func_80064830`), chosen
+  (`func_80063F6C`).
+- Only compiled, not tested.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.
