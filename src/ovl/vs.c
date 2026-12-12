@@ -548,13 +548,13 @@ INCLUDE_ASM("asm/ovl/vs/nonmatchings/vs", s_comb_8008A50C);
 
 INCLUDE_ASM("asm/ovl/vs/nonmatchings/vs", s_comb_8008AB98);
 
-INCLUDE_ASM("asm/ovl/vs/nonmatchings/vs", s_comb_8008AFF8);
+#include "ovl/shared/s_comb_8008AFF8.c"
 
 #include "ovl/shared/s_comb_8008B418.c"
 
 #include "ovl/shared/s_comb_8008B604.c"
 
-INCLUDE_ASM("asm/ovl/vs/nonmatchings/vs", s_comb_8008B68C);
+#include "ovl/shared/s_comb_8008B68C.c"
 
 #include "ovl/shared/s_comb_8008B9DC.c"
 

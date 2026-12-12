@@ -2730,6 +2730,22 @@ Both are in all 9 race overlays. "Run" is what coverage.sh reports.
   own symbol, harmless). HP, OMT, SBC2, TM, COMB, VS and the menus are compiled
   and compared only, no play test runs them.
 
+### 176. Ranking screens and the menus after a run (batch 69)
+
+- 11 functions from assembly to C, 37 overlay copies: s_comb_8008AFF8 and
+  s_main_sel_8007926C (one row of a ranking; the second has its own pictures),
+  s_comb_8008B68C and s_hp_80088F20 (points with a run of colours, the second
+  with one decimal), s_hp_800885D8 (the half-pipe ranking), s_tm_800883D0,
+  s_tm_80088694, s_tm_800888EC and s_tm_80088E38 (the trick ranking and its
+  parts), s_hp_8008A054 (the menu after a run; one file for HP, OMT, TM) and
+  s_hp_8008A470 (its pictures; TM has its own version).
+- The overlays differ only in texture pages, palettes and cell positions;
+  those are macros at the top of each file.
+- Checks: 15 files match, PC build and play tests pass, pictures unchanged,
+  audits silent; number check: 37 compared, 1 listed (the best trick's name is
+  reached through the ranking's address, harmless). No play test runs these
+  screens.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.
