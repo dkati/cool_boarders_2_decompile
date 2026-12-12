@@ -2228,6 +2228,20 @@ NON_MATCHING, the matching build does not (still byte-identical, sha1 checked).
 - Not exercised by the play tests; only the build checks it.
 - Checked: all 15 files match their sha1; both play tests unchanged.
 
+### 147. Forty-fourth batch (1 NON_MATCHING, 4 copies)
+- s_bp_80063A58 (bp/omt/sbc1/tm): rider set-up at the start of a run
+  (bp layout): coordinate systems, the 3 body parts, start angle and
+  height for the course slot, the camera rig, the 13 trick-command
+  entries (with their d-pad keys), and every state field. About 200
+  stores; their widths were taken straight from the asm by a small
+  script that converted the m2c draft.
+- Declarations follow the existing ones: sd_comb_80098374/80098434 use
+  S80064418_T, the button map is sd_comb_8009FF58[16] (FF5A = [1]),
+  sd_bp_8009E9D8 is u32[]. s_bp_8006391C takes 2 arguments in C (the
+  original also passes two unused values).
+- Not exercised by the play tests (bp-style modes); only the build checks it.
+- Checked: all 15 files match their sha1; both play tests unchanged.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.
