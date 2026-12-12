@@ -3025,6 +3025,20 @@ functions (`_rider_jump`, `_rider_turn`, `_rider_lands`, `_rider_takes_off`,
 - Compared with the original on 12000 random contests with the same random
   seed: points, names and memory identical.
 
+### 194. SBC2: the eight riders of Boarder Cross (batch 86)
+
+- 13 functions of SBC2: places (`s_bp_8005EA24`), the short simulation of the
+  riders that are not drawn (`func_800603F0`), who becomes one of the three
+  drawn riders, finishing times, points of the championship and what comes next
+  after a race.
+- Scripted input can hold a button: `CB2_INPUT=5900-5982:cross`.
+- With it the PC build plays a new competition from the menu: two Big Air jumps
+  (they land, 330 points, 6th), then Boarder Cross until the time is over.
+- Compared with the original: the same race, 3249 frames, the records of all
+  riders equal in each; 28000 random states, no difference. The first random
+  test stopped in the original code, because it called `func_8006094C` with
+  nobody waiting for the start, which the game never does.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.

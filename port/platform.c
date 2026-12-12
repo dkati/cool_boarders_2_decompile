@@ -123,7 +123,8 @@ static void save_bmp(const char *path)
 }
 
 /* CB2_INPUT=frame:button,frame:button,...  presses a button for 6 frames from
-   that frame on (for testing without a keyboard). Buttons: select start up right
+   that frame on, frame-frame:button holds it (for testing without a keyboard).
+   Buttons: select start up right
    down left l2 r2 l1 r1 triangle circle cross square */
 static void scripted_input(void)
 {
@@ -132,14 +133,15 @@ static void scripted_input(void)
     const char *e = getenv("CB2_INPUT");
     if (!e)
         return;
-    char buf[1024], *tok, *save;
+    char buf[4096], *tok, *save;
     snprintf(buf, sizeof buf, "%s", e);
     for (tok = strtok_r(buf, ",", &save); tok; tok = strtok_r(NULL, ",", &save)) {
         char *colon = strchr(tok, ':');
         if (!colon)
             continue;
         unsigned f = (unsigned)atoi(tok);
-        if (frames < f || frames >= f + 6)
+        char *to = strchr(tok, '-');
+        if (frames < f || frames >= (to && to < colon ? (unsigned)atoi(to + 1) : f + 6))
             continue;
         for (int i = 0; i < 16; i++)
             if (names[i][0] && !strcmp(colon + 1, names[i]))
