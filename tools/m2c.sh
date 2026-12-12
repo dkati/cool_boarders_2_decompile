@@ -12,6 +12,11 @@ for name in "$@"; do
         continue
     fi
     echo "/* ===== $name ($f) ===== */"
-    "$PY" third_party/m2c/m2c.py --target mipsel-gcc-c "$f"
+    if grep -q "jtbl_" "$f"; then
+        "$PY" tools/m2c_jtbl.py "$f" > /tmp/m2c_jt.s
+        "$PY" third_party/m2c/m2c.py --target mipsel-gcc-c /tmp/m2c_jt.s
+    else
+        "$PY" third_party/m2c/m2c.py --target mipsel-gcc-c "$f"
+    fi
     echo
 done

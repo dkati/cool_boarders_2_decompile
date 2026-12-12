@@ -146,6 +146,35 @@ typedef struct {
     u16 tpage;
 } TexCell;
 
+/* Entries of the part lists (s_comb_800977A8 and friends) */
+typedef struct {
+    u8 pad0[0x14];
+    s32 id;
+} S800977A8_E; /* 0x18 */
+typedef struct {
+    S800977A8_E *items;
+    s32 count;
+} S800977A8;
+typedef struct {
+    s32 unk0;
+    void *coord;
+    u8 pad8[0xC];
+    s32 id; /* -1 = free */
+} S800978B0_E; /* 0x18 */
+typedef struct {
+    S800978B0_E *items;
+    s32 count;
+    s32 max;
+} S800978B0;
+typedef struct {
+    u8 pad0[0x14];
+    s32 id; /* -1 = free */
+} S8009797C_E; /* 0x18 */
+typedef struct {
+    S8009797C_E *items;
+    s32 count;
+} S8009797C;
+
 /* A GsOT (ordering table header), 0x14 bytes */
 typedef struct {
     u32 length;

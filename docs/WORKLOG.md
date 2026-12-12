@@ -2387,6 +2387,26 @@ All seven are in all 9 race overlays. "Run" is what coverage.sh reports.
 - s_comb_80074750: a text menu with a moving choice (not run).
 - Checked: all 15 files match their sha1; both play tests byte-identical.
 
+### 158. Fifty-fifth batch (3 NON_MATCHING, 27 copies); drafts with jump tables
+All three are in all 9 race overlays. "Run" is what coverage.sh reports.
+- s_comb_800971C0: the animation key decoder, forwards (run: 26676 times);
+  s_comb_80097C3C is the same backwards and now shares its move helper. As
+  there, kind 3 on a missing part got a NULL check the original lacks.
+- s_comb_8006F494: finds the longest or shortest edge of a wall that a line
+  crosses (run: 9 times). The original reads the corners of primitive type
+  0x3C from the wrong place (0x12, not 0x16); kept as it is.
+- s_comb_800800B8: mirrors a model left to right (not run). Its offsets
+  were not copied by hand: the original code was run in a small interpreter
+  on one fake primitive of each of the 20 types, and the table in the C
+  file was generated from the bytes that moved.
+- tools/m2c_jtbl.py (new), tools/m2c.sh: functions with jump tables can now
+  be drafted.
+- tools/use_shared.py: ending and main_sel have a different function also
+  named s_comb_800971C0. A shared file can now say which group it is for
+  (first line `/* group: comb */`).
+- shared.h: the entry types of the part lists moved here.
+- Checked: all 15 files match their sha1; both play tests byte-identical.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.

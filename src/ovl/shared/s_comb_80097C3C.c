@@ -1,11 +1,3 @@
-extern MATRIX *ScaleMatrix();
-extern MATRIX *TransMatrix();
-typedef struct {
-    VECTOR scale;
-    SVECTOR rotate;
-    VECTOR trans;
-} S80097C3C_P; /* GsCOORD2PARAM */
-
 #ifdef NON_MATCHING
 /* Carry out one animation key: {id : 16, kind : 4, flags : 4, words : 8}
    and its data. list holds the parts of the figure. Kind 0 changes the
@@ -38,52 +30,7 @@ void *s_comb_80097C3C(u32 *key, void *list, s32 *ids, s32 a3, s32 mode) {
         e[0] = (e[0] & s[0]) | s[1];
         break;
     case 1:
-        if (flags & 1) {
-            if (flags & 2) {
-                p->rotate.vx -= s[0] / 360;
-                p->rotate.vy -= s[1] / 360;
-                p->rotate.vz -= s[2] / 360;
-                s += 3;
-            }
-            if (flags & 4) {
-                p->scale.vx = p->scale.vx * ((s16 *)s)[0] >> 12;
-                p->scale.vy = p->scale.vy * ((s16 *)s)[1] >> 12;
-                p->scale.vz = p->scale.vz * ((s16 *)s)[2] >> 12;
-                s += 2;
-            }
-            if (flags & 8) {
-                p->trans.vx -= s[0];
-                p->trans.vy -= s[1];
-                p->trans.vz -= s[2];
-            }
-            RotMatrix(&p->rotate, m);
-            ScaleMatrix(m, &p->scale);
-            TransMatrix(m, &p->trans);
-        } else {
-            if (flags & 2) {
-                p->rotate.vx = s[0] / 360;
-                p->rotate.vy = s[1] / 360;
-                p->rotate.vz = s[2] / 360;
-                s += 3;
-                RotMatrix(&p->rotate, m);
-            }
-            if (flags & 4) {
-                p->scale.vx = ((s16 *)s)[0];
-                p->scale.vy = ((s16 *)s)[1];
-                p->scale.vz = ((s16 *)s)[2];
-                s += 2;
-                if (!(flags & 2)) {
-                    RotMatrix(&p->rotate, m);
-                }
-                ScaleMatrix(m, &p->scale);
-            }
-            if (flags & 8) {
-                p->trans.vx = s[0];
-                p->trans.vy = s[1];
-                p->trans.vz = s[2];
-                TransMatrix(m, &p->trans);
-            }
-        }
+        s_comb_800971C0_move(p, m, s, flags, -1);
         break;
     case 2:
         s_comb_80097A18(list, ids, id, *(u16 *)s);

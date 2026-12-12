@@ -25,13 +25,24 @@ def main():
     # A name given to more than one group (same name, different code) must
     # not be shared: the file would replace different code in some overlay.
     seen, dups = set(), set()
+    # Unless its first line names an overlay of the group it is for:
+    # /* group: comb */
     where = {}  # name -> overlays of its group
+    chosen = {}
+    for name in shared:
+        m = re.match(r"/\* group: (\w+) \*/", open(f"src/ovl/shared/{name}.c").read())
+        if m:
+            chosen[name] = m.group(1)
     for line in open("docs/shared_groups.txt"):
         if line.startswith("#") or not line.strip():
             continue
         parts = line.split()
         name = parts[0]
-        (dups if name in seen else seen).add(name)
+        if name in chosen:
+            if chosen[name] not in parts[2:]:
+                continue
+        else:
+            (dups if name in seen else seen).add(name)
         where[name] = set(parts[2:])
     for name in sorted(shared & dups):
         print(f"warning: {name} names more than one group, not used")
