@@ -3073,6 +3073,19 @@ functions (`_rider_jump`, `_rider_turn`, `_rider_lands`, `_rider_takes_off`,
   original reads behind its table. `func_8005BC48` runs in every frame of the
   menu and was not compared separately; its part for the link cable never ran.
 
+### 197. main_sel: the boarder window (batch 89)
+
+- 9 functions: window with portrait, name, labels, gauges and 3D boarder
+  (`func_80062250`, `func_800624A8`, common part in `_boarder_window`), the word
+  BOARDER with its jump, the blue spot behind it, and the step to the next or
+  previous boarder (`func_80063AE8`).
+- `func_80063AE8`: the original searches without an end when the boarder is not
+  in the list; the C stops. This does not happen with the values the menu uses.
+- PC build: `CB2_NO_WATCHDOG` switches off the stop after 5 seconds without a
+  frame. The random test of batch 88 had been ended by it (590 instead of 1000
+  calls for each function).
+- Compared with the original: 100 random calls each, 900 in all, no difference.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.

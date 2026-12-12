@@ -86,7 +86,8 @@ void plat_init(void)
 {
     headless = getenv("CB2_HEADLESS") != NULL;
     fast = getenv("CB2_FAST") != NULL || headless;
-    CreateThread(NULL, 0, watchdog, NULL, 0, NULL);
+    if (!getenv("CB2_NO_WATCHDOG"))   /* for long tests inside one frame */
+        CreateThread(NULL, 0, watchdog, NULL, 0, NULL);
     if (headless)
         return;
     WNDCLASSA wc = {0};

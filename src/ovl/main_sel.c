@@ -514,23 +514,234 @@ INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_80060C8C);
 
 INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_800615F8);
 
-INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_80062250);
+extern POLY_FT4 *D_8007AF34;
+extern s16 D_8007AF38[];       /* the boarder each player has chosen */
+extern s16 D_8007AF44[6];      /* the boarder window: the six labels, */
+extern s16 D_8007AF50[7][6];   /* the gauges of the seven boarders, */
+extern s16 D_8007AFA4[6][2];   /* where they are */
+extern u8 D_8007AFBC[3][8];    /* and their colours */
+extern s32 D_8007C028[];
+extern s16 D_8007C038[];
+void *func_8006299C(ShGsOT *ot, void *p, s32 x, s32 y, s16 state);
+void *func_80062DD0(ShGsOT *ot, void *p);
+void *func_80062F94(ShGsOT *ot, void *p, s32 x, s32 y, s16 state, s16 who);
+void *func_80063414(ShGsOT *ot, void *p, s32 x, s32 y, s16 state, s16 who);
+extern void func_80064830();
 
-INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_800624A8);
+#ifdef NON_MATCHING
+/* The boarder window: portrait, name, six gauges (values in pixels) and the
+   boarder himself in 3D */
+static void *_boarder_window(ShGsOT *ot, void *p, s32 who, s16 *value, s32 unit) {
+    s32 i, right;
 
-INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_80062748);
+    p = func_80062F94(ot, p, 0xDC, 0x10, 10, who);
+    p = func_80063414(ot, p, 0x101, 0x3A, 10, who);
+    for (i = 0; i < 6; i++) {
+        p = func_8005C8F0(ot, p, D_8007AFA4[i][0], D_8007AFA4[i][1], D_8007AF44[i]);
+        /* the first three gauges start behind their label and grow to the left */
+        right = i >= 3;
+        p = func_8005C36C(ot, p, D_8007AFA4[i][0] + (right ? 0 : 0x50), D_8007AFA4[i][1], value[i] * unit, right,
+                          D_8007AFBC[i % 3]);
+    }
+    D_80058ACC = (u32 *)p;
+    func_80064830(ot, who, 0, 1, D_8007C028, D_8007C038);
+    return D_80058ACC;
+}
+#endif
 
-INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_8006299C);
+#ifdef NON_MATCHING
+/* The boarder window while the gauges move: value[] has their lengths */
+void *func_80062250(ShGsOT *ot, void *p, s16 player, s16 *value, s16 title) {
+    if (title) {
+        p = func_8006299C(ot, p, 4, 0x10, 10);
+    }
+    return _boarder_window(ot, p, D_8007AF38[player], value, 1);
+}
+#else
+INCLUDE_ASM(OVL_ASM_DIR, func_80062250);
+#endif
 
-INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_80062DD0);
+#ifdef NON_MATCHING
+/* The same with the boarder's own values */
+void *func_800624A8(ShGsOT *ot, void *p, s16 player, s16 title) {
+    if (title) {
+        p = func_8006299C(ot, p, 4, 0x10, 10);
+        p = func_80062DD0(ot, p);
+    }
+    return _boarder_window(ot, p, D_8007AF38[player], D_8007AF50[D_8007AF38[player]], 9);
+}
+#else
+INCLUDE_ASM(OVL_ASM_DIR, func_800624A8);
+#endif
 
-INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_80062F94);
+#ifdef NON_MATCHING
+/* The blue spot behind the boarder: bright when chosen, else half transparent */
+void *func_80062748(ShGsOT *ot, void *p, s16 state) {
+    s32 on = state == 0 || state == 10;
+    POLY_FT4 *q = _menu_pic(&D_8007AF34, p, 0, 0x200, 0x100, 0x330, 0x1C7, on ? 0x7F : state == 11 ? 0x32 : 0x4C);
 
-INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_80063414);
+    MENU_PIC(q, 0, 0x40, 0xD0, 0xA0, -0x9C, -0x76, 0x34, -0x16);
+    if (!on) {
+        setSemiTrans(q, 1);
+    }
+    return _menu_add(ot, q, 0x1FFE);
+}
+#else
+INCLUDE_ASM(OVL_ASM_DIR, func_80062748);
+#endif
 
-INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_8006375C);
+extern s16 D_8007AF2C;         /* the word BOARDER: step of the jump, */
+extern s16 D_8007AF30;         /* frames since the last one */
 
-INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_80063AE8);
+#ifdef NON_MATCHING
+/* The word BOARDER. While chosen (state 0) it jumps forward every 31 frames */
+void *func_8006299C(ShGsOT *ot, void *p, s32 x, s32 y, s16 state) {
+    static const s16 grow[7] = {0, 0x14, 0x28, 0x14, 0x10, 0xC, 8};
+    POLY_FT4 *q;
+    s32 on = state == 0 || state == 10;
+    s32 d;
+
+    if (state == 0) {
+        if (++D_8007AF2C >= 7) {
+            D_8007AF2C = 6;
+        }
+        if (++D_8007AF30 >= 31) {
+            D_8007AF30 = 0;
+            D_8007AF2C = 0;
+        }
+    } else {
+        D_8007AF2C = 0;
+        D_8007AF30 = 0;
+    }
+    d = grow[D_8007AF2C];
+    q = _menu_pic(&D_8007AF34, p, 1, 0x1C0, 0x100, 0x300, 0x1C2, on ? 0x7F : state == 11 ? 0x32 : 0x4C);
+    MENU_PIC(q, 0, 0, 0x77, 0x1F, x - (d + 0xA0), y - (d + 0x78), x + d - 0x28, y + d - 0x58);
+    return _menu_add(ot, q, on ? 0x1FF9 : 0x1FFB);
+}
+#else
+INCLUDE_ASM(OVL_ASM_DIR, func_8006299C);
+#endif
+
+#ifdef NON_MATCHING
+/* The second word of the boarder window's title */
+void *func_80062DD0(ShGsOT *ot, void *p) {
+    POLY_FT4 *q = _menu_pic(&D_8007AF34, p, 0, 0x240, 0x100, 0x3F0, 0x1CF, 0x7F);
+
+    MENU_PIC(q, 0x50, 0x18, 0xA0, 0x30, -0x50, -0x60, 0, -0x48);
+    return _menu_add(ot, q, 0x1FF8);
+}
+#else
+INCLUDE_ASM(OVL_ASM_DIR, func_80062DD0);
+#endif
+
+#ifdef NON_MATCHING
+/* The portrait of a boarder (0 to 6), 64 x 80 */
+void *func_80062F94(ShGsOT *ot, void *p, s32 x, s32 y, s16 state, s16 who) {
+    static const struct {
+        s16 tx, u, v, cy;
+    } t[7] = {{0x140, 0, 0x50, 0x1C8},    {0x140, 0x40, 0x50, 0x1C9}, {0x140, 0x40, 0xA0, 0x1CB},
+              {0x140, 0, 0xA0, 0x1CA},    {0x140, 0x40, 0, 0x1CD},    {0x140, 0, 0, 0x1CC},
+              {0x180, 0, 0xB0, 0x1CE}};
+    s32 on = state == 0 || state == 10;
+    s32 e = who == 6 ? 1 : 0;
+    s32 u = t[who].u, v = t[who].v;
+    POLY_FT4 *q = _menu_pic(&D_8007AF34, p, 1, t[who].tx, 0x100, 0x300, t[who].cy,
+                            on ? 0x7F : state == 11 ? 0x32 : 0x4C);
+
+    MENU_PIC(q, u, v, u + 0x40 - e, v + 0x50 - e, x - 0xA0, y - 0x78, x - 0x60, y - 0x28);
+    return _menu_add(ot, q, on ? 0x1FF8 : 0x1FFC);
+}
+#else
+INCLUDE_ASM(OVL_ASM_DIR, func_80062F94);
+#endif
+
+#ifdef NON_MATCHING
+/* The name of a boarder, 48 x 32 */
+void *func_80063414(ShGsOT *ot, void *p, s32 x, s32 y, s16 state, s16 who) {
+    static const u8 uv[7][2] = {{0x50, 0xA0}, {0xB0, 0xA0}, {0x80, 0xA0}, {0x50, 0xC0},
+                                {0x80, 0xC0}, {0xB0, 0xC0}, {0x80, 0xE0}};
+    s32 e = who == 6 ? 1 : 0;
+    s32 u = uv[who][0], v = uv[who][1];
+    POLY_FT4 *q = _menu_pic(&D_8007AF34, p, 0, 0x140, 0, 0x300, 0x1D0, state == 0 || state == 10 ? 0x7F : 0x4C);
+
+    MENU_PIC(q, u, v, u + 0x30 - e, v + 0x20 - e, x - 0xA0, y - 0x78, x - 0x70, y - 0x58);
+    return _menu_add(ot, q, 0x1FF7);
+}
+#else
+INCLUDE_ASM(OVL_ASM_DIR, func_80063414);
+#endif
+
+#ifdef NON_MATCHING
+/* Two labels and their symbol; the other way round in the second case */
+void *func_8006375C(ShGsOT *ot, void *p, s16 second) {
+    static const struct {
+        s16 cx, cy, u, v, w, x, y;
+    } t[2][3] = {{{0x3B0, 0x1CF, 0, 0x90, 0x30, -0x18, 0x10},
+                  {0x3B0, 0x1CF, 0x30, 0x90, 0x30, 0, -0x60},
+                  {0x310, 0x1D0, 0x40, 0xD0, 0x10, 0x30, -0x60}},
+                 {{0x3B0, 0x1CF, 0, 0x90, 0x30, 0, -0x60},
+                  {0x3B0, 0x1CF, 0x30, 0x90, 0x30, -0x18, -0x20},
+                  {0x310, 0x1D0, 0x40, 0xE0, 0x10, 0x30, -0x60}}};
+    POLY_FT4 *q;
+    s32 i, k = second ? 1 : 0;
+
+    for (i = 0; i < 3; i++) {
+        q = _menu_pic(&D_8007AF34, p, 0, 0x140, 0, t[k][i].cx, t[k][i].cy, 0x7F);
+        MENU_PIC(q, t[k][i].u, t[k][i].v, t[k][i].u + t[k][i].w, t[k][i].v + 0x10, t[k][i].x, t[k][i].y,
+                 t[k][i].x + t[k][i].w, t[k][i].y + 0x10);
+        p = _menu_add(ot, q, 1);
+    }
+    return p;
+}
+#else
+INCLUDE_ASM(OVL_ASM_DIR, func_8006375C);
+#endif
+
+#ifdef NON_MATCHING
+/* The boarder after (left button: buttons & 0x8000) or before who. Modes 2 to 5
+   and 8 have everybody who is free (g_Setup->unk38), mode 7 all but the last,
+   the others only the first four */
+s16 func_80063AE8(s16 who, s16 buttons) {
+    s16 list[8];
+    s32 mode = g_Setup->mode;
+    s32 all = (mode >= 2 && mode <= 5) || mode == 8;
+    s32 n = 0;
+    s32 i;
+
+    for (i = 0; i < 8; i++) {
+        list[i] = -1;
+    }
+    for (i = 0; i < 7; i++) {
+        if ((g_Setup->unk38 >> i) & 1) {
+            list[n++] = i;
+        }
+    }
+    for (i = 0; i < 7 && list[i] != who; i++) {
+    }
+    if (buttons < 0) {
+        i++;
+        if (all || mode == 7) {
+            if (i >= 7 || list[i] < 0 || (mode == 7 && list[i] == 6)) {
+                i = 0;
+            }
+        } else if (i >= 4) {
+            i = 0;
+        }
+    } else if (--i < 0) {
+        if (all || mode == 7) {
+            i = n > 1 ? n - 1 : 0;
+            if (mode == 7 && list[i] == 6) {
+                i--;
+            }
+        } else {
+            i = 3;
+        }
+    }
+    return list[i];
+}
+#else
+INCLUDE_ASM(OVL_ASM_DIR, func_80063AE8);
+#endif
 
 INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_80063D18);
 
