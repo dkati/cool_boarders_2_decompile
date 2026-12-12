@@ -2136,6 +2136,18 @@ NON_MATCHING, the matching build does not (still byte-identical, sha1 checked).
   leaves it in v0 and this caller uses it); still matching.
 - Checked: all 15 files match their sha1; both play tests unchanged.
 
+### 138. Thirty-fifth batch (1 NON_MATCHING, 7 copies)
+- s_comb_8005E0D8 (bp/comb/free/hp/omt/sbc1/tm): draw the course around
+  the rider: one triangle's six scenery objects (moved by the camera
+  offset while drawn; screen scale and shift by distance; past `near`
+  steps only when in view; lit attribute up to `hi` steps), then walk on
+  to its neighbours (recursive, at most 20 triangles a frame).
+  The demo race's scenery is drawn through it and looks the same.
+- Lesson: a PC build that fails leaves the old exe; the play tests must
+  only be read after `port/build.sh` exits 0 (an implicit declaration of
+  s_comb_8005E9E0 had to get a prototype).
+- Checked: all 15 files match their sha1; both play tests unchanged.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.

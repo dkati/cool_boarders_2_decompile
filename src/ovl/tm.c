@@ -37,7 +37,7 @@ INCLUDE_ASM("asm/ovl/tm/nonmatchings/tm", s_comb_8005D910);
 
 #include "ovl/shared/s_comb_8005DEE4.c"
 
-INCLUDE_ASM("asm/ovl/tm/nonmatchings/tm", s_comb_8005E0D8);
+#include "ovl/shared/s_comb_8005E0D8.c"
 
 #include "ovl/shared/s_bp_8005E0E0.c"
 
