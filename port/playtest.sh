@@ -7,6 +7,8 @@
 #                                 demo race (rider, course, trick names)
 #   sh port/playtest.sh park      the menus, then a run in Board Park with jumps
 #   sh port/playtest.sh pipe      a run in the half-pipe, the judges, the replay, the ranking
+#   sh port/playtest.sh comp      a new competition: two Big Air jumps, Boarder
+#                                 Cross until the time is over, game over
 #   sh port/playtest.sh all       all of them
 # A crash prints "CRASH: ... at ADDR"; find the function with
 #   llvm-addr2line -f -e build/port/cb2.exe ADDR
@@ -53,4 +55,11 @@ if [ "$what" = pipe ] || [ "$what" = all ]; then
     run 6500,7500,8000,9500 9500 1650:start,1900:start,2150:down,2200:down,2250:down,2400:cross,3400:down,3480:down,3560:cross,5200:left,5300:cross,5500:cross,5700:cross
     strip build/port/test_pipe.png 6500 7500 8000 9500
     echo "pipe: build/port/test_pipe.png"
+fi
+if [ "$what" = comp ] || [ "$what" = all ]; then
+    mkdir -p saves
+    cp build/port/card_saved.mcd saves/card1.mcd
+    run 9800,11500,17300,17400 17400 1650:start,1900:start,2400:cross,2600:cross,2900:cross,4200:down,4280:down,4360:cross,4900:start,5400:start,5900-5982:cross,5984-6010:up,5984-6010:r1,6800:start,7200:start,7700-7782:cross,7784-7810:up,7784-7810:r1,8600:start,9000:start,9900:start
+    strip build/port/test_comp.png 9800 11500 17300 17400
+    echo "comp: build/port/test_comp.png"
 fi

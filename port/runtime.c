@@ -232,9 +232,10 @@ void rt_call(CPU *c, u32 addr)
         /* a hand-decompiled C function (passed around as a callback): call it
            with the argument registers and the stack arguments */
         u32 sp = c->r[29];
-        u32 a[12] = {c->r[4], c->r[5], c->r[6], c->r[7], MEM_LW(sp + 16), MEM_LW(sp + 20),
+        u32 a[16] = {c->r[4], c->r[5], c->r[6], c->r[7], MEM_LW(sp + 16), MEM_LW(sp + 20),
                      MEM_LW(sp + 24), MEM_LW(sp + 28), MEM_LW(sp + 32), MEM_LW(sp + 36),
-                     MEM_LW(sp + 40), MEM_LW(sp + 44)};
+                     MEM_LW(sp + 40), MEM_LW(sp + 44), MEM_LW(sp + 48), MEM_LW(sp + 52),
+                     MEM_LW(sp + 56), MEM_LW(sp + 60)};
         c->r[2] = rt_enter_c((void *)(uintptr_t)addr, a);
         return;
     }
@@ -254,7 +255,7 @@ void rt_call(CPU *c, u32 addr)
  * while C code is running. */
 u32 rt_host_esp;
 
-/* call fn(args[0..11]) with the stack pointer at `top` (aligned down) */
+/* call fn(args[0..15]) with the stack pointer at `top` (aligned down) */
 u32 rt_call_on_stack(void *fn, const u32 *args, u32 top);
 __asm__(".text\n"
         ".globl _rt_call_on_stack\n"
@@ -266,10 +267,10 @@ __asm__(".text\n"
         "    pushl %ebx\n"
         "    movl 16(%ebp), %eax\n"
         "    andl $-16, %eax\n"
-        "    subl $48, %eax\n"
+        "    subl $64, %eax\n"
         "    movl 12(%ebp), %esi\n"
         "    movl %eax, %edi\n"
-        "    movl $12, %ecx\n"
+        "    movl $16, %ecx\n"
         "    cld\n"
         "    rep movsl\n"
         "    movl 8(%ebp), %edx\n"
@@ -308,19 +309,19 @@ u32 rt_enter_c(void *fn, const u32 *args)
 }
 
 static u32 guest_call_addr;
-static u32 guest_call_args[12];
+static u32 guest_call_args[16];
 static u32 guest_call_sp;
 
 static u32 guest_call_thunk(void)
 {
     CPU *c = rt_cpu;
     u32 addr = guest_call_addr, sp = c->r[29], ra = c->r[31];
-    u32 a[12];
+    u32 a[16];
     memcpy(a, guest_call_args, sizeof a);
     c->r[29] = guest_call_sp;
     for (int i = 0; i < 4; i++)
         c->r[4 + i] = a[i];
-    for (int i = 4; i < 12; i++)
+    for (int i = 4; i < 16; i++)
         MEM_SW(c->r[29] + 4 * i, a[i]);
     c->r[31] = 0;
     rt_call(c, addr);
@@ -340,7 +341,7 @@ u32 rt_c_to_guest(u32 addr, const u32 *args)
     if (on_guest_stack(esp)) {
         /* the guest stack continues below the C frames; the call itself runs
            on the PC stack */
-        u32 none[12] = {0};
+        u32 none[16] = {0};
         guest_call_sp = (esp - 0x100) & ~7u;
         return rt_call_on_stack((void *)guest_call_thunk, none, rt_host_esp);
     }
@@ -422,10 +423,10 @@ static void run_on_host_stack(void (*f)(void))
 static volatile u32 trampoline_target;
 
 static u32 guest_call_trampoline(u32 a0, u32 a1, u32 a2, u32 a3, u32 a4, u32 a5, u32 a6, u32 a7,
-                                 u32 a8, u32 a9, u32 a10, u32 a11)
+                                 u32 a8, u32 a9, u32 a10, u32 a11, u32 a12, u32 a13, u32 a14, u32 a15)
 {
     u32 addr = trampoline_target;
-    u32 a[12] = {a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11};
+    u32 a[16] = {a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15};
     return rt_c_to_guest(addr, a);
 }
 

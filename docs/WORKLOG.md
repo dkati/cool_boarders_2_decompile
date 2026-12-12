@@ -3039,6 +3039,26 @@ functions (`_rider_jump`, `_rider_turn`, `_rider_lands`, `_rider_takes_off`,
   test stopped in the original code, because it called `func_8006094C` with
   nobody waiting for the start, which the game never does.
 
+### 195. SBC2: the results screens of the competition (batch 87)
+
+- The last 13 functions of SBC2: the order by time and by points
+  (`func_80081D98`), the results screen with its states (`func_800820B8`,
+  `func_8008244C`, 1941 instructions), one line of the table, "game over, retry",
+  the menu "next round / gear select / save", and saving the championship on the
+  memory card (`func_80085C04`).
+- Compared with the original: 24000 random states of the screen, of the order and
+  of the parts. 94 differ, all where the original reads behind its own array:
+  a place needed to go on that everybody has reached, which takes an exact tie of
+  the last riders. The C code draws no line there.
+- Played live in both versions: points, ranking, menu, overwrite, save, next
+  round: 24 pictures and the saved memory card equal. For this the test changed
+  the race to round 3 and took away the place needed; formatting a card and the
+  error messages were only tested as pictures, not with a real card.
+- The bridge between C and recompiled code passed 12 arguments; `func_800842A0`
+  has 13. Now 16 (`port/runtime.c`, `tools/port/gen_game_glue.py`).
+- New play test `sh port/playtest.sh comp`: a new competition, two Big Air jumps,
+  Boarder Cross until the time is over, results, game over.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.

@@ -119,12 +119,13 @@ def main():
                 "   recompiled code (see the script) */\n#include \"runtime.h\"\n\n"
                 "u32 rt_c_to_guest(u32 addr, const u32 *args);\n"
                 "u32 rt_enter_c(void *fn, const u32 *args);\n\n"
-                "typedef u32 (*CFuncN)(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32);\n\n"
+                "typedef u32 (*CFuncN)(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32,\n"
+                "                       u32, u32, u32, u32);\n\n"
                 "/* C code -> recompiled code */\n")
         for n in bridged:
             f.write(f"u32 {pre}{n}(u32 a0, u32 a1, u32 a2, u32 a3, u32 a4, u32 a5, u32 a6, u32 a7,\n"
-                    f"          u32 a8, u32 a9, u32 a10, u32 a11)\n"
-                    f"{{\n    u32 a[12] = {{a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11}};\n"
+                    f"          u32 a8, u32 a9, u32 a10, u32 a11, u32 a12, u32 a13, u32 a14, u32 a15)\n"
+                    f"{{\n    u32 a[16] = {{a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15}};\n"
                     f"    return rt_c_to_guest(0x{addr[n]:08X}u, a);\n}}\n")
         f.write("\n/* recompiled code -> C code */\n")
         for n in sorted(defined):
@@ -132,9 +133,10 @@ def main():
             ext = NARROW.get(rt.replace("static", "").strip(), "")
             f.write(f"void {pre}{n}(void);\n"
                     f"void {wrap}{n}(CPU *c)\n{{\n    u32 sp = c->r[29];\n"
-                    f"    u32 a[12] = {{c->r[4], c->r[5], c->r[6], c->r[7], MEM_LW(sp + 16), MEM_LW(sp + 20),\n"
+                    f"    u32 a[16] = {{c->r[4], c->r[5], c->r[6], c->r[7], MEM_LW(sp + 16), MEM_LW(sp + 20),\n"
                     f"                 MEM_LW(sp + 24), MEM_LW(sp + 28), MEM_LW(sp + 32), MEM_LW(sp + 36),\n"
-                    f"                 MEM_LW(sp + 40), MEM_LW(sp + 44)}};\n"
+                    f"                 MEM_LW(sp + 40), MEM_LW(sp + 44), MEM_LW(sp + 48), MEM_LW(sp + 52),\n"
+                    f"                 MEM_LW(sp + 56), MEM_LW(sp + 60)}};\n"
                     f"    u32 r = rt_enter_c((void *){pre}{n}, a);\n"
                     f"    c->r[2] = {ext}r; /* return type: {rt} */\n}}\n")
     print(f"{os.path.basename(src)}: {len(defined)} functions in C, {len(bridged)} called through bridges, "
