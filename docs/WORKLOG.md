@@ -2191,6 +2191,16 @@ NON_MATCHING, the matching build does not (still byte-identical, sha1 checked).
 - Not exercised by the play tests (omt/sbc1 modes); only the build checks it.
 - Checked: all 15 files match their sha1; both play tests unchanged.
 
+### 143. Fortieth batch (1 NON_MATCHING, 2 copies)
+- s_bp_8006268C (hp/omt): course start-up for the half-pipe / omt modes.
+  It uploads both riders' board textures and palettes to VRAM (rider 2
+  into the lower rows; board 0x17 also gets an extra palette and texture
+  from fixed RAM), frees the loaded files, relocates the course packs,
+  maps and links the course models, and picks the course's extra scenery
+  model (course 9, 13, or 3-4).
+- Not exercised by the play tests (hp/omt modes); only the build checks it.
+- Checked: all 15 files match their sha1; both play tests unchanged.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.

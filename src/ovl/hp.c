@@ -127,7 +127,7 @@ INCLUDE_ASM("asm/ovl/hp/nonmatchings/hp", func_800621D8);
 
 INCLUDE_ASM("asm/ovl/hp/nonmatchings/hp", func_800625FC);
 
-INCLUDE_ASM("asm/ovl/hp/nonmatchings/hp", s_bp_8006268C);
+#include "ovl/shared/s_bp_8006268C.c"
 
 INCLUDE_ASM("asm/ovl/hp/nonmatchings/hp", s_hp_80062EB0);
 
