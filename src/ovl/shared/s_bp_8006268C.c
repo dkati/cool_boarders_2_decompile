@@ -6,7 +6,7 @@ extern u8 s_comb_80091424(u8 *h);
 extern void s_comb_80065604(s32 a, s32 b);
 extern s32 s_comb_80097B44();
 extern void s_comb_80070C78();
-extern void s_hp_80062EB0();
+extern s32 s_hp_80062EB0();
 extern void GsMapModelingData();
 extern void GsLinkObject4();
 extern u8 *sd_comb_800A4AB0;
@@ -29,7 +29,7 @@ extern s32 sd_comb_800A5D2C;
    course packs (objects, effects, model data), link the course model and
    pick the course's extra scenery model. pl = {rider 1 [0..4], rider 2
    [5..9], course [10]} as s16. */
-void s_bp_8006268C(u8 *f, s16 *pl) {
+s32 s_bp_8006268C(u8 *f, s16 *pl) {
     s32 course = pl[10];
     s32 b1 = pl[4] + 4;
     s32 b2 = pl[9] + 4;
@@ -136,7 +136,7 @@ void s_bp_8006268C(u8 *f, s16 *pl) {
     if (sd_hp_8009A860 != NULL) {
         GsMapModelingData(sd_hp_8009A860 + 4);
     }
-    s_hp_80062EB0();
+    return s_hp_80062EB0();
 }
 #else
 INCLUDE_ASM(OVL_ASM_DIR, s_bp_8006268C);

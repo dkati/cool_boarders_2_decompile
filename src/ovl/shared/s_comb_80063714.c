@@ -29,7 +29,7 @@ extern s32 sd_comb_800A5D2C;
    a second course texture. Uploads both riders' boards and palettes to
    VRAM, frees the files, relocates the course packs, maps and links the
    course models and picks the course's extra scenery model. */
-void s_comb_80063714(u8 *f, s16 *pl) {
+s32 s_comb_80063714(u8 *f, s16 *pl) {
     s32 course = pl[10];
     s32 b1 = pl[4] + 4;
     s32 b2 = pl[9] + 4;
@@ -135,7 +135,7 @@ void s_comb_80063714(u8 *f, s16 *pl) {
     if (sd_comb_800A4B20 != NULL) {
         GsMapModelingData(sd_comb_800A4B20 + 4);
     }
-    s_comb_80063D2C();
+    return s_comb_80063D2C();
 }
 #else
 INCLUDE_ASM(OVL_ASM_DIR, s_comb_80063714);

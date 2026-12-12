@@ -8,7 +8,7 @@ extern s32 s_comb_8006A230();
 /* Fill the controller-vibration request v from the rider: heading error,
    the trick in each of the two hands (strongest one 1.5x), distance to
    the last mark, the power bar, and the lean/turn input. */
-void s_comb_80069E00(u8 *r, u8 *v) {
+s32 s_comb_80069E00(u8 *r, u8 *v) {
     u8 *in = r + 0x734;
     s32 *pos = (s32 *)(r + 0x2C);
     s32 d, i, k, s, dx, dz, pct;
@@ -74,7 +74,7 @@ void s_comb_80069E00(u8 *r, u8 *v) {
     if (*(s32 *)(in + 4) != 0) {
         s_comb_8006A1A0(v);
     }
-    s_comb_8006A230(v);
+    return s_comb_8006A230(v);
 }
 #else
 INCLUDE_ASM(OVL_ASM_DIR, s_comb_80069E00);

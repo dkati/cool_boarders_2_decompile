@@ -2040,10 +2040,10 @@ u32 func_800181D4(u8 *data, u32 size) {
     return sum;
 }
 
-void func_80018230(void) {
+s32 func_80018230(void) {
     D_80047D10 = 1;
     D_80047D14 = 0;
-    func_80018808();
+    return func_80018808();
 }
 
 void func_80018264(void) {
@@ -3628,7 +3628,7 @@ s32 func_8001C628(GameState *state) {
 }
 
 /* (arg1 is passed on to func_8001C6EC unchanged) */
-void func_8001C67C(GameState *state, s32 arg1) {
+s32 func_8001C67C(GameState *state, s32 arg1) {
     s32 i;
 
     if (D_800570E0 == 6) {
@@ -3641,7 +3641,7 @@ void func_8001C67C(GameState *state, s32 arg1) {
     for (i = 15; i >= 0; i--) {
         ((s32 *)state)[i] = 0;
     }
-    func_8001C6EC(state, arg1);
+    return func_8001C6EC(state, arg1);
 }
 
 /* GameSetup, RiderRec and g_Setup are in include/game.h */
@@ -4366,13 +4366,13 @@ INCLUDE_ASM("asm/nonmatchings/game", func_8001DB10);
 #endif
 
 /* Draw a semi-transparent 16x16 cell at grid (col, row) of a menu */
-void func_8001DD60(u_long *ot, TILE_16 *tile, s32 row, s32 col, u8 *rgb) {
+DR_TPAGE *func_8001DD60(u_long *ot, TILE_16 *tile, s32 row, s32 col, u8 *rgb) {
     setTile16(tile);
     setXY0(tile, col * 16 + 120, (row + 1) * 22 + 60);
     setRGB0(tile, rgb[0], rgb[1], rgb[2]);
     setSemiTrans(tile, 1);
     addPrim(ot, tile);
-    func_80012B6C(ot, (DR_TPAGE *)(tile + 1), 0x20);
+    return func_80012B6C(ot, (DR_TPAGE *)(tile + 1), 0x20);
 }
 
 #ifdef NON_MATCHING

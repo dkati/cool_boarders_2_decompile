@@ -2484,6 +2484,19 @@ Both are in all 9 race overlays. "Run" is what coverage.sh reports.
 - Checked: all 15 files match their sha1; both play tests byte-identical;
   check_args.py finds nothing.
 
+### 164. Dropped return values (7 functions fixed)
+- A function that ends with a call leaves that call's result for its own
+  caller. Written as `void` in C the matching build is still right, but the
+  PC build would hand back garbage.
+- tools/check_returns.py (new): reads the original code and lists functions
+  that are `void` in C though a caller uses their result. It found seven, all
+  real, all fixed: func_80018230 (memory card check), func_8001C67C (next
+  race), func_8001DD60 (next free packet), s_comb_80063714 and s_bp_8006268C
+  (did the course fit in memory), s_comb_80069E00 and s_bp_80068BA0
+  (controller vibration).
+- Runs after every batch from now on, with check_args.py.
+- Checked: all 15 files match their sha1; both play tests byte-identical.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.
