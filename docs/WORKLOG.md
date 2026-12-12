@@ -2951,6 +2951,23 @@ functions (`_rider_jump`, `_rider_turn`, `_rider_lands`, `_rider_takes_off`,
   repository until that commit is rewritten.
 - From now on files are added by name, not with `git add -A`.
 
+### 189. The cameras beside the course (batch 81)
+
+- `s_comb_800812E4` (comb free hp vs) and `s_bp_8007F4C8` (bp omt tm), 5893
+  instructions each, are the same function with other variables. The C is in
+  `src/ovl/shared/track_camera.inc`; both files include it.
+- Each course has a list of cameras (0x24 bytes each): the pieces of the course
+  it films, how its eye moves, how the point it looks at moves, and numbers for
+  both. The rider's piece picks the camera.
+- Compared with the original (FREE): 224 values of `move` x 2500 random
+  inputs = 560000 runs, camera and globals identical in all. As a counter-check
+  a number changed on purpose was noticed. The copies of the other overlays
+  were built but not run; their field offsets are the known shifts. The demo
+  does not use this camera.
+- 15 files still match, both play test pictures unchanged.
+- With this all functions shared by overlays are in C, except sound / CD / movie
+  and two-player ones. Left: functions that exist in one overlay only.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.
