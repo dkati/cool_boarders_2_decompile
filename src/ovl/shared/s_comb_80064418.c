@@ -1,7 +1,4 @@
 typedef struct {
-    s32 v[16][3];
-} S80064418_T;
-typedef struct {
     s32 w[0x58 / 4];
 } S80064418_S;
 typedef struct {
@@ -9,8 +6,6 @@ typedef struct {
     S80064418_S a; /* 0x28 */
     S80064418_S b; /* 0x80 */
 } S80064418;
-extern S80064418_T sd_comb_80098374;
-extern S80064418_T sd_comb_80098434;
 extern s32 s_comb_80069ACC();
 
 #ifdef NON_MATCHING

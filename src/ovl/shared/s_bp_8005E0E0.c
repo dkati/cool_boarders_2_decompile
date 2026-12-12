@@ -1,3 +1,4 @@
+/* for: bp hp omt tm */
 #define W(o) (*(s32 *)(r + (o)))
 extern s32 sd_comb_80099ED0;      /* ordering-table shift */
 extern s32 sd_bp_8009D658[];        /* model scale per size */
@@ -11,12 +12,12 @@ extern MATRIX *ScaleMatrix();
 
 #ifdef NON_MATCHING
 /* Draw the rider model: scale its root matrix for the size, sort each body
-   part (back to front unless 0xC4C is set), then the board and the
+   part (back to front unless RO(0xC54) is set), then the board and the
    rest one ordering-table step nearer; the root matrix is put back */
 void s_bp_8005E0E0(ShGsOT *ot, u8 *r, s32 size) {
     s32 n = W(0x1E4 + 4);
     u8 *parts = *(u8 **)(r + 0x1E4);
-    s16 fwd = *(s16 *)(r + 0xC4C);
+    s16 fwd = *(s16 *)(r + RO(0xC54));
     MATRIX save;
     MATRIX ls, lw;
     VECTOR s, s2;

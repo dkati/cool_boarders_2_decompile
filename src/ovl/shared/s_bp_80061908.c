@@ -1,3 +1,4 @@
+/* for: bp hp omt sbc1 sbc2 tm */
 #define W(o) (*(s32 *)((u8 *)p + (o)))
 
 #ifdef NON_MATCHING
@@ -5,8 +6,8 @@
    the speed drops with the angle (more if div is small). -1 if facing
    forwards (within 90 degrees). */
 s32 s_bp_80061908(void *p, s32 maxturn, s32 div) {
-    s32 vx = W(0x48E0);
-    s32 vz = W(0x48E8);
+    s32 vx = W(RO(0x48E8));
+    s32 vz = W(RO(0x48F0));
     u16 dir = *(u16 *)((u8 *)p + 0x1DA);
     s32 sp = SquareRoot12((vx >> 6) * (vx >> 6) + (vz >> 6) * (vz >> 6));
     s32 a = ratan2(-vx, -vz);
@@ -38,8 +39,8 @@ s32 s_bp_80061908(void *p, s32 maxturn, s32 div) {
     } else {
         ang = (((s16)dir - 0x800) << 20) >> 20;
     }
-    W(0x48E0) = -(sp * rsin(ang)) >> 12;
-    W(0x48E8) = -(sp * rcos(ang)) >> 12;
+    W(RO(0x48E8)) = -(sp * rsin(ang)) >> 12;
+    W(RO(0x48F0)) = -(sp * rcos(ang)) >> 12;
     return -(ad < 0x400);
 }
 #undef W

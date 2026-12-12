@@ -1,3 +1,4 @@
+/* for: bp hp omt sbc1 sbc2 tm */
 #define H(o) (*(s16 *)((u8 *)p + (o)))
 #define W(o) (*(s32 *)((u8 *)p + (o)))
 extern void s_comb_80065968();
@@ -27,7 +28,7 @@ void s_bp_80073CE4(void *p, s32 pad) {
     *(MATRIX *)((u8 *)p + 0x18C) = D_80058E20;
     RotMatrixY(H(0x1DA), (MATRIX *)((u8 *)p + 0x18C));
     W(0x188) = 0;
-    k = H(0xC4C) + 7;
+    k = H(RO(0xC54)) + 7;
     W(0x6C4) = k;
     s_bp_80061ABC(p);
     s_comb_80065968((u8 *)p + 0x1E4, k, 2, 0);

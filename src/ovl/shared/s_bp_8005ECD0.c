@@ -1,3 +1,4 @@
+/* for: bp hp omt sbc1 tm */
 extern u8 *sd_comb_800A5B10[2];
 extern s32 sd_comb_800A5D10;
 extern s32 s_bp_8006FF34();
@@ -10,7 +11,7 @@ extern void s_comb_800728EC();
 void s_bp_8005ECD0(void) {
     s32 pair[1];
     s16 va[4], vb[4];
-    s32 thick = *(s32 *)(sd_comb_800A5B10[0] + 0x48F8);
+    s32 thick = *(s32 *)(sd_comb_800A5B10[0] + RO(0x4900));
     s32 i, j, dy, a, f;
     u8 *ri, *rj;
 
@@ -40,7 +41,7 @@ void s_bp_8005ECD0(void) {
             continue;
         }
         ri = sd_comb_800A5B10[i];
-        if (*(s16 *)(*(u8 **)(ri + 0x4918) + 0x64) >= 0) {
+        if (*(s16 *)(*(u8 **)(ri + RO(0x4920)) + 0x64) >= 0) {
             continue;
         }
         rj = sd_comb_800A5B10[pair[i]];
@@ -62,7 +63,7 @@ void s_bp_8005ECD0(void) {
         if (a > 0x400) {
             a = 0x800 - a;
         }
-        f = a * 3 * 30 / 1024 + *(s16 *)(*(u8 **)(ri + 0xC30) + 0xA);
+        f = a * 3 * 30 / 1024 + *(s16 *)(*(u8 **)(ri + RO(0xC38)) + 0xA);
         if (f < 0) {
             f = 0;
         }
@@ -72,8 +73,8 @@ void s_bp_8005ECD0(void) {
         sd_comb_800A5D10 = f;
         s_comb_800728EC(ri, va, vb, 0x46);
         sd_comb_800A5D10 = 0;
-        a = ratan2((s16)*(s32 *)(ri + 0x48E0), (s16)*(s32 *)(ri + 0x48E0 + 8));
-        if (*(s16 *)(ri + 0xC4C) == 0) {
+        a = ratan2((s16)*(s32 *)(ri + RO(0x48E8)), (s16)*(s32 *)(ri + RO(0x48E8) + 8));
+        if (*(s16 *)(ri + RO(0xC54)) == 0) {
             a = (s16)(((a - 0x800) << 20) >> 20);
         }
         *(s16 *)(ri + 0x1DA) = a;

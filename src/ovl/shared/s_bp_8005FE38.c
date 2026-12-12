@@ -1,3 +1,4 @@
+/* for: bp hp omt sbc1 sbc2 tm */
 extern s32 s_comb_80095530(s16 x, s16 y);
 extern void s_comb_800962A0(VECTOR *v0, VECTOR *v1);
 extern long catan();
@@ -34,7 +35,7 @@ s32 s_bp_8005FE38(u8 *r, s32 bounce, s32 hold) {
             dist = -dist;
         }
         a = dist != 0 ? catan((v.vy << 12) / dist) : 0;
-        if (*(s16 *)(r + 0xC4C) != 0) {
+        if (*(s16 *)(r + RO(0xC54)) != 0) {
             a = -a;
         }
         tg = (a * 3600) >> 12;
@@ -145,7 +146,7 @@ s32 s_bp_8005FE38(u8 *r, s32 bounce, s32 hold) {
         if (pitch < -800) {
             pitch = -800;
         }
-        head = *(s16 *)(r + 0xC4C) == 0 ? *(s16 *)(r + 0x1DA) : *(s16 *)(r + 0x1DA) - 0x800;
+        head = *(s16 *)(r + RO(0xC54)) == 0 ? *(s16 *)(r + 0x1DA) : *(s16 *)(r + 0x1DA) - 0x800;
         d = ((head - yaw) << 20) >> 20;
         if ((*(s16 *)(r + 0x3E) != 0 && *(s32 *)(r + 0x748) != 0) || (u32)(d + 0xA9) < 0x153) {
             yaw = head;
@@ -158,14 +159,14 @@ s32 s_bp_8005FE38(u8 *r, s32 bounce, s32 hold) {
     }
     *m = D_80058E20;
     px = (pitch << 16) / 57600;
-    tilt = *(s16 *)(r + 0xC4C) == 0 ? *(s16 *)(r + 0xCA8) : -*(s16 *)(r + 0xCA8);
+    tilt = *(s16 *)(r + RO(0xC54)) == 0 ? *(s16 *)(r + RO(0xCB0)) : -*(s16 *)(r + RO(0xCB0));
     *(s16 *)(cam + 0x2C) = px + tilt;
     *(s16 *)(cam + 0x2E) = 0;
     *(s16 *)(cam + 0x30) = 0;
     RotMatrixX(px, m);
-    RotMatrixY(yaw - *(s16 *)(r + 0xCA8 + 4), m);
-    RotMatrixX(*(s16 *)(r + 0xCA8), m);
-    RotMatrixY(*(s16 *)(r + 0xCA8 + 4), m);
+    RotMatrixY(yaw - *(s16 *)(r + RO(0xCB0) + 4), m);
+    RotMatrixX(*(s16 *)(r + RO(0xCB0)), m);
+    RotMatrixY(*(s16 *)(r + RO(0xCB0) + 4), m);
     *(s32 *)(cam + 0x7C) = 0;
     *(s32 *)(cam + 0x34) = 0;
     *(s16 *)(cam + 0x114) = pitch;

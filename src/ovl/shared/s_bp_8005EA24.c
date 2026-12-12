@@ -1,3 +1,4 @@
+/* for: bp hp omt sbc1 tm */
 extern s32 sd_comb_800A5AE8;
 extern u8 *sd_comb_800A5B10[2];
 extern s32 s_comb_8007DBB8();
@@ -52,7 +53,7 @@ void s_bp_8005EA24(void) {
         }
     }
     for (i = 0; i < 1; i++) {
-        *(s16 *)(sd_comb_800A5B10[i] + 0x4914) = rank[i];
+        *(s16 *)(sd_comb_800A5B10[i] + RO(0x491C)) = rank[i];
     }
 }
 #else

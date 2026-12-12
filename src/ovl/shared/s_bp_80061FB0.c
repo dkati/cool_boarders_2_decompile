@@ -1,3 +1,4 @@
+/* for: bp hp omt sbc1 */
 extern s32 D_80047D58;
 extern s32 sd_bp_80097BA8;
 extern s32 sd_bp_8009EA3C;
@@ -73,21 +74,21 @@ s32 s_bp_80061FB0(u8 *f, s32 n) {
                 time = 1800;
                 s_comb_80060940(r, (rand() & 1) == 0 ? 5 : 0);
             } else {
-                time = *(s16 *)(r + 0xCCC);
+                time = *(s16 *)(r + RO(0xCD4));
                 if (state != 9) {
                     sd_comb_800A5D5C->pad16 = 0x10;
                 }
             }
             for (i = 0; i < 1; i++) {
-                *(s32 *)((u8 *)sd_comb_800A5B10[i] + 0xCB4) = 0;
+                *(s32 *)((u8 *)sd_comb_800A5B10[i] + RO(0xCBC)) = 0;
             }
-            r[0x4916] = -1;
+            r[RO(0x491E)] = -1;
             state = s_bp_8005BCE0(state, time);
             if (first == 7) {
                 state = 1;
             } else if (first == 8 || first == 9) {
                 /* seen to the end? */
-                state = *(s32 *)((u8 *)sd_comb_800A5B10[0] + 0xCB4) < time ? 13 : 0;
+                state = *(s32 *)((u8 *)sd_comb_800A5B10[0] + RO(0xCBC)) < time ? 13 : 0;
             }
             sd_comb_800A5D5C->pad16 = saved;
         }

@@ -21,7 +21,7 @@ import sys
 
 OVERLAYS = ["mode_sel", "main_sel", "bdedit", "bp", "comb", "ending", "free", "hp",
             "omt", "sbc1", "sbc2", "tm", "vs"]
-HEAD = '#include "ovl/shared.h"\n#define OVL_ASM_DIR "asm/ovl/{o}/nonmatchings/{o}"\n'
+HEAD = '#define OVL_{O}\n#include "ovl/shared.h"\n#define OVL_ASM_DIR "asm/ovl/{o}/nonmatchings/{o}"\n'
 
 
 def off():
@@ -56,9 +56,16 @@ def main():
         for o, f in files:
             use[o][name] = f
     for name in shared:
-        m = re.match(r"/\* group: (\w+) \*/", open(f"src/ovl/shared/{name}.c").read())
+        text = open(f"src/ovl/shared/{name}.c").read()
+        m = re.match(r"/\* group: (\w+) \*/", text)
         if m:
             chosen[name] = m.group(1)
+        # /* for: bp omt hp */ lists the overlays itself: the file has the
+        # differences between them in it (see RO in shared.h)
+        m = re.match(r"/\* for: ([\w ]+) \*/", text)
+        if m:
+            chosen[name] = ""
+            where[name] = set(m.group(1).split())
     for line in open("docs/shared_groups.txt"):
         if line.startswith("#") or not line.strip():
             continue
@@ -81,7 +88,7 @@ def main():
             continue
         text = open(path).read()
         if "#define OVL_ASM_DIR" not in text:
-            text = text.replace('#include "common.h"\n', HEAD.format(o=o), 1)
+            text = text.replace('#include "common.h"\n', HEAD.format(o=o, O=o.upper()), 1)
         n = 0
 
         # The same name can also be an unrelated function in an overlay

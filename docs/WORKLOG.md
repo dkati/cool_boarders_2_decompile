@@ -2550,6 +2550,35 @@ Both are in all 9 race overlays. "Run" is what coverage.sh reports.
 - Checks after the fix: all 15 files match the disc, PC build fine, both play
   tests give the same pictures, both audits silent.
 
+### 168. One C file for all versions of a rider function (about 80 functions)
+
+- Most of the copies found in step 167 differ from existing C only in the
+  offsets of rider fields. src/ovl/shared.h now has `RO(x)`: x is the offset
+  in COMB/FREE/VS, RO gives it for the overlay being built (BP, OMT, SBC1, TM:
+  -8; SBC2: +8; HP: +0xA4 in the middle part, +0x960 in the last).
+  `BY_RIDER(comb, bp, sbc2, hp)` picks any other value the same way, and
+  `RIDERS` is the number of riders (SBC2 has 3). Each overlay C file defines
+  `OVL_<NAME>`.
+- A shared file can now start with `/* for: bp hp sbc2 */`: the overlays it
+  serves, with the differences inside (tools/use_shared.py).
+- 59 files written or converted this way; the separate versions of
+  s_bp_80062D38, s_comb_8006076C and s_comb_80063D2C became one file each.
+  Values other than offsets that differ: sounds, number of riders, menu
+  palettes, HP's smoothing and how fast it lifts a rider out of the ground.
+- New `tools/check_variants.py` compiles each such file for every overlay with
+  the PS1 compiler and checks that the versions differ in the same numbers as
+  the original code. 50 files pass; the 9 others were checked by hand (the
+  compiler splits a number, or the overlay has extra code).
+- Bugs found on the way: s_bp_80073B2C used BP's start sound (0xF) in OMT,
+  SBC1 and TM, which play -1. Three files only compiled because an earlier
+  file happened to declare their variables; now declared in shared.h.
+- FREE, TM and VS: what step 167 named s_bp_80062D38 is s_bp_80074524.
+- Left: 121 shared functions (41,523 instructions), 361 in one overlay
+  (75,412).
+- Checks: all 15 files match the disc, PC build fine, both play tests give the
+  same pictures, both audits silent. Most of this code is in HP and SBC2,
+  which the play tests do not run.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.

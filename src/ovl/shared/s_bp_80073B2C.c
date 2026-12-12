@@ -1,3 +1,4 @@
+/* for: bp omt sbc1 sbc2 tm */
 #define H(o) (*(s16 *)((u8 *)p + (o)))
 #define W(o) (*(s32 *)((u8 *)p + (o)))
 typedef struct {
@@ -9,11 +10,17 @@ extern void s_bp_80073CE4();
 extern void s_comb_8007A218();
 extern void s_comb_80069D40();
 
+#ifdef OVL_BP
+#define START_SOUND 0xF
+#else
+#define START_SOUND BY_RIDER(0, -1, 6, 0)
+#endif
+
 #ifdef NON_MATCHING
 /* One frame of the rider in the start gate (k: the gate entry, -1 none) */
 void s_bp_80073B2C(void *p, s32 pad, s32 k) {
-    u8 snd = *((u8 *)p + 0x4917);
-    s8 quiet = *((u8 *)p + 0x4916);
+    u8 snd = *((u8 *)p + RO(0x491F));
+    s8 quiet = *((u8 *)p + RO(0x491E));
     u8 *e;
     s32 t;
     s32 i;
@@ -30,20 +37,20 @@ void s_bp_80073B2C(void *p, s32 pad, s32 k) {
             s_bp_80061E1C(p, 0);
         }
         if (quiet == 0 && snd != 0) {
-            s_comb_80069D40(0xF);
+            s_comb_80069D40(START_SOUND);
         }
     } else {
         s_bp_80073CE4(p, pad);
     }
-    W(0x48B0) = 0;
+    W(RO(0x48B8)) = 0;
     if (quiet <= 0) {
         *((u8 *)p + 0x7AC) = 0;
     }
-    s_comb_8007A218(W(0x490C), 0, 0, 0, 1);
-    t = W(0xCB4);
+    s_comb_8007A218(W(RO(0x4914)), 0, 0, 0, 1);
+    t = W(RO(0xCBC));
     if (t < 7500) {
-        W(0xCB4) = t + 1;
-        H(0xE18 + t * 2) = W(0x28);
+        W(RO(0xCBC)) = t + 1;
+        H(RO(0xE20) + t * 2) = W(0x28);
     }
     for (i = 2; i != 0; i--) {
         *(S80073B2C_H *)((u8 *)p + 0x28 + i * 0x58) = *(S80073B2C_H *)((u8 *)p + 0x28 + (i - 1) * 0x58);
@@ -51,6 +58,7 @@ void s_bp_80073B2C(void *p, s32 pad, s32 k) {
 }
 #undef H
 #undef W
+#undef START_SOUND
 #else
 INCLUDE_ASM(OVL_ASM_DIR, s_bp_80073B2C);
 #endif

@@ -1,7 +1,8 @@
+/* for: bp hp omt sbc1 sbc2 tm */
 typedef struct {
-    u8 pad0[0xc30];
+    u8 pad0[RO(0xC38)];
     s32 *unkC30;
-    u8 padC34[0x3ca0];
+    u8 padC34[RO(0x48DC) - RO(0xC3C)];
     s32 unk48D4;
 } S80061C24;
 extern s32 sd_bp_80095A08;

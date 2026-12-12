@@ -1,3 +1,4 @@
+#define OVL_ENDING
 #include "ovl/shared.h"
 #define OVL_ASM_DIR "asm/ovl/ending/nonmatchings/ending"
 

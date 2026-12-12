@@ -1,10 +1,21 @@
+/* for: bp hp omt sbc1 sbc2 */
+#if OVL_RIDER == 1
+#define WALK_HITS s_bp_8006F5A8
+#else
+#define WALK_HITS s_comb_80070E10
+#endif
+#ifdef OVL_HP
+#define WALK_REC s_comb_80071348
+#else
+#define WALK_REC s_bp_8006FB10
+#endif
 extern s32 sd_comb_800A5AE8;
 extern s16 sd_bp_80097D86[];
 extern s32 s_comb_8006E230();
 extern void s_comb_8006FC8C();
 extern s32 s_comb_8006F13C();
-extern s32 s_bp_8006F5A8();
-extern void s_bp_8006FB10();
+extern s32 WALK_HITS();
+extern void WALK_REC();
 extern void s_comb_800728EC();
 typedef struct { s32 x, y, z, w; } S8006BCA0_V;
 typedef struct { s16 x, y, z, w; } S8006BCA0_SV;
@@ -28,7 +39,7 @@ static s32 s_bp_8006BCA0_wall(u8 *r, u8 *q, u8 *nq, s32 idx, s32 gnd) {
     b = *(S8006BCA0_V *)(nq + 4);
     b.x += sd_bp_80097D86[-1];
     b.z += sd_bp_80097D86[0];
-    hit = s_bp_8006F5A8(r, &a, &b, gnd);
+    hit = WALK_HITS(r, &a, &b, gnd);
     *(s32 *)r = save;
     return hit;
 }
@@ -49,17 +60,17 @@ s32 s_bp_8006BCA0(u8 *r, s32 fast) {
     s32 dot, len, l0, l1, n;
     u8 *t;
 
-    push = *(S8006BCA0_V *)(r + 0x48D0);
-    vel = *(S8006BCA0_V *)(r + 0x48E0);
+    push = *(S8006BCA0_V *)(r + RO(0x48D8));
+    vel = *(S8006BCA0_V *)(r + RO(0x48E8));
     op = *(S8006BCA0_V *)(r + 0x84);
     flag = 0;
     ok = 0;
     oldgnd = *(s32 *)(r + 0xCC);
     keep = *(s32 *)(r + 0x28);
     state = *(s16 *)(r + 0x3E);
-    *(s32 *)(r + 0x48D0) = 0;
-    *(s32 *)(r + 0x48D4) = 0;
-    *(s32 *)(r + 0x48D8) = 0;
+    *(s32 *)(r + RO(0x48D8)) = 0;
+    *(s32 *)(r + RO(0x48DC)) = 0;
+    *(s32 *)(r + RO(0x48E0)) = 0;
     if (*(s32 *)(r + 0x98) == 0) {
         oldgnd = s_comb_8006E230(&op, *(s16 *)(r + 0x94), q, 0);
     }
@@ -83,7 +94,7 @@ s32 s_bp_8006BCA0(u8 *r, s32 fast) {
     }
     if (gnd < np.y) { /* below the ground: lift him onto it */
         flag = -1;
-        *(s32 *)(nq + 8) += (gnd - np.y) / 4;
+        *(s32 *)(nq + 8) += (gnd - np.y) / BY_RIDER(4, 4, 4, 2);
         s_comb_8006FC8C(nq, &np);
         gnd = s_comb_8006FB98(&np, *(s16 *)(nq + 0x14), nq, 0);
         if (*(s16 *)(nq + 0x14) < 0) {
@@ -107,8 +118,8 @@ s32 s_bp_8006BCA0(u8 *r, s32 fast) {
                 nrm.y = 0;
                 nrm.z = *(s32 *)(q + 0x3C);
                 s_comb_800728EC(r, &dir, &nrm, 2);
-                if (*(s32 *)(r + 0x48B0) == -1) {
-                    *(s16 *)(r + 0x48B8) = -1;
+                if (*(s32 *)(r + RO(0x48B8)) == -1) {
+                    *(s16 *)(r + RO(0x48C0)) = -1;
                 }
             }
         }
@@ -174,12 +185,12 @@ s32 s_bp_8006BCA0(u8 *r, s32 fast) {
         v.z = 0;
     }
     ok = -1;
-    *(s32 *)(r + 0x48E0) = v.x;
-    *(s32 *)(r + 0x48E4) = v.y;
-    *(s32 *)(r + 0x48F0) = l1;
-    *(s32 *)(r + 0x48E8) = v.z;
+    *(s32 *)(r + RO(0x48E8)) = v.x;
+    *(s32 *)(r + RO(0x48EC)) = v.y;
+    *(s32 *)(r + RO(0x48F8)) = l1;
+    *(s32 *)(r + RO(0x48F0)) = v.z;
     *(s32 *)(nq + 8) = np.y;
-    s_bp_8006FB10(r, q + 4, nq + 4);
+    WALK_REC(r, q + 4, nq + 4);
     if (*(s16 *)(q + 0x14) != *(s16 *)(nq + 0x14)) { /* another triangle */
         *(s32 *)r = sd_comb_800A5AE8 + *(s16 *)(nq + 0x14) * 0x38;
         t = *(u8 **)r;
@@ -189,7 +200,7 @@ s32 s_bp_8006BCA0(u8 *r, s32 fast) {
         *(s32 *)(r + 4) = *(s32 *)t;
         *(s32 *)(r + 8) = *(s32 *)(t + 4);
         *(s32 *)(r + 0xC) = *(s32 *)(t + 8);
-        s_bp_8006FB10(r, q + 4, nq + 4);
+        WALK_REC(r, q + 4, nq + 4);
     }
 end:
     *(s32 *)nq = keep;
@@ -199,3 +210,5 @@ end:
 #else
 INCLUDE_ASM(OVL_ASM_DIR, s_bp_8006BCA0);
 #endif
+#undef WALK_HITS
+#undef WALK_REC

@@ -1,3 +1,4 @@
+#define OVL_FREE
 #include "ovl/shared.h"
 #define OVL_ASM_DIR "asm/ovl/free/nonmatchings/free"
 
@@ -81,7 +82,7 @@ INCLUDE_ASM("asm/ovl/free/nonmatchings/free", s_comb_800606F0);
 
 INCLUDE_ASM("asm/ovl/free/nonmatchings/free", s_comb_80060728);
 
-#include "ovl/shared/s_comb_8006076C__comb.c"
+#include "ovl/shared/s_comb_8006076C.c"
 
 #include "ovl/shared/s_comb_800607B4.c"
 
@@ -131,7 +132,7 @@ INCLUDE_ASM("asm/ovl/free/nonmatchings/free", s_bp_800623D4);
 
 #include "ovl/shared/s_comb_80063714.c"
 
-#include "ovl/shared/s_comb_80063D2C__free.c"
+#include "ovl/shared/s_comb_80063D2C.c"
 
 INCLUDE_ASM("asm/ovl/free/nonmatchings/free", s_free_80063850);
 
@@ -354,7 +355,7 @@ INCLUDE_ASM("asm/ovl/free/nonmatchings/free", s_comb_80076088);
 
 #include "ovl/shared/s_bp_800744DC.c"
 
-INCLUDE_ASM("asm/ovl/free/nonmatchings/free", s_bp_80062D38);
+INCLUDE_ASM("asm/ovl/free/nonmatchings/free", s_bp_80074524);
 
 #include "ovl/shared/s_comb_8007623C.c"
 

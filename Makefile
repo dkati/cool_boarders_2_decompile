@@ -58,7 +58,7 @@ $(BUILD)/%.o: %.c $(wildcard include/*.h) $(wildcard src/ovl/*.h)
 	$(CPP) $(CPP_FLAGS) $< | $(CC1) $(CC1_FLAGS) | $(MASPSX) | $(AS) $(AS_FLAGS) -o $@
 
 # overlay C files also #include the shared functions (src/ovl/shared/*.c)
-$(BUILD)/src/ovl/%.o: src/ovl/%.c $(wildcard include/*.h) $(wildcard src/ovl/*.h) $(wildcard src/ovl/shared/*.c)
+$(BUILD)/src/ovl/%.o: src/ovl/%.c $(wildcard include/*.h) $(wildcard src/ovl/*.h) $(wildcard src/ovl/shared/*.c) $(wildcard src/ovl/shared/*.inc)
 	@mkdir -p $(dir $@)
 	$(CPP) $(CPP_FLAGS) $< | $(CC1) $(CC1_FLAGS) | $(MASPSX) | $(AS) $(AS_FLAGS) -o $@
 

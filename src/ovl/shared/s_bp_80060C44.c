@@ -1,3 +1,4 @@
+/* for: bp hp omt sbc1 sbc2 tm */
 extern VECTOR sd_bp_800959CC;
 
 #ifdef NON_MATCHING
@@ -5,7 +6,7 @@ extern VECTOR sd_bp_800959CC;
    speed above 70, and tilts up to 0x400 down below it */
 void s_bp_80060C44(u8 *r) {
     u8 *cam = *(u8 **)(r + 0x6D8);
-    s16 speed = *(s16 *)(*(u8 **)(r + 0x4918) + 0x64);
+    s16 speed = *(s16 *)(*(u8 **)(r + RO(0x4920)) + 0x64);
     VECTOR pos, rot;
     MATRIX *m = (MATRIX *)(cam + 0x38);
     s32 d;

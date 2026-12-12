@@ -1,3 +1,4 @@
+/* for: bp hp omt sbc1 sbc2 tm */
 extern s16 s_comb_80060C24(u8 *obj, s16 v, s16 ref);
 
 #ifdef NON_MATCHING
@@ -13,7 +14,7 @@ void s_bp_800607F0(u8 *r, s32 steer, s32 t) {
     VECTOR v;
     MATRIX *m = (MATRIX *)(cam + 0x38);
 
-    if (*(s16 *)(r + 0xC4C) != 0) {
+    if (*(s16 *)(r + RO(0xC54)) != 0) {
         steer = -steer;
     }
     pitch = s_comb_80060C24(cam, (steer * 3600) >> 12, pitch);
@@ -27,7 +28,7 @@ void s_bp_800607F0(u8 *r, s32 steer, s32 t) {
     v.vz = pt[2] - *(s32 *)(r + 0x34);
     if (*(s32 *)(r + 0x704) < t) {
         ang = ratan2(v.vx, v.vz);
-    } else if (*(s16 *)(r + 0xC4C) == 0) {
+    } else if (*(s16 *)(r + RO(0xC54)) == 0) {
         ang = *(s16 *)(r + 0x1DA);
     } else {
         ang = *(s16 *)(r + 0x1DA) - 0x800;
@@ -41,7 +42,7 @@ void s_bp_800607F0(u8 *r, s32 steer, s32 t) {
     yaw = (yaw << 20) >> 20;
     *m = D_80058E20;
     i = (pitch << 12) / 3600;
-    if (*(s32 *)(r + 0x48E4) < 0 && *(s16 *)(r + 0x3E) != 0) {
+    if (*(s32 *)(r + RO(0x48EC)) < 0 && *(s16 *)(r + 0x3E) != 0) {
         h += 10;
         lim = -*(s16 *)(cam + 0x86);
         if (lim < h) {

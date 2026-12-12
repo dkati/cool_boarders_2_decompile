@@ -1,5 +1,6 @@
+/* for: bp hp omt sbc1 tm */
 typedef struct {
-    u8 pad0[0x48F8];
+    u8 pad0[RO(0x4900)];
     s32 h;
 } S8006A79C;
 extern MATRIX D_80058EE0;

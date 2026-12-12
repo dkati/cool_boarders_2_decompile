@@ -1,3 +1,4 @@
+/* for: bp hp omt sbc1 sbc2 tm */
 #define H(o) (*(s16 *)((u8 *)p + (o)))
 #define W(o) (*(s32 *)((u8 *)p + (o)))
 
@@ -5,7 +6,7 @@
 /* Average slope ahead and to the side over the last 16 frames, packed as
    two 12-bit angles (ahead in the upper half) */
 s32 s_bp_80061ABC(void *p) {
-    s32 i = W(0xCB8) % 16;
+    s32 i = W(RO(0xCC0)) % 16;
     u8 *q;
     s32 ang;
     s32 *h1;

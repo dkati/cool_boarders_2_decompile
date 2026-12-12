@@ -1,5 +1,6 @@
+/* for: comb free sbc2 vs */
 typedef struct {
-    u8 pad0[0x4900];
+    u8 pad0[RO(0x4900)];
     s32 h;
 } S8006BD38;
 extern MATRIX D_80058EE0;

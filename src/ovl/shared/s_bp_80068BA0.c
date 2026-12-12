@@ -1,3 +1,4 @@
+/* for: bp omt sbc1 sbc2 tm */
 extern s32 sd_bp_80097BAC[]; /* motor 0 strength per trick slot (14) */
 extern u16 sd_bp_80097BE0[]; /* motor 1 strength per 10% of the bar */
 extern u16 sd_bp_80097C00[]; /* motor 0 strength per heading error */
@@ -14,7 +15,7 @@ s32 s_bp_80068BA0(u8 *r, u8 *v) {
     s32 d, i, k, s, dx, dz, pct;
 
     if (*(s32 *)(r + 0x748) != 0) {
-        d = ((*(s16 *)(r + 0x1DA) - ratan2(*(s32 *)(r + 0x48E0), *(s32 *)(r + 0x48E0 + 8))) << 20) >> 20;
+        d = ((*(s16 *)(r + 0x1DA) - ratan2(*(s32 *)(r + RO(0x48E8)), *(s32 *)(r + RO(0x48E8) + 8))) << 20) >> 20;
         if (d < 0) {
             d = -d;
         }
@@ -26,14 +27,14 @@ s32 s_bp_80068BA0(u8 *r, u8 *v) {
         v[6] = 0;
     }
     for (i = 0; i < 2; i++) {
-        s = *(s16 *)(r + 0xC3C + i * 4);
+        s = *(s16 *)(r + RO(0xC44) + i * 4);
         if (s == 0) {
-            s = *(s16 *)(r + 0xC3A + i * 4);
+            s = *(s16 *)(r + RO(0xC42) + i * 4);
         }
         *(s16 *)(v + 0x1C + i * 2) = -1;
         if (s >= 0) {
             for (k = 0; k < 13; k++) {
-                if (s == *(s16 *)(r + 0x88E + k * 0x48)) {
+                if (s == *(s16 *)(r + RO(0x896) + k * 0x48)) {
                     *(s16 *)(v + 0x1C + i * 2) = k;
                     break;
                 }

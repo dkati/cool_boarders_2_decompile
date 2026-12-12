@@ -1,6 +1,13 @@
+/* for: bp comb free hp omt sbc1 sbc2 tm vs */
 extern MATRIX D_80058EE0;
 extern void GsGetLs();
 extern void SetTransMatrix();
+
+#ifdef OVL_VS
+#define SPRAY_CLEAR 0
+#else
+#define SPRAY_CLEAR 1
+#endif
 
 #ifdef NON_MATCHING
 /* The snow spray behind the board: tr = {points (0x14 bytes: x, y, z,
@@ -46,7 +53,7 @@ void s_comb_8007A648(u8 *ot, s32 *tr, void *coord) {
         }
         otz = RotTransPers(&sv, (long *)sxy, &interp, &flag);
         setPolyFT4(p);
-        setSemiTrans(p, 1);
+        setSemiTrans(p, SPRAY_CLEAR);
         p->u0 = 0;
         p->v0 = 0xBC;
         p->u1 = 0x3F;
@@ -89,3 +96,4 @@ void s_comb_8007A648(u8 *ot, s32 *tr, void *coord) {
 #else
 INCLUDE_ASM(OVL_ASM_DIR, s_comb_8007A648);
 #endif
+#undef SPRAY_CLEAR

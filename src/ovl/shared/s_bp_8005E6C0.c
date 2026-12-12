@@ -1,3 +1,4 @@
+/* for: bp hp omt sbc1 sbc2 tm */
 typedef struct {
     u8 pad0[4];
     s32 *unk4;
@@ -9,7 +10,7 @@ typedef struct {
     u8 pad18C[0x58];
     S8005E6C0_E *list; /* 0x1E4 */
     s32 count;
-    u8 pad1EC[0xa6c];
+    u8 pad1EC[RO(0xC60) - 0x1EC];
     s32 unkC58;
 } S8005E6C0;
 

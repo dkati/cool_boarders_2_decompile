@@ -1,3 +1,4 @@
+/* for: bp comb hp omt sbc1 sbc2 */
 extern void *sd_comb_800A5B04;
 extern void *sd_comb_800A5D18;
 extern s32 func_8001F378(void *ptr);

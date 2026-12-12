@@ -21,6 +21,34 @@ void _port_wait(void);
 #define PORT_WAIT()
 #endif
 
+/* The rider structure is not the same size in every overlay: some have
+   fields the others lack. Offsets are written as they are in COMB, FREE and
+   VS, and RO() turns them into this overlay's. BY_RIDER picks a value (or a
+   name) the same way. Each overlay C file defines OVL_<its name>. */
+#if defined(OVL_BP) || defined(OVL_OMT) || defined(OVL_SBC1) || defined(OVL_TM)
+#define OVL_RIDER 1
+#elif defined(OVL_SBC2)
+#define OVL_RIDER 2
+#elif defined(OVL_HP)
+#define OVL_RIDER 3
+#else
+#define OVL_RIDER 0
+#endif
+#if OVL_RIDER == 1
+#define RO(o) ((o) < 0x804 ? (o) : (o) - 8)
+#define BY_RIDER(comb, bp, sbc2, hp) bp
+#elif OVL_RIDER == 2
+#define RO(o) ((o) < 0x840 ? (o) : (o) + 8)
+#define BY_RIDER(comb, bp, sbc2, hp) sbc2
+#elif OVL_RIDER == 3
+#define RO(o) ((o) < 0x804 ? (o) : (o) < 0x840 ? (o) - 8 : (o) < 0xD00 ? (o) + 0xA4 : (o) + 0x960)
+#define BY_RIDER(comb, bp, sbc2, hp) hp
+#else
+#define RO(o) (o)
+#define BY_RIDER(comb, bp, sbc2, hp) comb
+#endif
+#define RIDERS BY_RIDER(2, 1, 3, 1) /* riders in a race */
+
 /* libgte types */
 typedef struct {
     s16 m[3][3];
@@ -285,5 +313,26 @@ typedef struct { s32 x, y, z; u8 r, g, b, pad; } S80063E24_L; /* GsF_LIGHT */
 typedef struct {
     s32 w[4];
 } S80097074;
+
+/* start angles and heights per course, for the three slots side by side */
+typedef struct {
+    s32 v[16][3];
+} S80064418_T;
+extern S80064418_T sd_comb_80098374;
+extern S80064418_T sd_comb_80098434;
+
+/* the course's walls and lines: corners (8 bytes) and lines (6 bytes) */
+extern u8 *sd_comb_800A4B80;
+extern u8 *sd_comb_800A4B84;
+
+/* the course's rails */
+typedef struct {
+    s32 unk0;
+    s32 x;
+    u8 pad8[0xC];
+} S8006C8F8; /* 0x14 */
+extern s32 sd_comb_800A4B6C;      /* number of tables */
+extern S8006C8F8 *sd_comb_800A4B70[2];
+extern s32 sd_comb_800A4B78[2];   /* entries in each */
 
 #endif /* OVL_SHARED_H */

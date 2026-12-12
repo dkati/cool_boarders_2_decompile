@@ -1,3 +1,4 @@
+/* for: comb free vs */
 typedef struct {
     u32 flg;
     MATRIX coord;
@@ -11,6 +12,12 @@ extern void GsGetLs();
 extern void GsSetLightMatrix();
 extern void GsSetLsMatrix();
 extern MATRIX *ScaleMatrix();
+
+#ifdef OVL_VS
+#define VIEW_DIST 0x249
+#else
+#define VIEW_DIST 0x200
+#endif
 
 #ifdef NON_MATCHING
 /* The arrow above the rider pointing down the course: aim at the triangle
@@ -30,7 +37,7 @@ s32 s_comb_8006AEEC(u_long *ot, s32 *grow, s32 hold, u8 *r, u8 *obj, s32 prev, s
 
     view[0] = 0;
     view[1] = 0;
-    view[2] = 0x200;
+    view[2] = VIEW_DIST;
     view[3] = 0;
     view[4] = 0;
     view[5] = 0;
@@ -121,3 +128,4 @@ s32 s_comb_8006AEEC(u_long *ot, s32 *grow, s32 hold, u8 *r, u8 *obj, s32 prev, s
 #else
 INCLUDE_ASM(OVL_ASM_DIR, s_comb_8006AEEC);
 #endif
+#undef VIEW_DIST

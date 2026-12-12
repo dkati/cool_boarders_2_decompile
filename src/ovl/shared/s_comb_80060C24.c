@@ -1,7 +1,8 @@
+/* for: bp comb free hp omt sbc1 sbc2 tm vs */
 #ifdef NON_MATCHING
 /* Smooth a value with the last 4 readings (s16 at 0x108): when the history
    all lies on one side of ref, clamp it to v; then shift v in and move ref
-   towards the oldest reading (by at least 5, plus 1/64 of the gap) */
+   towards the oldest reading (by at least 5, plus 1/64 of the gap; HP: 1/32 down, 1/16 up) */
 s16 s_comb_80060C24(u8 *obj, s16 v, s16 ref) {
     s16 *h = (s16 *)(obj + 0x108);
     s32 dir = h[0] - ref;
@@ -51,12 +52,12 @@ s16 s_comb_80060C24(u8 *obj, s16 v, s16 ref) {
     if (old >= ref) {
         d = old - ref;
         if (d >= 6) {
-            return ref + 5 + d / 64;
+            return ref + 5 + d / BY_RIDER(64, 64, 64, 32);
         }
     } else {
         d = ref - old;
         if (d >= 6) {
-            return ref - 5 - d / 64;
+            return ref - 5 - d / BY_RIDER(64, 64, 64, 16);
         }
     }
     return old;

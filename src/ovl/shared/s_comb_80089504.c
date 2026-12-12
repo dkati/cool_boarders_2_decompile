@@ -1,3 +1,4 @@
+/* for: bp comb free main_sel vs */
 typedef struct {
     DRAWENV draw;
     DISPENV disp;
@@ -11,6 +12,12 @@ extern void func_80012868();
 extern u32 func_8001B320(s32 port, u8 *info);
 extern void func_80015B70();
 extern void *s_comb_800896C0();
+
+#ifdef OVL_MAIN_SEL
+#define MENU_SOUND 4
+#else
+#define MENU_SOUND 0x12
+#endif
 
 #ifdef NON_MATCHING
 /* A menu screen with its own draw loop (s_comb_800896C0 draws it and
@@ -29,7 +36,7 @@ s32 s_comb_80089504(s32 open, s32 item, s32 a2, s32 a3) {
     db[0].ot = ot0;
     db[1].ot = ot1;
     if (open == 1) {
-        func_80015B70(0x12, 0x80);
+        func_80015B70(MENU_SOUND, 0x80);
         st[2] = open;
         st[4] = 0x14;
     } else {
@@ -66,3 +73,4 @@ s32 s_comb_80089504(s32 open, s32 item, s32 a2, s32 a3) {
 #else
 INCLUDE_ASM(OVL_ASM_DIR, s_comb_80089504);
 #endif
+#undef MENU_SOUND

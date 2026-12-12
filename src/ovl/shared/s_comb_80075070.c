@@ -1,3 +1,4 @@
+/* for: comb free vs */
 #define H(o) (*(s16 *)((u8 *)p + (o)))
 #define W(o) (*(s32 *)((u8 *)p + (o)))
 typedef struct {
@@ -10,6 +11,12 @@ typedef struct {
 } S80075070_V;
 extern void s_comb_80060940();
 extern void s_comb_80069D84();
+
+#ifdef OVL_VS
+#define FALL_SOUND 0xE
+#else
+#define FALL_SOUND 0x1C
+#endif
 
 #ifdef NON_MATCHING
 /* The rider falls: remember where (v) and when (t) */
@@ -37,7 +44,7 @@ void s_comb_80075070(void *p, s32 t, S80075070_V *v) {
             H(0xCD6 - 0)++;
         }
         if (quiet == 0 && snd != 0) {
-            s_comb_80069D84(0x1C, ch);
+            s_comb_80069D84(FALL_SOUND, ch);
         }
     }
 }
@@ -46,3 +53,4 @@ void s_comb_80075070(void *p, s32 t, S80075070_V *v) {
 #else
 INCLUDE_ASM(OVL_ASM_DIR, s_comb_80075070);
 #endif
+#undef FALL_SOUND

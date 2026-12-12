@@ -1,3 +1,4 @@
+/* for: bp hp omt sbc1 sbc2 tm */
 #define H(o) (*(s16 *)((u8 *)p + (o)))
 #define W(o) (*(s32 *)((u8 *)p + (o)))
 extern void s_comb_80096580();
@@ -11,7 +12,7 @@ void s_bp_80061E1C(void *p, s32 dir) {
     s32 x;
     s32 z;
 
-    if (H(0xC4C) == 0) {
+    if (H(RO(0xC54)) == 0) {
         s = -0x64000;
     }
     x = 0;
@@ -34,9 +35,9 @@ void s_bp_80061E1C(void *p, s32 dir) {
     v.vy = 0;
     v.vz = z;
     s_comb_80096580(&v, &v);
-    W(0x48D0) += v.vx * 0x3840;
-    W(0x48D4) += v.vy * 0x3840;
-    W(0x48D8) += v.vz * 0x3840;
+    W(RO(0x48D8)) += v.vx * 0x3840;
+    W(RO(0x48DC)) += v.vy * 0x3840;
+    W(RO(0x48E0)) += v.vz * 0x3840;
 }
 #undef H
 #undef W

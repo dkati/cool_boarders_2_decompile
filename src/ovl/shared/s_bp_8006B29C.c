@@ -1,3 +1,14 @@
+/* for: bp hp omt sbc1 sbc2 tm */
+#if OVL_RIDER == 1
+#define WALK_HITS s_bp_8006F5A8
+#else
+#define WALK_HITS s_comb_80070E10
+#endif
+#ifdef OVL_HP
+#define WALK_REC s_comb_80071348
+#else
+#define WALK_REC s_bp_8006FB10
+#endif
 extern u16 sd_comb_8009FF6E, sd_comb_8009FF72;
 extern s32 sd_comb_800A5AE8;
 extern s32 s_comb_8006D400();
@@ -5,8 +16,8 @@ extern s32 s_bp_8006BCA0();
 extern s32 s_comb_8006FB98();
 extern s32 s_comb_80070760();
 extern s32 s_comb_800709BC();
-extern s32 s_bp_8006F5A8();
-extern void s_bp_8006FB10();
+extern s32 WALK_HITS();
+extern void WALK_REC();
 extern void s_comb_80072164();
 typedef struct { u8 b[0x58]; } S8006B29C_B;
 
@@ -22,11 +33,11 @@ typedef struct { u8 b[0x58]; } S8006B29C_B;
    next point is taken at each point; at the end or when the height is
    lost the grind ends. Otherwise the normal ground step runs. */
 void s_bp_8006B29C(u8 *r) {
-    s32 speed = *(s32 *)(r + 0x48F0);
-    s32 st = *(s16 *)(r + 0x48FE);
+    s32 speed = *(s32 *)(r + RO(0x48F8));
+    s32 st = *(s16 *)(r + RO(0x4906));
     u32 air = *(u32 *)(r + 0x738);
     s16 dive = *(s16 *)(r + 0x740);
-    s32 head = ratan2(*(s32 *)(r + 0x48E0), *(s32 *)(r + 0x48E8));
+    s32 head = ratan2(*(s32 *)(r + RO(0x48E8)), *(s32 *)(r + RO(0x48F0)));
     u32 pad = *(u32 *)(r + 0x28);
     u32 old = *(u32 *)(r + 0x80);
     u8 *a = r + 0x28;
@@ -52,16 +63,16 @@ void s_bp_8006B29C(u8 *r) {
             }
             k = s_comb_8006D400(r, rail, prev + 4, i, sec);
             if (k >= 0) {
-                *(s8 *)(r + 0x490A) = i;
-                *(s8 *)(r + 0x490B) = k;
+                *(s8 *)(r + RO(0x4912)) = i;
+                *(s8 *)(r + RO(0x4913)) = k;
                 break;
             }
         }
         if (i >= sd_comb_800A4B6C) {
             goto off;
         }
-        rail = (s32 *)sd_comb_800A4B70[*(s8 *)(r + 0x490A)];
-        p0 = rail + *(s8 *)(r + 0x490B) * 5 + 1;
+        rail = (s32 *)sd_comb_800A4B70[*(s8 *)(r + RO(0x4912))];
+        p0 = rail + *(s8 *)(r + RO(0x4913)) * 5 + 1;
         p1 = p0 + 5;
         ang = ratan2(p1[0] - p0[0], p1[2] - p0[2]);
         d = ((ang - head) << 20) >> 20;
@@ -75,17 +86,17 @@ void s_bp_8006B29C(u8 *r) {
         }
         if ((e < 0x401 ? e : 0x800 - e) >= 0x155) {
             st = s_comb_80070760(p0, p1, prev + 4, a + 4);
-        } else if (*(s16 *)(r + 0x4912) == 0) {
+        } else if (*(s16 *)(r + RO(0x491A)) == 0) {
             hit = (pad ^ old) & pad;
             if ((hit & sd_comb_8009FF72) || (hit & sd_comb_8009FF6E)) {
                 st = s_comb_80070760(p0, p1, prev + 4, a + 4);
                 if (st == 3) {
                     if (hit & sd_comb_8009FF72) {
                         st = 1;
-                        *(s16 *)(r + 0x4912) = 1;
+                        *(s16 *)(r + RO(0x491A)) = 1;
                     } else {
                         st = 2;
-                        *(s16 *)(r + 0x4912) = 2;
+                        *(s16 *)(r + RO(0x491A)) = 2;
                     }
                 }
             }
@@ -93,11 +104,11 @@ void s_bp_8006B29C(u8 *r) {
         if (st == 0) {
             goto off;
         }
-        *(s16 *)(r + 0x4908) = 0;
-        *(s16 *)(r + 0x4904) = side;
+        *(s16 *)(r + RO(0x4910)) = 0;
+        *(s16 *)(r + RO(0x490C)) = side;
     } else {
-        rail = (s32 *)sd_comb_800A4B70[*(s8 *)(r + 0x490A)];
-        p0 = rail + *(s8 *)(r + 0x490B) * 5 + 1;
+        rail = (s32 *)sd_comb_800A4B70[*(s8 *)(r + RO(0x4912))];
+        p0 = rail + *(s8 *)(r + RO(0x4913)) * 5 + 1;
         p1 = p0 + 5;
         ang = ratan2(p1[0] - p0[0], p1[2] - p0[2]);
     }
@@ -115,7 +126,7 @@ void s_bp_8006B29C(u8 *r) {
     *(s32 *)(b + 0x54) = 0;
     *(s32 *)(b + 0x50) = 0;
     if (st == 3) {
-        s = *(s16 *)(r + 0x4904);
+        s = *(s16 *)(r + RO(0x490C));
         k = s / 32;
         if (s != 0) {
             k += s < 0 ? -2 : 2;
@@ -137,27 +148,27 @@ void s_bp_8006B29C(u8 *r) {
                 k = 1;
             }
         }
-        *(s16 *)(r + 0x4904) = s + k;
+        *(s16 *)(r + RO(0x490C)) = s + k;
     }
-    *(s16 *)(r + 0x4902) = ang;
+    *(s16 *)(r + RO(0x490A)) = ang;
     k = s_comb_800709BC(p0, p1, a + 4, a + 4, speed);
-    *(s32 *)(r + 0x48F0) = speed;
-    *(s32 *)(r + 0x48E0) = (speed >> 6) * (rsin(k) >> 6);
-    *(s32 *)(r + 0x48E8) = (speed >> 6) * (rcos(k) >> 6);
+    *(s32 *)(r + RO(0x48F8)) = speed;
+    *(s32 *)(r + RO(0x48E8)) = (speed >> 6) * (rsin(k) >> 6);
+    *(s32 *)(r + RO(0x48F0)) = (speed >> 6) * (rcos(k) >> 6);
     s_comb_8006FB98(a + 4, *(s16 *)(a + 0x14), a, 0);
     if (*(s16 *)(a + 0x14) >= 0) {
         h = s_comb_8006FB98(a + 4, *(s16 *)(a + 0x14), b, 1);
         if (*(s16 *)(b + 0x14) >= 0) {
             if (*(s16 *)(a + 0x16) != 0) {
-                *(s32 *)(r + 0x48E4) += *(s32 *)(r + 0x48D4) / 30;
-                *(s32 *)(a + 8) += (*(s32 *)(r + 0x48E4) >> 4) / 30;
+                *(s32 *)(r + RO(0x48EC)) += *(s32 *)(r + RO(0x48DC)) / 30;
+                *(s32 *)(a + 8) += (*(s32 *)(r + RO(0x48EC)) >> 4) / 30;
                 if (*(s32 *)(a + 8) >= h) {
                     *(s16 *)(a + 0x16) = 0;
                 }
             }
             if (*(s16 *)(a + 0x16) == 0) {
                 *(s32 *)(a + 8) = h;
-                *(s32 *)(r + 0x48E4) = 0;
+                *(s32 *)(r + RO(0x48EC)) = 0;
             }
             *(s32 *)(a + 0x50) = -2;
             *(s32 *)(b + 0x18) = -1;
@@ -176,20 +187,20 @@ void s_bp_8006B29C(u8 *r) {
                 }
             }
             *(s32 *)(a + 0x50) = 0;
-            *(s32 *)(r + 0x48E4) = 0;
+            *(s32 *)(r + RO(0x48EC)) = 0;
         }
         *(s32 *)(b + 8) = *(s32 *)(a + 8);
         *(s16 *)(b + 0x16) = *(s16 *)(a + 0x16);
-        s_bp_8006F5A8(r, prev + 4, a + 4, *(s32 *)(a + 0x4C));
-        s_bp_8006FB10(r, prev + 4, a + 4);
+        WALK_HITS(r, prev + 4, a + 4, *(s32 *)(a + 0x4C));
+        WALK_REC(r, prev + 4, a + 4);
     } else {
         *(s32 *)(b + 0x18) = 0;
         *(S8006B29C_B *)a = *(S8006B29C_B *)prev;
     }
     if (*(s32 *)(a + 4) == p1[0] && *(s32 *)(a + 0xC) == p1[2]) {
         if (*(s16 *)(a + 0x16) == 0 &&
-            *(s8 *)(r + 0x490B) < sd_comb_800A4B78[*(s8 *)(r + 0x490A)] - 2) {
-            (*(s8 *)(r + 0x490B))++;
+            *(s8 *)(r + RO(0x4913)) < sd_comb_800A4B78[*(s8 *)(r + RO(0x4912))] - 2) {
+            (*(s8 *)(r + RO(0x4913)))++;
         } else {
             st = 0;
         }
@@ -198,21 +209,21 @@ void s_bp_8006B29C(u8 *r) {
         e = ((ang - *(s16 *)(r + 0x1DA)) << 20) >> 20;
         if (e < 0) {
             e = -e;
-            *(s16 *)(r + 0x4906) = 0;
+            *(s16 *)(r + RO(0x490E)) = 0;
         } else {
-            *(s16 *)(r + 0x4906) = -1;
+            *(s16 *)(r + RO(0x490E)) = -1;
         }
         if ((e < 0x401 ? e : 0x800 - e) >= 0x155) {
             st = 3;
-            *(s16 *)(r + 0x1DA) = ((ang + (*(s16 *)(r + 0x4906) == 0 ? 0x400 : -0x400)) << 20) >> 20;
+            *(s16 *)(r + 0x1DA) = ((ang + (*(s16 *)(r + RO(0x490E)) == 0 ? 0x400 : -0x400)) << 20) >> 20;
         }
     }
-    *(s32 *)(r + 0x48D0) = 0;
-    *(s32 *)(r + 0x48D4) = 0;
-    *(s32 *)(r + 0x48D8) = 0;
+    *(s32 *)(r + RO(0x48D8)) = 0;
+    *(s32 *)(r + RO(0x48DC)) = 0;
+    *(s32 *)(r + RO(0x48E0)) = 0;
     goto done;
 off:
-    s_bp_8006BCA0(r, *(s32 *)(r + 0xC54));
+    s_bp_8006BCA0(r, *(s32 *)(r + RO(0xC5C)));
 done:
     *(u16 *)(r + 0x76E) = *(u16 *)(r + 0x770);
     *(u16 *)(r + 0x3C) = *(u16 *)(a + 0x14);
@@ -225,12 +236,14 @@ done:
     *(s32 *)(r + 0xC) = *(s32 *)(*(u8 **)r + 0x8);
     if (*(s32 *)(a + 0x50) == 0) {
         st = 0;
-        *(s16 *)(r + 0x4902) = 0;
-        *(s16 *)(r + 0x4904) = 0;
+        *(s16 *)(r + RO(0x490A)) = 0;
+        *(s16 *)(r + RO(0x490C)) = 0;
     }
-    *(s16 *)(r + 0x48FE) = st;
+    *(s16 *)(r + RO(0x4906)) = st;
     *(u32 *)a = pad;
 }
 #else
 INCLUDE_ASM(OVL_ASM_DIR, s_bp_8006B29C);
 #endif
+#undef WALK_HITS
+#undef WALK_REC

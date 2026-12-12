@@ -1,3 +1,4 @@
+/* for: bp comb free main_sel vs */
 typedef struct { u8 b[10]; } S800896C0_R;
 typedef struct { u8 b[8]; } S800896C0_F;
 typedef struct { u8 b[4]; } S800896C0_C;
@@ -15,6 +16,16 @@ extern void *s_comb_80089EB0();
 extern void *s_comb_8008A50C();
 extern void *s_comb_8008AB98();
 extern void *s_comb_8008B9DC(u32 *ot, void *p, s32 x, s32 y, s32 w);
+
+#ifdef OVL_MAIN_SEL
+#define MENU_SOUND 4
+#define MENU_MOVE 1
+#define MENU_CLUT 0x73FA
+#else
+#define MENU_SOUND 0x12
+#define MENU_MOVE 0x11
+#define MENU_CLUT 0x733E
+#endif
 
 #ifdef NON_MATCHING
 /* The 3-item menu screen (drawn for s_comb_80089504). st: 0 title,
@@ -37,18 +48,18 @@ void *s_comb_800896C0(u_long *ot, void *p, s32 hit, s32 *st, s32 x, s32 y) {
         if (hit & 0x830) {
             state = -1;
         } else if (hit & 0x40) {
-            func_80015B70(0x12, 0x80);
+            func_80015B70(MENU_SOUND, 0x80);
             state = 2;
             timer = 0x14;
         } else if (hit & 0x1000) {
             if (st[3] > 0) {
-                func_80015B70(0x11, 0x80);
+                func_80015B70(MENU_MOVE, 0x80);
                 st[5] = 0;
                 st[3]--;
             }
         } else if (hit & 0x4000) {
             if (st[3] < 2) {
-                func_80015B70(0x11, 0x80);
+                func_80015B70(MENU_MOVE, 0x80);
                 st[5] = 0;
                 st[3]++;
             }
@@ -66,7 +77,7 @@ void *s_comb_800896C0(u_long *ot, void *p, s32 hit, s32 *st, s32 x, s32 y) {
         break;
     case 3:
         if (hit & 0x70) {
-            func_80015B70(0x12, 0x80);
+            func_80015B70(MENU_SOUND, 0x80);
             state = 1;
             timer = 0x14;
             delay = 0;
@@ -78,7 +89,7 @@ void *s_comb_800896C0(u_long *ot, void *p, s32 hit, s32 *st, s32 x, s32 y) {
     rgb.b[2] = 0x80;
     rgb.b[1] = 0x80;
     rgb.b[0] = 0x80;
-    p = func_80012C30(ot, p, font.b, 0x733E, x + 0x80, y + 0x18, D_80047DC4[st[0]], rgb.b, 0x81);
+    p = func_80012C30(ot, p, font.b, MENU_CLUT, x + 0x80, y + 0x18, D_80047DC4[st[0]], rgb.b, 0x81);
     switch (st[2]) {
     case 0:
         p = s_comb_80089EB0(ot, p, st[0], x, y, 0, st[6], 0);
@@ -128,3 +139,6 @@ void *s_comb_800896C0(u_long *ot, void *p, s32 hit, s32 *st, s32 x, s32 y) {
 #else
 INCLUDE_ASM(OVL_ASM_DIR, s_comb_800896C0);
 #endif
+#undef MENU_SOUND
+#undef MENU_MOVE
+#undef MENU_CLUT

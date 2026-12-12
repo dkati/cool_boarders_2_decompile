@@ -1,3 +1,4 @@
+/* for: bp hp omt sbc1 sbc2 tm */
 typedef struct {
     u32 flg;
     MATRIX coord;
@@ -60,7 +61,7 @@ s32 s_bp_80069C8C(u_long *ot, s32 *grow, s32 hold, u8 *r, u8 *obj, s32 prev, s32
     t = (s16 *)(sd_comb_800A5AE8 + n * 0x38);
     a = ratan2(*(s32 *)(r + 0x84) - ((s32 *)t)[0], *(s32 *)(r + 0x8C) - ((s32 *)t)[2]) - *(s16 *)(cam + 0x2E);
     if (mode == 1 || mode == 5) {
-        if (*(s16 *)(r + 0xC4C) == 0) {
+        if (*(s16 *)(r + RO(0xC54)) == 0) {
             a = a - *(s16 *)(r + 0x1DA);
         } else {
             a = a + 0x800 - *(s16 *)(r + 0x1DA);

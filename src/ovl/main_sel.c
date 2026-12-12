@@ -1,3 +1,4 @@
+#define OVL_MAIN_SEL
 #include "ovl/shared.h"
 #define OVL_ASM_DIR "asm/ovl/main_sel/nonmatchings/main_sel"
 
@@ -201,9 +202,9 @@ INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_8007467C);
 
 INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", s_comb_800971C0);
 
-INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", s_comb_80089504);
+#include "ovl/shared/s_comb_80089504.c"
 
-INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", s_comb_800896C0);
+#include "ovl/shared/s_comb_800896C0.c"
 
 #include "ovl/shared/s_comb_80089C40.c"
 
@@ -215,13 +216,13 @@ INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", s_comb_8008AB98);
 
 INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", s_comb_8008AFF8);
 
-INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", s_comb_8008B418);
+#include "ovl/shared/s_comb_8008B418.c"
 
 INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", s_comb_8008B604);
 
 INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", s_comb_8008B68C);
 
-INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", s_comb_8008B9DC);
+#include "ovl/shared/s_comb_8008B9DC.c"
 
 #include "ovl/shared/s_omt_80085F24.c"
 

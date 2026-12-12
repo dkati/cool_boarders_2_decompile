@@ -1,3 +1,4 @@
+/* for: bp hp omt sbc1 sbc2 tm */
 typedef struct {
     s16 x, y, z, a, b, c, d, e;
 } S8006865C_O;
@@ -10,7 +11,7 @@ typedef struct {
     s16 unk1D8, unk1DA, unk1DC;
     u8 pad1DE[0x4E6];
     s32 unk6C4;
-    u8 pad6C8[0x5e0];
+    u8 pad6C8[RO(0xCB0) - 0x6C8];
     s16 unkCA8;
 } S8006865C;
 extern s32 s_comb_80069ACC();

@@ -1,3 +1,4 @@
+/* for: comb free sbc2 vs */
 #ifdef NON_MATCHING
 /* Start the rider's next state: which one follows from the old one */
 void s_comb_800608D4(u8 *r) {
@@ -17,7 +18,7 @@ void s_comb_800608D4(u8 *r) {
         *(s16 *)c = 0;
         break;
     }
-    if (*(s16 *)(r + 0xC54) != 0) {
+    if (*(s16 *)(r + RO(0xC54)) != 0) {
         dir += 0x800; /* riding backwards */
     }
     *(s32 *)(c + 0x118) = dir;

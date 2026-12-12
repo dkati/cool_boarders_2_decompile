@@ -501,7 +501,7 @@ s_bp_800623D4 161 tm
 s_bp_8006268C 278 sbc2
 s_bp_8006268C 409 tm
 s_bp_80062D38 14 comb hp sbc2
-s_bp_80062D38 14 free tm vs
+s_bp_80074524 14 free tm vs
 s_bp_80063080 203 comb free sbc2 tm vs
 s_bp_80063080 203 hp
 s_bp_80063510 271 free

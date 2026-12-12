@@ -1,3 +1,4 @@
+#define OVL_MODE_SEL
 #include "ovl/shared.h"
 #define OVL_ASM_DIR "asm/ovl/mode_sel/nonmatchings/mode_sel"
 
@@ -137,13 +138,13 @@ INCLUDE_ASM("asm/ovl/mode_sel/nonmatchings/mode_sel", s_comb_8008AB98);
 
 INCLUDE_ASM("asm/ovl/mode_sel/nonmatchings/mode_sel", s_comb_8008AFF8);
 
-INCLUDE_ASM("asm/ovl/mode_sel/nonmatchings/mode_sel", s_comb_8008B418);
+#include "ovl/shared/s_comb_8008B418.c"
 
 INCLUDE_ASM("asm/ovl/mode_sel/nonmatchings/mode_sel", s_comb_8008B604);
 
 INCLUDE_ASM("asm/ovl/mode_sel/nonmatchings/mode_sel", s_comb_8008B68C);
 
-INCLUDE_ASM("asm/ovl/mode_sel/nonmatchings/mode_sel", s_comb_8008B9DC);
+#include "ovl/shared/s_comb_8008B9DC.c"
 
 INCLUDE_ASM("asm/ovl/mode_sel/nonmatchings/mode_sel", func_8006B7DC);
 

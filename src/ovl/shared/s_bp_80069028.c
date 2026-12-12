@@ -1,9 +1,10 @@
+/* for: bp hp omt sbc1 sbc2 tm */
 extern s16 sd_bp_80097C10[]; /* pairs: finished trick, trick that may still run */
 extern u16 sd_comb_8009FF6E, sd_comb_8009FF70, sd_comb_8009FF72, sd_comb_8009FF74; /* the d-pad keys */
 
 #ifdef NON_MATCHING
 /* Trick button combos: step each of the 13 command entries (0x48 bytes
-   at 0x888: timer, window, step, length, state, trick id, key list)
+   at RO(0x890): timer, window, step, length, state, trick id, key list)
    on the newly pressed keys. A finished command returns its trick id and
    resets every other entry not allowed to follow it. */
 s16 s_bp_80069028(u8 *r) {
@@ -21,7 +22,7 @@ s16 s_bp_80069028(u8 *r) {
     if (done == 0) {
         pressed = (cur ^ *(s32 *)(r + 0x80)) & cur;
         for (i = 0; i < 13; i++) {
-            e = r + 0x888 + i * 0x48;
+            e = r + RO(0x890) + i * 0x48;
         again:
             key = ((u32 *)(e + 8))[e[2]];
             if (e[2] < e[3] && (pressed & key)) {
@@ -69,7 +70,7 @@ s16 s_bp_80069028(u8 *r) {
         }
     }
     for (i = 0; i < 13; i++) {
-        e = r + 0x888 + i * 0x48;
+        e = r + RO(0x890) + i * 0x48;
         for (k = 0; k < 4; k++) {
             if (*(s16 *)(e + 6) == keep[k]) {
                 break;

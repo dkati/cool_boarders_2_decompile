@@ -1,6 +1,12 @@
+/* for: comb free sbc2 */
 extern u8 *sd_comb_800A5B10[2];
 extern s32 sd_comb_800A5D10;
-extern s32 s_comb_80071A38();
+#if OVL_RIDER == 0
+#define RIDER_POST s_comb_80071A38
+#else
+#define RIDER_POST s_bp_8006FF34
+#endif
+extern s32 RIDER_POST();
 extern void s_comb_800728EC();
 
 #ifdef NON_MATCHING
@@ -8,18 +14,18 @@ extern void s_comb_800728EC();
    and whose paths cross, then push each off the other (harder the more
    head-on), and turn it to its new direction of travel */
 void s_comb_8005F7EC(void) {
-    s32 pair[2];
+    s32 pair[RIDERS];
     s16 va[4], vb[4];
-    s32 thick = *(s32 *)(sd_comb_800A5B10[0] + 0x4900);
+    s32 thick = *(s32 *)(sd_comb_800A5B10[0] + RO(0x4900));
     s32 i, j, dy, a, f;
     u8 *ri, *rj;
 
-    for (i = 2 - 1; i >= 0; i--) {
+    for (i = RIDERS - 1; i >= 0; i--) {
         pair[i] = -1;
     }
-    for (i = 0; i < 2; i++) {
+    for (i = 0; i < RIDERS; i++) {
         ri = sd_comb_800A5B10[i];
-        for (j = 0; j < 2; j++) {
+        for (j = 0; j < RIDERS; j++) {
             if (i == j || pair[j] >= 0) {
                 continue;
             }
@@ -28,19 +34,19 @@ void s_comb_8005F7EC(void) {
             if (dy < 0) {
                 dy = -dy;
             }
-            if (dy < thick && s_comb_80071A38(ri, ri + 0xDC, ri + 0x84, rj + 0x84, 0x3C) != 0) {
+            if (dy < thick && RIDER_POST(ri, ri + 0xDC, ri + 0x84, rj + 0x84, 0x3C) != 0) {
                 pair[i] = j;
                 pair[j] = i;
                 break;
             }
         }
     }
-    for (i = 0; i < 2; i++) {
+    for (i = 0; i < RIDERS; i++) {
         if (pair[i] < 0) {
             continue;
         }
         ri = sd_comb_800A5B10[i];
-        if (*(s16 *)(*(u8 **)(ri + 0x4920) + 0x64) >= 0) {
+        if (*(s16 *)(*(u8 **)(ri + RO(0x4920)) + 0x64) >= 0) {
             continue;
         }
         rj = sd_comb_800A5B10[pair[i]];
@@ -62,7 +68,7 @@ void s_comb_8005F7EC(void) {
         if (a > 0x400) {
             a = 0x800 - a;
         }
-        f = a * 3 * 30 / 1024 + *(s16 *)(*(u8 **)(ri + 0xC38) + 0xA);
+        f = a * 3 * 30 / 1024 + *(s16 *)(*(u8 **)(ri + RO(0xC38)) + 0xA);
         if (f < 0) {
             f = 0;
         }
@@ -72,8 +78,8 @@ void s_comb_8005F7EC(void) {
         sd_comb_800A5D10 = f;
         s_comb_800728EC(ri, va, vb, 0x46);
         sd_comb_800A5D10 = 0;
-        a = ratan2((s16)*(s32 *)(ri + 0x48E8), (s16)*(s32 *)(ri + 0x48E8 + 8));
-        if (*(s16 *)(ri + 0xC54) == 0) {
+        a = ratan2((s16)*(s32 *)(ri + RO(0x48E8)), (s16)*(s32 *)(ri + RO(0x48E8) + 8));
+        if (*(s16 *)(ri + RO(0xC54)) == 0) {
             a = (s16)(((a - 0x800) << 20) >> 20);
         }
         *(s16 *)(ri + 0x1DA) = a;
@@ -82,3 +88,4 @@ void s_comb_8005F7EC(void) {
 #else
 INCLUDE_ASM(OVL_ASM_DIR, s_comb_8005F7EC);
 #endif
+#undef RIDER_POST

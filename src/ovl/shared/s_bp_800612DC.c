@@ -1,3 +1,4 @@
+/* for: bp hp omt sbc1 sbc2 tm */
 #define W(o) (*(s32 *)(r + (o)))
 extern s32 sd_bp_800959FC; /* downhill pull, fast */
 extern s32 sd_bp_80095A00; /* downhill pull, slow */
@@ -8,9 +9,9 @@ extern void s_comb_8006FC8C();
 /* Gravity for this frame: a pull (in units per second, scaled to the
    frame) that, on the ground, is replaced by the step to the ground found
    below the moved position; on the board edge it is cut to 3/10 sideways.
-   Added to the speed at 0x48D0. */
+   Added to the speed at RO(0x48D8). */
 void s_bp_800612DC(u8 *r) {
-    s32 edge = W(0xC54);
+    s32 edge = W(RO(0xC5C));
     s16 air = *(s16 *)(r + 0x96);
     s32 st[0x58 / 4], mv[0x58 / 4], g[4];
     s32 d[3];
@@ -21,7 +22,7 @@ void s_bp_800612DC(u8 *r) {
         d[2] = 0;
         d[1] = sd_bp_80095A04;
     } else {
-        d[1] = W(0x48E4) > 0xA000 ? sd_bp_800959FC : sd_bp_80095A00;
+        d[1] = W(RO(0x48EC)) > 0xA000 ? sd_bp_800959FC : sd_bp_80095A00;
         d[2] = 0;
     }
     for (i = 0; i < 3; i++) {
@@ -52,9 +53,9 @@ void s_bp_800612DC(u8 *r) {
         d[0] = d[0] * 3 / 10;
         d[2] = d[2] * 3 / 10;
     }
-    W(0x48D0) += d[0];
-    W(0x48D0 + 4) += d[1];
-    W(0x48D0 + 8) += d[2];
+    W(RO(0x48D8)) += d[0];
+    W(RO(0x48D8) + 4) += d[1];
+    W(RO(0x48D8) + 8) += d[2];
 }
 #undef W
 #else

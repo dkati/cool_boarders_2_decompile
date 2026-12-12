@@ -1,3 +1,4 @@
+/* for: hp omt sbc1 */
 typedef struct {
     u8 pad0[0x3E];
     s16 unk3E;
@@ -6,14 +7,14 @@ typedef struct {
     MATRIX m1;        /* 0x18C, the rider */
     u8 pad1AC[0x2C];
     s16 unk1D8, unk1DA, unk1DC;
-    u8 pad1DE[0xC4C - 0x1DE];
+    u8 pad1DE[RO(0xC54) - 0x1DE];
     s16 unkC4C;       /* backwards */
     u8 padC4E[0xA];
     s32 unkC58;
-    MATRIX m2;        /* 0xC5C, the board */
+    MATRIX m2;        /* RO(0xC64), the board */
     u8 padC7C[0x2C];
     s16 unkCA8, padCAA, unkCAC;
-    u8 padCAE[0x48FC - 0xCAE];
+    u8 padCAE[RO(0x4904) - RO(0xCB6)];
     s16 unk48FC;
 } S80068814;
 

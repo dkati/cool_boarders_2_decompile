@@ -1,3 +1,4 @@
+#define OVL_TM
 #include "ovl/shared.h"
 #define OVL_ASM_DIR "asm/ovl/tm/nonmatchings/tm"
 
@@ -75,7 +76,7 @@ INCLUDE_ASM("asm/ovl/tm/nonmatchings/tm", s_comb_800606F0);
 
 INCLUDE_ASM("asm/ovl/tm/nonmatchings/tm", s_comb_80060728);
 
-#include "ovl/shared/s_comb_8006076C__bp.c"
+#include "ovl/shared/s_comb_8006076C.c"
 
 #include "ovl/shared/s_comb_800607B4.c"
 
@@ -385,7 +386,7 @@ INCLUDE_ASM("asm/ovl/tm/nonmatchings/tm", s_comb_80076088);
 
 #include "ovl/shared/s_bp_800744DC.c"
 
-INCLUDE_ASM("asm/ovl/tm/nonmatchings/tm", s_bp_80062D38);
+INCLUDE_ASM("asm/ovl/tm/nonmatchings/tm", s_bp_80074524);
 
 #include "ovl/shared/s_comb_8007623C.c"
 

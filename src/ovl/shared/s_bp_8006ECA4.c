@@ -1,3 +1,4 @@
+/* for: bp hp omt sbc1 sbc2 tm */
 extern s32 sd_comb_800A5AE8;
 extern s32 sd_comb_800A4B68; /* ground tolerance */
 extern s32 s_comb_8006E230();
@@ -14,7 +15,7 @@ s32 s_bp_8006ECA4(u8 *r, u8 *old, u8 *nw) {
     u8 *q = r + 0x130;
     s16 tri = *(s16 *)(old + 0x14);
     s32 oflag = *(s32 *)(old + 0x50);
-    s32 thick = *(s32 *)(r + 0x48F8);
+    s32 thick = *(s32 *)(r + RO(0x4900));
     s32 tol;
     s16 *nb = (s16 *)(sd_comb_800A5AE8 + tri * 0x38 + 0xC);
     s32 res = 0, y, top, i;
@@ -64,9 +65,9 @@ s32 s_bp_8006ECA4(u8 *r, u8 *old, u8 *nw) {
         }
         if (y + tol < opos[1] - thick) {
             res = -1;
-            *(s32 *)(r + 0x48E0) = 0;
-            *(s32 *)(r + 0x48E0 + 4) = 0;
-            *(s32 *)(r + 0x48E0 + 8) = 0;
+            *(s32 *)(r + RO(0x48E8)) = 0;
+            *(s32 *)(r + RO(0x48E8) + 4) = 0;
+            *(s32 *)(r + RO(0x48E8) + 8) = 0;
         }
     }
     *(s32 *)(nw + 0x50) = -1;

@@ -1,3 +1,4 @@
+#define OVL_COMB
 #include "ovl/shared.h"
 #define OVL_ASM_DIR "asm/ovl/comb/nonmatchings/comb"
 
@@ -83,7 +84,7 @@ INCLUDE_ASM("asm/ovl/comb/nonmatchings/comb", s_comb_800606F0);
 
 INCLUDE_ASM("asm/ovl/comb/nonmatchings/comb", s_comb_80060728);
 
-#include "ovl/shared/s_comb_8006076C__comb.c"
+#include "ovl/shared/s_comb_8006076C.c"
 
 #include "ovl/shared/s_comb_800607B4.c"
 
@@ -133,9 +134,9 @@ INCLUDE_ASM("asm/ovl/comb/nonmatchings/comb", s_bp_80061FB0);
 
 #include "ovl/shared/s_comb_80063714.c"
 
-#include "ovl/shared/s_comb_80063D2C__comb.c"
+#include "ovl/shared/s_comb_80063D2C.c"
 
-INCLUDE_ASM("asm/ovl/comb/nonmatchings/comb", s_bp_80062D38);
+#include "ovl/shared/s_bp_80062D38.c"
 
 #include "ovl/shared/s_comb_80063DDC.c"
 
