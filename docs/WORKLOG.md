@@ -2269,6 +2269,20 @@ NON_MATCHING, the matching build does not (still byte-identical, sha1 checked).
 - Not exercised by the play tests; only the build checks it.
 - Checked: all 15 files match their sha1; both play tests unchanged.
 
+### 150. Forty-seventh batch (1 NON_MATCHING, 3 copies)
+- s_comb_8006CB0C (comb/free/vs): rail grinding, run every frame for the
+  rider. Off a rail it looks for a rail point at the rider's course
+  section and locks on (at once when sideways to the rail, or with a
+  grind button when facing along it). On the rail it carries the rider at
+  the same speed, steers in the turning state with left/right, follows
+  the rail height and steps to the next point; when the rail ends the grind
+  stops. When not grinding the normal ground step (s_comb_8006D510) runs.
+  The rider's course-section fields are refreshed at the end.
+- Lesson: the asm-reading filter also hid argument stores such as
+  `sw $s1, 0x10($sp)`; read raw lines for call arguments and delay slots.
+- The demo runs through its off-rail path every frame: unchanged.
+- Checked: all 15 files match their sha1; both play tests unchanged.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.
