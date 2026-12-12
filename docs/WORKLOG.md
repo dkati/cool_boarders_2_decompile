@@ -2218,6 +2218,16 @@ NON_MATCHING, the matching build does not (still byte-identical, sha1 checked).
   KELLY 635 / BOSS 527 / YAGGI) and is unchanged pixel for pixel.
 - Checked: all 15 files match their sha1; both play tests unchanged.
 
+### 146. Forty-third batch (1 NON_MATCHING, 4 copies)
+- s_comb_8008CEDC (bp/comb/free/vs): the after-run menu with its own draw
+  loop. It slides in for 28 frames over the board-stats panel (kind >= 0)
+  or the course's results tables (kind < 0), then up/down + X picks an
+  entry; the "retry" code (1) resets the run (s_comb_8006076C) and
+  switches to the short list, any other entry ends the menu and is
+  returned. Reuses the double-buffer layout of the pause menu.
+- Not exercised by the play tests; only the build checks it.
+- Checked: all 15 files match their sha1; both play tests unchanged.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.
