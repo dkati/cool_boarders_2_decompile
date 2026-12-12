@@ -2148,6 +2148,17 @@ NON_MATCHING, the matching build does not (still byte-identical, sha1 checked).
   s_comb_8005E9E0 had to get a prototype).
 - Checked: all 15 files match their sha1; both play tests unchanged.
 
+### 139. Thirty-sixth batch (2 NON_MATCHING)
+- s_comb_80060E14 (comb/free/vs) and its twin s_bp_8005FE38: the main
+  follow camera. Pitch aims at the slope towards the next course point,
+  smoothed through a 4-frame history (a steady trend jumps ahead), moves at
+  most 5 a frame (15 while the landing bump plays, which also kicks it up
+  by 60 for two frames); yaw follows the heading by at most 0xAA a frame;
+  then the matrix is built with the rider's tilt. Returns the bump frames
+  left. Twins differ only in the 0xC54/0xCB0 offsets (bp 0xC4C/0xCA8).
+- The demo race's camera gives the same frames on all three courses.
+- Checked: all 15 files match their sha1; both play tests unchanged.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.

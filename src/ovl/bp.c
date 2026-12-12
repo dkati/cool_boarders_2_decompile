@@ -89,7 +89,7 @@ INCLUDE_ASM("asm/ovl/bp/nonmatchings/bp", s_comb_80060940);
 
 #include "ovl/shared/s_comb_80060C24.c"
 
-INCLUDE_ASM("asm/ovl/bp/nonmatchings/bp", s_bp_8005FE38);
+#include "ovl/shared/s_bp_8005FE38.c"
 
 INCLUDE_ASM("asm/ovl/bp/nonmatchings/bp", s_bp_80060464);
 
