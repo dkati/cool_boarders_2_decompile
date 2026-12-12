@@ -2,7 +2,14 @@
 #include "ovl/shared.h"
 #define OVL_ASM_DIR "asm/ovl/sbc1/nonmatchings/sbc1"
 
-INCLUDE_ASM("asm/ovl/sbc1/nonmatchings/sbc1", ovl_sbc1_entry);
+extern void s_comb_8005AEA4(u32 *h);
+#ifdef NON_MATCHING
+#define RACE_ENTRY ovl_sbc1_entry
+#include "ovl/shared/race_entry.inc"
+#undef RACE_ENTRY
+#else
+INCLUDE_ASM(OVL_ASM_DIR, ovl_sbc1_entry);
+#endif
 
 #include "ovl/shared/s_comb_8005AEA4.c"
 

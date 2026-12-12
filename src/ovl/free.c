@@ -2,7 +2,14 @@
 #include "ovl/shared.h"
 #define OVL_ASM_DIR "asm/ovl/free/nonmatchings/free"
 
-INCLUDE_ASM("asm/ovl/free/nonmatchings/free", ovl_free_entry);
+extern void s_comb_8005AEA4(u32 *h);
+#ifdef NON_MATCHING
+#define RACE_ENTRY ovl_free_entry
+#include "ovl/shared/race_entry.inc"
+#undef RACE_ENTRY
+#else
+INCLUDE_ASM(OVL_ASM_DIR, ovl_free_entry);
+#endif
 
 #include "ovl/shared/s_comb_8005AEA4.c"
 
@@ -72,7 +79,42 @@ INCLUDE_ASM("asm/ovl/free/nonmatchings/free", ovl_free_entry);
 
 #include "ovl/shared/s_bp_8005F5BC.c"
 
-INCLUDE_ASM("asm/ovl/free/nonmatchings/free", func_8005FBF0);
+extern s32 sd_comb_8009A39C[]; /* time to beat per course */
+extern s32 func_8001DA98();
+extern s32 func_8001DAD4();
+extern void s_comb_80069D40(); /* start a tune */
+
+#ifdef NON_MATCHING
+/* The tune at the finish of a free ride: one if the run gets into any of the
+   course's three lists (time, trick points, total points), another if not.
+   The total is the trick points plus 2500, 1 for each 20 units of time under
+   the time to beat, and 500 without a fall or -10 for each. */
+void func_8005FBF0(u8 *r) {
+    CourseRecords *rec = &D_800570C8.course[sd_comb_800A5D5C->unk14];
+    u8 *track = *(u8 **)(r + 0x850);
+    s32 time = *(s32 *)(r + 0xE1C);
+    s32 falls = *(s16 *)(r + 0xCD6);
+    s32 tricks = 0;
+    s32 total, i;
+
+    for (i = 0; i < 6; i++) {
+        tricks += *(s32 *)(track + i * 0x34 + 0x14);
+    }
+    total = tricks + 2500 + (sd_comb_8009A39C[sd_comb_800A5D5C->unk14] - time) / 20;
+    total += falls != 0 ? -falls * 10 : 500;
+    if (total < 0) {
+        total = 0;
+    }
+    if (func_8001DA98(rec->table[0], time) < 0 && func_8001DAD4(rec->table[1], tricks) < 0 &&
+        func_8001DAD4(rec->table[2], total) < 0) {
+        s_comb_80069D40(0x15);
+    } else {
+        s_comb_80069D40(0x16);
+    }
+}
+#else
+INCLUDE_ASM(OVL_ASM_DIR, func_8005FBF0);
+#endif
 
 #include "ovl/shared/s_comb_800605A8__omt.c"
 
@@ -162,7 +204,48 @@ INCLUDE_ASM("asm/ovl/free/nonmatchings/free", s_comb_80060728);
 
 #include "ovl/shared/s_free_8006514C.c"
 
-INCLUDE_ASM("asm/ovl/free/nonmatchings/free", func_800651EC);
+#ifdef NON_MATCHING
+/* Multiply all colours of a model part by scale / 4096. The part has a list of
+   groups of polygons (count first) as offsets from its base. Each group starts
+   with its kind (bits 16-19) and number of polygons; a polygon has two packets,
+   one for each of the two frames, then data for the transformation. */
+void func_800651EC(u8 *part, s32 scale) {
+    static const struct {
+        u8 packet;  /* size of a packet */
+        u8 size;    /* size of a polygon */
+        u8 colours; /* 1 for the whole polygon or 1 for each corner */
+        u8 step;    /* between colours */
+    } kinds[16] = {
+        {0x20, 0x58, 1, 0}, {0x28, 0x70, 1, 0}, {0x28, 0x68, 3, 12}, {0x34, 0x88, 4, 12},
+        {0x14, 0x40, 1, 0}, {0x18, 0x50, 1, 0}, {0x1C, 0x50, 3, 8},  {0x24, 0x68, 4, 8},
+        {0x20, 0x4C, 1, 0}, {0x28, 0x60, 1, 0}, {0x28, 0x5C, 3, 12}, {0x34, 0x78, 4, 12},
+        {0x14, 0x34, 1, 0}, {0x18, 0x40, 1, 0}, {0x1C, 0x44, 3, 8},  {0x24, 0x58, 4, 8},
+    };
+    s32 *list = *(s32 **)(part + 0xC);
+    s32 groups = *list++;
+    s32 n, f, c, i;
+    u32 kind;
+    u8 *p, *rgb;
+
+    while (groups-- != 0) {
+        p = *(u8 **)(part + 8) + *list++;
+        kind = *(u32 *)p >> 16 & 0xF;
+        n = *(u32 *)p & 0xFFFF;
+        for (p += 4; n > 0; n--, p += kinds[kind].size) {
+            for (f = 0; f < 2; f++) {
+                for (c = 0; c < kinds[kind].colours; c++) {
+                    rgb = p + f * kinds[kind].packet + 4 + c * kinds[kind].step;
+                    for (i = 0; i < 3; i++) {
+                        rgb[i] = rgb[i] * scale / 4096;
+                    }
+                }
+            }
+        }
+    }
+}
+#else
+INCLUDE_ASM(OVL_ASM_DIR, func_800651EC);
+#endif
 
 #include "ovl/shared/s_comb_80065604.c"
 

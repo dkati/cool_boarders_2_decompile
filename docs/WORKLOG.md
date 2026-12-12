@@ -2968,6 +2968,22 @@ functions (`_rider_jump`, `_rider_turn`, `_rider_lands`, `_rider_takes_off`,
 - With this all functions shared by overlays are in C, except sound / CD / movie
   and two-player ones. Left: functions that exist in one overlay only.
 
+### 190. The entries of the race overlays, and the rest of FREE (batch 82)
+
+- `ovl_*_entry` of bp comb free hp omt sbc1 sbc2 tm vs (206-248 instructions
+  each) are one function with small differences; the C is in
+  `src/ovl/shared/race_entry.inc`. It sets the pointers into the setup block,
+  picks the music, runs the race and loads the files of what comes next.
+- One difference on purpose: in the opening mode the original uploads two
+  images from a block that only SBC1 and SBC2 load. Elsewhere the pointer is 0
+  and it would read from address 0; the C skips that.
+- FREE: `func_800651EC` (1168 instructions) changes the brightness of a model's
+  colours; 16 copies of the same loop became one table. `func_8005FBF0` picks
+  the tune at the finish. FREE is now in C except sound and two-player code.
+- Compared with the original on random data: 8000 models and 3000 finishes,
+  no difference. The entries of FREE and SBC1 run in the play tests (pictures
+  unchanged); those of the other overlays were built and read only.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.
