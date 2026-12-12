@@ -1,4 +1,4 @@
-/* for: bp comb free hp omt sbc1 sbc2 tm vs */
+/* for: bp comb ending free hp omt sbc1 sbc2 tm vs */
 #include "gte.h"
 extern SVECTOR *sd_comb_800A4D50; /* the points of the dome */
 extern u8 sd_comb_800A4D54[3];    /* colour of its top */

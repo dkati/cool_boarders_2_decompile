@@ -3179,6 +3179,16 @@ functions (`_rider_jump`, `_rider_turn`, `_rider_lands`, `_rider_takes_off`,
 - Left as assembly in tm: sound, movies and s_comb_80073AFC (two players).
 - Only compiled, not tested.
 
+### 206. ending: the end of a competition (batch 98)
+
+- All 21 functions of the `ending` overlay are C now (`src/ovl/ending.c`), NON_MATCHING:
+  the award scene in five parts (start skips it), the riders and their four movements,
+  the scene's models, the scrolling list of points and places, the fade, the film call,
+  and the texts of what has been won (hard, mirror, boost mode) with saving.
+- The sky `s_comb_80078FAC` is the same code as in the courses: the shared file is used.
+- The three riders are a static array instead of 13 KB on the stack.
+- Only compiled, not tested.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.
