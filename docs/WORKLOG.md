@@ -2179,6 +2179,18 @@ NON_MATCHING, the matching build does not (still byte-identical, sha1 checked).
 - The play tests do not show the race timer, so only the build checks it.
 - Checked: all 15 files match their sha1; both play tests unchanged.
 
+### 142. Thirty-ninth batch (1 NON_MATCHING, 2 copies)
+- s_comb_8005D910 in omt/sbc1 (a shorter single-player variant of comb's
+  function of the same address): one frame of the rider's view. It handles
+  the camera-view button (the switch waits until the camera allows it),
+  runs the camera, draws the course (the finish backdrop when the
+  section lookup gives -1) and the snow, then the rider with its spray, and
+  finally the HUD.
+- Callees defined later in the same overlay file got real prototypes
+  (the PC compiler rejects implicit declarations).
+- Not exercised by the play tests (omt/sbc1 modes); only the build checks it.
+- Checked: all 15 files match their sha1; both play tests unchanged.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.
