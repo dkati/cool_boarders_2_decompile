@@ -4,27 +4,358 @@
 
 INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", ovl_main_sel_entry);
 
-INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_8005B6C8);
+extern u16 sd_main_sel_8007CDA6, sd_main_sel_8007CDA8;   /* held, ports 1 and 2 */
+extern u16 sd_main_sel_8007CDAE, sd_main_sel_8007CDB0;   /* new presses */
+extern s16 D_8007AE3C;         /* who pressed the button: 0 pad 1, 1 pad 2 */
+extern void func_80015B70();
+
+#ifdef NON_MATCHING
+/* The buttons of the menu before a race, two columns and three rows: 0 boarder,
+   1 boarder of player 2, 2 course, 3 board, 4 start, 5 music. Returns the
+   item, | 0x8000 chosen, | 0x4000 back; 0x8004 = start. *ask: 1 or 2 while the
+   question "ok? yes / no" is on the screen */
+s16 func_8005B6C8(s16 item, s16 *ask) {
+    s32 two = 0;
+    s32 press = sd_main_sel_8007CDAE;
+    s32 held = sd_main_sel_8007CDA6;
+    s32 i = item;
+
+    if (g_Setup->mode == 3) {
+        two = 1;
+        press |= sd_main_sel_8007CDB0;
+        held |= sd_main_sel_8007CDA8;
+    }
+    if (g_Setup->mode != 4 && *ask != 0) {
+        if (press & 0x40) {
+            func_80015B70(4, 0x7F, two);
+            return i | 0x8000;
+        }
+        if (press & 0x30) {
+            func_80015B70(5, 0x7F, two);
+            return i | 0x4000;
+        }
+        if (press & 0x8000) {
+            if (*ask == 1) {
+                func_80015B70(0, 0x7F, two);
+                *ask = 2;
+            }
+            return i;
+        }
+        if (press & 0x2000) {
+            if (*ask == 2) {
+                func_80015B70(0, 0x7F, two);
+                *ask = 1;
+            }
+            return i;
+        }
+        return i & 0xF;
+    }
+    if (press & 0x30) {
+        if (g_Setup->mode != 0) {
+            func_80015B70(5, 0x7F, two);
+        }
+        return i | 0x4000;
+    }
+    if (press & 0x800) {
+        return 0x8004;
+    }
+    if (held & 8) {
+        return i;
+    }
+    if (press & 0x40) {
+        if (two && (i == 0 || i == 3)) {
+            func_80015B70(4, 0x7F, two);
+            D_8007AE3C = sd_main_sel_8007CDAE & 0x40 ? 0 : 1;
+        }
+        return i | 0x8000;
+    }
+    /* player 2's boarder is only there with two players */
+    two = g_Setup->mode >= 2 && g_Setup->mode <= 4;
+    if (press & 0x1000) {
+        i -= 2;
+        if (i < 0) {
+            i += 6;
+        }
+        if (i == 1 && !two) {
+            i = 5;
+        }
+    } else if (press & 0x4000) {
+        i += 2;
+        if (i >= 6) {
+            i -= 6;
+        }
+        if (i == 1 && !two) {
+            i = 3;
+        }
+    } else if (press & 0xA000) { /* left, right: the other column */
+        i ^= 1;
+        if (i == 1 && !two) {
+            i = 0;
+        }
+    }
+    return i;
+}
+#else
+INCLUDE_ASM(OVL_ASM_DIR, func_8005B6C8);
+#endif
 
 #include "ovl/shared/s_main_sel_8005BA2C.c"
 
-INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_8005BC48);
+extern u32 D_8007AE40[3];      /* DR_MODE before the semi-transparent parts */
+extern u8 D_8007AE4C;          /* link cable: this side's state */
+extern u8 D_8007AE50;          /* the other side's, 0xFF = it is gone */
+extern void func_8002F688();
+extern void func_8002F750();
+extern void func_8001BF08();
+extern void FntFlush();
+extern void GsSortClear();
+extern void GsSwapDispBuff();
+extern void GsClearOt();
+extern s16 s_main_sel_80079CD4();
+extern u8 s_main_sel_80079E38(void);
+extern s32 D_8005AB5C;         /* link state: 1 leads, 2 follows, -1 broken */
+void s_main_sel_8005BE14(void);
+
+#ifdef NON_MATCHING
+/* The end of a frame of the menus: read the pads, show the picture, start the
+   next one; with the link cable also exchange the choices */
+void func_8005BC48(ShGsOT *ot) {
+    ShGsOT *o = &ot[GsGetActiveBuff()];
+    s32 buf;
+
+    addPrim(&o->org[14], D_8007AE40);
+    s_main_sel_8005BE14();
+    if (sd_main_sel_8007AE24 != 0) {
+        FntFlush(-1);
+    }
+    DrawSync(0);
+    VSync(sd_main_sel_8007CDA4);
+    GsSwapDispBuff();
+    GsSortClear(0, 0, 0, o);
+    func_8002F688(o);
+    buf = GsGetActiveBuff();
+    GsClearOt(0, 0, &ot[buf]);
+    func_8002F750(sd_main_sel_8007AE1C[buf]);
+    if (g_Setup->mode == 4 && D_8007AE50 != 0xFF) {
+        if (D_8005AB5C == -1) {
+            D_8007AE4C = 0xFF;
+            s_main_sel_80079CD4(0, g_Setup->sel[0].v, g_Setup->sel[1].v, 0xFF);
+            func_8001BF08();
+        } else {
+            g_Setup->unk14 = s_main_sel_80079CD4(g_Setup->unk14, g_Setup->sel[0].v, g_Setup->sel[1].v, D_8007AE4C);
+            D_8007AE50 = s_main_sel_80079E38();
+        }
+    }
+}
+#else
+INCLUDE_ASM(OVL_ASM_DIR, func_8005BC48);
+#endif
 
 #include "ovl/shared/s_main_sel_8005BE14.c"
 
-INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_8005BF24);
+void *func_8005EB14(ShGsOT *ot, void *p, s16 on);
+extern void *func_8005F890();
+void *func_80064B04(ShGsOT *ot, void *p, s16 state);
+extern void *func_800698C8();
+extern void *func_800718B0();
 
-INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_8005C108);
+#ifdef NON_MATCHING
+/* Draw the menu: state 0 to 5 the chosen item, 6 to 9 one part alone (the others
+   get 11 = dark), 12 the background only */
+void *func_8005BF24(ShGsOT *ot, void *p, s16 state) {
+    s32 n = state & 0xF;
+    s32 all = n <= 5 || n == 10 || n == 11 || n == 13;
 
-INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_8005C36C);
+    if (n == 12) {
+        return func_8005EB14(ot, p, 0);
+    }
+    if (n >= 14) {
+        return p;
+    }
+    p = func_8005EB14(ot, p, 1);
+    p = func_800718B0(ot, p, all || n == 9 ? state : 11);
+    p = func_8005F890(ot, p, all || n == 6 ? state : 11);
+    p = func_80064B04(ot, p, all || n == 7 ? state : 11);
+    return func_800698C8(ot, p, all || n == 8 ? state : 11);
+}
+#else
+INCLUDE_ASM(OVL_ASM_DIR, func_8005BF24);
+#endif
 
-INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_8005C8F0);
+extern POLY_FT4 *D_8007AE58;   /* the picture being made */
+extern POLY_F4 *D_8007AE5C;
 
-INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_8005CB70);
+#ifdef NON_MATCHING
+/* Start a picture: texture page (tx, ty), palette (cx, cy), brightness */
+static POLY_FT4 *_menu_pic(POLY_FT4 **cur, void *p, s32 deep, s32 tx, s32 ty, s32 cx, s32 cy, s32 shade) {
+    POLY_FT4 *q = p;
 
-INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_8005D33C);
+    *cur = q;
+    setlen(q, 9);
+    setcode(q, 0x2C);
+    q->tpage = GetTPage(deep, 0, tx, ty);
+    q->clut = GetClut(cx, cy);
+    q->r0 = q->g0 = q->b0 = shade;
+    return q;
+}
 
-INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_8005D734);
+/* and put it into the list, at entry n (high = behind) */
+static void *_menu_add(ShGsOT *ot, POLY_FT4 *q, s32 n) {
+    addPrim(&ot[GsGetActiveBuff()].org[n], q);
+    return q + 1;
+}
+#endif
+
+#ifdef NON_MATCHING
+/* A small symbol, 16 x 16: two of them */
+void *func_8005C108(ShGsOT *ot, void *p, s32 x, s32 y, s16 first) {
+    POLY_FT4 *q = _menu_pic(&D_8007AE58, p, 0, 0x240, 0x100, 0x3D0, 0x1C7, 0x7F);
+    s32 v = first ? 0 : 0x10;
+
+    MENU_PIC(q, 0xF0, v, 0xFF, v + 0xF, x - 0xA0, y - 0x78, x - 0x90, y - 0x68);
+    return _menu_add(ot, q, 10);
+}
+#else
+INCLUDE_ASM(OVL_ASM_DIR, func_8005C108);
+#endif
+
+extern s16 D_80079EC0[10];     /* heights of the gauge's parts */
+
+#ifdef NON_MATCHING
+/* A gauge: up to ten parts of 9 pixels, higher and higher, from the colour
+   rgb[0..2] to rgb[4..6]. way 0: it grows to the left */
+void *func_8005C36C(ShGsOT *ot, void *p, s32 x, s32 y, s16 value, s16 way, u8 *rgb) {
+    POLY_F4 *q = p;
+    u32 *entry = &ot[GsGetActiveBuff()].org[14];
+    s32 dir = way ? 1 : -1;
+    s32 dr = (rgb[4] - rgb[0]) / 10;
+    s32 dg = (rgb[5] - rgb[1]) / 10;
+    s32 db = (rgb[6] - rgb[2]) / 10;
+    s32 n = value / 9;
+    s32 i, w, x0;
+
+    for (i = 0; i <= n; i++) {
+        w = i < n ? 8 : value % 9;
+        if (i == n && w == 0) {
+            break;
+        }
+        D_8007AE5C = q;
+        setlen(q, 5);
+        setcode(q, 0x2A);
+        q->r0 = rgb[0] + i * dr;
+        q->g0 = rgb[1] + i * dg;
+        q->b0 = rgb[2] + i * db;
+        x0 = x - 0xA0 + i * dir * 9 - (way ? 0 : w);
+        q->x0 = q->x2 = x0;
+        q->x1 = q->x3 = x0 + w;
+        q->y0 = q->y1 = y - (D_80079EC0[i] + 0x78);
+        q->y2 = q->y3 = y - 0x78;
+        addPrim(entry, q);
+        q++;
+    }
+    return q;
+}
+#else
+INCLUDE_ASM(OVL_ASM_DIR, func_8005C36C);
+#endif
+
+#ifdef NON_MATCHING
+/* One of eight labels, 80 x 12 */
+void *func_8005C8F0(ShGsOT *ot, void *p, s32 x, s32 y, s16 n) {
+    static const u8 v[8] = {0, 0xC, 0x18, 0x24, 0x30, 0x3C, 0xE8, 0xF4};
+    POLY_FT4 *q = _menu_pic(&D_8007AE58, p, 0, 0x240, 0x100, 0x3F0, 0x1C7, 0x7F);
+    s32 u = n < 6 ? 0xA0 : 0x70;
+
+    MENU_PIC(q, u, v[n], u + 0x4F, v[n] + 0xB, x - 0xA0, y - 0x78, x - 0x50, y - 0x6C);
+    return _menu_add(ot, q, 13);
+}
+#else
+INCLUDE_ASM(OVL_ASM_DIR, func_8005C8F0);
+#endif
+
+extern s16 D_8007AE54;         /* frames the sign has been in front */
+extern s16 D_80079ED4[4];      /* how much larger it is then */
+
+#ifdef NON_MATCHING
+/* A sign of two pictures (n: 0 or 1), it grows while it is in front. state: 10
+   bright, 11 dark */
+void *func_8005CB70(ShGsOT *ot, void *p, s32 x, s32 y, s16 state, s16 n, s16 front) {
+    POLY_FT4 *q;
+    s32 shade = state == 10 ? 0x7F : state == 11 ? 0x32 : 0x4C;
+    s32 d, u, v;
+
+    if (front) {
+        if (++D_8007AE54 >= 4) {
+            D_8007AE54 = 3;
+        }
+    } else {
+        D_8007AE54 = 0;
+    }
+    d = D_80079ED4[D_8007AE54];
+
+    q = _menu_pic(&D_8007AE58, p, 0, 0x240, 0x100, 0x380, 0x1CF, shade);
+    v = n ? 0xB0 : 0x80;
+    MENU_PIC(q, 0xE0, v, 0xFF, v + 0x2F, x - (d + 0xA0), y - (d + 0x78), x + d - 0x80, y + d - 0x48);
+    p = _menu_add(ot, q, front ? 2 : 0x1FFB);
+
+    q = _menu_pic(&D_8007AE58, p, 0, 0x240, 0x100, 0x390, 0x1CF, shade);
+    u = n ? 0xE0 : 0xD0;
+    v = n ? 0xE0 : 0x48;
+    y -= n ? 0 : 1;
+    MENU_PIC(q, u, v, u + 0x1F, v + 0x1F, x - (d + 0xA0), y - (d + 0x70), x + d - 0x80, y + d - 0x50);
+    return _menu_add(ot, q, front ? 1 : 0x1FFA);
+}
+#else
+INCLUDE_ASM(OVL_ASM_DIR, func_8005CB70);
+#endif
+
+#ifdef NON_MATCHING
+/* The question "ok?" with yes and no; the one that is not chosen (n: 1 or 2) is
+   darker */
+void *func_8005D33C(ShGsOT *ot, void *p, s16 n) {
+    static const struct {
+        s16 cx, u, v, w, h, x, y;
+    } t[3] = {{0x3E0, 0xC8, 0xC0, 0x38, 0x40, -0x1C, -0x20},
+              {0x3F0, 0x88, 0xD0, 0x20, 0x20, -0x20, 0},
+              {0x3F0, 0xA8, 0xD0, 0x20, 0x20, 0, 0}};
+    POLY_FT4 *q;
+    s32 i;
+
+    for (i = 0; i < 3; i++) {
+        q = _menu_pic(&D_8007AE58, p, 0, 0x180, 0, t[i].cx, 0x1D0, i == n ? 0x4C : 0x7F);
+        MENU_PIC(q, t[i].u, t[i].v, t[i].u + t[i].w - 1, t[i].v + t[i].h - 1, t[i].x, t[i].y, t[i].x + t[i].w,
+                 t[i].y + t[i].h);
+        p = _menu_add(ot, q, i != 0 ? 1 : 2);
+    }
+    return p;
+}
+#else
+INCLUDE_ASM(OVL_ASM_DIR, func_8005D33C);
+#endif
+
+extern u32 D_8007AE60[];
+
+#ifdef NON_MATCHING
+/* Turn the colours of the palette of func_8005C108's symbols by one */
+void func_8005D734(void) {
+    RECT r;
+
+    r.x = 0x3DC;
+    r.y = 0x1C7;
+    r.w = 1;
+    r.h = 1;
+    StoreImage(&r, (u_long *)D_8007AE60);
+    r.x = 0x3D1;
+    r.w = 0xB;
+    MoveImage(&r, 0x3D2, 0x1C7);
+    r.x = 0x3D1;
+    r.w = 1;
+    LoadImage(&r, (u_long *)D_8007AE60);
+    DrawSync(0);
+}
+#else
+INCLUDE_ASM(OVL_ASM_DIR, func_8005D734);
+#endif
 
 #include "ovl/shared/s_main_sel_8005D7D0.c"
 
@@ -32,19 +363,146 @@ INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_8005D734);
 
 INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_8005D9B4);
 
-INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_8005E3AC);
+extern s16 D_8007AE90[];
 
-INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_8005E3F0);
+#ifdef NON_MATCHING
+void func_8005E3AC(void) {
+    s32 i;
 
-INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_8005EB14);
+    for (i = 0; i < 6; i++) {
+        D_8007AE90[i] = 10;
+    }
+}
+#else
+INCLUDE_ASM(OVL_ASM_DIR, func_8005E3AC);
+#endif
 
-INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_8005EB80);
+extern POLY_FT4 *D_8007AF20;
+
+#ifdef NON_MATCHING
+/* Draw a text at (x, y). colour: 0 normal, 1 bright, 2 dark, 3 red, 4 green,
+   5 blue, 6 yellow, 7 violet, 8 light blue; font: 0 to 2 */
+void *func_8005E3F0(ShGsOT *ot, void *p, char *s, s32 x, s32 y, s16 colour, s16 font) {
+    static const struct {
+        s16 tx, ty, cx, cy, u, v, w, h;
+    } t[3] = {{0x140, 0, 0x3E0, 0x1C7, 0x80, 0, 8, 12},
+              {0x180, 0x100, 0x3A0, 0x1CF, 0x80, 0xB0, 8, 12},
+              {0x140, 0, 0x310, 0x1D4, 0x60, 0x80, 8, 8}};
+    static const u8 rgb[9][3] = {{0x4C, 0x4C, 0x4C}, {0x7F, 0x7F, 0x7F}, {0x32, 0x32, 0x32},
+                                 {0xC0, 0x60, 0x60}, {0x60, 0xC0, 0x60}, {0x60, 0x60, 0xC0},
+                                 {0xC0, 0xC0, 0x60}, {0xC0, 0x60, 0xC0}, {0x60, 0xC0, 0xC0}};
+    s32 w = t[font].w, h = t[font].h;
+    s32 len = strlen(s);
+    s32 i, c, u, v, e;
+    POLY_FT4 *q;
+
+    e = font < 2 ? 1 : 0;
+    for (i = 0; i < len; i++) {
+        c = (u8)s[i] - ' ';
+        if (c == 0) {
+            continue;
+        }
+        q = _menu_pic(&D_8007AF20, p, 0, t[font].tx, t[font].ty, t[font].cx, t[font].cy, 0);
+        u = c % 16 * w + t[font].u;
+        v = c / 16 * h + t[font].v;
+        MENU_PIC(q, u, v, u + w - e, v + h - e, x + i * w - 0xA0, y - 0x78, x + i * w + w - 0xA0, y + h - 0x78);
+        if (colour >= 0 && colour < 9) {
+            setRGB0(q, rgb[colour][0], rgb[colour][1], rgb[colour][2]);
+        }
+        p = _menu_add(ot, q, 5);
+    }
+    return p;
+}
+#else
+INCLUDE_ASM(OVL_ASM_DIR, func_8005E3F0);
+#endif
+
+void *s_main_sel_8005EE0C(ShGsOT *ot, void *p, s16 on);
+void *func_8005EB80(ShGsOT *ot, void *p, s16 on);
+void *func_8005EFF8(ShGsOT *ot, void *p, s16 on);
+void *func_8005F350(ShGsOT *ot, void *p, s16 on);
+
+#ifdef NON_MATCHING
+/* The background of the menus, darker when not on */
+void *func_8005EB14(ShGsOT *ot, void *p, s16 on) {
+    p = s_main_sel_8005EE0C(ot, p, on);
+    p = func_8005EB80(ot, p, on);
+    p = func_8005EFF8(ot, p, on);
+    return func_8005F350(ot, p, on);
+}
+#else
+INCLUDE_ASM(OVL_ASM_DIR, func_8005EB14);
+#endif
+
+extern POLY_FT4 *D_8007AF24;
+
+#ifdef NON_MATCHING
+/* The wall, 64 x 64 again and again */
+void *func_8005EB80(ShGsOT *ot, void *p, s16 on) {
+    POLY_FT4 *q;
+    s32 i, k, x, y;
+
+    for (i = 0; i < 5; i++) {
+        for (k = 0; k < 4; k++) {
+            q = _menu_pic(&D_8007AF24, p, 0, 0x1C0, 0x100, 0x320, 0x1C7, on ? 0x4C : 0x32);
+            x = i * 64 - 0xA0;
+            y = k * 64 - 0x78;
+            MENU_PIC(q, 0xC0, 0xC0, 0xFF, 0xFF, x, y, x + 64, y + 64);
+            p = _menu_add(ot, q, 0x1FFF);
+        }
+    }
+    return p;
+}
+#else
+INCLUDE_ASM(OVL_ASM_DIR, func_8005EB80);
+#endif
 
 #include "ovl/shared/s_main_sel_8005EE0C.c"
 
-INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_8005EFF8);
+#ifdef NON_MATCHING
+/* The street in front of it, in three parts */
+void *func_8005EFF8(ShGsOT *ot, void *p, s16 on) {
+    static const struct {
+        s16 tx, ty, v, x, y, w, h;
+    } t[3] = {{0x180, 0x100, 0, -0xA0, 0x18, 0x80, 0x60},
+              {0x180, 0x100, 0x60, 0x20, 0x28, 0x80, 0x50},
+              {0x140, 0, 0, -0x20, 0x38, 0x40, 0x40}};
+    POLY_FT4 *q;
+    s32 i;
 
-INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_8005F350);
+    for (i = 0; i < 3; i++) {
+        q = _menu_pic(&D_8007AF24, p, 1, t[i].tx, t[i].ty, 0x300, 0x1C1, on ? 0x4C : 0x32);
+        MENU_PIC(q, 0, t[i].v, t[i].w, t[i].v + t[i].h, t[i].x, t[i].y, t[i].x + t[i].w, t[i].y + t[i].h);
+        p = _menu_add(ot, q, 0x1FFD);
+    }
+    return p;
+}
+#else
+INCLUDE_ASM(OVL_ASM_DIR, func_8005EFF8);
+#endif
+
+extern s16 D_8007AF28;
+
+#ifdef NON_MATCHING
+/* The fire in the barrel: six pictures of 64 x 16, two frames each */
+void *func_8005F350(ShGsOT *ot, void *p, s16 on) {
+    static const s16 x[6] = {-0x8C, -0x89, -0x8B, -0x8C, -0x8A, -0x8B};
+    POLY_FT4 *q;
+    s32 i, u, v;
+
+    if (++D_8007AF28 >= 12) {
+        D_8007AF28 = 0;
+    }
+    i = D_8007AF28 / 2;
+    q = _menu_pic(&D_8007AF24, p, 0, 0x140, 0, 0x310 + i * 0x10, 0x1CF, on ? 0x4C : 0x32);
+    u = i % 2 * 0x40;
+    v = i / 2 * 0x10 + 0x40;
+    MENU_PIC(q, u, v, u + 0x40, v + 0x10, x[i], 0x1A, x[i] + 0x40, 0x2A);
+    return _menu_add(ot, q, 0x1FFA);
+}
+#else
+INCLUDE_ASM(OVL_ASM_DIR, func_8005F350);
+#endif
 
 INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_8005F890);
 

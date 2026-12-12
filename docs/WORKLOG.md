@@ -3059,6 +3059,20 @@ functions (`_rider_jump`, `_rider_turn`, `_rider_lands`, `_rider_takes_off`,
 - New play test `sh port/playtest.sh comp`: a new competition, two Big Air jumps,
   Boarder Cross until the time is over, results, game over.
 
+### 196. main_sel: the basic parts of the menu before a race (batch 88)
+
+- `main_sel` is the menu with boarder, course, board, start and music, and the
+  boards between the races of a competition. First 15 functions: buttons
+  (`func_8005B6C8`), end of a frame (`func_8005BC48`), the whole picture
+  (`func_8005BF24`), the background with wall, street and fire, texts
+  (`func_8005E3F0`), gauge, signs, labels and the question "ok?".
+- Two helpers (`_menu_pic`, `_menu_add`) for the pictures all these functions draw.
+- Compared with the original by a new random test for drawing functions, about
+  590 random calls each: packets, lists and memory equal. Differences: addresses
+  of local variables, and the gauge above its largest value 90, where the
+  original reads behind its table. `func_8005BC48` runs in every frame of the
+  menu and was not compared separately; its part for the link cable never ran.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.
