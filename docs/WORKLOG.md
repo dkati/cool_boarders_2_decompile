@@ -3166,6 +3166,19 @@ functions (`_rider_jump`, `_rider_turn`, `_rider_lands`, `_rider_takes_off`,
 - Left as assembly in mode_sel: only the movie player (last stage).
 - Only compiled, not tested.
 
+### 205. tm: Trick Master is done (batch 97)
+
+- 30 functions in C: the endless course of four parts (func_80074E80, 80075030,
+  80075114, 80075204, 80074B24), the wanted trick and whether it was done
+  (func_8007428C, 8007452C, 80074854, 800752F8), its buttons on the bar
+  (func_80086DF0 to 80087948), the screens beside the course (func_80087148), the
+  panel with time, made and missed (func_8007705C, 800784D0), ranking and end menu
+  (func_80088FE0, 8008918C, 8008A6E0).
+- s_bp_8006BCA0 (movement on the ground) already existed for five overlays; tm now
+  uses it too. Its copy has no wall check and moves on to the next part instead.
+- Left as assembly in tm: sound, movies and s_comb_80073AFC (two players).
+- Only compiled, not tested.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.
