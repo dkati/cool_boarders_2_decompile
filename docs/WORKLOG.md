@@ -2372,6 +2372,21 @@ All eight are in all 9 race overlays. "Run" is what coverage.sh reports.
 - TexCell is now in src/ovl/shared.h.
 - Checked: all 15 files match their sha1; both play tests byte-identical.
 
+### 157. Fifty-fourth batch (7 NON_MATCHING, 63 copies)
+All seven are in all 9 race overlays. "Run" is what coverage.sh reports.
+- s_comb_80097C3C: carries out one animation key (attribute, turn / size /
+  place, model swap, parent, add / remove a part) (run: 3019 times). One
+  NULL check was added for kind 3 on a missing part; the original would
+  follow a garbage pointer there.
+- s_comb_800968B4: writes the primitive codes into a model's packets; its
+  16 nearly equal jump-table cases became one small table (run).
+- s_comb_8007A218: adds a puff to the snow spray (run: 2540 times).
+- s_comb_8006B528: the trick name on its see-through bar (run).
+- s_comb_80078054: draws a score with its unit (not run).
+- s_comb_8007C8E8: a number flying in digit by digit (not run).
+- s_comb_80074750: a text menu with a moving choice (not run).
+- Checked: all 15 files match their sha1; both play tests byte-identical.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.
