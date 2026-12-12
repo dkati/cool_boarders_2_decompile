@@ -3240,6 +3240,17 @@ functions (`_rider_jump`, `_rider_turn`, `_rider_lands`, `_rider_takes_off`,
 - Checked against the build of step 209: 24 pictures (intro movie, menus, Titan's Toe with result
   and ranking, a free ride) are the same pixel for pixel.
 
+### 211. Controllers: stuck arrows fixed, PlayStation pads read directly
+- Step 209's winmm code took the dongle of a wireless keyboard for a controller: it shows up as a
+  joystick without buttons and with all axes at 0, which reads as up and left held, so the arrow
+  keys did not work. Now a winmm device needs 8 buttons and 2 axes, its d-pad is used only when it
+  has one, and a stick counts only after it has been in the middle.
+- New port/controller.c: PS4 and PS5 pads are read through HID in a thread of their own (cable and
+  Bluetooth reports), found again when they are plugged in later. XInput and winmm as before.
+- The window title names the controller in use.
+- Checked: the report decoding with made-up reports, and no stuck buttons on the PC with the
+  dongle. Not tested with a real pad.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.

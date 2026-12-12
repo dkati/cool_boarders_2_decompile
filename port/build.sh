@@ -114,5 +114,5 @@ if [ "${GAME_C:-1}" = 1 ]; then
         objs="$objs build/port/obj/${u}_syms.o"
     done
 fi
-$CC $objs -o build/port/cb2.exe $LDFLAGS -lgdi32 -luser32 -lwinmm
+$CC $objs -o build/port/cb2.exe $LDFLAGS -lgdi32 -luser32 -lwinmm -lhid -lsetupapi
 echo "built build/port/cb2.exe"
