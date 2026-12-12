@@ -2329,6 +2329,19 @@ NON_MATCHING, the matching build does not (still byte-identical, sha1 checked).
 - Checked: all 15 files match their sha1; both play tests unchanged, also
   with all C compiled from scratch.
 
+### 154. Fifty-first batch (6 NON_MATCHING, 54 copies)
+All six are in all 9 race overlays. "Run" is what coverage.sh reports.
+- s_comb_80065968: steps a pose animation forwards, in a loop or backwards
+  (run: 2540 times in the demo).
+- s_comb_8006A4F8: direction keys -> the rider's lean (run: 2480 times).
+- s_comb_80063E24: the course lights, ambient light and fog (run).
+- s_comb_80076864: tells the text code where the fonts are in VRAM (run).
+- s_comb_8007007C: slope of the ground as two angles (not run; build only).
+- s_comb_8007D96C: draws a time difference like "+0.350sec" (not run;
+  build only).
+- s_comb_80073254 left for later: three field layouts (comb, bp, hp).
+- Checked: all 15 files match their sha1; both play tests byte-identical.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.
