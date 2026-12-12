@@ -29,7 +29,7 @@ INCLUDE_ASM("asm/ovl/free/nonmatchings/free", func_8005B644);
 
 INCLUDE_ASM("asm/ovl/free/nonmatchings/free", func_8005BE88);
 
-INCLUDE_ASM("asm/ovl/free/nonmatchings/free", s_comb_8005D774);
+#include "ovl/shared/s_comb_8005D774__free.c"
 
 INCLUDE_ASM("asm/ovl/free/nonmatchings/free", s_comb_8005D910);
 
@@ -55,7 +55,7 @@ INCLUDE_ASM("asm/ovl/free/nonmatchings/free", s_comb_8005D910);
 
 INCLUDE_ASM("asm/ovl/free/nonmatchings/free", func_8005EB6C);
 
-INCLUDE_ASM("asm/ovl/free/nonmatchings/free", s_comb_8005F23C);
+#include "ovl/shared/s_comb_8005F23C__free.c"
 
 #include "ovl/shared/s_comb_8005F544.c"
 
@@ -81,7 +81,7 @@ INCLUDE_ASM("asm/ovl/free/nonmatchings/free", s_comb_800606F0);
 
 INCLUDE_ASM("asm/ovl/free/nonmatchings/free", s_comb_80060728);
 
-INCLUDE_ASM("asm/ovl/free/nonmatchings/free", s_comb_8006076C);
+#include "ovl/shared/s_comb_8006076C__comb.c"
 
 #include "ovl/shared/s_comb_800607B4.c"
 
@@ -153,7 +153,7 @@ INCLUDE_ASM("asm/ovl/free/nonmatchings/free", func_80064048);
 
 #include "ovl/shared/s_comb_80064AC0.c"
 
-INCLUDE_ASM("asm/ovl/free/nonmatchings/free", s_comb_80065278);
+#include "ovl/shared/s_comb_80065278__free.c"
 
 #include "ovl/shared/s_comb_80065428.c"
 
@@ -356,19 +356,19 @@ INCLUDE_ASM("asm/ovl/free/nonmatchings/free", func_80076840);
 
 INCLUDE_ASM("asm/ovl/free/nonmatchings/free", func_80076888);
 
-INCLUDE_ASM("asm/ovl/free/nonmatchings/free", s_comb_8007623C);
+#include "ovl/shared/s_comb_8007623C.c"
 
-INCLUDE_ASM("asm/ovl/free/nonmatchings/free", s_comb_800762C4);
+#include "ovl/shared/s_comb_800762C4.c"
 
-INCLUDE_ASM("asm/ovl/free/nonmatchings/free", s_comb_80076310);
+#include "ovl/shared/s_comb_80076310.c"
 
 INCLUDE_ASM("asm/ovl/free/nonmatchings/free", s_free_80076A04);
 
 INCLUDE_ASM("asm/ovl/free/nonmatchings/free", s_free_80076C9C);
 
-INCLUDE_ASM("asm/ovl/free/nonmatchings/free", s_comb_8007676C);
+#include "ovl/shared/s_comb_8007676C.c"
 
-INCLUDE_ASM("asm/ovl/free/nonmatchings/free", s_comb_800767C4);
+#include "ovl/shared/s_comb_800767C4.c"
 
 INCLUDE_ASM("asm/ovl/free/nonmatchings/free", func_80076E9C);
 

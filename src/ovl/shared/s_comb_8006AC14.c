@@ -14,7 +14,7 @@ s32 s_comb_8006AC14(s32 arg0, s32 dir, s32 v, s32 x, s32 y) {
     if (v > 160) {
         v = 160;
     }
-    s_comb_8007676C(v + x, y - 0x34);
+    s_comb_8007676C(arg0, v + x, y - 0x34);
     return v;
 }
 #else

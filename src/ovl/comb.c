@@ -29,7 +29,7 @@ INCLUDE_ASM("asm/ovl/comb/nonmatchings/comb", func_8005B568);
 
 INCLUDE_ASM("asm/ovl/comb/nonmatchings/comb", func_8005BDCC);
 
-INCLUDE_ASM("asm/ovl/comb/nonmatchings/comb", s_comb_8005D774);
+#include "ovl/shared/s_comb_8005D774__comb.c"
 
 INCLUDE_ASM("asm/ovl/comb/nonmatchings/comb", s_comb_8005D910);
 
@@ -55,7 +55,7 @@ INCLUDE_ASM("asm/ovl/comb/nonmatchings/comb", s_comb_8005D910);
 
 INCLUDE_ASM("asm/ovl/comb/nonmatchings/comb", func_8005EEE0);
 
-INCLUDE_ASM("asm/ovl/comb/nonmatchings/comb", s_comb_8005F23C);
+#include "ovl/shared/s_comb_8005F23C__comb.c"
 
 #include "ovl/shared/s_comb_8005F398.c"
 
@@ -83,7 +83,7 @@ INCLUDE_ASM("asm/ovl/comb/nonmatchings/comb", s_comb_800606F0);
 
 INCLUDE_ASM("asm/ovl/comb/nonmatchings/comb", s_comb_80060728);
 
-INCLUDE_ASM("asm/ovl/comb/nonmatchings/comb", s_comb_8006076C);
+#include "ovl/shared/s_comb_8006076C__comb.c"
 
 #include "ovl/shared/s_comb_800607B4.c"
 
@@ -155,7 +155,7 @@ INCLUDE_ASM("asm/ovl/comb/nonmatchings/comb", func_800640EC);
 
 #include "ovl/shared/s_comb_80064AC0.c"
 
-INCLUDE_ASM("asm/ovl/comb/nonmatchings/comb", s_comb_80065278);
+#include "ovl/shared/s_comb_80065278__comb.c"
 
 #include "ovl/shared/s_comb_80065428.c"
 
@@ -360,19 +360,19 @@ INCLUDE_ASM("asm/ovl/comb/nonmatchings/comb", func_800761BC);
 
 INCLUDE_ASM("asm/ovl/comb/nonmatchings/comb", func_80076204);
 
-INCLUDE_ASM("asm/ovl/comb/nonmatchings/comb", s_comb_8007623C);
+#include "ovl/shared/s_comb_8007623C.c"
 
-INCLUDE_ASM("asm/ovl/comb/nonmatchings/comb", s_comb_800762C4);
+#include "ovl/shared/s_comb_800762C4.c"
 
-INCLUDE_ASM("asm/ovl/comb/nonmatchings/comb", s_comb_80076310);
+#include "ovl/shared/s_comb_80076310.c"
 
 INCLUDE_ASM("asm/ovl/comb/nonmatchings/comb", func_80076380);
 
 INCLUDE_ASM("asm/ovl/comb/nonmatchings/comb", func_80076614);
 
-INCLUDE_ASM("asm/ovl/comb/nonmatchings/comb", s_comb_8007676C);
+#include "ovl/shared/s_comb_8007676C.c"
 
-INCLUDE_ASM("asm/ovl/comb/nonmatchings/comb", s_comb_800767C4);
+#include "ovl/shared/s_comb_800767C4.c"
 
 INCLUDE_ASM("asm/ovl/comb/nonmatchings/comb", func_80076814);
 

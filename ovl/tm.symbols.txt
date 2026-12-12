@@ -1,5 +1,7 @@
 // Symbols local to TM.BIN (loaded at 0x8005ab68)
 ovl_tm_entry = 0x8005ab6c; // type:func
+sd_comb_800A4D08 = 0x8009CB60; // the picture set's sprites
+sd_comb_800A4D0C = 0x8009CB64; // and their draw modes
 // ---- shared names (tools/align_shared.py) ----
 s_comb_8005AEA4 = 0x8005AEB8; // type:func
 s_bp_8005B4A4 = 0x8005B46C; // type:func

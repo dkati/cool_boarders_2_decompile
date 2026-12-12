@@ -1,5 +1,7 @@
 // Symbols local to FREE.BIN (loaded at 0x8005ab68)
 ovl_free_entry = 0x8005ab6c; // type:func
+sd_comb_800A4D08 = 0x800A2BC0; // the picture set's sprites
+sd_comb_800A4D0C = 0x800A2BC4; // and their draw modes
 // ---- shared names (tools/align_shared.py) ----
 s_comb_8005AEA4 = 0x8005AF4C; // type:func
 s_comb_8005B808 = 0x8005B8C4; // type:func

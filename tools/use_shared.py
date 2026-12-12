@@ -22,6 +22,14 @@ HEAD = '#include "ovl/shared.h"\n#define OVL_ASM_DIR "asm/ovl/{o}/nonmatchings/{
 
 def main():
     shared = {os.path.basename(p)[:-2] for p in glob.glob("src/ovl/shared/*.c")}
+    # NAME__OVL.c: another version of NAME, for the group that has overlay
+    # OVL in it (or for OVL alone if it is in no group)
+    variants = {}  # name -> list of (overlay, file)
+    for f in sorted(shared):
+        if "__" in f:
+            name, o = f.split("__")
+            variants.setdefault(name, []).append((o, f))
+    shared = {f for f in shared if "__" not in f}
     # A name given to more than one group (same name, different code) must
     # not be shared: the file would replace different code in some overlay.
     seen, dups = set(), set()
@@ -29,6 +37,10 @@ def main():
     # /* group: comb */
     where = {}  # name -> overlays of its group
     chosen = {}
+    use = {o: {} for o in OVERLAYS}  # overlay -> name -> file of a variant
+    for name, files in variants.items():
+        for o, f in files:
+            use[o][name] = f
     for name in shared:
         m = re.match(r"/\* group: (\w+) \*/", open(f"src/ovl/shared/{name}.c").read())
         if m:
@@ -38,6 +50,10 @@ def main():
             continue
         parts = line.split()
         name = parts[0]
+        for o, f in variants.get(name, ()):
+            if o in parts[2:]:
+                for o2 in parts[2:]:
+                    use[o2][name] = f
         if name in chosen:
             if chosen[name] not in parts[2:]:
                 continue
@@ -64,13 +80,16 @@ def main():
 
         def sub(m):
             nonlocal n
+            if m.group(1) in use[o]:
+                n += 1
+                return f'#include "ovl/shared/{use[o][m.group(1)]}.c"'
             if ok(m.group(1)):
                 n += 1
                 return f'#include "ovl/shared/{m.group(1)}.c"'
             return m.group(0)
 
         def unsub(m):
-            if ok(m.group(1)):
+            if ok(m.group(1)) or m.group(1) in use[o].values():
                 return m.group(0)
             print(f"{o}: {m.group(1)} is not in its group here, back to asm")
             return f'INCLUDE_ASM("asm/ovl/{o}/nonmatchings/{o}", {m.group(1)});'
@@ -80,7 +99,7 @@ def main():
         total += n
         if n:
             print(f"{o}: {n} shared functions now from C")
-    print(f"{len(shared)} shared C files, used {total} times")
+    print(f"{len(shared) + sum(map(len, variants.values()))} shared C files, used {total} times")
 
 
 if __name__ == "__main__":

@@ -2431,6 +2431,30 @@ All six are in all 9 race overlays. "Run" is what coverage.sh reports.
   cut their values to 16 bits in the same places.
 - Checked: all 15 files match their sha1; both play tests byte-identical.
 
+### 161. Fifty-eighth batch (9 functions, 17 files, 72 copies); dropped arguments
+- s_comb_8005D774: draws and shows one race frame (run: 1270 times),
+  s_comb_8005F23C: the panels of each mode, 6 versions (run in free),
+  s_comb_80065278: sets up an animated figure, 2 versions (run),
+  s_comb_800762C4, 8007623C, 80076310, 8007676C, 800767C4: draw one picture
+  of the set (not run), s_comb_8006076C: gives the rider its id, 2 versions
+  (not run).
+- **Three mistakes in earlier batches fixed.** Where the original leaves an
+  argument in its register and calls on, the C must write it out; the
+  matching build cannot see the difference, the PC build would pass garbage:
+  - s_comb_8006AB94 called s_comb_800767C4 without its widget,
+  - s_comb_8006AC14 called s_comb_8007676C without its widget,
+  - s_comb_800960E4 called s_comb_80096DE8 without the TIM picture (and so
+    with every other argument one place off).
+  None of the three is run by the play tests.
+- tools/check_args.py (new): compares every call in the C code with what the
+  callee uses. It found these three and no others, and now runs after every
+  batch (it already caught one in this batch).
+- tools/use_shared.py: src/ovl/shared/NAME__OVL.c is another version of NAME
+  for the group of overlay OVL (or for OVL alone).
+- sd_comb_800A4D08 / 0C (the picture set) named by hand in the 9 race
+  overlays: the automatic naming had missed them.
+- Checked: all 15 files match their sha1; both play tests byte-identical.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.

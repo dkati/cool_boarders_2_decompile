@@ -1,5 +1,7 @@
 // Symbols local to COMB.BIN (loaded at 0x8005ab68)
 ovl_comb_entry = 0x8005ab6c; // type:func
+sd_comb_800A4D08 = 0x800A4D08; // the picture set's sprites
+sd_comb_800A4D0C = 0x800A4D0C; // and their draw modes
 // ---- shared names (tools/align_shared.py) ----
 s_comb_8005AEA4 = 0x8005AEA4; // type:func
 s_comb_8005AF30 = 0x8005AF30; // type:func

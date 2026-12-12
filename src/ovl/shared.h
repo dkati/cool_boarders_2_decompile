@@ -175,6 +175,26 @@ typedef struct {
     s32 count;
 } S8009797C;
 
+/* An animated figure (s_comb_80065278 sets it up) */
+typedef struct {
+    u8 pad0[0x1C];
+    s32 unk1C;
+} S80065428_E;
+typedef struct {
+    u8 pad0[0xC];
+    u8 *model;
+    void *items, *data; /* 0x10, s_comb_80096FA8 */
+    s32 unk18;
+    void **lists[101];  /* 0x1C, the animations */
+    s32 *unk1B0;
+    s32 count[101];     /* 0x1B4 */
+    s32 start[101];     /* 0x348 */
+    s32 unk4DC, unk4E0, unk4E4, unk4E8;
+    s16 unk4EC;
+    s16 pad4EE;
+    S80065428_E *unk4F0;
+} S80065428;
+
 /* A GsOT (ordering table header), 0x14 bytes */
 typedef struct {
     u32 length;

@@ -426,3 +426,9 @@ s_omt_80085F24 95 main_sel omt
 s_sbc1_8005FBB0 45 sbc1 sbc2
 s_sbc2_8006684C 65 sbc2 tm
 s_tm_80088A60 246 mode_sel tm
+# by hand (their data had no shared name, see step 161)
+s_comb_800762C4 19 bp comb free hp omt sbc1 sbc2 tm
+s_comb_800767C4 20 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_8007676C 22 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_80076310 28 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_8007623C 34 bp comb free hp omt sbc1 sbc2 tm
