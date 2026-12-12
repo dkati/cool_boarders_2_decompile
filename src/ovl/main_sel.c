@@ -200,7 +200,7 @@ INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_8007467C);
 
 #include "ovl/shared/s_comb_8009711C.c"
 
-INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", s_comb_800971C0);
+#include "ovl/shared/s_comb_800971C0.c"
 
 #include "ovl/shared/s_comb_80089504.c"
 

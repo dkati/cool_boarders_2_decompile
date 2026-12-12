@@ -56,7 +56,7 @@ INCLUDE_ASM("asm/ovl/bp/nonmatchings/bp", s_bp_8005BCE0);
 
 INCLUDE_ASM("asm/ovl/bp/nonmatchings/bp", s_omt_8005E874);
 
-INCLUDE_ASM("asm/ovl/bp/nonmatchings/bp", s_comb_8005F23C);
+#include "ovl/shared/s_comb_8005F23C__bp.c"
 
 #include "ovl/shared/s_bp_8005EA24.c"
 

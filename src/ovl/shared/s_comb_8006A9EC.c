@@ -1,3 +1,4 @@
+/* for: bp comb free hp omt sbc1 sbc2 tm vs */
 typedef struct {
     u8 pad0[0x84];
     s32 x, y, z;    /* 0x84 */
@@ -5,6 +6,11 @@ typedef struct {
     s32 sx, sy, sz; /* 0xDC */
 } S8006A9EC;
 extern void s_comb_800762C4();
+#ifdef OVL_VS
+#define DIST_X 0
+#else
+#define DIST_X 0x58
+#endif
 
 #ifdef NON_MATCHING
 /* Distance from the start, shown as a number with its unit at (x, y + 0x50)
@@ -16,11 +22,12 @@ s32 s_comb_8006A9EC(ShWidget *w, S8006A9EC *p, s32 show, s32 x, s32 y) {
     s32 v = d * 108000 / 170500 * 100 / 110 * 100 / 160;
 
     if (show) {
-        s_comb_8007715C(ot, v, x + 0x58, yy);
-        s_comb_800762C4(ot, x + 0x70, yy);
+        s_comb_8007715C(ot, v, x + DIST_X, yy);
+        s_comb_800762C4(ot, x + DIST_X + 0x18, yy);
     }
     return d;
 }
 #else
 INCLUDE_ASM(OVL_ASM_DIR, s_comb_8006A9EC);
 #endif
+#undef DIST_X

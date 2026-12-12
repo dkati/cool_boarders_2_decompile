@@ -70,7 +70,7 @@ INCLUDE_ASM("asm/ovl/ending/nonmatchings/ending", s_comb_80078FAC);
 
 #include "ovl/shared/s_comb_8009711C.c"
 
-INCLUDE_ASM("asm/ovl/ending/nonmatchings/ending", s_comb_800971C0);
+#include "ovl/shared/s_comb_800971C0.c"
 
 #include "ovl/shared/s_mode_sel_800681B0.c"
 

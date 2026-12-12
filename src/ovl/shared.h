@@ -38,7 +38,7 @@ void _port_wait(void);
 #define RO(o) ((o) < 0x804 ? (o) : (o) - 8)
 #define BY_RIDER(comb, bp, sbc2, hp) bp
 #elif OVL_RIDER == 2
-#define RO(o) ((o) < 0x840 ? (o) : (o) + 8)
+#define RO(o) ((o) < 0x804 ? (o) : (o) + 8)
 #define BY_RIDER(comb, bp, sbc2, hp) sbc2
 #elif OVL_RIDER == 3
 #define RO(o) ((o) < 0x804 ? (o) : (o) < 0x840 ? (o) - 8 : (o) < 0xD00 ? (o) + 0xA4 : (o) + 0x960)

@@ -222,7 +222,7 @@ INCLUDE_ASM("asm/ovl/tm/nonmatchings/tm", func_80069738);
 
 #include "ovl/shared/s_comb_8006B528.c"
 
-INCLUDE_ASM("asm/ovl/tm/nonmatchings/tm", s_comb_8006B920);
+#include "ovl/shared/s_comb_8006B920.c"
 
 #include "ovl/shared/s_comb_8006BB20.c"
 

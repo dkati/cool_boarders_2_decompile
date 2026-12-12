@@ -2630,6 +2630,27 @@ Both are in all 9 race overlays. "Run" is what coverage.sh reports.
   start, view and frame from this C. COMB, HP, SBC2 and TM are not covered by
   a play test.
 
+### 171. Ten more functions for the overlays that still lacked them (batch 65)
+
+- From assembly to C in the overlays given: s_comb_80064AC0 (rider set-up,
+  SBC2), s_bp_80063510 (start records, FREE, SBC1, SBC2), s_comb_800751B0 (a
+  fallen rider) and s_comb_8007379C (put a rider on the course; both HP, VS),
+  s_comb_8006B920 (trick names; TM and HP), s_comb_8006B370 (debug lines, HP),
+  s_comb_800971C0 (animation keys; ENDING and MAIN_SEL),
+  s_comb_8005F23C (panels, BP), s_comb_8006A9EC and s_comb_8006B2D0 (VS).
+- Correction: SBC2's rider fields are moved 8 bytes from 0x804 on, not from
+  0x840 (the set-up code shows it). `RO()` in shared.h is fixed; no earlier
+  file used a field in between.
+- HP has its own names for grabs on each side of the board, so its trick names
+  are a separate file (s_comb_8006B920__hp.c).
+- tools/check_numbers.py caught two offsets that were not converted
+  (`r[0x491E]` in HP, 0xCD8 in SBC2) before the commit.
+- Left: 101 shared functions (38,091 instructions), 353 in one overlay
+  (74,984).
+- Checks: all 15 files match the disc, PC build fine, both play tests give the
+  same pictures, both audits silent. HP, SBC2, TM, VS and the menus are not
+  covered by a play test.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.

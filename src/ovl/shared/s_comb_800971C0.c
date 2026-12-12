@@ -1,4 +1,4 @@
-/* group: comb */
+/* for: bp comb ending free hp main_sel omt sbc1 sbc2 tm vs */
 extern MATRIX *ScaleMatrix();
 extern MATRIX *TransMatrix();
 typedef struct {
@@ -6,10 +6,21 @@ typedef struct {
     SVECTOR rotate;
     VECTOR trans;
 } S80097C3C_P; /* GsCOORD2PARAM */
+#if defined(OVL_ENDING) || defined(OVL_MAIN_SEL)
+#define PART_FIND s_main_sel_80074AE0
+#define PART_ADD s_main_sel_80074B38
+#define PART_REMOVE s_main_sel_80074C28
+extern u8 *s_main_sel_80074CC8();
+extern void GsLinkObject4();
+#else
+#define PART_FIND s_comb_800977A8
+#define PART_ADD s_comb_800978B0
+#define PART_REMOVE s_comb_8009797C
 extern S800977A8_E *s_comb_800977A8(S800977A8 *l, s32 id);
 extern S800978B0_E *s_comb_800978B0(S800978B0 *l, s32 id);
 extern S8009797C_E *s_comb_8009797C(S8009797C *l, s32 id);
 extern void s_comb_80097A18();
+#endif
 extern void GsSetFlatLight();
 
 #ifdef NON_MATCHING
@@ -74,7 +85,7 @@ void *s_comb_800971C0(u32 *key, void *list, s32 *ids, s32 a3, s32 mode) {
     u32 w = *key;
     s32 *s = (s32 *)(key + 1);
     s32 id = w & 0xFFFF, flags = (w >> 20) & 0xF;
-    u32 *part = (u32 *)s_comb_800977A8(list, id);
+    u32 *part = (u32 *)PART_FIND(list, id);
     u32 none[6];
     S80097C3C_P dummy;
     MATRIX mdummy;
@@ -100,7 +111,14 @@ void *s_comb_800971C0(u32 *key, void *list, s32 *ids, s32 a3, s32 mode) {
         s_comb_800971C0_move(p, m, s, flags, 1);
         break;
     case 2:
+#if defined(OVL_ENDING) || defined(OVL_MAIN_SEL)
+        /* the menus: link the model, once; a3 is the model file */
+        if (e[2] == 0) {
+            GsLinkObject4(s_main_sel_80074CC8((void *)a3, ids, *(u16 *)s), e, 0);
+        }
+#else
         s_comb_80097A18(list, ids, id, *(u16 *)s);
+#endif
         break;
     case 3:
         if (mode != 2 && part != NULL) { /* the original has no NULL check */
@@ -108,7 +126,7 @@ void *s_comb_800971C0(u32 *key, void *list, s32 *ids, s32 a3, s32 mode) {
             if (s[0] == 0 || s[0] == 0xFFFF) {
                 *(u32 *)(co + 0x48) = 0;
             } else {
-                *(u32 *)(co + 0x48) = ((u32 *)s_comb_800977A8(list, s[0]))[1];
+                *(u32 *)(co + 0x48) = ((u32 *)PART_FIND(list, s[0]))[1];
             }
         }
         break;
@@ -130,11 +148,11 @@ void *s_comb_800971C0(u32 *key, void *list, s32 *ids, s32 a3, s32 mode) {
     case 8:
         if (flags == 0) {
             if (part == NULL) {
-                s_comb_800978B0(list, id);
+                PART_ADD(list, id);
             }
         } else if (flags == 1) {
             if (part != NULL) {
-                s_comb_8009797C(list, id);
+                PART_REMOVE(list, id);
             }
         }
         break;
@@ -144,3 +162,6 @@ void *s_comb_800971C0(u32 *key, void *list, s32 *ids, s32 a3, s32 mode) {
 #else
 INCLUDE_ASM(OVL_ASM_DIR, s_comb_800971C0);
 #endif
+#undef PART_FIND
+#undef PART_ADD
+#undef PART_REMOVE

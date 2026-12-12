@@ -148,7 +148,7 @@ INCLUDE_ASM("asm/ovl/free/nonmatchings/free", s_bp_80060E6C);
 
 #include "ovl/shared/s_comb_80064418.c"
 
-INCLUDE_ASM("asm/ovl/free/nonmatchings/free", s_bp_80063510);
+#include "ovl/shared/s_bp_80063510.c"
 
 #include "ovl/shared/s_comb_80064984.c"
 

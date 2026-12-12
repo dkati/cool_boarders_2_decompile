@@ -1,3 +1,4 @@
+/* for: bp comb free omt sbc1 sbc2 tm vs */
 typedef struct {
     char c[10];
 } S8006B920_S;
@@ -8,6 +9,9 @@ extern char sd_comb_80098B6C[];      /* joins two grab names */
 extern char *sd_comb_8009A688[];     /* grab names */
 extern char *sd_comb_8009A6BC[];     /* flip names */
 extern int sprintf();
+#ifdef OVL_TM
+extern char D_800928DC[]; /* "BackSide ", and sd_comb_80098B5C is "FrontSide " */
+#endif
 extern char *strcat();
 extern char *strcpy();
 extern int strlen();
@@ -26,7 +30,14 @@ s32 s_comb_8006B920(u8 *t, char *s, s32 part) {
             *(S8006B920_S *)s = sd_comb_80098B50;
         }
         if (t[2] != 0) {
+#ifdef OVL_TM
+            strcat(s, D_800928DC);
+        } else if (*(s16 *)(t + 0x20) != 0 && *(s16 *)(t + 0x22) == 0) {
+            /* a spin without a flip that is not backside */
             strcat(s, sd_comb_80098B5C);
+#else
+            strcat(s, sd_comb_80098B5C);
+#endif
         }
         if (*(s16 *)(t + 0x22) != 0) {
             n = (u32)(s32)*(s16 *)(t + 0x22) >> 31;
