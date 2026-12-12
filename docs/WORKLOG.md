@@ -2242,6 +2242,18 @@ NON_MATCHING, the matching build does not (still byte-identical, sha1 checked).
 - Not exercised by the play tests (bp-style modes); only the build checks it.
 - Checked: all 15 files match their sha1; both play tests unchanged.
 
+### 148. Forty-fifth batch (1 NON_MATCHING, 3 copies)
+- s_comb_80064AC0 (comb/free/vs): the comb-layout twin of the rider
+  set-up from step 147. It was generated from the bp file: every field from
+  0x7FC up is 8 bytes higher, the data symbols are comb's
+  (8009A410 / 800A4AC0 / 800A4AD0), it ends with s_comb_80064984, and
+  it also sets one extra 8-byte entry at 0x7FC (-1, 30, 0).
+- A small script checked every store offset and width in both C files
+  against their asm: all agree.
+- The demo races set up their rider through it: rider, camera and trick
+  text are unchanged.
+- Checked: all 15 files match their sha1; both play tests unchanged.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.

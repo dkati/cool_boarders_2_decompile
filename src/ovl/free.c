@@ -151,7 +151,7 @@ INCLUDE_ASM("asm/ovl/free/nonmatchings/free", func_80064048);
 
 #include "ovl/shared/s_comb_80064984.c"
 
-INCLUDE_ASM("asm/ovl/free/nonmatchings/free", s_comb_80064AC0);
+#include "ovl/shared/s_comb_80064AC0.c"
 
 INCLUDE_ASM("asm/ovl/free/nonmatchings/free", s_comb_80065278);
 
