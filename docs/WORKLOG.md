@@ -2455,6 +2455,16 @@ All six are in all 9 race overlays. "Run" is what coverage.sh reports.
   overlays: the automatic naming had missed them.
 - Checked: all 15 files match their sha1; both play tests byte-identical.
 
+### 162. Fifty-ninth batch (2 NON_MATCHING, 18 copies)
+Both are in all 9 race overlays. "Run" is what coverage.sh reports.
+- s_comb_8006E534: finds the ground triangle at a point and the height
+  there (run: 983 times). It shares its table of primitive types with
+  s_comb_8006F494. One difference on purpose: for extremely large triangles
+  the original gives up scaling the normal down (after 16 steps) and works
+  on with overflowing numbers; the C version always scales.
+- s_comb_8007B5C0: the word and points after a jump (not run).
+- Checked: all 15 files match their sha1; both play tests byte-identical.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.
