@@ -3275,6 +3275,12 @@ functions (`_rider_jump`, `_rider_turn`, `_rider_lands`, `_rider_takes_off`,
 - Correction to step 210: its "free ride" pictures never left the menus. The new ride also covers the native libgpu, as the step 209 build does not have it.
 - Left in libgte: Clip3*, RCpoly*, GsTMDfast*, GsTMDdiv*.
 
+### 215. Native libgte, part 2: the model drawing functions
+- The ten GsTMDfast functions the game uses (flat/smooth, lit or not, textured or not, 3 or 4 corners) are now one routine, `tmd_faces` in `port/libgte.c`.
+- `tools/port/gtetest.sh` compares them too: random faces, 50,000 rounds (about 200,000 faces) each; the packets, the ordering table, the returned end and the GTE registers are the same. Not compared: the GTE colour registers, which the PS1 versions also load for faces they do not draw.
+- The same 28 pictures as in step 214 are still the same as the step 209 build's.
+- Left in libgte: InitClip and the four Clip3 functions, GsTMDdivTF3L, RCpolyFT3, RCpolyGT3 (cutting and subdividing faces near the camera), and the ones only libgs calls.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.

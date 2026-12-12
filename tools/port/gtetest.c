@@ -78,6 +78,82 @@ static void random_state(int wild)
     }
 }
 
+/* The model functions: some random faces, then the packets up to the returned end, the ordering
+ * table and the GTE registers must be the same. Not compared: the colour registers (6, 20-22),
+ * which the PS1 versions also load for faces they do not draw. */
+enum { FACES = 8, T_FACE = 0x100000, T_VERT = 0x110000, T_NORM = 0x110008, T_OUT = 0x103000,
+       T_OTS = 0x104000, T_OT = 0x105000, OT_SIZE = 0x2000, T_SIZE = T_OT + OT_SIZE - T_FACE };
+
+static int test_model(const Test *f, int rounds)
+{
+    static CPU start, a, b;
+    static u32 d0[32], k0[32], da[32], ka[32];
+    static u8 m0[T_SIZE], ma[T_SIZE];
+    u8 *mem = rt_ram + T_FACE;
+    int bad = 0, drawn = 0, faces = 0, lit = f->sig[0] == 'L';
+    for (int i = 0; i < 0x40004; i++) /* every vertex number is a good one */
+        ((s16 *)(rt_ram + T_VERT))[i] = (s32)(rnd() % 4000) - 2000;
+    for (int n = 0; n < rounds; n++) {
+        random_state(n % 8 == 0);
+        for (int i = 0; i < T_SIZE / 4; i++)
+            ((u32 *)mem)[i] = rnd();
+        u32 *ots = (u32 *)(rt_ram + T_OTS);
+        ots[1] = 0x80000000u + T_OT;
+        ots[2] = rnd() % 3 ? 0 : rnd() % 64;
+        *(u32 *)(rt_ram + 0x5A7A8) = rnd() & 1;
+        memset(&start, 0, sizeof start);
+        u32 count = rnd() % (FACES + 1), args[7] = { 0x80000000u + T_FACE, 0x80000000u + T_VERT };
+        int i = 2;
+        if (lit)
+            args[i++] = 0x80000000u + T_NORM;
+        args[i++] = 0x80000000u + T_OUT;
+        args[i++] = count;
+        args[i++] = 5 + rnd() % 4;
+        args[i++] = 0x80000000u + T_OTS;
+        start.r[29] = 0x80000000u + SP_AT;
+        while (i--)
+            if (i < 4)
+                start.r[4 + i] = args[i];
+            else
+                MEM_SW(start.r[29] + 4 * i, args[i]);
+        memcpy(d0, d, sizeof d0);
+        memcpy(k0, k, sizeof k0);
+        memcpy(m0, mem, T_SIZE);
+        a = b = start;
+        f->orig(&a);
+        memcpy(da, d, sizeof da);
+        memcpy(ka, k, sizeof ka);
+        memcpy(ma, mem, T_SIZE);
+        memcpy(d, d0, sizeof d0);
+        memcpy(k, k0, sizeof k0);
+        memcpy(mem, m0, T_SIZE);
+        f->ours(&b);
+        u32 end = a.r[2] - 0x80000000u, why = a.r[2] != b.r[2];
+        if (!why && end > T_OUT)
+            why |= (memcmp(rt_ram + T_OUT, ma + T_OUT - T_FACE, end - T_OUT) != 0) << 1;
+        why |= (memcmp(rt_ram + T_OT, ma + T_OT - T_FACE, OT_SIZE) != 0) << 2;
+        for (int r = 0; r < 32; r++)
+            if (k[r] != ka[r] || (d[r] != da[r] && r != 6 && (r < 20 || r > 22)))
+                why |= 8;
+        drawn += end - T_OUT;
+        faces += count;
+        if (why && !bad++) {
+            printf("%s: round %d differs in%s%s%s%s; %u faces, end %08X, ours %08X\n", f->name, n, why & 1 ? " result" : "",
+                   why & 2 ? " packets" : "", why & 4 ? " table" : "", why & 8 ? " GTE" : "", count, a.r[2], b.r[2]);
+            for (u32 x = T_OUT; x < end && x < T_OUT + 0x60; x += 4)
+                printf("  %02X: %08X %08X\n", x - T_OUT, *(u32 *)(ma + x - T_FACE), *(u32 *)(rt_ram + x));
+            for (int r = 0; r < 32; r++)
+                if (d[r] != da[r] || k[r] != ka[r])
+                    printf("  reg %d: data %08X ours %08X, control %08X ours %08X\n", r, da[r], d[r], ka[r], k[r]);
+        }
+    }
+    printf("%-28s %s", f->name, bad ? "DIFFERENT" : "ok");
+    if (bad)
+        printf(" %d of %d", bad, rounds);
+    printf(" (%d faces, %d bytes drawn)\n", faces, drawn);
+    return bad != 0;
+}
+
 int main(int argc, char **argv)
 {
     int rounds = argc > 2 ? atoi(argv[2]) : 100000, failed = 0;
@@ -89,6 +165,10 @@ int main(int argc, char **argv)
     load_elf(argv[1]);
     for (int t = 0; t < test_count; t++) {
         const Test *f = &tests[t];
+        if (f->sig[0] == 'U' || f->sig[0] == 'L') {
+            failed += test_model(f, rounds);
+            continue;
+        }
         int bad = 0, want_v0 = strchr(f->sig, 'r') != 0, front = 0;
         for (int n = 0; n < rounds; n++) {
             random_state(n % 2);

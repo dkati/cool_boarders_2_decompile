@@ -618,3 +618,110 @@ void ovr_RotAverageNclipColorDpq3_1(CPU *c)
     cmd(AVSZ3);
     store(ARG(13), OTZ);
 }
+
+/* ---- models --------------------------------------------------------------
+ * GsTMDfast...: draw n faces of one kind from a model (TMD) into the ordering table. The PS1 has
+ * one hand-written function for each kind of face; here they share one.
+ *
+ * A face in a model: one word (the last byte is the GPU code), a texture word for each corner,
+ * the colour(s), then 16-bit numbers of vertices (and normals, if the face is lit).
+ * A face for the GPU: link, then colour, position and texture word of each corner; a flat face
+ * has a colour only at its first corner. */
+#define GS_SEMI_TRANS 0x8005A7A8u /* libgs: draw see-through */
+enum { FLAT = 0, LIT = 1, SMOOTH = 2, TEX = 4 };
+enum { NCCS = 0x108041B };
+
+static u32 tmd_faces(int kind, int corners, u32 face, u32 verts, u32 norms, u32 out, u32 n, int shift, u32 ot)
+{
+    int lit = kind & LIT, smooth = kind & SMOOTH, tex = kind & TEX;
+    u32 table = MEM_LW(ot + 4), z_start = MEM_LW(ot + 8), semi = MEM_LW(GS_SEMI_TRANS);
+    /* where things are in a face of the model */
+    int colors = lit ? !tex : smooth ? corners : 1;
+    int color_at = tex ? 4 + 4 * 4 : 4, index_at = color_at + 4 * colors;
+    int indices = lit ? smooth ? 2 * corners : corners + 1 : corners;
+    int face_size = index_at + ((indices + 1) & ~1) * 2;
+    int first_vert = index_at + (lit ? 2 : 0), vert_step = lit && smooth ? 4 : 2;
+    /* ... and in the packet */
+    int xy_step = 4 + (smooth ? 4 : 0) + (tex ? 4 : 0);
+    int size = 8 + (corners - 1) * xy_step + 4 + (tex ? 4 : 0);
+#define VERT(i) (verts + 8 * (MEM_LH(face + first_vert + (i) * vert_step) & 0xFFFF))
+#define NORM(i) (norms + 8 * (MEM_LH(face + index_at + (i) * vert_step) & 0xFFFF))
+
+    for (; n; n--, face += face_size) {
+        u32 color, z, link;
+        load_v3(VERT(0), VERT(1), VERT(2));
+        cmd(RTPT);
+        if ((s32)getc_(C_FLAG) < 0)
+            continue;
+        cmd(NCLIP);
+        if (corners == 4)
+            load_v(0, VERT(3));
+        if ((s32)get(MAC0) <= 0)
+            continue;
+        for (int i = 0; i < 3; i++)
+            store(out + 8 + i * xy_step, SXY0 + i);
+        if (corners == 4) {
+            cmd(RTPS);
+            if (lit && smooth) {
+                load_v(1, NORM(1));
+                load_v(2, NORM(2));
+            }
+            if ((s32)getc_(C_FLAG) < 0)
+                continue;
+            store(out + 8 + 3 * xy_step, SXY2);
+        }
+        cmd(corners == 4 ? AVSZ4 : AVSZ3);
+        z = get(OTZ);
+
+        /* colour, with the GPU code in the last byte */
+        if (tex) {
+            u32 code = (MEM_LB(face + 3) & 0xFF) | semi << 1;
+            color = lit ? code << 24 | 0x808080 : (code & ~1) << 24 | (MEM_LW(face + color_at) & 0xFFFFFF);
+            for (int i = 0; i < corners; i++)
+                MEM_SW(out + 12 + i * xy_step, MEM_LW(face + 4 + 4 * i));
+        } else
+            color = MEM_LW(face + color_at) | semi << 25;
+        if (lit) {
+            put(RGBC, color);
+            load_v(0, NORM(smooth ? 3 : 0));
+            cmd(NCCS);
+            if (smooth) {
+                store(out + 4 + 3 * xy_step, RGB2);
+                load_v(0, NORM(0));
+                cmd(NCCT);
+                for (int i = 0; i < 3; i++)
+                    store(out + 4 + i * xy_step, RGB0 + i);
+            } else
+                store(out + 4, RGB2);
+        } else {
+            MEM_SW(out + 4, color);
+            for (int i = 1; smooth && i < corners; i++)
+                MEM_SW(out + 4 + i * xy_step, MEM_LW(face + color_at + 4 * i));
+        }
+
+        link = table + 4 * (((z - z_start) >> (shift & 31)) & 0xFFFF);
+        z = MEM_LW(link);
+        MEM_SW(out, (u32)(size / 4 - 1) << 24 | (z & 0xFFFFFF));
+        MEM_SW(link, (z & 0xFF000000) | (out & 0xFFFFFF));
+        out += size;
+    }
+#undef VERT
+#undef NORM
+    return out;
+}
+
+/* faces, vertices, [normals,] packets, number of faces, shift, ordering table */
+#define TMD_FLAT(name, kind, corners) void ovr_GsTMDfast##name(CPU *c) \
+    { RET(tmd_faces(kind, corners, ARG(0), ARG(1), 0, ARG(2), ARG(3), ARG(4), ARG(5))); }
+#define TMD_LIT(name, kind, corners) void ovr_GsTMDfast##name(CPU *c) \
+    { RET(tmd_faces((kind) | LIT, corners, ARG(0), ARG(1), ARG(2), ARG(3), ARG(4), ARG(5), ARG(6))); }
+TMD_FLAT(NF3, FLAT, 3)
+TMD_FLAT(NF4, FLAT, 4)
+TMD_FLAT(NG3, SMOOTH, 3)
+TMD_FLAT(NG4, SMOOTH, 4)
+TMD_FLAT(TNF4, TEX, 4)
+TMD_FLAT(TNG4, TEX | SMOOTH, 4)
+TMD_LIT(F4L, FLAT, 4)
+TMD_LIT(G4L, SMOOTH, 4)
+TMD_LIT(TF4L, TEX, 4)
+TMD_LIT(TG4L, TEX | SMOOTH, 4)
