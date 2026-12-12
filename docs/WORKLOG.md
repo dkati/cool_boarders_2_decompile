@@ -2893,6 +2893,22 @@ Both are in all 9 race overlays. "Run" is what coverage.sh reports.
 - Checks: 15 files match, PC build and play tests pass (pictures unchanged),
   audits silent.
 
+### 185. The main loop of a race (batch 78)
+
+- s_bp_8005BCE0 from assembly to C, 7 overlay copies (bp free hp omt sbc1 sbc2
+  tm): buttons or recording, fades, pause menu, countdown, riders, time limit,
+  voices along the course, what follows the end. COMB's and VS's copies are
+  the two-player race and stay in assembly for now.
+- Drawing buffers, darkening, distances between riders and one rider's frame
+  are helper functions in the same file (the original has them inline).
+- One change: skipping a replay on its very last frame divided by zero in the
+  original; the C keeps the fade speed there.
+- Field sizes checked against the original (four corrected before building).
+- Checks: 15 files match, PC build and play tests pass (pictures unchanged;
+  FREE's and SBC1's versions run in them), audits silent. Number check: 7
+  compared, 6 listed, only what moved to the helpers. BP, HP, OMT, SBC2 and TM
+  are compiled and compared only.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.
