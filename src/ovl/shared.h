@@ -137,6 +137,15 @@ typedef struct {
 } ShRace;
 extern ShRace *sd_comb_800A5D5C;
 
+/* Texture cell: position in the texture page, size, palette and page */
+typedef struct {
+    u8 u, v;
+    s16 w;
+    s16 h;
+    u16 clut;
+    u16 tpage;
+} TexCell;
+
 /* A GsOT (ordering table header), 0x14 bytes */
 typedef struct {
     u32 length;

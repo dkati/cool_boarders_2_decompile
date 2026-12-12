@@ -2358,6 +2358,20 @@ All seven are in all 9 race overlays. "Run" is what coverage.sh reports.
 - s_comb_80060940 left for later (jump table; vs has its own version).
 - Checked: all 15 files match their sha1; both play tests byte-identical.
 
+### 156. Fifty-third batch (8 NON_MATCHING, 72 copies)
+All eight are in all 9 race overlays. "Run" is what coverage.sh reports.
+- s_comb_80065BA8: a rider's speed table from the board's numbers (run).
+- s_comb_800725EC: path crossing test for s16 points (run: 477 times).
+- s_comb_80078560: the number drawing of the race display (run).
+- s_comb_8007AC70: the sign at the start of a run (called every frame,
+  but the demo may only reach the "not showing" exit).
+- s_comb_8007B0FC: that sign breaking into 64 pieces (not run).
+- s_comb_800743F0: the "Yes  No" question (not run).
+- s_comb_8007C550: a number popping in digit by digit (not run).
+- s_comb_8007BF24: draws a scaled and turned picture (not run).
+- TexCell is now in src/ovl/shared.h.
+- Checked: all 15 files match their sha1; both play tests byte-identical.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.
