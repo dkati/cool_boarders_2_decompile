@@ -3189,6 +3189,17 @@ functions (`_rider_jump`, `_rider_turn`, `_rider_lands`, `_rider_takes_off`,
 - The three riders are a static array instead of 13 KB on the stack.
 - Only compiled, not tested.
 
+### 207. bdedit: the board editor (batch 99)
+
+- All 81 functions of the `bdedit` overlay are C now (`src/ovl/bdedit.c`), NON_MATCHING:
+  the main loop, the five tools (pen, line, box, filled box, paint), palette and colour
+  sliders, pad and mouse, moving / turning / copying the picture, the menu for a new
+  board, and loading and saving on the memory card with its questions.
+- Same repeated pieces became helpers: one function for the three tools with two corners,
+  one test for "is this point part of the board".
+- The original never frees some buffers (the copy, the load buffers); here they are freed.
+- Only compiled, not tested.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.
