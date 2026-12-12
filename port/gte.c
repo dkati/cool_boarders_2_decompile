@@ -568,3 +568,9 @@ void gte_write_ctrl(CPU *c, int reg, u32 v)
     }
     k[reg] = v;
 }
+
+/* ---- for the hand-decompiled C (include/gte.h) ------------------------------ */
+void _gte_ld(int reg, u32 v) { gte_write_data(NULL, reg, v); }
+u32 _gte_st(int reg) { return gte_read_data(NULL, reg); }
+u32 _gte_flag(void) { return gte_read_ctrl(NULL, 31); }
+void _gte_cmd(u32 op) { gte_command(NULL, op); }

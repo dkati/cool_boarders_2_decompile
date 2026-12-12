@@ -2856,6 +2856,29 @@ Both are in all 9 race overlays. "Run" is what coverage.sh reports.
   audits silent; number check: 5 compared, 2 listed (that packet). The play
   tests do not reach this screen, so it is compiled and compared only.
 
+### 183. Drawing the track close to the camera (batch 76)
+
+- 6 functions from assembly to C, 54 overlay copies (all nine race overlays
+  have the same code): s_comb_800915B0 draws a 3D model near the camera, and
+  s_comb_800922A8, 80092DCC, 80093894, 80093F20 and 80094A30 draw one kind of
+  triangle each, cut at the edges of the view.
+- New `include/gte.h`: the PS1's 3D maths chip (GTE) as named steps for C
+  code; `port/gte.c` provides them in the PC build. New
+  `src/ovl/shared/near_tris.h`: what the six share. `include/psyq.h`:
+  POLY_G3, POLY_FT3, POLY_GT3.
+- Bug of the original put right: 80092DCC and 800922A8 link the packet after
+  the one they made when a clipped triangle is not subdivided. With
+  subdivision off this hangs the original; the game always has it on here.
+- Comparison with the original code, with a temporary log (removed): for
+  every call in the demo race, a checksum of the packets made, the ordering
+  table and the work area, with subdivision as the game sets it and switched
+  off. 11792 calls each: on = all equal; off = 259 differ, and all equal once
+  the bug above is put back.
+- Checks: 15 files match, PC build and play tests pass (pictures unchanged),
+  audits silent. Calls in the demo: 800915B0 12013, 80093F20 8147, 800922A8
+  4475, 80094A30 735, 80093894 65; 80092DCC is not reached by the tests.
+  Number check: only calls and variables that moved into near_tris.h.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.
