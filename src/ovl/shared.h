@@ -212,9 +212,14 @@ extern s32 D_80058E10, D_80058E18;
 extern u16 sd_comb_8009FF58[16];
 /* Track cross sections (s_comb_8007EA70 sets the pointer) */
 typedef struct {
+    /* the lines of the 8 computer riders */
     s32 x[8];
     s32 z[8];
-    u8 pad40[0x50];
+    s16 dx[8]; /* 0x40, to the side of the line, 0 = none */
+    s16 dz[8]; /* 0x50 */
+    s16 next[8]; /* 0x60 */
+    s16 speed[8]; /* 0x70, % of the top speed */
+    u16 flags[8]; /* 0x80, 1 = press up, 2 = press down */
 } ShTrack; /* 0x90 */
 extern ShTrack *sd_comb_800A4D80;
 extern s32 sd_comb_8009A4FC;

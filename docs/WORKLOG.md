@@ -2407,6 +2407,18 @@ All three are in all 9 race overlays. "Run" is what coverage.sh reports.
 - shared.h: the entry types of the part lists moved here.
 - Checked: all 15 files match their sha1; both play tests byte-identical.
 
+### 159. Fifty-sixth batch (4 NON_MATCHING, 36 copies)
+All four are in all 9 race overlays. "Run" is what coverage.sh reports.
+- s_comb_8007EAC8: which buttons a computer rider presses (follow its line,
+  brake when off it, give way, jump near jumping spots) (not run: the
+  tests have no computer riders).
+- s_comb_80079C84: falling snow, drawn as short lines (not run).
+- s_comb_8007F2D4: draws the sign with the running texture (not run).
+- s_comb_8007FAB8: sets that sign up, mirrored if needed (run).
+- shared.h: ShTrack now has names for the computer riders' fields.
+  psyq.h: LINE_G2, DR_TWIN, setPolyGT4.
+- Checked: all 15 files match their sha1; both play tests byte-identical.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.
