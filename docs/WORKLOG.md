@@ -2821,6 +2821,18 @@ Both are in all 9 race overlays. "Run" is what coverage.sh reports.
   copies of the first two kinds and SBC1's start-up; BP, SBC2, TM, HP and VS
   are compiled and compared only.
 
+### 180. Setting up a race (batch 73)
+
+- s_comb_8005AF30 from assembly to C, 8 overlay copies: one file for COMB,
+  FREE, HP, OMT, SBC1, BP and TM, one for SBC2 (eight riders, whose speed and
+  boards follow from the races so far). VS's copy stays assembly (two players).
+- sd_comb_800A5EE0 is a list of 6 pointers; each overlay fills other places
+  (the names given by address made it look like separate variables).
+- src/ovl/shared/s_comb_80063460.inc now declares the function in full.
+- Checks: 15 files match, PC build and play tests pass (pictures unchanged),
+  audits silent; number check: only array and struct members that have their
+  own symbol in the original. The play tests run the FREE and SBC1 copies.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.
