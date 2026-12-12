@@ -3156,6 +3156,16 @@ functions (`_rider_jump`, `_rider_turn`, `_rider_lands`, `_rider_takes_off`,
 - The volumes still do nothing on the PC (func_80015EC8 is sound, last stage).
 - Only compiled, not tested.
 
+### 204. mode_sel: the records screens; the mode menu is done (batch 96)
+
+- 6 functions in C: the records of the courses (func_80068B2C, func_80068E34), of
+  big air (func_8006B7DC, func_8006BAB4) and of the half pipe (func_8006CD48,
+  func_8006D008). The three draw loops share one helper, _records.
+- The turning palette is loaded directly between two frames; the original puts
+  the load in the drawing list (DR_LOAD). Same picture.
+- Left as assembly in mode_sel: only the movie player (last stage).
+- Only compiled, not tested.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.

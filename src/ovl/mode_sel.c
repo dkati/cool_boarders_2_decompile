@@ -1896,9 +1896,295 @@ INCLUDE_ASM("asm/ovl/mode_sel/nonmatchings/mode_sel", s_mode_sel_80068230);
 
 #include "ovl/shared/s_mode_sel_80068AB4.c"
 
-INCLUDE_ASM("asm/ovl/mode_sel/nonmatchings/mode_sel", func_80068B2C);
+typedef struct {
+    DRAWENV draw;
+    DISPENV disp;
+    u_long *ot;
+    void *pk;
+    void *cur;
+} ModeBuffer;
+typedef struct { TexCell c[2]; } ModeArrows;
+extern TexCell D_8006FFF0;     /* "records" */
+extern S800896C0_F sd_comb_80099A2C;  /* font cells */
+extern ModeArrows D_80070008;  /* arrows left and right */
+extern TexCell D_80070140;
+extern S800896C0_F sd_omt_80093440;
+extern ModeArrows D_80070158;
+extern TexCell sd_main_sel_8007AB08;
+extern char *D_80047DC4[];     /* the names of the courses */
+extern char *D_80047DEC[];     /* and of the jumps */
+extern s16 D_8004534C;         /* the display buffer in use */
+extern u16 D_80047DC0;         /* frames */
+extern void func_80012868();
+extern void *func_80012950();
+extern void *func_80012B6C();
+extern void *func_80012C30();
+extern u32 func_8001B320(s32 port, u8 *info);
+void *s_comb_80089C40(u_long *ot, void *p, s32 sel, s32 a3, s32 t, s32 a5, s32 x, s32 y);
+extern void *s_comb_80089EB0();
+extern void *s_comb_8008A50C();
+extern void *s_comb_8008AB98();
+void *s_comb_8008B9DC(u32 *ot, void *p, s32 x, s32 y, s32 w);
+void *s_hp_800885D8(u_long *ot, void *p, s32 x, s32 y, s32 sel, s32 glow);
+void *s_omt_800862C4(u_long *ot, void *p, s32 course, s32 x, s32 y, s32 sel, s32 glow);
 
-INCLUDE_ASM("asm/ovl/mode_sel/nonmatchings/mode_sel", func_80068E34);
+#ifdef NON_MATCHING
+/* Show a records screen until it sets *state below 0. Twelve colours of the palette
+   at (0x330, 0x1D0) go round */
+static void _records(void *(*screen)(u_long *, void *, s32, s32 *, s32, s32), s32 *st, s32 *state) {
+    ModeBuffer db[2];
+    u_long ot[2][3];
+    u16 clut[16], turned[16];
+    RECT area;
+    ModeBuffer *d;
+    s32 buf, i;
+    s32 hold = -1;
+    s32 was;
+
+    area.x = 0x330;
+    area.y = 0x1D0;
+    area.w = 0x10;
+    area.h = 1;
+    StoreImage(&area, (u_long *)clut);
+    func_80012868(db, 0x4000);
+    db[0].ot = ot[0];
+    db[1].ot = ot[1];
+    buf = D_8004534C;
+    while (*state >= 0) {
+        was = hold;
+        hold = func_8001B320(0, 0);
+        d = &db[buf];
+        d->cur = d->pk;
+        ClearOTag(d->ot, 3);
+        /* (the original puts this load in the drawing list) */
+        for (i = 0; i < 16; i++) {
+            turned[i] = i == 0 ? 0 : i < 13 ? clut[1 + (D_80047DC0 + 16 - i) % 12] : clut[i];
+        }
+        d->cur = screen(d->ot, d->cur, hold ^ (was & hold), st, 0, 0);
+        DrawSync(0);
+        VSync(0);
+        LoadImage(&area, (u_long *)turned);
+        PutDispEnv(&d->disp);
+        PutDrawEnv(&d->draw);
+        DrawOTag(d->ot);
+        buf = (buf + 1) % 2;
+        D_80047DC0++;
+    }
+    DrawSync(0);
+    func_8001F378(db[0].pk);
+    func_8001F378(db[1].pk);
+    D_8004534C = buf;
+}
+
+/* The title picture and the name at its right; while the page slides the old name
+   fades out */
+static void *_records_title(u_long *ot, void *p, TexCell *title, S800896C0_F *font, char *now, char *old, s32 slide,
+                            s32 x, s32 y) {
+    u8 rgb[4];
+
+    p = func_80012950(ot, p, x + 0x10, y + 0x10, title, 0x80);
+    p = func_80012B6C(ot, p, title->tpage);
+    rgb[3] = 0x20;
+    if (slide > 0) {
+        rgb[0] = rgb[1] = rgb[2] = slide * 128 / 30;
+        p = func_80012C30(ot, p, font, 0x733E, x + 0x80, y + 0x18, old, rgb, 0x81);
+        rgb[0] = rgb[1] = rgb[2] = 0x80 - slide * 128 / 30;
+    } else {
+        rgb[0] = rgb[1] = rgb[2] = 0x80;
+    }
+    return func_80012C30(ot, p, font, 0x733E, x + 0x80, y + 0x18, now, rgb, 0x81);
+}
+
+/* The arrows at the sides, where there is another page */
+static void *_records_arrows(u_long *ot, void *p, ModeArrows *a, s32 left, s32 right, s32 x, s32 y) {
+    if (left) {
+        p = func_80012950(ot, p, x + 0xC, y + 0x28, &a->c[0], 0x80);
+        p = func_80012B6C(ot, p, a->c[0].tpage);
+    }
+    if (right) {
+        p = func_80012950(ot, p, x + 0x124, y + 0x28, &a->c[1], 0x80);
+        p = func_80012B6C(ot, p, a->c[1].tpage);
+    }
+    return p;
+}
+
+/* Where the pages are while they slide (30 to 0): the new one, in *from the old one */
+static s32 _slide(s32 slide, s32 now, s32 old, s32 *from) {
+    s32 d = slide * slide * 0x140 / 900;
+
+    if (old < now) {
+        *from = d - 0x140;
+        return d;
+    }
+    *from = 0x140 - d;
+    return -d;
+}
+
+/* One of the three tables of a course */
+static void *_table(s32 item, u_long *ot, void *p, s32 course, s32 x, s32 y, s32 open, s32 *news) {
+    switch (item) {
+    case 0: return s_comb_80089EB0(ot, p, course, x, y, open, news, 0);
+    case 1: return s_comb_8008A50C(ot, p, course, x, y, open, news, 0);
+    case 2: return s_comb_8008AB98(ot, p, course, x, y, open, news, 0);
+    }
+    return p;
+}
+#endif
+
+#ifdef NON_MATCHING
+/* The records of the courses: from course on, table item opened (closing = 1: just
+   being closed). Returns the last state */
+s32 func_80068B2C(s32 closing, s32 course, s32 item, s32 *news) {
+    s32 st[7];
+
+    st[2] = 0;
+    st[4] = 0;
+    if (closing == 1) {
+        func_80015B70(4, 0x80);
+        st[2] = 1;
+        st[4] = 20;
+    }
+    st[0] = st[1] = course;
+    st[3] = item;
+    st[5] = 0;
+    st[6] = (s32)news;
+    _records(func_80068E34, st, &st[2]);
+    return st[2];
+}
+#else
+INCLUDE_ASM(OVL_ASM_DIR, func_80068B2C);
+#endif
+
+#ifdef NON_MATCHING
+/* A frame of it. st: 0 course, 1 the one before, 2 state (0 choose, 1 closing, 2
+   opening, 3 a table is open, -1 end), 3 table, 4 frames to open or close, 5 frames
+   the course still slides, 6 new records */
+void *func_80068E34(u_long *ot, void *p, s32 hit, s32 *st, s32 x, s32 y) {
+    TexCell title = D_8006FFF0;
+    S800896C0_F font = sd_comb_80099A2C;
+    ModeArrows arrows = D_80070008;
+    s32 *news = (s32 *)st[6];
+    s32 courses = g_Setup->unk34;
+    s32 state = st[2];
+    s32 course = -1, timer = -1, slide = -1;
+    s32 turn = 0;
+    s32 from, at, i;
+
+    switch (state) {
+    case 0:
+        if (hit == -1 || st[5] >= 4) {
+            break;
+        }
+        if (hit & 0x830) {
+            state = -1;
+        } else if (hit & 0x40) {
+            func_80015B70(4, 0x80);
+            state = 2;
+            timer = 20;
+        } else if ((hit & 0x1000) && st[3] > 0) {
+            func_80015B70(1, 0x80);
+            st[5] = 0;
+            st[3]--;
+        } else if ((hit & 0x4000) && st[3] < 2) {
+            func_80015B70(1, 0x80);
+            st[5] = 0;
+            st[3]++;
+        } else {
+            turn = 1;
+        }
+        break;
+    case 1:
+        if (st[4] == 0) {
+            state = 0;
+        }
+        break;
+    case 2:
+        if (st[4] == 0) {
+            state = 3;
+        }
+        break;
+    case 3:
+        if (st[5] >= 4) {
+            break;
+        }
+        if (hit & 0x70) {
+            func_80015B70(4, 0x80);
+            state = 1;
+            timer = 20;
+            slide = 0;
+        } else {
+            turn = 1;
+        }
+        break;
+    }
+    if (turn) {
+        if ((hit & 0x8000) && st[0] > 0) {
+            course = st[0] - 1;
+        } else if ((hit & 0x2000) && st[0] < courses - 1) {
+            course = st[0] + 1;
+        }
+        if (course >= 0) {
+            func_80015B70(5, 0x80);
+            slide = 30;
+        }
+    }
+
+    p = _records_title(ot, p, &title, &font, D_80047DC4[st[0]], D_80047DC4[st[1]], st[5], x, y);
+    at = st[5] > 0 ? _slide(st[5], st[0], st[1], &from) : 0;
+    switch (st[2]) {
+    case 0:
+        if (st[5] > 0) {
+            for (i = 0; i < 3; i++) {
+                p = _table(i, ot, p, st[1], from + x, y + i * 0x30, 0, news);
+            }
+        }
+        for (i = 0; i < 3; i++) {
+            p = _table(i, ot, p, st[0], at + x, y + i * 0x30, 0, news);
+        }
+        if (hit != -1 && st[5] == 0) {
+            p = s_comb_8008B9DC((u32 *)ot, p, x + 0x38, y + 0x3C + st[3] * 0x30, 0x64 - ((D_80047DC0 & 0xF) >> 1));
+            p = _records_arrows(ot, p, &arrows, st[0] > 0, st[0] < courses - 1, x, y);
+        }
+        break;
+    case 1:
+        p = s_comb_80089C40(ot, p, st[3], st[0], st[4], st[6], x, y);
+        break;
+    case 2:
+        p = s_comb_80089C40(ot, p, st[3], st[0], 20 - st[4], st[6], x, y);
+        break;
+    case 3:
+        if (st[5] == 0) {
+            p = _records_arrows(ot, p, &arrows, st[0] > 0, st[0] < courses - 1, x, y);
+        }
+        if (st[5] > 0) {
+            p = _table(st[3], ot, p, st[1], from + x, y, 0x100, news);
+        }
+        p = _table(st[3], ot, p, st[0], at + x, y, 0x100, news);
+        break;
+    }
+
+    if (course >= 0) {
+        st[1] = st[0];
+        st[0] = course;
+    }
+    if (timer >= 0) {
+        st[4] = timer;
+    }
+    if (slide >= 0) {
+        st[5] = slide;
+    }
+    if (st[4] > 0) {
+        st[4]--;
+    }
+    if (st[5] > 0) {
+        st[5]--;
+    }
+    st[2] = state;
+    return p;
+}
+#else
+INCLUDE_ASM(OVL_ASM_DIR, func_80068E34);
+#endif
 
 #include "ovl/shared/s_comb_80089C40.c"
 
@@ -1918,9 +2204,72 @@ INCLUDE_ASM("asm/ovl/mode_sel/nonmatchings/mode_sel", func_80068E34);
 
 #include "ovl/shared/s_comb_8008B9DC.c"
 
-INCLUDE_ASM("asm/ovl/mode_sel/nonmatchings/mode_sel", func_8006B7DC);
+#ifdef NON_MATCHING
+/* The ranking of the big air courses (10 on); mark = the line to point out, -1 none */
+void func_8006B7DC(s32 course, s32 mark) {
+    s32 st[6];
 
-INCLUDE_ASM("asm/ovl/mode_sel/nonmatchings/mode_sel", func_8006BAB4);
+    st[0] = st[1] = course - 10;
+    st[2] = 1;
+    st[3] = mark;
+    st[4] = 0;
+    st[5] = 0;
+    _records(func_8006BAB4, st, &st[2]);
+}
+#else
+INCLUDE_ASM(OVL_ASM_DIR, func_8006B7DC);
+#endif
+
+#ifdef NON_MATCHING
+/* A frame of it. st: 0 course, 1 the one before, 2 state (-1 end), 3 line, 5 frames
+   the course still slides */
+void *func_8006BAB4(u_long *ot, void *p, s32 hit, s32 *st, s32 x, s32 y) {
+    TexCell title = D_80070140;
+    S800896C0_F font = sd_omt_80093440;
+    ModeArrows arrows = D_80070158;
+    s32 state = st[2];
+    s32 course = -1;
+    s32 at = 0;
+    s32 from;
+
+    if (st[5] < 4 && hit != -1) {
+        if (hit & 0x870) {
+            state = -1;
+        } else if ((hit & 0x8000) && st[0] > 0) {
+            course = st[0] - 1;
+        } else if ((hit & 0x2000) && st[0] < 2) {
+            course = st[0] + 1;
+        }
+        if (course >= 0) {
+            func_80015B70(5, 0x80);
+        }
+    }
+    p = _records_title(ot, p, &title, &font, D_80047DEC[st[0]], D_80047DEC[st[1]], st[5], x, y);
+    if (st[5] == 0 && hit != -1) {
+        p = _records_arrows(ot, p, &arrows, st[0] > 0, st[0] < 2, x, y);
+    }
+    if (st[5] > 0) {
+        at = _slide(st[5], st[0], st[1], &from);
+        p = s_omt_800862C4(ot, p, st[1], from + x, y, st[3], 0);
+    }
+    p = s_omt_800862C4(ot, p, st[0], at + x, y, st[3], 0);
+    if (course >= 0) {
+        st[1] = st[0];
+        st[0] = course;
+        st[5] = 30;
+    }
+    if (st[4] > 0) {
+        st[4]--;
+    }
+    if (st[5] > 0) {
+        st[5]--;
+    }
+    st[2] = state;
+    return p;
+}
+#else
+INCLUDE_ASM(OVL_ASM_DIR, func_8006BAB4);
+#endif
 
 #include "ovl/shared/s_omt_800862C4.c"
 
@@ -1930,9 +2279,38 @@ INCLUDE_ASM("asm/ovl/mode_sel/nonmatchings/mode_sel", func_8006BAB4);
 
 #include "ovl/shared/s_main_sel_80078868.c"
 
-INCLUDE_ASM("asm/ovl/mode_sel/nonmatchings/mode_sel", func_8006CD48);
+#ifdef NON_MATCHING
+/* The ranking of the half pipe; mark = the line to point out, -1 none */
+void func_8006CD48(s32 mark) {
+    s32 st[4];
 
-INCLUDE_ASM("asm/ovl/mode_sel/nonmatchings/mode_sel", func_8006D008);
+    st[0] = 1;
+    st[1] = mark;
+    st[3] = 0;
+    _records(func_8006D008, st, &st[0]);
+}
+#else
+INCLUDE_ASM(OVL_ASM_DIR, func_8006CD48);
+#endif
+
+#ifdef NON_MATCHING
+/* A frame of it. st: 0 state (-1 end), 1 line */
+void *func_8006D008(u_long *ot, void *p, s32 hit, s32 *st, s32 x, s32 y) {
+    TexCell title = sd_main_sel_8007AB08;
+    s32 state = st[0];
+
+    if (hit != -1 && (hit & 0x870)) {
+        state = -1;
+    }
+    p = func_80012950(ot, p, x + 0x10, y + 0x10, &title, 0x80);
+    p = func_80012B6C(ot, p, title.tpage);
+    p = s_hp_800885D8(ot, p, x, y, st[1], 0);
+    st[0] = state;
+    return p;
+}
+#else
+INCLUDE_ASM(OVL_ASM_DIR, func_8006D008);
+#endif
 
 #include "ovl/shared/s_hp_800885D8.c"
 
