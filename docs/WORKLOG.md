@@ -2114,6 +2114,18 @@ NON_MATCHING, the matching build does not (still byte-identical, sha1 checked).
 - Checked: all 15 files match their sha1; both play tests unchanged
   (both races are set up through these).
 
+### 136. Thirty-third batch (2 NON_MATCHING)
+- s_comb_800751B0 (comb/free) and its twin s_bp_80073600: one frame of a
+  rider that fell (keeps moving and turning, camera by mode, a countdown
+  that fades the screen over its last 30 frames; at 0 the rider is put
+  back at the respawn spot for its triangle, the camera is reset, a
+  pending record entry is closed and s_comb_800756DC runs). Also records
+  the pad for the replay (up to 7500 frames) and shifts the motion states.
+- The respawn table pointer sd_comb_800A4CB0 is `ShPointSet *` in
+  shared.h; the new code reads it as rows of six s16 through a cast.
+- Checked: all 15 files match their sha1; both play tests unchanged (the
+  demo rider may never fall, so the respawn path is not yet seen).
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.
