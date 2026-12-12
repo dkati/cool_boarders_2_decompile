@@ -38,7 +38,8 @@ repository folder; it reads `disc/SCUS_943.58` and the BIN in `original_rom/`.
 Keys: arrows = d-pad, Z = cross, X = circle, A = square, S = triangle,
 Enter = Start (also skips the intro movie), Space = Select, Q/W = L1/R1, 1/2 = L2/R2, Esc = quit.
 Game controllers work too (d-pad or left stick; PS4/PS5 pads as labelled, Xbox pads with A = cross).
-The window title names the controller in use; they can be plugged in while the game runs.
+Keyboard and controller work at the same time; the window title names the one pressed last.
+Controllers can be plugged in while the game runs.
 If the buttons of another kind of pad are mixed up, make a file `controller.txt` where you start the game:
 `show 1` prints the number of each button pressed, and lines like `cross 2` set them.
 A crash writes `crash_log.txt` there.

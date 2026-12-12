@@ -98,7 +98,7 @@ void plat_init(void)
     RegisterClassA(&wc);
     RECT r = {0, 0, 960, 720};
     AdjustWindowRect(&r, WS_OVERLAPPEDWINDOW, FALSE);
-    wnd = CreateWindowA("cb2", "Cool Boarders 2 (native)", WS_OVERLAPPEDWINDOW | WS_VISIBLE,
+    wnd = CreateWindowA("cb2", "Cool Boarders 2", WS_OVERLAPPEDWINDOW | WS_VISIBLE,
                         CW_USEDEFAULT, CW_USEDEFAULT, r.right - r.left, r.bottom - r.top, NULL,
                         NULL, wc.hInstance, NULL);
 }
@@ -171,23 +171,31 @@ static void read_keys(void)
         {VK_SPACE, 0}, {VK_RETURN, 3}, {VK_UP, 4}, {VK_RIGHT, 5}, {VK_DOWN, 6}, {VK_LEFT, 7},
         {'1', 8}, {'2', 9}, {'Q', 10}, {'W', 11}, {'S', 12}, {'X', 13}, {'Z', 14}, {'A', 15},
     };
-    u16 b = 0xFFFF;
-    if (wnd && GetForegroundWindow() == wnd)
+    static u16 old_keys, old_pad;
+    static const char *shown;
+    const char *name, *used = shown;
+    u16 keys = 0, pad = read_controller(&name);
+    if (!wnd || GetForegroundWindow() != wnd) {
+        pad = 0;
+    } else {
         for (unsigned i = 0; i < sizeof map / sizeof map[0]; i++)
             if (GetAsyncKeyState(map[i].vk) & 0x8000)
-                b &= ~(1u << map[i].bit);
-    const char *name;
-    static const char *shown_name;
-    u16 pad = read_controller(&name);
-    if (wnd && name != shown_name) { /* the window title tells which controller is in use */
-        char t[100];
-        snprintf(t, sizeof t, "Cool Boarders 2%s%s", name ? " - " : "", name ? name : "");
-        SetWindowTextA(wnd, t);
-        shown_name = name;
+                keys |= 1u << map[i].bit;
     }
-    if (wnd && GetForegroundWindow() == wnd)
-        b &= ~pad;
-    rt_pad_buttons = b;
+    /* both work at any time; the window title names the one pressed last */
+    if (keys & ~old_keys)
+        used = "Keyboard";
+    if (pad & ~old_pad)
+        used = name;
+    old_keys = keys;
+    old_pad = pad;
+    if (wnd && used != shown) {
+        char t[100];
+        snprintf(t, sizeof t, "Cool Boarders 2 - %s", used);
+        SetWindowTextA(wnd, t);
+        shown = used;
+    }
+    rt_pad_buttons = (u16)~(keys | pad);
 }
 
 void plat_frame(void)

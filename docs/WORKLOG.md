@@ -3251,6 +3251,11 @@ functions (`_rider_jump`, `_rider_turn`, `_rider_lands`, `_rider_takes_off`,
 - Checked: the report decoding with made-up reports, and no stuck buttons on the PC with the
   dongle. Not tested with a real pad.
 
+### 212. The window title names the device used last
+- Keyboard and controller both work at any time (as before); the title now says "Keyboard" or the
+  controller's name, whichever had a button pressed last.
+- The user confirmed that the PS5 controller and the keyboard work (step 211).
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.
