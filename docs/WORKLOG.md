@@ -3256,6 +3256,14 @@ functions (`_rider_jump`, `_rider_turn`, `_rider_lands`, `_rider_takes_off`,
   controller's name, whichever had a button pressed last.
 - The user confirmed that the PS5 controller and the keyboard work (step 211).
 
+### 213. Big Air Master played to its end
+- The user's second play session: everything they tried works (grinding and controls included).
+  Big Air Master seemed endless to them.
+- It is not: the first level (10 tricks, done or missed) is practice with the clock stopped at 60;
+  then the countdown runs, and at 0 come the grade, the ranking and the results.
+- Run to the end without input on this build and on the one with only original code: same time
+  (1'00"027), same missed count (19), same grade and the same screens.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.
