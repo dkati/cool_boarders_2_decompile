@@ -49,6 +49,10 @@ void _port_wait(void);
 #endif
 #define RIDERS BY_RIDER(2, 1, 3, 1) /* riders in a race */
 
+/* small font: its place in video memory, and a text colour */
+typedef struct { u8 b[8]; } S800896C0_F;
+typedef struct { u8 b[4]; } S800896C0_C;
+
 /* libgte types */
 typedef struct {
     s16 m[3][3];

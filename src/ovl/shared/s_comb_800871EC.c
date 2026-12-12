@@ -1,0 +1,114 @@
+/* for: comb omt sbc1 */
+typedef struct {
+    DRAWENV draw;
+    DISPENV disp;
+    u_long *ot;
+    void *pk;
+    void *cur;
+} S800871EC_DB;
+extern s16 D_8004534C;
+extern u16 D_80047DC0;
+extern void func_80012868();
+extern void func_800166A4();
+extern void func_800166DC();
+extern int func_80016748();
+extern void func_80016804();
+extern int func_80016AEC();
+extern u32 func_8001B320();
+extern void *s_comb_800874E0();
+
+#ifdef NON_MATCHING
+/* The results screen: mode 4 and 6 after a run of the contest (the speaker
+   comments on the score), 0 and 1 shorter ones, others 2. It has its own
+   draw loop; s_comb_800874E0 draws it and makes st.mode negative at the
+   end. */
+s32 s_comb_800871EC(s32 mode, u8 *table, s32 *order, s32 who) {
+    S800871EC_DB db[2];
+    u_long ot0[3];
+    u_long ot1[3];
+    struct {
+        s32 mode;
+        u8 *table;
+        s32 who;
+        s32 unkC;
+        s32 place;
+        s32 unk14, unk18;
+        s32 unk1C, unk20;
+        s32 unk24, unk28;
+        s32 unk2C, unk30;
+    } st;
+    S800871EC_DB *d;
+    s32 buf, pad, score;
+
+    func_80012868(db, 0x4000);
+    db[0].ot = ot0;
+    db[1].ot = ot1;
+    func_80016804();
+    func_800166A4();
+    st.mode = mode;
+    st.table = table;
+    st.who = who;
+    st.place = order[who + 8];
+    st.unk14 = 0x1000;
+    st.unk1C = -1;
+    st.unk20 = -1;
+    st.unk2C = -1;
+    st.unk30 = -1;
+    switch (mode) {
+    case 0:
+        st.unk24 = 0;
+        st.unk28 = 0;
+        st.unk18 = 0;
+        st.unk14 = 0;
+        break;
+    case 4:
+    case 6:
+        st.unk24 = 30;
+        st.unk28 = 30;
+        st.unk18 = 0x1000;
+        score = *(s16 *)(table + who * 0xA8 + *(s32 *)(table + 4) * 2 + 0xE);
+        func_800166DC(score < 300 ? 0x10 : score < 600 ? 0xF : score < 800 ? 0xD : 0xE);
+        break;
+    case 1:
+        st.unk24 = 90;
+        st.unk28 = 90;
+        st.unk18 = -200;
+        st.unk14 = -200;
+        st.unk2C = 180;
+        st.unk30 = 180;
+        break;
+    default:
+        st.mode = 2;
+        st.unk24 = 30;
+        st.unk28 = 30;
+        st.unk18 = -200;
+        st.unk1C = 60;
+        st.unk20 = 60;
+        break;
+    }
+    buf = D_8004534C;
+    while (st.mode >= 0) {
+        d = &db[buf];
+        pad = func_8001B320(0, 0);
+        d->cur = d->pk;
+        ClearOTag(d->ot, 3);
+        d->cur = s_comb_800874E0(d->ot, d->cur, pad, &st, order, 0, 0);
+        func_80016748();
+        func_80016AEC();
+        DrawSync(0);
+        VSync(0);
+        PutDispEnv(&d->disp);
+        PutDrawEnv(&d->draw);
+        DrawOTag(d->ot);
+        buf = (buf + 1) % 2;
+        D_80047DC0++;
+    }
+    DrawSync(0);
+    func_8001F378(db[0].pk);
+    func_8001F378(db[1].pk);
+    D_8004534C = buf;
+    return 0;
+}
+#else
+INCLUDE_ASM(OVL_ASM_DIR, s_comb_800871EC);
+#endif

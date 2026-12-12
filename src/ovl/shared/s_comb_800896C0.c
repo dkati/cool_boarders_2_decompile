@@ -1,7 +1,5 @@
 /* for: bp comb free main_sel vs */
 typedef struct { u8 b[10]; } S800896C0_R;
-typedef struct { u8 b[8]; } S800896C0_F;
-typedef struct { u8 b[4]; } S800896C0_C;
 extern S800896C0_R sd_comb_80099A20; /* the frame sprite */
 extern S800896C0_F sd_comb_80099A2C; /* font cells */
 extern S800896C0_C sd_comb_80099A34; /* text colour */

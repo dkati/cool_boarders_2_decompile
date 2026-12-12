@@ -2677,6 +2677,27 @@ Both are in all 9 race overlays. "Run" is what coverage.sh reports.
   same pictures, both audits silent. COMB, HP, OMT, SBC2 and TM are not
   covered by a play test.
 
+### 173. Checkpoints, poses after the race, score pictures (batch 67)
+
+- 15 functions from assembly to C, 61 overlay copies: s_bp_8005F5BC (a rider
+  passes a checkpoint; BP, FREE, HP, OMT, SBC1, TM, and SBC2's own version),
+  s_comb_800600E8 and s_comb_80060328 (checkpoints and the winner in a race of
+  two, COMB and VS), s_comb_80073F68 (poses after the race; COMB's own
+  version, VS left as assembly), s_bp_80061698 (slow down to the top speed),
+  s_bp_800746A0, s_free_80076A04, s_bp_800748B0 and s_free_80076C9C (pictures
+  of the score panel), s_comb_800871EC (the results screen with its own draw
+  loop), s_comb_8008B604 and s_omt_80086C84 (small text), s_bp_8005F8F8 (next
+  camera view), s_free_8006514C (set up a figure in FREE), s_omt_8005F918.
+- Helper change: the one-line listing of a function's assembly now keeps the
+  empty instruction after a branch. Without it the next instruction looked
+  like part of the branch. The functions of steps 171 and 172 were read again
+  with this in mind: nothing to correct.
+- The types of the small font and its colour moved to shared.h.
+- Left: 81 shared functions (36,256 instructions), 351 in one overlay
+  (74,869; VS's version of s_comb_80073F68 now counts there).
+- Checks: all 15 files match the disc, PC build fine, both play tests give the
+  same pictures, both audits silent.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.

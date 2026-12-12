@@ -70,7 +70,7 @@ INCLUDE_ASM("asm/ovl/sbc1/nonmatchings/sbc1", s_bp_8005BCE0);
 
 #include "ovl/shared/s_comb_8006009C.c"
 
-INCLUDE_ASM("asm/ovl/sbc1/nonmatchings/sbc1", s_bp_8005F5BC);
+#include "ovl/shared/s_bp_8005F5BC.c"
 
 INCLUDE_ASM("asm/ovl/sbc1/nonmatchings/sbc1", func_8005F5C8);
 
@@ -80,13 +80,13 @@ INCLUDE_ASM("asm/ovl/sbc1/nonmatchings/sbc1", func_8005F5C8);
 
 INCLUDE_ASM("asm/ovl/sbc1/nonmatchings/sbc1", s_comb_800606F0);
 
-INCLUDE_ASM("asm/ovl/sbc1/nonmatchings/sbc1", s_omt_8005F918);
+#include "ovl/shared/s_omt_8005F918.c"
 
 #include "ovl/shared/s_comb_8006076C.c"
 
 #include "ovl/shared/s_comb_800607B4.c"
 
-INCLUDE_ASM("asm/ovl/sbc1/nonmatchings/sbc1", s_bp_8005F8F8);
+#include "ovl/shared/s_bp_8005F8F8.c"
 
 #include "ovl/shared/s_comb_80060940.c"
 
@@ -114,7 +114,7 @@ INCLUDE_ASM("asm/ovl/sbc1/nonmatchings/sbc1", s_bp_80060E6C);
 
 #include "ovl/shared/s_bp_800612DC.c"
 
-INCLUDE_ASM("asm/ovl/sbc1/nonmatchings/sbc1", s_bp_80061698);
+#include "ovl/shared/s_bp_80061698.c"
 
 #include "ovl/shared/s_bp_80061908.c"
 
@@ -307,7 +307,7 @@ INCLUDE_ASM("asm/ovl/sbc1/nonmatchings/sbc1", s_omt_80071CD0);
 
 INCLUDE_ASM("asm/ovl/sbc1/nonmatchings/sbc1", s_comb_80073AFC);
 
-INCLUDE_ASM("asm/ovl/sbc1/nonmatchings/sbc1", s_comb_80073F68);
+#include "ovl/shared/s_comb_80073F68.c"
 
 #include "ovl/shared/s_comb_80074230.c"
 
@@ -357,9 +357,9 @@ INCLUDE_ASM("asm/ovl/sbc1/nonmatchings/sbc1", s_comb_80073F68);
 
 #include "ovl/shared/s_comb_80076310.c"
 
-INCLUDE_ASM("asm/ovl/sbc1/nonmatchings/sbc1", s_free_80076A04);
+#include "ovl/shared/s_free_80076A04.c"
 
-INCLUDE_ASM("asm/ovl/sbc1/nonmatchings/sbc1", s_free_80076C9C);
+#include "ovl/shared/s_free_80076C9C.c"
 
 #include "ovl/shared/s_comb_8007676C.c"
 
@@ -528,7 +528,7 @@ INCLUDE_ASM("asm/ovl/sbc1/nonmatchings/sbc1", s_comb_8007E918);
 
 #include "ovl/shared/s_comb_80087080.c"
 
-INCLUDE_ASM("asm/ovl/sbc1/nonmatchings/sbc1", s_comb_800871EC);
+#include "ovl/shared/s_comb_800871EC.c"
 
 INCLUDE_ASM("asm/ovl/sbc1/nonmatchings/sbc1", s_comb_800874E0);
 

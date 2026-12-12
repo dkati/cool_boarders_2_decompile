@@ -140,7 +140,7 @@ INCLUDE_ASM("asm/ovl/mode_sel/nonmatchings/mode_sel", s_comb_8008AFF8);
 
 #include "ovl/shared/s_comb_8008B418.c"
 
-INCLUDE_ASM("asm/ovl/mode_sel/nonmatchings/mode_sel", s_comb_8008B604);
+#include "ovl/shared/s_comb_8008B604.c"
 
 INCLUDE_ASM("asm/ovl/mode_sel/nonmatchings/mode_sel", s_comb_8008B68C);
 
@@ -154,7 +154,7 @@ INCLUDE_ASM("asm/ovl/mode_sel/nonmatchings/mode_sel", s_omt_800862C4);
 
 INCLUDE_ASM("asm/ovl/mode_sel/nonmatchings/mode_sel", s_main_sel_800783BC);
 
-INCLUDE_ASM("asm/ovl/mode_sel/nonmatchings/mode_sel", s_omt_80086C84);
+#include "ovl/shared/s_omt_80086C84.c"
 
 INCLUDE_ASM("asm/ovl/mode_sel/nonmatchings/mode_sel", s_main_sel_80078868);
 

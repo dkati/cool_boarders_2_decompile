@@ -11,7 +11,7 @@ extern void func_80017074();
 extern void func_8005F5C8();
 extern void s_comb_80086EF8();
 extern void s_comb_80087080();
-extern void s_comb_800871EC();
+extern s32 s_comb_800871EC();
 
 #ifdef NON_MATCHING
 /* End of a run of the contest: write the rider's score and trick into the
