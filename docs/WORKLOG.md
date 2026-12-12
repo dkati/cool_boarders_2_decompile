@@ -3200,6 +3200,16 @@ functions (`_rider_jump`, `_rider_turn`, `_rider_lands`, `_rider_takes_off`,
 - The original never frees some buffers (the copy, the load buffers); here they are freed.
 - Only compiled, not tested.
 
+### 208. Stage 1 done for single player
+
+- Looked at what is still assembly. In the main program: 17 sound functions. In the
+  overlays: sound, the movie player, and two-player code.
+- The 7 functions of `vs` that were candidates for single player (func_8005EFFC,
+  8006BDB0, 8006BEFC, 8006C5C0, 80086A58, 80086B48, 80086D60) are only called inside the
+  two-player overlay, so they wait too.
+- README and PORT_PLAN say so now. Next: fix what playing shows, then stage 2 (native
+  replacements for the PsyQ libraries).
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.

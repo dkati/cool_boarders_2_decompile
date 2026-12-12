@@ -21,7 +21,9 @@ This repository contains **no game data**. You need your own copy of the game.
 - [x] Identify PsyQ library functions (PsyQ 3.7, 978 names from signatures)
 - [x] Split and rebuild all 14 code overlays (3428 functions), all matching
 - [x] C toolchain: GCC 2.7.2 + maspsx (ASPSX 2.56), `-O2 -G0`
-- [ ] Decompile functions to C (main game code: 118 / 163 matching, all non-sound ones in C; overlays: INIT 8 / 8 in C, 5 matching)
+- [x] Single-player game code in C: main program and all 14 overlays (most of it written to
+      work, not to match byte for byte; the newest parts are not play-tested yet)
+- [ ] Still assembly: sound and music, the movie player, two-player mode, and the PsyQ libraries
 - [x] Native port: boots, title screen, menus with keyboard, demo race and competition events play
 - [x] Native port: intro movie (CD streaming + MDEC)
 - [x] Native port: memory card saves (`saves/card1.mcd`, standard 128 KB card image)

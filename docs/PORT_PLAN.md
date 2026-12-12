@@ -96,6 +96,10 @@ function copies the PC build has (the overlays repeat shared code). The
 main executable has 146 in C out of 1178, and many of those 1178 are PsyQ
 library code.
 
+Step 208: stage 1 is done for single player. All game code that is not sound,
+movie player or two-player mode is C. Those three wait for the end; until then
+the recompiler covers them and the PsyQ libraries. Stage 2 is next.
+
 Stages, each leaving the game playable:
 
 1. **All game code in C.** Finish the overlays (shared functions first,
