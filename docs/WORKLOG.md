@@ -3121,6 +3121,17 @@ functions (`_rider_jump`, `_rider_turn`, `_rider_lands`, `_rider_takes_off`,
   it has nothing to do with the boards. func_80063AE8 takes a direction.
 - Only compiled, not tested.
 
+### 201. main_sel: the board screens (batch 93)
+
+- 5 functions in C: the board part of the menu (func_800698C8), choosing style
+  and TYPE (func_8006AF98), choosing the board on the turning ring
+  (func_8006CB9C), drawing a board model (func_8006EFE4) and the frame around
+  the board in front (func_80070EEC).
+- What the numbers mean: choice = 4 * style + TYPE (3 = the board with a sign,
+  only when won); board = 6 * style + number, 18 + style with a sign, 23 the
+  player's own board.
+- Only compiled, not tested.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.

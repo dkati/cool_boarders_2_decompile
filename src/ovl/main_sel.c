@@ -156,7 +156,7 @@ INCLUDE_ASM(OVL_ASM_DIR, func_8005BC48);
 void *func_8005EB14(ShGsOT *ot, void *p, s16 on);
 void *func_8005F890(ShGsOT *ot, void *p, s16 state);
 void *func_80064B04(ShGsOT *ot, void *p, s16 state);
-extern void *func_800698C8();
+void *func_800698C8(ShGsOT *ot, void *p, s16 state);
 void *func_800718B0(ShGsOT *ot, void *p, s16 state);
 
 #ifdef NON_MATCHING
@@ -2259,15 +2259,130 @@ INCLUDE_ASM(OVL_ASM_DIR, func_80069534);
 
 #include "ovl/shared/s_main_sel_80069814.c"
 
-INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_800698C8);
+extern s16 D_8007CC6C[2];      /* the number (+ 1) to go back to from a board with a sign */
+extern s16 D_8007CBC0[4];      /* how far the board in the menu has turned */
+void *s_main_sel_8006E608(ShGsOT *ot, void *p, s16 sel);
+void *func_8006E9E0(ShGsOT *ot, void *p, s32 x, s32 y, s16 state);
+void *func_8006F934(ShGsOT *ot, void *p, s16 player, s32 x, s32 y, s16 state, s16 kind);
+void *func_8006FBF8(ShGsOT *ot, void *p, s16 player, s32 x, s32 y, s16 state, s16 type);
+void func_8006EFE4(ShGsOT *ot, s16 shade, s16 n, s16 player, s32 *pos, s16 *spin, s16 *tilt);
+
+#ifdef NON_MATCHING
+/* A choice of board is 4 * style + TYPE (3: the board with a sign, when it has
+   been won). The board itself: 6 * style + number, 18 + style with a sign, 23 the
+   player's own */
+static s32 _no_sign(s32 k) {
+    return (k & 3) == 3 && !((g_Setup->unk3A >> (k >> 2)) & 1);
+}
+
+/* With L1 held, left and right change the board in the menu itself */
+static void _quick_board(s16 player, s32 press) {
+    s16 *v = g_Setup->sel[player].v;
+    s16 *before = &D_8007CC6C[player];
+    s32 n = g_Setup->mode == 7 ? 4 : 12; /* half pipe: only the first style */
+    s32 k = v[1];
+    s32 style;
+
+    if (v[0] >= 5) {
+        return; /* he has his own */
+    }
+    if (press & 0x8000) {
+        func_80015B70(3, 0x7F, 0);
+        if (--k < 0) {
+            k += n;
+        }
+        if (_no_sign(k)) {
+            k--;
+        }
+    } else if (press & 0x2000) {
+        func_80015B70(3, 0x7F, 0);
+        if (++k >= n) {
+            k -= n;
+        }
+        if (_no_sign(k) && ++k >= n) {
+            k = 0;
+        }
+    }
+    style = k >> 2;
+    if ((k & 3) == 3) {
+        if (*before == 0) {
+            *before = v[4] % 6 + 1;
+        }
+        v[4] = style + 18;
+    } else if (*before != 0) {
+        v[4] = *before + style * 6 - 1;
+        *before = 0;
+    } else {
+        v[4] = v[4] % 6 + style * 6;
+    }
+    v[1] = k;
+}
+#endif
+
+#ifdef NON_MATCHING
+/* The board part of the menu (item 3). State: 8 alone in front, 10 bright, 11 dark,
+   | 0x3000 bright without a jump */
+void *func_800698C8(ShGsOT *ot, void *p, s16 state) {
+    Sel5 *sel = g_Setup->sel;
+    s32 word = state;
+    s32 pos[3];
+    s16 tilt[4];
+    s32 on;
+
+    if (g_Setup->mode == 3) {
+        if (((sd_main_sel_8007CDA6 | sd_main_sel_8007CDA8) & 8) && (state & 0xF) == 3) {
+            _quick_board(0, sd_main_sel_8007CDAE);
+            _quick_board(1, sd_main_sel_8007CDB0);
+        }
+    } else if ((sd_main_sel_8007CDA6 & 8) && state == 3 && (sd_main_sel_8007CDAE & 0xA000)) {
+        _quick_board(0, sd_main_sel_8007CDAE);
+    }
+    pos[0] = 0x900;
+    pos[1] = 0x140;
+    pos[2] = 0x31A0;
+    tilt[0] = tilt[1] = 0;
+    tilt[2] = 0x200;
+
+    if (state & 0x3000) {
+        if ((state & 0xF) == 3) {
+            word = 10;
+        }
+    } else if (state == 8) {
+        word = 10;
+        state = 11;
+    }
+    p = func_8006E9E0(ot, p, 0xC6, 0x43, word);
+    if (g_Setup->mode == 3) {
+        on = (state & 0xF) == 3;
+        p = func_8006F934(ot, p, 0, 0x114, 0x6B, on ? 10 : 11, sel[0].v[1] & 3);
+        p = func_8006F934(ot, p, 1, 0x114, 0x8B, on ? 10 : 11, sel[1].v[1] & 3);
+        p = func_8006FBF8(ot, p, 0, 0xF3, 0x6C, on ? 10 : 11, sel[0].v[1] >> 2);
+        p = func_8006FBF8(ot, p, 1, 0xF3, 0x8B, on ? 10 : 11, sel[1].v[1] >> 2);
+        p = func_8005CB70(ot, p, 0xD2, 0x5E, on ? 10 : 11, 0, on);
+        p = func_8005CB70(ot, p, 0xD2, 0x78, on ? 10 : 11, 1, on);
+    } else {
+        p = func_8006F934(ot, p, 0, 0x114, 0x8B, state, sel[0].v[1] & 3);
+        p = func_8006FBF8(ot, p, 0, 0xD2, 0x6C, state, sel[0].v[1] >> 2);
+        func_8006EFE4(ot, state == 3 ? 0x7F : state == 11 ? 0x32 : 0x4C, sel[0].v[4], 0, pos, D_8007CBC0, tilt);
+        if (state == 3) {
+            D_8007CBC0[1] += 0x60;
+        } else {
+            D_8007CBC0[1] = 0;
+        }
+    }
+    return s_main_sel_8006E608(ot, p, state);
+}
+#else
+INCLUDE_ASM(OVL_ASM_DIR, func_800698C8);
+#endif
 
 extern s16 D_8007CCE4[4];      /* box of the word BOARD */
 extern s16 D_8007CC64[2];      /* the boards being chosen: kind of both players, */
 extern s16 D_8007CC68[2];      /* type */
 extern POLY_FT4 *D_8007CBD0;
 s32 func_8005D8C4(void);
-extern s16 func_8006AF98();
-extern s16 func_8006CB9C();
+s16 func_8006AF98(ShGsOT *ot, s16 player);
+s16 func_8006CB9C(ShGsOT *ot, s16 player);
 
 #ifdef NON_MATCHING
 /* One frame's menu, and the word BOARD to fly over it */
@@ -2402,9 +2517,389 @@ void func_8006AA78(u32 *file) {
 INCLUDE_ASM(OVL_ASM_DIR, func_8006AA78);
 #endif
 
-INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_8006AF98);
+void *func_8006EE24(ShGsOT *ot, void *p);
+void *func_8006FEE4(ShGsOT *ot, void *p, s32 x, s32 y, s16 state, s16 n);
+void *func_80070118(ShGsOT *ot, void *p, s32 x, s32 y, s16 state, s16 n);
+void *func_800703CC(ShGsOT *ot, void *p, s32 x, s32 y, s16 state);
+void *func_80070EEC(ShGsOT *ot, void *p, s16 state);
 
-INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_8006CB9C);
+#ifdef NON_MATCHING
+/* The modes in which the player may ride the board he has made */
+static s32 _own_board_mode(void) {
+    s32 mode = g_Setup->mode;
+
+    return mode == 2 || mode == 5 || mode == 7 || mode == 8;
+}
+
+/* The three gauges of board k */
+static void *_board_gauges(ShGsOT *ot, void *p, s16 *value) {
+    s32 i;
+
+    for (i = 0; i < 3; i++) {
+        p = func_8005C8F0(ot, p, D_8007CCC0[i][0], D_8007CCC0[i][1], D_8007CC70[i]);
+        p = func_8005C36C(ot, p, D_8007CCC0[i][0], D_8007CCC0[i][1], value[i], 1, D_8007CCCC[i]);
+    }
+    return p;
+}
+
+/* The word BOARD flying to its place over the window (back) or away */
+static s32 _fly_board(ShGsOT *ot, void *p, s16 back) {
+    POLY_FT4 *q = _fly_title(&D_8007CBD0, p, 0x1C3, 0x28, 0x77, 0x47);
+
+    _set_box(D_8007CCE4, -0x90, -0x60, 0x78, 0x20);
+    return func_8005D9B4(ot, D_8007CCE4, back, 2, q);
+}
+
+/* The list of TYPEs, the style (sliding: at x), the gauges and the boards */
+static void *_type_list(ShGsOT *ot, void *p, s16 player, s32 x, s16 *value, s16 *spin, s16 *tilt) {
+    s32 k = D_8007CC64[player], board = D_8007CC68[player];
+    s32 style = k >> 2;
+    s32 own = board == 23;
+    s32 pos[3];
+    s32 i, n;
+
+    if (_own_board_mode() && g_Setup->unk4A == style) {
+        p = func_800703CC(ot, p, 0x80, 0x5C, own ? 10 : 11);
+    }
+    for (i = 0; i < 4 && !_no_sign(style * 4 + i); i++) {
+        p = func_8006FEE4(ot, p, 0x80, i * 0x16 + 0x72, i == (k & 3) && !own ? 10 : 11, i);
+    }
+    p = func_80070118(ot, p, x, 0x40, 10, style);
+    p = _board_gauges(ot, p, value);
+    for (i = 0; i < 6; i++) {
+        pos[0] = D_8007CCEC[i][0];
+        pos[1] = D_8007CCEC[i][1];
+        pos[2] = D_8007CCEC[i][2];
+        n = own ? 23 : (k & 3) == 3 ? style + 18 : (board + i) % 6 + style * 6;
+        func_8006EFE4(ot, 0x32, n, player, pos, spin, tilt);
+        if (n >= 18) {
+            break; /* only one of these */
+        }
+    }
+    return p;
+}
+
+/* One frame further: the boards turn, the gauges grow */
+static void _type_step(s16 player, s16 *value, s16 *spin) {
+    s32 k = D_8007CC64[player];
+    s32 i, max;
+
+    spin[1] += 0x60;
+    for (i = 0; i < 3; i++) {
+        max = D_8007CC78[k >> 2][k & 3][i] * 9;
+        value[i] += 4;
+        if (value[i] > max) {
+            value[i] = max;
+        }
+    }
+}
+#endif
+
+#ifdef NON_MATCHING
+/* Choose the style (left and right) and the TYPE (up and down) of the board.
+   Returns 1 chosen, 0 back */
+s16 func_8006AF98(ShGsOT *ot, s16 player) {
+    static const s16 speed[10] = {40, 60, 60, 80, 80, 60, 40, 30, 20, 10};
+    s16 *kind = &D_8007CC64[player], *board = &D_8007CC68[player];
+    s16 value[3] = {0, 0, 0};
+    s16 spin[4] = {0, 0, 0}, tilt[4] = {0, 0, 0x100};
+    s32 x = 0x68, way = 0, step = 0;
+    s32 end, chosen, moved, press, k;
+    void *p;
+
+    for (end = 0;;) {
+        p = func_8005BF24(ot, D_80058ACC, 12);
+        p = _type_list(ot, p, player, x, value, spin, tilt);
+        if (!end) {
+            end = _fly_board(ot, p, 1);
+        } else {
+            D_80058ACC = (u32 *)func_8006E9E0(ot, p, 0x10, 0x18, 10);
+            if (func_8005D8C4()) {
+                func_8005BC48(ot);
+                break;
+            }
+        }
+        func_8005BC48(ot);
+        _type_step(player, value, spin);
+    }
+
+    for (;;) {
+        func_8005D734();
+        p = func_8005BF24(ot, D_80058ACC, 12);
+        p = func_8006E9E0(ot, p, 0x10, 0x18, 10);
+        if (way == 0 && g_Setup->mode != 7) {
+            p = func_8005C108(ot, p, 0x50, 0x44, 0);
+            p = func_8005C108(ot, p, 0xE0, 0x44, 1);
+        }
+        if (g_Setup->mode == 3) {
+            p = func_8005CB70(ot, p, 0x10, 0x20, 10, player, 1);
+        }
+        D_80058ACC = (u32 *)_type_list(ot, p, player, x, value, spin, tilt);
+        func_8005BC48(ot);
+        _type_step(player, value, spin);
+        if (way != 0) {
+            x += way * speed[step++];
+            if (step == 4) { /* out of sight: the next style from the other side */
+                k = *kind + (x > 0 ? -4 : 4);
+                k = k < 0 ? k + 12 : k >= 12 ? k - 12 : k;
+                if (_no_sign(k)) {
+                    k--;
+                }
+                if (*board == 23 && g_Setup->unk4A != k >> 2) {
+                    k &= ~3;
+                    *board = (k >> 2) * 6;
+                }
+                *kind = k;
+                x = x > 0 ? -0x88 : 0x158;
+                value[0] = value[1] = value[2] = 0;
+            }
+            if (step != 10) {
+                continue;
+            }
+            way = 0;
+            step = 0;
+        }
+
+        _use_pad(player);
+        press = sd_main_sel_8007CDAE;
+        k = *kind;
+        if (press & 0x40) {
+            func_80015B70(4, 0x7F, 0);
+            if (*board == 23) {
+                *kind = g_Setup->unk4C + g_Setup->unk4A * 4;
+            } else if ((k & 3) == 3) {
+                *board = (k >> 2) + 18;
+            } else {
+                *board = *board % 6 + (k >> 2) * 6;
+            }
+            chosen = 1;
+            break;
+        }
+        if (press & 0x30) {
+            func_80015B70(5, 0x7F, 0);
+            chosen = 0;
+            break;
+        }
+        moved = 0;
+        if (g_Setup->mode != 7 && (press & 0xA000)) {
+            func_80015B70(2, 0x7F, 0);
+            way = press & 0x2000 ? -1 : 1;
+        } else if (press & 0x4000) {
+            if (*board == 23) { /* from the own board to the first TYPE */
+                *kind = g_Setup->unk4A * 4;
+                *board = g_Setup->unk4A * 6;
+                moved = 1;
+            } else if ((k & 3) != 3 && !_no_sign(k + 1)) {
+                *kind = k + 1;
+                moved = 1;
+            }
+        } else if (press & 0x1000) {
+            if (k >> 2 == g_Setup->unk4A && (k & 3) == 0 && _own_board_mode()) {
+                *kind = g_Setup->unk4C + g_Setup->unk4A * 4;
+                *board = 23;
+                moved = 1;
+            } else if ((k & 3) != 0) {
+                *kind = k - 1;
+                moved = 1;
+            }
+        }
+        if (moved) {
+            func_80015B70(1, 0x7F, 0);
+            value[0] = value[1] = value[2] = 0;
+        }
+    }
+
+    for (;;) {
+        p = func_8005BF24(ot, D_80058ACC, 12);
+        p = _type_list(ot, p, player, x, value, spin, tilt);
+        end = _fly_board(ot, p, 0);
+        func_8005BC48(ot);
+        if (end) {
+            return chosen;
+        }
+        _type_step(player, value, spin);
+    }
+}
+#else
+INCLUDE_ASM(OVL_ASM_DIR, func_8006AF98);
+#endif
+
+#ifdef NON_MATCHING
+/* The chosen style and TYPE with its gauges, and the ring of boards (place[n]: board
+   n of the style); the one in front has brightness shade */
+static void *_board_ring(ShGsOT *ot, void *p, s16 player, s16 place[6][3], s32 shade, s16 *spin, s16 *tilt) {
+    s32 k = D_8007CC64[player], board = D_8007CC68[player];
+    s32 style = k >> 2;
+    s16 value[3];
+    s16 *at;
+    s32 pos[3];
+    s32 i, n;
+
+    if (board == 23) {
+        p = func_800703CC(ot, p, 0x20, 0x58, 10);
+    } else {
+        p = func_8006FEE4(ot, p, 0x20, 0x58, 10, k & 3);
+    }
+    p = func_80070118(ot, p, 0x20, 0x40, 10, style);
+    for (i = 0; i < 3; i++) {
+        value[i] = D_8007CC78[style][k & 3][i] * 9;
+    }
+    p = _board_gauges(ot, p, value);
+    for (i = 0; i < 6; i++) {
+        if (board >= 18) {
+            n = board == 23 ? 23 : style + 18;
+            at = D_8007CCEC[0];
+        } else {
+            n = (board + i) % 6;
+            at = place[n];
+            n += style * 6;
+        }
+        pos[0] = at[0];
+        pos[1] = at[1];
+        pos[2] = at[2];
+        func_8006EFE4(ot, i == 0 ? shade : 0x32, n, player, pos, spin, tilt);
+        if (n >= 18) {
+            break;
+        }
+    }
+    return p;
+}
+
+/* The second word of the title, flying as word 5 */
+static void *_design_word(ShGsOT *ot, void *p, s16 back) {
+    POLY_FT4 *q = _menu_pic(&D_8007CBD0, p, 0, 0x240, 0x100, 0x360, 0x1C7, 0x7F);
+
+    q->u0 = q->u2 = 0x50;
+    q->u1 = q->u3 = 0xA0;
+    q->v0 = q->v1 = 0;
+    q->v2 = q->v3 = 0x18;
+    _set_box(D_8007CCE4, -0x50, -0x58, 0x78, 0x20);
+    func_8005D9B4(ot, D_8007CCE4, back, 5, q);
+    return q + 1;
+}
+#endif
+
+#ifdef NON_MATCHING
+/* Choose the board out of the six of a style: left and right turn the ring. Returns
+   1 chosen, 0 back */
+s16 func_8006CB9C(ShGsOT *ot, s16 player) {
+    static const s16 speed[10] = {6, 8, 10, 10, 13, 6, 4, 4, 2, 1};
+    static const s16 to[2][6][3] = {
+        {{-1, -1, 1}, {-1, 1, -1}, {0, 0, -1}, {1, 1, -1}, {1, -1, 1}, {0, 0, 1}},
+        {{1, -1, 1}, {0, 0, 1}, {-1, -1, 1}, {-1, 1, -1}, {0, 0, -1}, {1, 1, -1}},
+    };
+    s16 *kind = &D_8007CC64[player], *board = &D_8007CC68[player];
+    s16 place[6][3];
+    s16 spin[4] = {0, 0, 0}, tilt[4] = {0, 0, 0x100};
+    s32 way = 0, step = 0; /* way: 1 to the next board, 2 to the one before */
+    s32 first = *board % 6;
+    s32 i, k, end, chosen, style;
+    void *p;
+
+    for (i = 0; i < 6; i++) {
+        for (k = 0; k < 3; k++) {
+            place[(*board + i) % 6][k] = D_8007CCEC[i][k];
+        }
+    }
+    for (end = 0;;) {
+        p = func_8005BF24(ot, D_80058ACC, 12);
+        if (*board < 18) {
+            p = func_80070EEC(ot, p, 10);
+        }
+        p = _board_ring(ot, p, player, place, 0x32, spin, tilt);
+        if (!end) {
+            end = _fly_board(ot, _design_word(ot, p, 1), 1);
+        } else {
+            p = func_8006E9E0(ot, p, 0x10, 0x18, 10);
+            D_80058ACC = (u32 *)func_8006EE24(ot, p);
+            if (func_8005D8C4()) {
+                func_8005BC48(ot);
+                break;
+            }
+        }
+        func_8005BC48(ot);
+        spin[1] += 0x60;
+    }
+
+    for (;;) {
+        func_8005D734();
+        p = D_80058ACC;
+        if (*board < 18) {
+            p = func_80070EEC(ot, p, 10);
+        }
+        p = func_8005BF24(ot, p, 12);
+        p = func_8006E9E0(ot, p, 0x10, 0x18, 10);
+        p = func_8006EE24(ot, p);
+        if (way == 0 && *board < 18) {
+            p = func_8005C108(ot, p, 0x78, 0x8C, 0);
+            p = func_8005C108(ot, p, 0xB8, 0x8C, 1);
+        }
+        if (g_Setup->mode == 3) {
+            p = func_8005CB70(ot, p, 0x10, 0x20, 10, player, 1);
+        }
+        D_80058ACC = (u32 *)_board_ring(ot, p, player, place, way == 0 ? 0x7F : 0x32, spin, tilt);
+        func_8005BC48(ot);
+        spin[1] += 0x60;
+        if (way != 0) {
+            for (i = 0; i < 6; i++) {
+                s16 *at = place[(first + i) % 6];
+
+                at[0] += speed[step] * to[way - 1][i][0] * 32;
+                at[1] += speed[step] * to[way - 1][i][1] * 5;
+                at[2] += speed[step] * to[way - 1][i][2] * 20;
+            }
+            if (++step == 10) {
+                style = *kind >> 2;
+                if (way == 1) {
+                    if (++*board > style * 6 + 5) {
+                        *board = style * 6;
+                    }
+                    first = (first + 1) % 6;
+                } else {
+                    if (--*board < style * 6) {
+                        *board = style * 6 + 5;
+                    }
+                    first = (first + 5) % 6;
+                }
+                way = 0;
+                step = 0;
+            }
+            continue;
+        }
+        _use_pad(player);
+        if (sd_main_sel_8007CDAE & 0x40) {
+            func_80015B70(4, 0x7F, 0);
+            chosen = 1;
+            break;
+        }
+        if (sd_main_sel_8007CDAE & 0x30) {
+            func_80015B70(5, 0x7F, 0);
+            chosen = 0;
+            break;
+        }
+        if (*board < 18 && (sd_main_sel_8007CDAE & 0xA000)) {
+            func_80015B70(3, 0x7F, 0);
+            way = sd_main_sel_8007CDAE & 0x8000 ? 2 : 1;
+        }
+    }
+
+    for (;;) {
+        p = func_8005BF24(ot, D_80058ACC, 12);
+        if (*board < 18) {
+            p = func_80070EEC(ot, p, 10);
+        }
+        p = _board_ring(ot, p, player, place, 0x32, spin, tilt);
+        end = _fly_board(ot, _design_word(ot, p, 0), 0);
+        func_8005BC48(ot);
+        if (end) {
+            return chosen;
+        }
+        spin[1] += 0x60;
+    }
+}
+#else
+INCLUDE_ASM(OVL_ASM_DIR, func_8006CB9C);
+#endif
 
 #include "ovl/shared/s_main_sel_8006E608.c"
 
@@ -2452,7 +2947,81 @@ void *func_8006EE24(ShGsOT *ot, void *p) {
 INCLUDE_ASM(OVL_ASM_DIR, func_8006EE24);
 #endif
 
-INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_8006EFE4);
+#ifdef NON_MATCHING
+/* Faces ready to draw, with a packet for each of the two pictures */
+typedef struct {
+    POLY_FT4 q[2];
+    SVECTOR v[4];
+} MsQuad;
+typedef struct {
+    POLY_FT3 q[2];
+    SVECTOR v[3];
+} MsTri;
+
+extern void RotTransSV();
+extern void SetRotMatrix();
+extern void SetTransMatrix();
+extern s32 RotAverageNclip3();
+extern s32 RotAverageNclip4();
+extern MATRIX *RotMatrix();
+extern MATRIX *TransMatrix();
+extern void GsSetLsMatrix();
+#endif
+
+#ifdef NON_MATCHING
+/* Draw board n at pos: turned by spin around itself, then by tilt. Boarders 5 and 6
+   hold up a sign instead. shade in percent of 0x7F (0x7F itself: 0x75) */
+void func_8006EFE4(ShGsOT *ot, s16 shade, s16 n, s16 player, s32 *pos, s16 *spin, s16 *tilt) {
+    s32 buf = GsGetActiveBuff();
+    s32 who = g_Setup->sel[player].v[0];
+    s32 light = (shade == 0x7F ? 0x75 : shade) * 0x7F / 100;
+    s32 zero[3] = {0, 0, 0};
+    MATRIX turn, place;
+    SVECTOR v[4];
+    s32 flag, depth, z, seen, i, j;
+
+    if (who == 5) {
+        n = 21;
+    }
+    if (who == 6) {
+        n = 22;
+    }
+    RotMatrix(spin, &turn);
+    TransMatrix(&turn, zero);
+    RotMatrix(tilt, &place);
+    TransMatrix(&place, pos);
+    for (i = 0; i < D_8007CBD4[n]; i++) {
+        MsQuad *quad = (MsQuad *)D_8007CC04[n] + i;
+        MsTri *tri = (MsTri *)D_8007CC04[n] + i;
+        POLY_FT4 *q = &quad->q[buf];
+        POLY_FT3 *t = &tri->q[buf];
+        s32 three = who == 5 || who == 6;
+
+        GsSetLsMatrix(&turn);
+        for (j = 0; j < (three ? 3 : 4); j++) {
+            RotTransSV(three ? &tri->v[j] : &quad->v[j], &v[j], &flag);
+        }
+        SetRotMatrix(&place);
+        SetTransMatrix(&place);
+        if (three) {
+            seen = RotAverageNclip3(&v[0], &v[1], &v[2], &t->x0, &t->x1, &t->x2, &depth, &z, &flag);
+        } else {
+            seen = RotAverageNclip4(&v[0], &v[1], &v[2], &v[3], &q->x0, &q->x1, &q->x2, &q->x3, &depth, &z, &flag);
+        }
+        if (seen > 0 && z > 0) {
+            if (three) {
+                t->r0 = t->g0 = t->b0 = light;
+                addPrim(&ot[buf].org[z >> 1], t);
+            } else {
+                q->r0 = q->g0 = q->b0 = light;
+                addPrim(&ot[buf].org[z >> 1], q);
+            }
+        }
+    }
+}
+#else
+INCLUDE_ASM(OVL_ASM_DIR, func_8006EFE4);
+#endif
 
 #ifdef NON_MATCHING
 /* Brightness of a part of the board window */
@@ -2553,16 +3122,6 @@ typedef struct {
     SVECTOR n[4];
     u8 rest[0x20];
 } MsTmdPrim;
-
-/* Faces ready to draw, with a packet for each of the two pictures */
-typedef struct {
-    POLY_FT4 q[2];
-    SVECTOR v[4];
-} MsQuad;
-typedef struct {
-    POLY_FT3 q[2];
-    SVECTOR v[3];
-} MsTri;
 
 extern s32 OpenTMD();
 extern s32 ReadTMD();
@@ -2672,7 +3231,19 @@ s16 func_80070C8C(void *tmd, void *faces) {
 INCLUDE_ASM(OVL_ASM_DIR, func_80070C8C);
 #endif
 
-INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_80070EEC);
+void *func_80070EEC(ShGsOT *ot, void *p, s16 state);
+
+#ifdef NON_MATCHING
+/* The frame around the board in front, 128 x 64 */
+void *func_80070EEC(ShGsOT *ot, void *p, s16 state) {
+    POLY_FT4 *q = _menu_pic(&D_8007CBD0, p, 1, 0x1C0, 0x100, 0x300, 0x1D5, _board_shade(state));
+
+    MENU_PIC(q, 0, 0x48, 0x7F, 0x87, 0x10, -0x68, 0x90, -0x28);
+    return _menu_add(ot, q, 5);
+}
+#else
+INCLUDE_ASM(OVL_ASM_DIR, func_80070EEC);
+#endif
 
 INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_80071110);
 
