@@ -2254,6 +2254,21 @@ NON_MATCHING, the matching build does not (still byte-identical, sha1 checked).
   text are unchanged.
 - Checked: all 15 files match their sha1; both play tests unchanged.
 
+### 149. Forty-sixth batch (1 NON_MATCHING, 4 copies)
+- s_comb_8008BAC8 (bp/comb/free/vs): the end-of-run records flow for one
+  course. It puts the run into the three ranking tables (time and two
+  trick scores, 3 entries of 12 bytes each), the best split times and the
+  best total with two rider names. When a ranking was made it runs the
+  name entry and copies the name to the other new entries. It counts first
+  places to hand out the three bonus boards (4 -> 5 first places in a
+  table) and the extra for 10 in every table, then shows the after-run
+  menu (s_comb_8008CEDC) and returns its choice.
+- The locals that the next screens receive by pointer (vals, ranks,
+  new-best flags, total flag, names, first-place counts) are a struct
+  laid out like the original stack area at sp+0x28.
+- Not exercised by the play tests; only the build checks it.
+- Checked: all 15 files match their sha1; both play tests unchanged.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.
