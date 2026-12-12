@@ -100,3 +100,8 @@ Inside WSL, from the repo root (tools need `third_party/m2c` and `third_party/as
 ## Project log
 
 Every step taken so far is recorded in [docs/WORKLOG.md](docs/WORKLOG.md).
+
+## Third-party code
+
+- `port/libgte_atan.h`: arc tangent table from [PsyCross](https://github.com/OpenDriver2/PsyCross)
+  (MIT licence, copyright 2020 REDRIVER2 Project; the notice is in the file).

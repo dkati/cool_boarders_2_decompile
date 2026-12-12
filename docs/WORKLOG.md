@@ -3264,6 +3264,17 @@ functions (`_rider_jump`, `_rider_turn`, `_rider_lands`, `_rider_takes_off`,
 - Run to the end without input on this build and on the one with only original code: same time
   (1'00"027), same missed count (19), same grade and the same screens.
 
+### 214. Native libgte, part 1: 48 maths functions
+- Looked for public C versions of the PsyQ libraries: PsyCross (MIT), PsyZ (MPL 2.0 and some files without a licence), psy-q-decomp (MIT). None is complete for this game; their model library (libgs) is mostly missing.
+- New `port/libgte.c`: angles, square roots, matrices, the GTE control registers and the point functions (RotTransPers, RotAverage, RotAverageNclip ...). Written from the original code, because the functions must also leave the same values in the GTE registers.
+- The sine and square root tables are worked out when the program starts. The arc tangent table (`port/libgte_atan.h`) comes from PsyCross and equals the game's; its MIT notice is in the file.
+- RotMatrix's own sine table repeats a value at every quarter turn. Kept as it is.
+- New `tools/port/gtetest.sh`: runs the original and the PC version of each function with the same random input and compares result, memory and all GTE registers. 48 functions, 300,000 rounds each, 0 different.
+- It found one difference while writing: the two NclipColor functions have already loaded part of a normal when they stop at a back face.
+- 28 pictures (intro, menus, Titan's Toe, 36 seconds of free ride on White Resort with steering and a fall) are the same as the step 209 build's.
+- Correction to step 210: its "free ride" pictures never left the menus. The new ride also covers the native libgpu, as the step 209 build does not have it.
+- Left in libgte: Clip3*, RCpoly*, GsTMDfast*, GsTMDdiv*.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.

@@ -1,0 +1,52 @@
+# libgte functions to compare: name, then one letter per argument
+#   p  pointer to a buffer of its own      q  the same, or the first argument's buffer
+#   a  angle   i  whole number of any size   n  positive number   s  16-bit number
+#   r  (last) the result in v0 counts too
+rsin ar
+rcos ar
+ratan2 iir
+catan sr
+csqrt nr
+Lzc ir
+SquareRoot0 ir
+SquareRoot12 ir
+VectorNormal pq
+MulMatrix0 ppqr
+MulMatrix ppr
+MulMatrix2 ppr
+TransMatrix ppr
+ScaleMatrix ppr
+TransposeMatrix pqr
+RotMatrix ppr
+RotMatrixX apr
+RotMatrixY apr
+RotMatrixZ apr
+ApplyMatrixLV ppqr
+ApplyMatrixSV ppqr
+RotTransSV ppp
+PushMatrix -
+PopMatrix -
+SetRotMatrix p
+SetTransMatrix p
+SetLightMatrix p
+SetColorMatrix p
+SetBackColor sss
+SetFarColor sss
+SetGeomOffset ss
+ReadGeomOffset pp
+SetGeomScreen s
+ReadGeomScreen r
+SetDQA i
+SetDQB i
+ReadSZfifo3 ppp
+NormalColor pp
+NormalColorCol3 ppppppp
+RotTransPers ppppr
+RotTransPers4 ppppppppppr
+RotAverage3 ppppppppr
+RotAverage4 ppppppppppr
+RotAverageNclip3 pppppppppr
+RotAverageNclip4 pppppppppppr
+RotAverageNclipColorCol3 pppppppppppppppr
+RotAverageNclipColorDpq3 pppppppppppppppr
+RotAverageNclipColorDpq3_1 pppppppppppppppr

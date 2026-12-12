@@ -1,0 +1,148 @@
+/* Runs the original (recompiled) and the PC version of each libgte function with the same random
+ * input and compares the result, the memory and all GTE registers. Built by gtetest.sh. */
+#include <windows.h>
+#include "../../port/gte.c"
+#include "gtetest.h"
+#include <stdio.h>
+#include <stdlib.h>
+
+u64 rt_cycles, rt_next_due = ~0ull;
+u32 rt_last_loop, rt_watch;
+volatile int rt_irq_pending;
+void rt_fn_enter(u32 a) { (void)a; }
+void rt_service_irq(void) {}
+void rt_loop_check(void) {}
+void rt_watch_hit(u32 a, u32 v) { (void)a; (void)v; }
+u32 rt_io_read(u32 a, int n) { (void)a; (void)n; return 0; }
+void rt_io_write(u32 a, u32 v, int n) { (void)a; (void)v; (void)n; }
+void rt_call(CPU *c, u32 a) { (void)c; printf("call to %08X\n", a); }
+void rt_fell_off(CPU *c, u32 a) { (void)c; printf("fell off at %08X\n", a); }
+void rt_break(CPU *c, u32 pc, u32 code) { (void)c; (void)pc; (void)code; }
+void rt_syscall(CPU *c, u32 pc) { (void)c; (void)pc; }
+void rt_bad_insn(CPU *c, u32 pc, u32 w) { (void)c; (void)pc; (void)w; }
+
+#define BUF 0x80100000u
+enum { SLOT = 0x40, BUF_SIZE = SLOT * 16, SP_AT = 0x1F0000 };
+
+static u32 seed = 1;
+static u32 rnd(void)
+{
+    seed ^= seed << 13;
+    seed ^= seed >> 17;
+    seed ^= seed << 5;
+    return seed;
+}
+static u32 any_size(void) /* a number of any magnitude and sign */
+{
+    u32 v = rnd() >> (rnd() & 31);
+    return rnd() & 1 ? -v : v;
+}
+
+static void load_elf(const char *path)
+{
+    FILE *f = fopen(path, "rb");
+    static u8 b[4 << 20];
+    if (!f || !fread(b, 1, sizeof b, f))
+        exit(printf("cannot read %s\n", path));
+    u32 ph = *(u32 *)(b + 28);
+    for (int i = 0; i < *(u16 *)(b + 44); i++) {
+        u32 *p = (u32 *)(b + ph + 32 * i);
+        if (p[0] == 1)
+            memcpy(rt_ram + (p[2] & 0x1FFFFF), b + p[1], p[4]);
+    }
+    fclose(f);
+}
+
+static void random_state(int wild)
+{
+    for (int i = 0; i < 31; i++)
+        gte_write_data(0, i, rnd());
+    for (int i = 0; i < 31; i++)
+        gte_write_ctrl(0, i, rnd());
+    u16 *m = (u16 *)(rt_ram + 0x100000);
+    for (int i = 0; i < BUF_SIZE / 2; i++)
+        m[i] = wild ? rnd() : (s32)(rnd() % 4000) - 2000;
+    if (!wild) { /* a camera that sees the points */
+        for (int i = 0; i < 5; i++)
+            gte_write_ctrl(0, i, i % 2 ? 0 : 4096);
+        for (int i = 5; i < 8; i++)
+            gte_write_ctrl(0, i, i == 7 ? 3000 + rnd() % 8000 : 0);
+        gte_write_ctrl(0, 24, 160 << 16);
+        gte_write_ctrl(0, 25, 120 << 16);
+        gte_write_ctrl(0, 26, 200 + rnd() % 300);
+        gte_write_ctrl(0, 29, 341);
+        gte_write_ctrl(0, 30, 256);
+    } else if (rnd() & 1) { /* words of any size */
+        for (int i = 0; i < BUF_SIZE / 4; i++)
+            ((u32 *)m)[i] = any_size();
+    }
+}
+
+int main(int argc, char **argv)
+{
+    int rounds = argc > 2 ? atoi(argv[2]) : 100000, failed = 0;
+    static CPU start, a, b;
+    static u32 d0[32], k0[32], da[32], ka[32];
+    static u8 m0[BUF_SIZE], ma[BUF_SIZE];
+    if (VirtualAlloc((void *)0x80000000u, RAM_SIZE, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE) != rt_ram)
+        return printf("no memory at 0x80000000\n");
+    load_elf(argv[1]);
+    for (int t = 0; t < test_count; t++) {
+        const Test *f = &tests[t];
+        int bad = 0, want_v0 = strchr(f->sig, 'r') != 0, front = 0;
+        for (int n = 0; n < rounds; n++) {
+            random_state(n % 2);
+            memset(&start, 0, sizeof start);
+            for (int i = 1; i < 32; i++)
+                start.r[i] = rnd();
+            start.r[29] = 0x80000000u + SP_AT;
+            for (int i = 0; f->sig[i] && f->sig[i] != 'r' && f->sig[i] != '-'; i++) {
+                u32 v = BUF + SLOT * i;
+                switch (f->sig[i]) {
+                case 'q': if (rnd() % 4 == 0) v = BUF; break;
+                case 'a': v = n < 65536 ? (u32)(n - 32768) : any_size(); break;
+                case 'i': v = any_size(); break;
+                case 'n': v = any_size() & 0x7FFFFFFF; break;
+                case 's': v = (s16)any_size(); break;
+                }
+                if (i < 4)
+                    start.r[4 + i] = v;
+                else
+                    MEM_SW(start.r[29] + 4 * i, v);
+            }
+            memcpy(d0, d, sizeof d0);
+            memcpy(k0, k, sizeof k0);
+            memcpy(m0, rt_ram + 0x100000, BUF_SIZE);
+            a = b = start;
+            f->orig(&a);
+            memcpy(da, d, sizeof da);
+            memcpy(ka, k, sizeof ka);
+            memcpy(ma, rt_ram + 0x100000, BUF_SIZE);
+            memcpy(d, d0, sizeof d0);
+            memcpy(k, k0, sizeof k0);
+            memcpy(rt_ram + 0x100000, m0, BUF_SIZE);
+            f->ours(&b);
+            front += (s32)a.r[2] > 0;
+            int why = (want_v0 && a.r[2] != b.r[2]) | (memcmp(d, da, sizeof da) != 0) << 1
+                    | (memcmp(k, ka, sizeof ka) != 0) << 2
+                    | (memcmp(rt_ram + 0x100000, ma, BUF_SIZE) != 0) << 3;
+            if (why && !bad++) {
+                printf("%s: round %d differs in%s%s%s%s; args %08X %08X %08X; v0 %08X, ours %08X\n", f->name,
+                       n, why & 1 ? " result" : "", why & 2 ? " GTE-data" : "", why & 4 ? " GTE-control" : "",
+                       why & 8 ? " memory" : "", start.r[4], start.r[5], start.r[6], a.r[2], b.r[2]);
+                for (int i = 0; i < 32; i++)
+                    if (d[i] != da[i] || k[i] != ka[i])
+                        printf("  reg %d: data %08X ours %08X, control %08X ours %08X\n", i, da[i], d[i], ka[i], k[i]);
+            }
+        }
+        printf("%-28s %s", f->name, bad ? "DIFFERENT" : "ok");
+        if (bad)
+            printf(" %d of %d", bad, rounds);
+        if (strstr(f->name, "Nclip"))
+            printf(" (%d%% front faces)", (int)(100.0 * front / rounds));
+        printf("\n");
+        failed += bad != 0;
+    }
+    printf("%d functions, %d different\n", test_count, failed);
+    return failed != 0;
+}

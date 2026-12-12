@@ -99,7 +99,9 @@ library code.
 Step 208: stage 1 is done for single player. All game code that is not sound,
 movie player or two-player mode is C. Those three wait for the end; until then
 the recompiler covers them and the PsyQ libraries. Stage 2 has begun: libgpu's
-system functions are native (step 210, port/libgpu.c).
+system functions are native (step 210, port/libgpu.c), and so are 48 of libgte's
+(step 214, port/libgte.c); left there are the clipping, subdividing and model
+drawing functions.
 
 Stages, each leaving the game playable:
 

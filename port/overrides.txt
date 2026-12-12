@@ -65,5 +65,55 @@ SetDispMask
 PutDispEnv
 GetDispEnv
 
+# libgte (port/libgte.c), checked by tools/port/gtetest.sh
+rsin
+rcos
+ratan2
+catan
+csqrt
+Lzc
+SquareRoot0
+SquareRoot12
+VectorNormal
+MulMatrix0
+MulMatrix
+MulMatrix2
+TransMatrix
+ScaleMatrix
+TransposeMatrix
+RotMatrix
+RotMatrixX
+RotMatrixY
+RotMatrixZ
+ApplyMatrixLV
+ApplyMatrixSV
+RotTransSV
+PushMatrix
+PopMatrix
+SetRotMatrix
+SetTransMatrix
+SetLightMatrix
+SetColorMatrix
+SetBackColor
+SetFarColor
+SetGeomOffset
+ReadGeomOffset
+SetGeomScreen
+ReadGeomScreen
+SetDQA
+SetDQB
+ReadSZfifo3
+NormalColor
+NormalColorCol3
+RotTransPers
+RotTransPers4
+RotAverage3
+RotAverage4
+RotAverageNclip3
+RotAverageNclip4
+RotAverageNclipColorCol3
+RotAverageNclipColorDpq3
+RotAverageNclipColorDpq3_1
+
 # Functions inside an overlay are replaced with "overlay:function" lines
 # (replacements go in port/overlays_ovr.c as ovr_<overlay>_<function>).
