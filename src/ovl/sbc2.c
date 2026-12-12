@@ -406,7 +406,7 @@ INCLUDE_ASM("asm/ovl/sbc2/nonmatchings/sbc2", s_comb_80076864);
 
 #include "ovl/shared/s_comb_80077548.c"
 
-INCLUDE_ASM("asm/ovl/sbc2/nonmatchings/sbc2", s_comb_80077764);
+#include "ovl/shared/s_comb_80077764.c"
 
 #include "ovl/shared/s_comb_80077EE4.c"
 

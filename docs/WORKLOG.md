@@ -2168,6 +2168,17 @@ NON_MATCHING, the matching build does not (still byte-identical, sha1 checked).
   RotTransPers, which returns the same SZ3/4 depth.
 - Checked: all 15 files match their sha1; both play tests unchanged.
 
+### 141. Thirty-eighth batch (1 NON_MATCHING, 8 copies)
+- s_comb_80077764 (bp/comb/free/hp/omt/sbc1/sbc2/vs): the race time
+  M'SS"mmm in green, drawn digit by digit from the digit-strip sprite
+  (the two separator marks sit right after the 9). Written with a small
+  static helper for one number.
+- Lesson: a helper function must sit inside the `#ifdef NON_MATCHING`
+  block too, or the matching build gains extra code (all 8 overlays
+  failed their sha1 until it was moved).
+- The play tests do not show the race timer, so only the build checks it.
+- Checked: all 15 files match their sha1; both play tests unchanged.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.
