@@ -280,4 +280,10 @@ extern u16 GetClut(int x, int y);
 extern void SetDrawMode(DR_MODE *p, int dfe, int dtd, int tpage, RECT *tw);
 extern void SetPolyFT4(POLY_FT4 *p);
 
+/* a light and a 16-byte setting of a course (s_comb_80063E24, s_comb_80097074) */
+typedef struct { s32 x, y, z; u8 r, g, b, pad; } S80063E24_L; /* GsF_LIGHT */
+typedef struct {
+    s32 w[4];
+} S80097074;
+
 #endif /* OVL_SHARED_H */

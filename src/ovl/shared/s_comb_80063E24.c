@@ -1,4 +1,3 @@
-typedef struct { s32 x, y, z; u8 r, g, b, pad; } S80063E24_L; /* GsF_LIGHT */
 typedef struct { s16 dqa; s32 dqb; u8 r, g, b, pad; } S80063E24_F; /* GsFOGPARAM */
 extern S80063E24_L sd_comb_800A5CD8[3];
 extern s32 sd_comb_800A5F00;

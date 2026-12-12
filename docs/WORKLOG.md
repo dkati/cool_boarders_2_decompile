@@ -2497,6 +2497,16 @@ Both are in all 9 race overlays. "Run" is what coverage.sh reports.
 - Runs after every batch from now on, with check_args.py.
 - Checked: all 15 files match their sha1; both play tests byte-identical.
 
+### 165. Sixty-first batch (3 functions, 5 files): race start and race loop
+- s_bp_80061FB0 (bp, omt, sbc1): runs one course from loading to leaving:
+  the race, watching it again, demo, ending pictures (run in sbc1).
+- s_bp_800623D4 (3 versions: bp, omt, sbc1; sbc1's run) and
+  s_comb_80063460 (comb, vs; not run): all that starts afresh with a race.
+  Common code in s_comb_80063460.inc, prototypes in race_calls.inc.
+- shared.h: the types of s_comb_80063E24 and s_comb_80097074 moved there.
+- Checked: all 15 files match their sha1; both play tests byte-identical;
+  check_args.py and check_returns.py find nothing.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.

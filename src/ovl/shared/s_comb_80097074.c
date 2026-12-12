@@ -1,6 +1,3 @@
-typedef struct {
-    s32 w[4];
-} S80097074;
 extern S80097074 sd_comb_800A5AB0;
 extern S80097074 sd_comb_800A5AC0;
 extern S80097074 sd_comb_800A5AD0;
