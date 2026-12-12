@@ -177,7 +177,7 @@ void s_comb_80065BA0(s32 demo) {
 
 INCLUDE_ASM("asm/ovl/comb/nonmatchings/comb", s_comb_80065F5C);
 
-INCLUDE_ASM("asm/ovl/comb/nonmatchings/comb", s_comb_8006963C);
+#include "ovl/shared/s_comb_8006963C.c"
 
 #include "ovl/shared/s_comb_80069814.c"
 
@@ -247,7 +247,7 @@ INCLUDE_ASM("asm/ovl/comb/nonmatchings/comb", s_comb_80069D84);
 
 #include "ovl/shared/s_comb_8006BE3C.c"
 
-INCLUDE_ASM("asm/ovl/comb/nonmatchings/comb", s_free_8006CB5C);
+#include "ovl/shared/s_free_8006CB5C.c"
 
 #include "ovl/shared/s_comb_8006C2C8.c"
 

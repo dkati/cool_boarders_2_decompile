@@ -166,13 +166,13 @@ INCLUDE_ASM("asm/ovl/mode_sel/nonmatchings/mode_sel", s_hp_800885D8);
 
 INCLUDE_ASM("asm/ovl/mode_sel/nonmatchings/mode_sel", s_main_sel_8007926C);
 
-INCLUDE_ASM("asm/ovl/mode_sel/nonmatchings/mode_sel", s_hp_80088E54);
+#include "ovl/shared/s_hp_80088E54.c"
 
 INCLUDE_ASM("asm/ovl/mode_sel/nonmatchings/mode_sel", s_hp_80088F20);
 
-INCLUDE_ASM("asm/ovl/mode_sel/nonmatchings/mode_sel", s_hp_8008836C);
+#include "ovl/shared/s_hp_8008836C.c"
 
-INCLUDE_ASM("asm/ovl/mode_sel/nonmatchings/mode_sel", s_hp_800884D0);
+#include "ovl/shared/s_hp_800884D0.c"
 
 INCLUDE_ASM("asm/ovl/mode_sel/nonmatchings/mode_sel", s_tm_800883D0);
 

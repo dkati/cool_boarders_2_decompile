@@ -2714,6 +2714,22 @@ Both are in all 9 race overlays. "Run" is what coverage.sh reports.
   (SBC2, TM), s_sbc2_80073DE4, s_comb_8006963C, s_hp_80088E54, s_hp_800884D0,
   s_hp_8008836C.
 
+### 175. Score panels, rankings and their menus (batch 68, second part)
+
+- 10 functions from assembly to C, 28 overlay copies: the score panel in its
+  three versions (s_bp_8006A95C, s_free_8006CB5C, s_hp_8006BCD0; all overlays),
+  s_sbc2_80073DE4 (pose before a run; SBC2, TM), s_comb_8006963C (rider past
+  the finish; COMB, VS), s_comb_8008BAC8 (end of a run: ranking, name entry,
+  menu; HP and OMT from one file), s_comb_8008EBB0 (title panel; SBC2 and TM,
+  each its own), s_hp_8008836C, s_hp_800884D0, s_hp_80088E54 (the ranking
+  screen; HP, MAIN_SEL, MODE_SEL, TM).
+- Oddity of the original: HP keeps the name of a new best trick but does not
+  write its points back in this function.
+- Checks: 15 files match, PC build and play tests pass, pictures unchanged,
+  audits silent; number check: 37 compared, 3 listed (array members with their
+  own symbol, harmless). HP, OMT, SBC2, TM, COMB, VS and the menus are compiled
+  and compared only, no play test runs them.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.

@@ -1,0 +1,61 @@
+/* for: sbc2 tm */
+extern s16 sd_omt_8009BD3C;   /* palette order, 1 or 2 */
+extern void func_80016860();
+extern void s_comb_800809F4(s16 mode);
+extern void s_comb_80080938(s16 mode);
+extern void s_comb_80069D40();  /* start a tune */
+extern void s_bp_80071D78(u8 *r, s32 pose, s32 a2, s32 from);
+
+#ifdef NON_MATCHING
+/* One frame of the pose before a run; t counts down (-1 starts at 0x82, -2 at
+   0x46). Poses 0x60, 0x61, 0x62 and the stance; player 1 gets the sounds.
+   With hold, t stops at 0x47. Returns the new t. */
+s32 s_sbc2_80073DE4(u8 *r, s32 t, s32 hold) {
+    s8 who = r[RO(0x491E)];
+
+    if (t == -1) {
+        t = 0x82;
+    } else if (t == -2) {
+        t = 0x46;
+    }
+    if (t >= 0x47) {
+        s_bp_80071D78(r, 0x60, 1, 0);
+        if (hold && t < 0x48) {
+            return t;
+        }
+    } else if (t >= 0x29) {
+        if (t == 0x46) {
+            *(s32 *)(r + 0x7C8) = 0;
+            if (who <= 0) {
+                func_80016860(0x10, 0x80);
+#ifdef OVL_TM
+                s_comb_80069D40(1);
+#else
+                s_comb_80069D40(0);
+                sd_omt_8009BD3C = (*(u16 *)(*(u8 **)(r + RO(0x4920)) + 0x58) & 1) ? 1 : 2;
+                s_comb_80080938(sd_omt_8009BD3C);
+#endif
+            }
+        }
+        s_bp_80071D78(r, 0x61, 1, 0);
+    } else if (t < 0x1F) {
+        if (t == 0x1E) {
+            s_comb_800809F4(sd_omt_8009BD3C);
+            s_comb_800966A8((SVECTOR *)(r + 0x1D8));
+            s_bp_80061C88(r, 0);
+            if (who <= 0) {
+                func_80016860(0x19, 0x80);
+#ifdef OVL_TM
+                s_comb_80069D40(2);
+#else
+                s_comb_80069D40(1);
+#endif
+            }
+        }
+        s_bp_80071D78(r, t < 0xB ? *(s16 *)(r + RO(0xC54)) + 0x24 : 0x62, 1, -1);
+    }
+    return t - 1;
+}
+#else
+INCLUDE_ASM(OVL_ASM_DIR, s_sbc2_80073DE4);
+#endif
