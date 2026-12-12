@@ -2507,6 +2507,21 @@ Both are in all 9 race overlays. "Run" is what coverage.sh reports.
 - Checked: all 15 files match their sha1; both play tests byte-identical;
   check_args.py and check_returns.py find nothing.
 
+### 166. Sixty-second batch (6 functions, 19 files): hitting things
+- s_comb_800728EC: bounce off a wall, a post or another rider; by speed,
+  angle and kind of wall the rider staggers or falls. 7 versions from one
+  s_comb_800728EC.inc (free's run 7 times): they differ in where the rider's
+  late fields are, the cry, and bp's hit sounds. Its two tables are written
+  in C (checked: the same bytes in all 8 overlays).
+- s_comb_80073254: slide along a wall, 5 versions (not run). hp also says one
+  of three things at the first touch.
+- s_comb_80071A38 and its twin s_bp_8006FF34: a post, tree or rider near the
+  path (the first run 88 times, the twin not run).
+- s_bp_80062D38 (3 versions), s_hp_80062EB0 (2): memory of the moving course
+  parts (not run).
+- Checked: all 15 files match their sha1; both play tests byte-identical;
+  both audits find nothing.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.

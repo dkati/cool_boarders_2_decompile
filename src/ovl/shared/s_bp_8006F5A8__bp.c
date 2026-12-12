@@ -14,7 +14,7 @@ extern void func_80016860();
 #define WH_SEEN D_8009EAC8
 #define WH_DIST D_8009EAB4
 #define WH_WAIT D_8009EAB0
-#define WH_RUMBLE
+#define WH_SOUND
 #include "ovl/shared/s_comb_80070E10.inc"
 
 s32 s_bp_8006F5A8(u8 *r, s32 *from, s32 *to, s32 h) {
