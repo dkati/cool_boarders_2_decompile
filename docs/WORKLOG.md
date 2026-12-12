@@ -3141,6 +3141,21 @@ functions (`_rider_jump`, `_rider_turn`, `_rider_lands`, `_rider_takes_off`,
 - Nothing single-player is left as assembly in main_sel.
 - Only compiled, not tested.
 
+### 203. mode_sel: the mode menu itself (batch 95)
+
+- 43 functions in C: the title and the menu's main loop (ovl_mode_sel_entry), its
+  buttons (func_8005B3C8), the hidden button orders (func_8005CA78, 8005CC60,
+  8005CE90, 8005D078), the words that jump forward (func_8005E85C, 8005F9C0,
+  80060B34, 80060F38, 80062544, 80062B00), the screen with the moving pictures
+  (func_8005D0FC, 80063C58, 80063FC4, 800641F0, 80064504), the breaking picture at
+  the end (func_8005B7D4), the options with volumes, records and name
+  (func_80064668, 80065BD4, 80065D70, 80066018, 80066208 and their pictures) and
+  the memory card box (func_80067878).
+- Found in the original: 8 x 6 pieces of the breaking picture are numbered as
+  if there were 4 in a column, so some of them move together. Kept.
+- The volumes still do nothing on the PC (func_80015EC8 is sound, last stage).
+- Only compiled, not tested.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.
