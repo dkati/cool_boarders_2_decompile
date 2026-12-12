@@ -2159,6 +2159,15 @@ NON_MATCHING, the matching build does not (still byte-identical, sha1 checked).
 - The demo race's camera gives the same frames on all three courses.
 - Checked: all 15 files match their sha1; both play tests unchanged.
 
+### 140. Thirty-seventh batch (1 NON_MATCHING, 8 copies)
+- s_comb_8007A648 (bp/comb/free/hp/omt/sbc1/sbc2/tm): the snow spray
+  behind the board. Each live point of the spray trail (between two points
+  on odd frames) is projected and drawn as a semi-transparent textured
+  quad, tall near the board and shrinking along the trail, sorted by depth.
+  The original runs the GTE inline (lwc2/rtps/swc2/mfc2 SZ3); the C uses
+  RotTransPers, which returns the same SZ3/4 depth.
+- Checked: all 15 files match their sha1; both play tests unchanged.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.
