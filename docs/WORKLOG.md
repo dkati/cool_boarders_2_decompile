@@ -2201,6 +2201,14 @@ NON_MATCHING, the matching build does not (still byte-identical, sha1 checked).
 - Not exercised by the play tests (hp/omt modes); only the build checks it.
 - Checked: all 15 files match their sha1; both play tests unchanged.
 
+### 144. Forty-first batch (1 NON_MATCHING, 3 copies)
+- s_comb_80063714 (comb/free/vs): course start-up for the race modes, the
+  same steps as s_bp_8006268C (step 143) plus a second course texture
+  (0x300,0x1F4) and comb's own globals; both texture packs are relocated
+  without a NULL check here.
+- The demo races load through it: same courses, rider and board textures.
+- Checked: all 15 files match their sha1; both play tests unchanged.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.

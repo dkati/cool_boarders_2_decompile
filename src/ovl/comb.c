@@ -131,7 +131,7 @@ INCLUDE_ASM("asm/ovl/comb/nonmatchings/comb", func_80063020);
 
 INCLUDE_ASM("asm/ovl/comb/nonmatchings/comb", s_comb_80063460);
 
-INCLUDE_ASM("asm/ovl/comb/nonmatchings/comb", s_comb_80063714);
+#include "ovl/shared/s_comb_80063714.c"
 
 INCLUDE_ASM("asm/ovl/comb/nonmatchings/comb", s_comb_80063D2C);
 
