@@ -3228,6 +3228,18 @@ functions (`_rider_jump`, `_rider_turn`, `_rider_lands`, `_rider_takes_off`,
   button numbers. Not tested with a real pad.
 - CB2_POKE: writes into PS1 memory at a frame (tests).
 
+### 210. Stage 2 begins: libgpu is native (port/libgpu.c)
+- 29 functions of PsyQ's LIBGPU SYS.OBJ replaced by C written against the renderer: ResetGraph,
+  Clear/Load/Store/MoveImage, ClearOTag(R), DrawOTag, DrawPrim, Put/GetDrawEnv, Put/GetDispEnv,
+  SetDrawMode, SetTexWindow and so on. Read from the original code.
+- The PS1 command queue, the GPU's DMA transfers and the waiting loops are gone for these calls:
+  drawing happens at once and DrawSync never waits. The game never sets a DrawSyncCallback.
+- gpu.c got direct calls (gpu_load, gpu_store, gpu_fill, gpu_show, gpu_set_display).
+- The functions that only build primitives in memory (PRIM.OBJ, EXT.OBJ, FONT.OBJ) and libgs are
+  still recompiled; they touch no hardware.
+- Checked against the build of step 209: 24 pictures (intro movie, menus, Titan's Toe with result
+  and ranking, a free ride) are the same pixel for pixel.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.

@@ -551,6 +551,50 @@ void gpu_gp1(u32 w)
     }
 }
 
+/* ---- direct calls for libgpu.c -------------------------------------------- */
+void gpu_reset(void)
+{
+    gpu_gp1(0);
+}
+
+void gpu_show(int on)
+{
+    g.disp_enabled = on;
+}
+
+void gpu_set_display(int x, int y, int mode)
+{
+    g.disp_x = x & 0x3FE;
+    g.disp_y = y & 0x1FF;
+    g.disp_mode = (u32)mode;
+}
+
+void gpu_fill(int x, int y, int w, int h, u32 rgb)
+{
+    u16 c = rgb24to15(rgb);
+    for (int j = 0; j < h && y + j < 512; j++)
+        for (int i = 0; i < w && x + i < 1024; i++)
+            if (y + j >= 0 && x + i >= 0)
+                gpu_vram[y + j][x + i] = c;
+}
+
+void gpu_load(int x, int y, int w, int h, const u16 *p)
+{
+    for (int j = 0; j < h; j++)
+        for (int i = 0; i < w; i++, p++) {
+            u16 *d = &gpu_vram[(y + j) & 511][(x + i) & 1023];
+            if (!(g.check_mask && (*d & 0x8000)))
+                *d = *p | (g.set_mask ? 0x8000 : 0);
+        }
+}
+
+void gpu_store(int x, int y, int w, int h, u16 *p)
+{
+    for (int j = 0; j < h; j++)
+        for (int i = 0; i < w; i++)
+            *p++ = gpu_vram[(y + j) & 511][(x + i) & 1023];
+}
+
 u32 gpu_status(void)
 {
     static u32 odd;

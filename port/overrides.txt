@@ -34,5 +34,36 @@ CdStatus
 DMACallback
 InterruptCallback
 
+# graphics (libgpu.c)
+ResetGraph
+SetGraphDebug
+GetGraphDebug
+SetGraphQueue
+GetGraphType
+DrawSyncCallback
+DrawSync
+GetODE
+ClearImage
+ClearImage2
+LoadImage
+StoreImage
+MoveImage
+ClearOTag
+ClearOTagR
+DrawPrim
+DrawOTag
+DrawOTagEnv
+SetTexWindow
+SetDrawArea
+SetDrawOffset
+SetPriority
+SetDrawMode
+SetDrawEnv
+PutDrawEnv
+GetDrawEnv
+SetDispMask
+PutDispEnv
+GetDispEnv
+
 # Functions inside an overlay are replaced with "overlay:function" lines
 # (replacements go in port/overlays_ovr.c as ovr_<overlay>_<function>).
