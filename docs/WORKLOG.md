@@ -2283,6 +2283,15 @@ NON_MATCHING, the matching build does not (still byte-identical, sha1 checked).
 - The demo runs through its off-rail path every frame: unchanged.
 - Checked: all 15 files match their sha1; both play tests unchanged.
 
+### 151. Forty-eighth batch (1 NON_MATCHING, 4 copies)
+- s_bp_8006B29C (bp/omt/sbc1/tm): the bp-layout twin of the rail
+  grinding from step 150. It was generated from the comb file: fields
+  0x48xx/0x49xx are 8 lower, 0xC5C -> 0xC54, and three callees have bp
+  names (8006F5A8, 8006FB10, 8006BCA0). The instruction lists of the
+  two copies differ only in those.
+- Not exercised by the play tests; only the build checks it.
+- Checked: all 15 files match their sha1; both play tests unchanged.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.
