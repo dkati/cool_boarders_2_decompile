@@ -2,7 +2,290 @@
 #include "ovl/shared.h"
 #define OVL_ASM_DIR "asm/ovl/main_sel/nonmatchings/main_sel"
 
-INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", ovl_main_sel_entry);
+extern u32 D_8007AE40[3];      /* DR_MODE before the semi-transparent parts */
+extern u8 D_8007AE4C;          /* link cable: this side's state */
+extern u8 D_8007AE50;          /* the other side's, 0xFF = it is gone */
+extern s32 D_8005AB5C;         /* link state: 1 leads, 2 follows, -1 broken */
+extern s16 D_8007AE3C;         /* who pressed the button: 0 pad 1, 1 pad 2 */
+extern u32 *D_8007CDA0;        /* the ghost: first word 0 = there is none */
+extern u32 *D_80058ACC;        /* next free primitive */
+extern void func_80015B70();   /* sound: effect */
+extern void func_80015C8C();   /* sound */
+extern void func_80015E18();   /* sound: voice */
+extern void func_80015FC8(void);
+extern void func_80016010();
+extern s16 func_80016220(void);
+extern void func_8001728C();   /* music: stop */
+extern void func_80017074();   /* music: play */
+extern s32 func_8001C67C(GameState *state, s32 arg1); /* load the next part */
+extern u8 func_8001BCB4(s32 timeout, u8 value);
+s16 func_8005B6C8(s16 item, s16 *ask);
+void s_main_sel_8005BA2C(ShGsOT *ot);
+void func_8005BC48(ShGsOT *ot);
+void *func_8005BF24(ShGsOT *ot, void *p, s16 state);
+void *func_8005D33C(ShGsOT *ot, void *p, s16 n);
+void s_main_sel_8005D7D0();
+void func_8005E3AC(void);
+void *func_8005E3F0(ShGsOT *ot, void *p, char *s, s32 x, s32 y, s16 colour, s16 font);
+void func_8005FE6C(ShGsOT *ot, s16 player);
+void func_8006040C(u32 *file);
+void func_80064D54(ShGsOT *ot);
+void func_80065BE8(u32 *file);
+void func_8006A660(ShGsOT *ot, s16 player);
+void func_8006AA78(u32 *file);
+s16 func_80071110(ShGsOT *ot);
+void func_80071A94(ShGsOT *ot);
+void *s_comb_800896C0(u_long *ot, void *p, s32 hit, s32 *st, s32 x, s32 y);
+void *s_omt_800860A0(u_long *ot, void *p, s32 keys, s32 *st, s32 x, s32 y);
+void *s_hp_800884D0(u_long *ot, void *p, s32 keys, s32 *st, s32 x, s32 y);
+
+#ifdef NON_MATCHING
+static void _area(RECT *r, s32 x, s32 y, s32 w, s32 h) {
+    r->x = x;
+    r->y = y;
+    r->w = w;
+    r->h = h;
+}
+#endif
+
+#ifdef NON_MATCHING
+/* The menu before a race. state: unk4 ghost, unk8 and unkC[0] files, unkC[1] what
+   to do with the ghost (2: forget it). Returns the next part of the game */
+s16 ovl_main_sel_entry(GameState *state) {
+    ShGsOT ot[2];
+    u32 *boarders = (u32 *)state->unk8;
+    u32 *courses = (u32 *)state->unkC[0];
+    u32 *ghost = (u32 *)state->unk4;
+    s16 keep = state->unkC[1];
+    s16 ask = 0;   /* the question on the screen; 2: ending without a race */
+    s32 item = 0, last = 0;
+    s32 replay = 0;
+    s32 signs = 0;
+    void *saved = NULL;
+    s32 mode, i, r;
+    RECT area;
+    void *p;
+    u_long *org;
+    s32 st[8];
+
+    func_80015FC8();
+    VSync(3);
+    func_80016010(g_Setup->mode == 0 ? 4 : 2, 3, -1);
+    while (func_80016220() != 0) {
+    }
+    func_80017074(3, 2);
+    s_main_sel_8005BA2C(ot);
+    func_8006040C(boarders);
+    func_80065BE8(courses);
+    func_8006AA78(courses);
+    func_8005E3AC();
+    SetDrawMode((DR_MODE *)D_8007AE40, 0, 0, GetTPage(0, 1, 0x140, 0xF0) & 0xFFFF, 0);
+    D_8007AE3C = 0;
+    g_Setup->unk16 = g_Setup->unk14;
+    if (g_Setup->mode == 3) {
+        g_Setup->sel[0].v[1] = 2;
+        g_Setup->sel[1].v[1] = 2;
+    }
+    D_8007CDA0 = ghost;
+    if (keep == 2) {
+        keep = 0;
+        *ghost = 0;
+    }
+    if (keep == 0 && g_Setup->mode == 0 && g_Setup->unk14 != 0) {
+        _area(&area, 0, 0, 0x140, 0x100);
+        saved = func_8001F1A0(0x50000);
+        StoreImage(&area, saved);
+        DrawSync(0);
+    }
+    if (g_Setup->mode == 0) { /* no boards with a sign in the competition */
+        signs = g_Setup->unk3A;
+        g_Setup->unk3A = 0;
+    }
+    mode = g_Setup->mode;
+    if ((mode == 2 || mode == 5 || mode == 7 || mode == 8) && g_Setup->unk4A != -1) {
+        /* the player's own board: the model's picture, his colours and picture */
+        s_main_sel_8005D7D0(courses + courses[g_Setup->unk4A + 5]);
+        _area(&area, 0x300, 0x1EA, 0x100, 1);
+        LoadImage(&area, (u_long *)0x801F1E00);
+        _area(&area, 0x340, 0x140, 0x40, 0x40);
+        LoadImage(&area, (u_long *)0x801F2000);
+    }
+    D_8007AE4C = 5;
+    D_8007AE50 = 5;
+    if (mode == 4 && func_8001BCB4(-1, 5) != 5) {
+        D_8007AE4C = 0xFF;
+    }
+
+    for (;;) {
+        if (g_Setup->mode == 4 && ((D_8007AE50 & 0xF) >= 5 ? D_8007AE4C == 0xFF : 1)) {
+            ask = 2;
+            break;
+        }
+        if (ask != 0) {
+            p = func_8005BF24(ot, D_80058ACC, 11);
+            p = func_8005D33C(ot, p, ask);
+        } else {
+            p = func_8005BF24(ot, D_80058ACC, item);
+        }
+        D_80058ACC = (u32 *)p;
+        func_8005BC48(ot);
+        item = func_8005B6C8(item, &ask);
+        if (last != (item & 0xF) && ask == 0) {
+            func_80015B70(0, 0x7F, 0);
+            last = item;
+        }
+        if (item & 0x4000) { /* back */
+            if (ask != 0) {
+                ask = 0;
+            } else if ((g_Setup->mode != 0 || g_Setup->unk14 == 0) && g_Setup->mode != 4) {
+                ask = 1;
+            }
+            item &= 0xF;
+            continue;
+        }
+        if (item & 0x8000) {
+            item &= 0xF;
+            if (ask == 2) {
+                break;
+            }
+            if (ask == 1) {
+                ask = 0;
+                continue;
+            }
+            if (item == 4) {
+                func_80015E18(0x20000, 2);
+                break;
+            }
+            switch (item) {
+            case 0:
+                func_80015B70(4, 0x7F, 0);
+                func_8005FE6C(ot, D_8007AE3C);
+                break;
+            case 1:
+                if (D_8005AB5C == 2) {
+                    func_80015B70(6, 0x7F, 0);
+                } else {
+                    func_80015B70(4, 0x7F, 0);
+                    replay = func_80071110(ot);
+                }
+                break;
+            case 2:
+                if (D_8005AB5C == 2) {
+                    func_80015B70(6, 0x7F, 0);
+                } else {
+                    func_80015B70(4, 0x7F, 0);
+                    func_80064D54(ot);
+                }
+                break;
+            case 3:
+                if (g_Setup->sel[D_8007AE3C].v[0] >= 5) {
+                    func_80015B70(6, 0x7F, 0);
+                } else {
+                    func_80015B70(4, 0x7F, 0);
+                    func_8006A660(ot, D_8007AE3C);
+                }
+                break;
+            case 5:
+                mode = g_Setup->mode;
+                func_80015B70(mode >= 2 && mode <= 4 ? 4 : 6, 0x7F, 0);
+                func_80071A94(ot);
+                break;
+            }
+        }
+        if (replay != 0) {
+            break;
+        }
+    }
+
+    if (replay != 0) {
+        DrawSync(0);
+        func_8001728C();
+        if (keep == 0 && g_Setup->mode == 0 && g_Setup->unk14 != 0) {
+            func_8001F378(saved);
+        }
+        func_8001F378(boarders);
+        func_8001F378(courses);
+        g_Setup->mode = 2;
+        func_8001C67C(state, 1);
+        return 3;
+    }
+
+    if (D_8007AE4C != 0xFF) {
+        D_8007AE4C = 6;
+    }
+    if (D_8005AB5C == 1) {
+        D_8007AE4C |= (g_Setup->unk1E << 4) | (g_Setup->unk1C << 6);
+    }
+    for (i = 0;;) {
+        D_80058ACC = (u32 *)func_8005BF24(ot, D_80058ACC, 11);
+        func_8005BC48(ot);
+        if (g_Setup->mode == 4) { /* until the other side is ready too */
+            if (D_8007AE4C == 0xFF) {
+                ask = 2;
+                break;
+            }
+            if ((D_8007AE50 & 0xF) == 6) {
+                break;
+            }
+        } else if (++i >= 16) {
+            break;
+        }
+    }
+    if (D_8005AB5C == 2) {
+        g_Setup->unk1E = (D_8007AE50 >> 4) & 1;
+        g_Setup->unk1C = D_8007AE50 >> 6;
+    }
+    mode = g_Setup->mode;
+    if (ask == 0 && mode != 0 && mode != 8) { /* the records while loading */
+        for (i = 0; i < 11; i++) {
+            org = (u_long *)ot[GsGetActiveBuff()].org;
+            p = func_8005E3F0(ot, D_80058ACC, "NOW LOADING...", 0xC0, 0x38, 1, 1);
+            if (mode >= 2 && mode <= 4) {
+                st[0] = st[1] = g_Setup->unk14;
+                st[2] = st[3] = st[4] = st[5] = st[6] = 0;
+                p = s_comb_800896C0(org, p, -1, st, -0xA0, -0x78);
+            } else if (mode == 5) {
+                st[0] = st[1] = g_Setup->unk14 - 10;
+                st[2] = 1;
+                st[3] = -1;
+                st[4] = st[5] = 0;
+                p = s_omt_800860A0(org, p, -1, st, -0xA0, -0x78);
+            } else if (mode == 7) {
+                st[0] = 1;
+                st[1] = -1;
+                st[2] = st[3] = 0;
+                p = s_hp_800884D0(org, p, -1, st, -0xA0, -0x78);
+            }
+            D_80058ACC = (u32 *)p;
+            func_8005BC48(ot);
+        }
+    }
+    if (g_Setup->mode == 0) {
+        s_main_sel_8005D7D0(courses + courses[12]);
+        s_main_sel_8005D7D0(courses + courses[13]);
+        DrawSync(0);
+        g_Setup->unk3A = signs;
+    }
+    DrawSync(0);
+    func_8001728C();
+    if (keep == 0 && g_Setup->mode == 0 && g_Setup->unk14 != 0) {
+        func_8001F378(saved);
+    }
+    func_8001F378(boarders);
+    func_8001F378(courses);
+    if (ask == 2) {
+        func_8001C130(state, 1);
+        return 3;
+    }
+    if (g_Setup->mode == 0) {
+        func_80015C8C(0xDC9, 0x800000, 8, 0xC0);
+    }
+    r = func_8001C67C(state, 0);
+    return g_Setup->mode == 0 ? r : g_Setup->mode == 8 ? 3 : 6;
+}
+#else
+INCLUDE_ASM(OVL_ASM_DIR, ovl_main_sel_entry);
+#endif
 
 extern u16 sd_main_sel_8007CDA6, sd_main_sel_8007CDA8;   /* held, ports 1 and 2 */
 extern u16 sd_main_sel_8007CDAE, sd_main_sel_8007CDB0;   /* new presses */
@@ -3245,11 +3528,106 @@ void *func_80070EEC(ShGsOT *ot, void *p, s16 state) {
 INCLUDE_ASM(OVL_ASM_DIR, func_80070EEC);
 #endif
 
-INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_80071110);
+extern POLY_FT4 *D_8007CD34;
+extern s16 D_8007CD38[4];      /* box of the word OPTION */
+extern s16 D_8007CD40;         /* GHOST in the options: 0 load, 1 save, 2 replay */
+void *func_80072368(ShGsOT *ot, void *p, s16 state, s32 x, s32 y);
+void *func_80072D00(ShGsOT *ot, void *p, s16 state);
+s16 func_800733FC(s16 state);
+void func_80073980(ShGsOT *ot, s16 save);
 
-extern void *func_80071CEC();
-extern void *func_80072368();
-extern void *func_800727A0();
+#ifdef NON_MATCHING
+/* The word OPTION flying from the menu to the window (to = 1) or back to its place */
+static s32 _fly_option(ShGsOT *ot, void *p, s16 back) {
+    POLY_FT4 *q = _menu_pic(&D_8007CD34, p, 0, 0x1C0, 0x100, 0x310, 0x1C7, 0x7F);
+
+    q->u0 = q->u2 = 0x90;
+    q->u1 = q->u3 = 0xFF;
+    q->v0 = q->v1 = 0x90;
+    q->v2 = q->v3 = 0xBF;
+    D_80058ACC = (u32 *)(q + 1);
+    return func_8005D9B4(ot, D_8007CD38, back, 3, q);
+}
+#endif
+
+#ifdef NON_MATCHING
+/* The option window from the menu and back. Returns 1 to show the ghost's race
+   (replay), 0 back to the menu */
+s16 func_80071110(ShGsOT *ot) {
+    static const s16 arrow[4][2] = {{8, 62}, {168, 62}, {8, 118}, {168, 118}};
+    s32 state = 0, menu, end;
+    void *p;
+
+    _set_box(D_8007CD38, 0x2D, -0x70, 0x70, 0x30);
+    do {
+        end = _fly_option(ot, func_8005BF24(ot, D_80058ACC, 11), 0);
+        func_8005BC48(ot);
+    } while (!end);
+    _set_box(D_8007CD38, -0x98, -0x70, 0x70, 0x30);
+    for (end = 0;;) {
+        p = func_80072D00(ot, D_80058ACC, 4);
+        if (!end) {
+            end = _fly_option(ot, p, 1);
+        } else {
+            D_80058ACC = (u32 *)func_80072368(ot, p, 9, 8, 8);
+            if (func_8005D8C4()) {
+                func_8005BC48(ot);
+                break;
+            }
+        }
+        func_8005BC48(ot);
+    }
+
+    do {
+        func_8005D734();
+        p = func_80072368(ot, D_80058ACC, 9, 8, 8);
+        p = func_80072D00(ot, p, state);
+        if (!(state & 0x100)) {
+            p = func_8005C108(ot, p, arrow[state][0], arrow[state][1], 1);
+        }
+        D_80058ACC = (u32 *)p;
+        func_8005BC48(ot);
+        _use_both_pads();
+        state = func_800733FC(state);
+        if (state == -3) {
+            func_80073980(ot, D_8007CD40);
+            state = 0x102;
+        }
+        if (state == -2) {
+            return 1;
+        }
+    } while (state != -1);
+
+    do {
+        end = _fly_option(ot, func_80072D00(ot, D_80058ACC, 4), 0);
+        func_8005BC48(ot);
+    } while (!end);
+    menu = 11;
+    _set_box(D_8007CD38, 0x2D, -0x70, 0x70, 0x30);
+    for (end = 0;;) {
+        p = func_8005BF24(ot, D_80058ACC, menu);
+        if (!end) {
+            end = _fly_option(ot, p, 1);
+        } else {
+            D_80058ACC = (u32 *)p;
+            if (func_8005D8C4()) {
+                func_8005BC48(ot);
+                return 0;
+            }
+        }
+        func_8005BC48(ot);
+        if (end) {
+            menu = 9;
+        }
+    }
+}
+#else
+INCLUDE_ASM(OVL_ASM_DIR, func_80071110);
+#endif
+
+void *func_80071CEC(ShGsOT *ot, void *p, s16 state);
+void *func_80072368(ShGsOT *ot, void *p, s16 state, s32 x, s32 y);
+void *func_800727A0(ShGsOT *ot, void *p, s16 state);
 
 #ifdef NON_MATCHING
 /* The music part of the menu (item 5; state 13: its window is open). With L1 held,
@@ -3349,23 +3727,498 @@ void func_80071A94(ShGsOT *ot) {
 INCLUDE_ASM(OVL_ASM_DIR, func_80071A94);
 #endif
 
-INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_80071CEC);
+extern s16 D_8007CD10, D_8007CD14; /* START: step of the jump, frames since the last */
+extern s16 D_8007CD18, D_8007CD1C; /* the same of OPTION */
+extern s16 D_8007CD20, D_8007CD24; /* and of the music */
+extern char D_8007ACA8[][2][13];   /* names of the pieces of music, two lines */
 
-INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_80072368);
+#ifdef NON_MATCHING
+/* The part of the menu that is chosen jumps forward every 31 frames. Returns how
+   far its edges are out */
+static s32 _jump(s32 on, s16 *step, s16 *wait) {
+    static const s16 grow[8] = {0, 15, 30, 20, 16, 12, 8, 0};
 
-INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_800727A0);
+    if (on) {
+        if (++*step >= 8) {
+            *step = 7;
+        }
+        if (++*wait >= 31) {
+            *wait = 0;
+            *step = 0;
+        }
+    } else {
+        *step = 0;
+        *wait = 0;
+    }
+    return grow[*step];
+}
+#endif
 
-INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_80072D00);
+#ifdef NON_MATCHING
+/* The START part of the menu (item 4): the word over its sign */
+void *func_80071CEC(ShGsOT *ot, void *p, s16 state) {
+    s32 on = state == 4;
+    s32 shade = on ? 0x7F : state == 11 ? 0x32 : 0x4C;
+    s32 d = _jump(on, &D_8007CD10, &D_8007CD14);
+    POLY_FT4 *q = _menu_pic(&D_8007CD34, p, 0, 0x240, 0x100, 0x300, 0x1CF, shade);
 
-INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_800733FC);
+    setSemiTrans(q, !on);
+    MENU_PIC(q, 0x90, 0x48, 0xCF, 0x77, -0x8C - d, 0x26 - d, d - 0x4C, d + 0x56);
+    q = _menu_pic(&D_8007CD34, _menu_add(ot, q, on ? 0x1FFB : 0x1FFC), 0, 0x240, 0x100, 0x370, 0x1C7, shade);
+    setSemiTrans(q, !on);
+    MENU_PIC(q, 0x50, 0x48, 0x90, 0x78, -0x8C, 0x26, -0x4C, 0x56);
+    return _menu_add(ot, q, on ? 0x1FFB : 0x1FFC);
+}
+#else
+INCLUDE_ASM(OVL_ASM_DIR, func_80071CEC);
+#endif
 
-INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_80073980);
+#ifdef NON_MATCHING
+/* The word OPTION (item 1; state 9: in its window); only the races have one */
+void *func_80072368(ShGsOT *ot, void *p, s16 state, s32 x, s32 y) {
+    s32 on = state == 1 || state == 9;
+    s32 mode = g_Setup->mode;
+    POLY_FT4 *q;
+    s32 d;
 
-INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_80073C78);
+    if (mode < 2 || mode > 4) {
+        return p;
+    }
+    d = _jump(state == 1, &D_8007CD18, &D_8007CD1C);
+    q = _menu_pic(&D_8007CD34, p, 0, 0x1C0, 0x100, 0x310, 0x1C7, on ? 0x7F : state == 11 ? 0x32 : 0x4C);
+    MENU_PIC(q, 0x90, 0x90, 0xFF, 0xBF, x - d - 0xA0, y - d - 0x78, x + d - 0x30, y + d - 0x48);
+    return _menu_add(ot, q, on ? 0x1FFA : 0x1FFE);
+}
+#else
+INCLUDE_ASM(OVL_ASM_DIR, func_80072368);
+#endif
+
+#ifdef NON_MATCHING
+/* The music part of the menu with the name of the piece. Where there is nothing to
+   choose the piece is set here */
+void *func_800727A0(ShGsOT *ot, void *p, s16 state) {
+    s32 on = state == 5;
+    POLY_FT4 *q;
+    char (*name)[13];
+    s32 d;
+
+    switch (g_Setup->mode) {
+    case 0: g_Setup->unk16 = g_Setup->unk14; break;
+    case 5: g_Setup->unk16 = 11; break;
+    case 7: g_Setup->unk16 = 13; break;
+    case 8: g_Setup->unk16 = 12; break;
+    }
+    d = _jump(on, &D_8007CD20, &D_8007CD24);
+    q = _menu_pic(&D_8007CD34, p, 0, 0x1C0, 0x100, 0x300, 0x1C7, on ? 0x7F : state == 11 ? 0x32 : 0x4C);
+    MENU_PIC(q, 0, 0x90, 0x8F, 0xBF, -0x3C - d, 0x34 - d, d + 0x54, d + 0x64);
+    p = _menu_add(ot, q, on ? 0x1FFB : 0x1FFC);
+    name = D_8007ACA8[g_Setup->unk16];
+    if (name[1][0] == 0) {
+        return func_8005E3F0(ot, p, name[0], 0x70, 0xBE, on, 0);
+    }
+    p = func_8005E3F0(ot, p, name[0], 0x70, 0xB6, on, 0);
+    return func_8005E3F0(ot, p, name[1], 0x70, 0xC6, on, 0);
+}
+#else
+INCLUDE_ASM(OVL_ASM_DIR, func_800727A0);
+#endif
+
+#ifdef NON_MATCHING
+/* Options 0 ghost car, 1 rules, 2 ghost data, 3 handicap: a race alone has no 1
+   and 3, one against somebody no 0 and 2 */
+static s32 _no_option(s32 n) {
+    s32 two = g_Setup->mode == 3 || g_Setup->mode == 4;
+
+    return two ? n == 0 || n == 2 : n == 1 || n == 3;
+}
+#endif
+
+#ifdef NON_MATCHING
+/* The texts of the option window. state: the option (0-3), | 0x100 being changed,
+   | 0x400 choosing the place on the memory card (0x1000 DATA1, 0x2000 DATA2); 4:
+   none. The other options are then dark */
+void *func_80072D00(ShGsOT *ot, void *p, s16 state) {
+    static const char name[4][9] = {"GHOST", "RULES", "GHOST", "HANDICAP"};
+    static const char choice[4][4][7] = {
+        {"OFF", "ON"}, {"BOOST", "TIME", "TRICK", "TOTAL"}, {"LOAD", "SAVE", "REPLAY"}, {"OFF", "ON"}};
+    static const s16 count[4] = {2, 4, 3, 2};
+    static const s16 at[4][2] = {{32, 64}, {192, 64}, {32, 120}, {192, 120}};
+    static const s16 to[4][4][2] = {{{12, 16}, {76, 16}},
+                                    {{12, 16}, {76, 16}, {12, 32}, {76, 32}},
+                                    {{0, 16}, {48, 16}, {96, 16}},
+                                    {{12, 16}, {76, 16}}};
+    s32 now[4];
+    s32 i, k, away;
+
+    if (D_8007CD40 < 0 || D_8007CD40 >= 3) {
+        D_8007CD40 = 0;
+    }
+    now[0] = g_Setup->unk20 != 0;
+    now[1] = g_Setup->unk1C;
+    now[2] = D_8007CD40;
+    now[3] = g_Setup->unk1E != 0;
+    for (i = 0; i < 4; i++) {
+        away = (state & 0x500) && i != (state & 0xF);
+        p = func_8005E3F0(ot, p, (char *)name[i], at[i][0], at[i][1], away ? 2 : _no_option(i) ? 0 : 1, 1);
+        for (k = 0; k < count[i]; k++) {
+            p = func_8005E3F0(ot, p, (char *)choice[i][k], at[i][0] + to[i][k][0], at[i][1] + to[i][k][1],
+                              away ? 2 : k != now[i] || _no_option(i) ? 0 : 1, 1);
+        }
+    }
+    if (state & 0x400) {
+        p = func_8005E3F0(ot, p, "DATA1", at[2][0], at[2][1] + 40, state & 0x1000 ? 3 : 0, 1);
+        p = func_8005E3F0(ot, p, "DATA2", at[2][0], at[2][1] + 64, state & 0x1000 ? 0 : 5, 1);
+    }
+    return p;
+}
+#else
+INCLUDE_ASM(OVL_ASM_DIR, func_80072D00);
+#endif
+
+#ifdef NON_MATCHING
+/* A frame's buttons in the option window. Returns the new state (func_80072D00), -1
+   back to the menu, -2 show the ghost's race, -3 to the memory card */
+s16 func_800733FC(s16 state) {
+    s32 press = sd_main_sel_8007CDAE;
+    s32 open = state & 0x100;
+    s32 n = state & 0xF;
+    s16 *v;
+
+    if (press & 0x30) {
+        func_80015B70(open ? 4 : 5, 0x7F, 0);
+        return open ? n : state & 0x400 ? n | 0x100 : -1;
+    }
+    if (press & 0x40) {
+        if (!open) {
+            if (_no_option(state)) {
+                func_80015B70(6, 0x7F, 0);
+                return state;
+            }
+            func_80015B70(4, 0x7F, 0);
+            return state | 0x100;
+        }
+        if (n != 2) {
+            func_80015B70(4, 0x7F, 0);
+            return n;
+        }
+        if (D_8007CD40 == 0 || D_8007CD40 == 1) {
+            return -3;
+        }
+        if (D_8007CD40 != 2) {
+            return n;
+        }
+        if (*D_8007CDA0 == 0) {
+            func_80015B70(6, 0x7F, 0);
+            return n | 0x100;
+        }
+        func_80015B70(4, 0x7F, 0);
+        return -2;
+    }
+    if (press & 0x5000) { /* up and down */
+        s32 down = !(press & 0x1000);
+
+        if (open) {
+            if (n == 1 && (g_Setup->unk1C >= 2) != down) {
+                func_80015B70(3, 0x7F, 0);
+                g_Setup->unk1C += down ? 2 : -2;
+            }
+        } else if (state & 0x400) {
+            if (state & (down ? 0x1000 : 0x2000)) {
+                func_80015B70(3, 0x7F, 0);
+                state = (state & 0xFFF) | (down ? 0x2000 : 0x1000);
+            }
+        } else if ((state >= 2) != down) {
+            func_80015B70(3, 0x7F, 0);
+            state += down ? 2 : -2;
+        }
+        return state;
+    }
+    if (press & 0xA000) { /* left and right */
+        s32 right = !(press & 0x8000);
+        s32 ok = 0;
+
+        if (!open) {
+            if (!(state & 0x400) && (state & 1) != right) {
+                func_80015B70(3, 0x7F, 0);
+                state += right ? 1 : -1;
+            }
+            return state;
+        }
+        switch (n) {
+        case 0:
+            v = &g_Setup->unk20;
+            ok = (*v != 0) != right;
+            break;
+        case 1:
+            v = &g_Setup->unk1C;
+            ok = (*v & 1) != right;
+            break;
+        case 2:
+            v = &D_8007CD40;
+            ok = right ? *v < 2 : *v > 0;
+            break;
+        case 3:
+            v = &g_Setup->unk1E;
+            ok = (*v != 0) != right;
+            break;
+        }
+        if (ok) {
+            func_80015B70(3, 0x7F, 0);
+            *v += right ? 1 : -1;
+        }
+    }
+    return state;
+}
+#else
+INCLUDE_ASM(OVL_ASM_DIR, func_800733FC);
+#endif
+
+extern u16 D_8007CD44;         /* which of the two ghosts are on the card */
+extern s16 D_8007CD28;         /* frames "save successful" has been on the screen */
+extern s16 D_8007CD2C;         /* frames the message has been readable (up to 3) */
+extern s16 D_8007CD30;         /* frames its box has been opening (up to 5) */
+/* What the card says of a ghost */
+typedef struct {
+    u8 unk0[8];
+    s8 mirror;
+    u8 course;
+    s16 who;
+    s16 kind;              /* of the board: 4 * style + TYPE */
+    s16 unkE;
+} MsGhost;
+extern MsGhost D_8007CD48[2];
+void *func_80073C78(ShGsOT *ot, void *p, s16 *state, s16 slot);
+void *func_8007467C(ShGsOT *ot, void *p, s16 slot);
+
+#ifdef NON_MATCHING
+/* Load (save 0) or save (1) the ghost: choose one of the two places on the card */
+void func_80073980(ShGsOT *ot, s16 save) {
+    static const s16 arrow[2][2] = {{8, 158}, {8, 182}};
+    s16 state = 2; /* of the memory card (func_80073C78): 0 ready, 1 end */
+    s32 text = 0x1102;
+    s32 slot = 0;
+    s32 second;
+    void *p;
+
+    if (save == 1 && *D_8007CDA0 == 0) {
+        state = 8;
+    }
+    do {
+        func_8005D734();
+        p = D_80058ACC;
+        if (state != 0) {
+            p = func_80073C78(ot, p, &state, slot);
+        }
+        p = func_80072368(ot, p, 9, 8, 8);
+        p = func_80072D00(ot, p, text);
+        if (text & 0x400) {
+            second = !(text & 0x1000);
+            p = func_8005C108(ot, p, arrow[second][0], arrow[second][1], 1);
+            p = func_8007467C(ot, p, second + 1);
+        }
+        D_80058ACC = (u32 *)p;
+        func_8005BC48(ot);
+        if (state != 0) {
+            continue;
+        }
+        text |= 0x400;
+        second = !(text & 0x1000);
+        if (sd_main_sel_8007CDAE & 0x30) {
+            func_80015B70(5, 0x7F, 0);
+            return;
+        }
+        if (sd_main_sel_8007CDAE & 0x40) {
+            s32 there = D_8007CD44 & (second + 1);
+
+            if (save == 0 && !there) {
+                func_80015B70(6, 0x7F, 0);
+            } else if (save == 0 || save == 1) {
+                func_80015B70(4, 0x7F, 0);
+                slot = second;
+                state = save == 0 ? 3 : there ? 7 : 4;
+            }
+        } else if ((sd_main_sel_8007CDAE & 0x1000) && second) {
+            func_80015B70(3, 0x7F, 0);
+            text = (text & 0xFFF) | 0x1000;
+        } else if (!(sd_main_sel_8007CDAE & 0x1000) && (sd_main_sel_8007CDAE & 0x4000) && !second) {
+            func_80015B70(3, 0x7F, 0);
+            text = (text & 0xFFF) | 0x2000;
+        }
+    } while (state != 1);
+}
+#else
+INCLUDE_ASM(OVL_ASM_DIR, func_80073980);
+#endif
+
+extern s32 func_80017DE8(void);                        /* format the card */
+extern s32 func_80019748(u32 slot, u8 *data, s32 size); /* save a ghost */
+extern s32 func_8001A410(u8 *buf);                     /* look at both ghosts */
+extern s32 func_8001A6B8(s32 slot, u8 *out);           /* load a ghost */
+void *s_main_sel_8007438C(ShGsOT *ot, void *p, s32 x, s32 y, s16 button);
+
+#ifdef NON_MATCHING
+/* The memory card: the message for *state in an opening box, and when it can be read
+   what is to be done. States: 2 look at the card, 3 load, 4 save, 5 format, 6 format?,
+   7 write over?, 8 no data, 9 saved; -1 no card, -2 not formatted, -3 full, -4 and
+   -6 error. Next state 0: ready, 1: end */
+void *func_80073C78(ShGsOT *ot, void *p, s16 *state, s16 slot) {
+    /* ask: 1 OK / CANCEL, 2 any button */
+    static const struct { char *text; s32 ask; } message[16] = {
+        /* -6 */ {"            Card error!            ", 2},
+        /* -5 */ {0, 0},
+        /* -4 */ {"            Card error!            ", 2},
+        /* -3 */ {"Not enough Memory blocks available.", 2},
+        /* -2 */ {"   Memory Card is not formatted.   ", 2},
+        /* -1 */ {"      No Memory Card detected.     ", 2},
+        {0, 0},
+        {0, 0},
+        /* 2 */ {"        Checking Memory Card.      ", 0},
+        /* 3 */ {"            Now loading!           ", 0},
+        /* 4 */ {"            Now saving!            ", 0},
+        /* 5 */ {"          Now formatting!          ", 0},
+        /* 6 */ {"       Do you wish to format?      ", 1},
+        /* 7 */ {"          Over Write OK?           ", 1},
+        /* 8 */ {"              No data!             ", 2},
+        /* 9 */ {"          Save Successful!         ", 0},
+    };
+    s32 n = *state + 6;
+    s32 press = sd_main_sel_8007CDAE;
+    s32 next = *state; /* a new one closes the box */
+    POLY_F4 *q;
+    s32 w, h, r;
+
+    if (D_8007CD30 < 5) {
+        D_8007CD30++;
+        D_8007CD2C = 0;
+    } else {
+        if (n >= 0 && n < 16 && message[n].text) {
+            p = func_8005E3F0(ot, p, message[n].text, 0x14, 0x6B, 1, 1);
+            if (message[n].ask == 1) {
+                p = func_8005E3F0(ot, p, "   OK    CANCEL", 0x54, 0x79, 1, 1);
+                p = s_main_sel_8007438C(ot, p, 0x84, 0x77, 0x40);
+                p = s_main_sel_8007438C(ot, p, 0xD4, 0x77, 0x30);
+            } else if (message[n].ask == 2) {
+                p = func_8005E3F0(ot, p, "          Hit any Button.          ", 0x14, 0x77, 1, 1);
+            }
+        }
+        if (++D_8007CD2C >= 3) {
+            D_8007CD2C = 3;
+        }
+    }
+    q = p;
+    setPolyF4(q);
+    setSemiTrans(q, 1);
+    setRGB0(q, 0x85, 0xBF, 0xDD);
+    w = D_8007CD30 * 30;
+    h = D_8007CD30 * 3;
+    q->x0 = q->x2 = -w;
+    q->x1 = q->x3 = w;
+    q->y0 = q->y1 = -h;
+    q->y2 = q->y3 = h;
+    addPrim(&ot[GsGetActiveBuff()].org[5], q);
+    p = q + 1;
+    if (D_8007CD2C < 3) {
+        return p;
+    }
+
+    switch (*state) {
+    case 2:
+        r = (s16)func_8001A410((u8 *)D_8007CD48);
+        D_8007CD44 = r < 0 ? 0 : r;
+        next = r == 0 ? (D_8007CD40 != 0 ? 0 : 8) : r > 0 ? 0 : r;
+        break;
+    case 3:
+        next = (s16)func_8001A6B8(slot, (u8 *)D_8007CDA0);
+        break;
+    case 4:
+        next = (s16)func_80019748(slot, (u8 *)D_8007CDA0, 0x3C90);
+        if (next >= 0) {
+            D_8007CD44 = func_8001A410((u8 *)D_8007CD48);
+            D_8007CD28 = 0;
+            next = 9;
+        }
+        break;
+    case 9:
+        if (++D_8007CD28 < 31) {
+            return p;
+        }
+        next = 0;
+        break;
+    case 5:
+        func_80017DE8();
+        next = 2;
+        break;
+    case -2:
+        if (press == 0) {
+            return p;
+        }
+        next = 6;
+        break;
+    case 6:
+    case 7:
+        if (press & 0x30) {
+            next = *state == 6 ? 1 : 0;
+        } else if (press & 0x40) {
+            next = *state == 6 ? 5 : 4;
+        } else {
+            return p;
+        }
+        break;
+    case -6:
+    case -4:
+    case -3:
+    case -1:
+    case 8:
+        if (press == 0) {
+            return p;
+        }
+        next = 1;
+        break;
+    default:
+        return p;
+    }
+    *state = next;
+    D_8007CD2C = 0;
+    D_8007CD30 = 0;
+    return p;
+}
+#else
+INCLUDE_ASM(OVL_ASM_DIR, func_80073C78);
+#endif
 
 #include "ovl/shared/s_main_sel_8007438C.c"
 
-INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_8007467C);
+#ifdef NON_MATCHING
+/* What is saved at place slot (1, 2) of the card: course, boarder and his board */
+void *func_8007467C(ShGsOT *ot, void *p, s16 slot) {
+    static const char *const course[10] = {
+        "WHITE RESORT",    "SUNSET DOWNHILL", "BEAR IN THE FOREST", "RAILROAD TRIP", "TAKE IT EASY",
+        "PIPELINE CANYON", "FREEZING POINT",  "WINDING RIVER",      "SNOW RUINS",    "DIVE INTO THE CAVE"};
+    static const char *const who[7] = {"YAGGI", "JIN", "CINDY", "IRIN", "BOSS", "GRAY", "SNOWMAN"};
+    static const char *const style[5] = {"FREE RIDE", "ALL ROUND", "ALPINE   ", "GRAY     ", "SNOWMAN  "};
+    static const char *const type[4] = {"TYPE_1 ", "TYPE_2 ", "TYPE_3 ", "SPECIAL"};
+    MsGhost *g = &D_8007CD48[slot - 1];
+    s32 colour = slot == 1 ? 3 : 5;
+    s32 own = g->who == 5 || g->who == 6;
+
+    if (!(D_8007CD44 & slot)) {
+        return func_8005E3F0(ot, p, "No Data", 0x80, 0xB0, 1, 1);
+    }
+    p = func_8005E3F0(ot, p, "Course", 0x60, 0xA0, colour, 1);
+    p = func_8005E3F0(ot, p, "Player", 0x60, 0xB0, colour, 1);
+    p = func_8005E3F0(ot, p, "Board ", 0x60, 0xC0, colour, 1);
+    p = func_8005E3F0(ot, p, (char *)course[g->course], 0x98, 0xA0, 1, 1);
+    p = func_8005E3F0(ot, p, (char *)who[g->who], 0x98, 0xB0, 1, 1);
+    p = func_8005E3F0(ot, p, (char *)style[own ? g->who - 2 : g->kind >> 2], 0x98, 0xC0, 1, 1);
+    p = func_8005E3F0(ot, p, (char *)type[own ? 3 : g->kind & 3], 0x98, 0xD0, 1, 1);
+    if (g->mirror != 0) {
+        p = func_8005E3F0(ot, p, "M", 0x58, 0xA0, 4, 1);
+    }
+    return p;
+}
+#else
+INCLUDE_ASM(OVL_ASM_DIR, func_8007467C);
+#endif
 
 #include "ovl/shared/s_main_sel_80074AE0.c"
 

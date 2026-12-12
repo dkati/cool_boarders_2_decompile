@@ -3132,6 +3132,15 @@ functions (`_rider_jump`, `_rider_turn`, `_rider_lands`, `_rider_takes_off`,
   player's own board.
 - Only compiled, not tested.
 
+### 202. main_sel: options, memory card, main loop; the menu before a race is done (batch 94)
+
+- 10 functions in C: the main loop of the menu (ovl_main_sel_entry), the option
+  window (func_80071110, func_80072D00, func_800733FC), loading and saving a
+  ghost (func_80073980, func_80073C78, func_8007467C) and the START, OPTION and
+  music parts of the menu (func_80071CEC, func_80072368, func_800727A0).
+- Nothing single-player is left as assembly in main_sel.
+- Only compiled, not tested.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.
