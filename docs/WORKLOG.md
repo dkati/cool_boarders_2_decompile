@@ -2544,8 +2544,11 @@ Both are in all 9 race overlays. "Run" is what coverage.sh reports.
   another version in each) and reads the .inc files too. It found one bug:
   s_comb_8008DB08 called s_comb_80075AFC without its argument. Comb and Vs use
   it (they send the pad to the other console). Fixed.
-- Checks: all 15 files match the disc, PC build fine, both play tests give the
-  same pictures, both audits silent.
+- Mistake: this step was first committed (a142de8) with the PC build failing:
+  the fix above passed an argument to a function declared as `(void)`. Fixed in
+  the commit after it. build/gate.sh now has to pass before a commit is made.
+- Checks after the fix: all 15 files match the disc, PC build fine, both play
+  tests give the same pictures, both audits silent.
 
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
