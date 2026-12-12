@@ -52,7 +52,7 @@ s32 s_comb_8008DB08(s32 a0, s32 *val, s32 a2) {
         old[0] = pad[0];
         old[1] = pad[1];
         pad[0] = s_comb_80075A68();
-        pad[1] = s_comb_80075AFC(); /* the original passes pad[0]; it is unused */
+        pad[1] = s_comb_80075AFC(pad[0]); /* only comb and vs use it: they send it to the other console */
         hit[0] = pad[0] ^ (old[0] & pad[0]);
         hit[1] = pad[1] ^ (old[1] & pad[1]);
         if (sub == 0) {

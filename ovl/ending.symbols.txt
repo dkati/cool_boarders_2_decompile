@@ -1,5 +1,23 @@
 // Symbols local to ENDING.BIN (loaded at 0x8005ab68)
 ovl_ending_entry = 0x8005ab6c; // type:func
+// ---- twin names (tools/name_twins.py) ----
+s_main_sel_8005BE14 = 0x8005B398; // type:func
+s_tm_80087A08 = 0x8005FA7C; // type:func
+sd_main_sel_8007AE28 = 0x80064098;
+sd_main_sel_8007AE2C = 0x8006409C;
+sd_main_sel_8007AE30 = 0x800640A0;
+sd_main_sel_8007AE34 = 0x800640A4;
+sd_mode_sel_80071C00 = 0x80064150;
+sd_mode_sel_80071C04 = 0x80064154;
+sd_mode_sel_80071C08 = 0x80064158;
+sd_mode_sel_80071C10 = 0x80064160;
+sd_main_sel_8007CDA6 = 0x800751E8;
+sd_main_sel_8007CDA8 = 0x800751EA;
+sd_main_sel_8007CDAA = 0x800751EC;
+sd_main_sel_8007CDAC = 0x800751EE;
+sd_main_sel_8007CDAE = 0x800751F0;
+sd_main_sel_8007CDB0 = 0x800751F2;
+// ---- end of twin names ----
 // ---- shared names (tools/align_shared.py) ----
 s_main_sel_80069814 = 0x8005B49C; // type:func
 s_main_sel_8005D7D0 = 0x8005B550; // type:func

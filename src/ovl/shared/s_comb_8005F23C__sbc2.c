@@ -3,9 +3,9 @@ extern void s_comb_8006AB94();
 extern void s_comb_8006BBB4();
 extern void s_comb_8006BC04();
 extern void s_comb_8006AB40();
-extern void func_8006CEA8();
+extern void s_comb_8006C4AC();
 extern u8 D_80091054[];
-extern s32 D_80091034; /* replay kind */
+extern s32 sd_omt_80099974; /* replay kind */
 
 #ifdef NON_MATCHING
 /* Draw the panels on the screen: those of this mode, and in replays
@@ -20,10 +20,10 @@ void s_comb_8005F23C(ShWidget *w, u8 *r, s32 paused, s32 mode) {
         if (*(s32 *)(r + 0x810) >= 0) {
             s_comb_8006AB40(w, *(s32 *)(r + 0x810), 0, 0);
         }
-        func_8006CEA8(w, D_80091054);
+        s_comb_8006C4AC(w, D_80091054);
         return;
     }
-    if (D_80091034 >= 6 && D_80091034 < 8) {
+    if (sd_omt_80099974 >= 6 && sd_omt_80099974 < 8) {
         s_comb_8006AB94(w, hold);
     }
 }

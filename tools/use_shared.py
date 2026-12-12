@@ -9,18 +9,34 @@ once, in src/ovl/shared/NAME.c. This script:
   - replaces `INCLUDE_ASM("...", NAME);` with `#include "ovl/shared/NAME.c"`
     for every NAME that has a shared file.
 
-Usage (repo root): python3 tools/use_shared.py
+With --off it puts all INCLUDE_ASM lines back: splat only writes the assembly
+of functions it finds in such a line (make split does this before and after).
+
+Usage (repo root): python3 tools/use_shared.py [--off]
 """
 import glob
 import os
 import re
+import sys
 
 OVERLAYS = ["mode_sel", "main_sel", "bdedit", "bp", "comb", "ending", "free", "hp",
             "omt", "sbc1", "sbc2", "tm", "vs"]
 HEAD = '#include "ovl/shared.h"\n#define OVL_ASM_DIR "asm/ovl/{o}/nonmatchings/{o}"\n'
 
 
+def off():
+    for o in OVERLAYS:
+        path = f"src/ovl/{o}.c"
+        if os.path.exists(path):
+            text = open(path).read()
+            text = re.sub(r'#include "ovl/shared/(\w+?)(?:__\w+)?\.c"',
+                          rf'INCLUDE_ASM("asm/ovl/{o}/nonmatchings/{o}", \1);', text)
+            open(path, "w", newline="\n").write(text)
+
+
 def main():
+    if "--off" in sys.argv:
+        return off()
     shared = {os.path.basename(p)[:-2] for p in glob.glob("src/ovl/shared/*.c")}
     # NAME__OVL.c: another version of NAME, for the group that has overlay
     # OVL in it (or for OVL alone if it is in no group)
@@ -30,11 +46,9 @@ def main():
             name, o = f.split("__")
             variants.setdefault(name, []).append((o, f))
     shared = {f for f in shared if "__" not in f}
-    # A name given to more than one group (same name, different code) must
-    # not be shared: the file would replace different code in some overlay.
-    seen, dups = set(), set()
-    # Unless its first line names an overlay of the group it is for:
-    # /* group: comb */
+    # A name can be given to more than one group (same name, different code).
+    # NAME.c is for the first one listed, unless its first line names an
+    # overlay of the group it is for: /* group: comb */
     where = {}  # name -> overlays of its group
     chosen = {}
     use = {o: {} for o in OVERLAYS}  # overlay -> name -> file of a variant
@@ -57,12 +71,9 @@ def main():
         if name in chosen:
             if chosen[name] not in parts[2:]:
                 continue
-        else:
-            (dups if name in seen else seen).add(name)
+        elif name in where:
+            continue
         where[name] = set(parts[2:])
-    for name in sorted(shared & dups):
-        print(f"warning: {name} names more than one group, not used")
-    shared -= dups
     total = 0
     for o in OVERLAYS:
         path = f"src/ovl/{o}.c"

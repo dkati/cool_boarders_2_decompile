@@ -1,11 +1,11 @@
-extern s32 D_8009EAB0; /* frames until the next hit sound */
+extern s32 sd_comb_800A4B90; /* frames until the next hit sound */
 extern s32 sd_comb_800A4B98;
 extern s32 sd_comb_800A5D10;
 extern void s_comb_80069D84();
 extern void func_80016860();
 
 #ifdef NON_MATCHING
-#define HIT_WAIT D_8009EAB0
+#define HIT_WAIT sd_comb_800A4B90
 #define HIT_YELL 0x23
 #define HIT_CRY s_comb_80069D84
 #define HIT_SOUND5 0x1D

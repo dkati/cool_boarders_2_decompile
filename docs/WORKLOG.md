@@ -2522,6 +2522,31 @@ Both are in all 9 race overlays. "Run" is what coverage.sh reports.
 - Checked: all 15 files match their sha1; both play tests byte-identical;
   both audits find nothing.
 
+### 167. Duplicated functions under other names found and joined
+
+- The overlays still held many copies of the same function that
+  `tools/align_shared.py` had missed: it joins exact copies only, and drops a
+  whole family when two names clash. So the "704 functions in one overlay
+  only" were mostly not unique.
+- New `tools/name_twins.py`: pairs exact and near copies between overlays,
+  and the variables and functions they use at the same place, best match
+  first. No overlay gets a name twice and no given name changes.
+  1,212 new names, 368 of them functions. Same-code copies were added to
+  docs/shared_groups.txt ("twins found by ...").
+- Left now: 157 shared functions (47,377 instructions) and 369 in one overlay
+  (76,751). Before: 72 (30,837) and 704 (178,055).
+- 11 of the renamed copies already had C code and use it now.
+- `tools/use_shared.py`: new `--off` puts the INCLUDE_ASM lines back, because
+  splat only writes the assembly of functions it finds in such a line.
+  `make split` now does this before and after. A name with more than one group
+  belongs to the first one unless the file says otherwise.
+- `tools/check_args.py` now looks at every overlay on its own (one name can be
+  another version in each) and reads the .inc files too. It found one bug:
+  s_comb_8008DB08 called s_comb_80075AFC without its argument. Comb and Vs use
+  it (they send the pad to the other console). Fixed.
+- Checks: all 15 files match the disc, PC build fine, both play tests give the
+  same pictures, both audits silent.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.

@@ -427,10 +427,316 @@ s_sbc1_8005FBB0 45 sbc1 sbc2
 s_sbc2_8006684C 65 sbc2 tm
 s_tm_80088A60 246 mode_sel tm
 # by hand (their data had no shared name, see step 161)
-s_comb_800762C4 19 bp comb free hp omt sbc1 sbc2 tm
+s_comb_800762C4 19 bp comb free hp omt sbc1 sbc2 tm vs
 s_comb_800767C4 20 bp comb free hp omt sbc1 sbc2 tm vs
 s_comb_8007676C 22 bp comb free hp omt sbc1 sbc2 tm vs
 s_comb_80076310 28 bp comb free hp omt sbc1 sbc2 tm vs
-s_comb_8007623C 34 bp comb free hp omt sbc1 sbc2 tm
-s_bp_800744DC 18 bp omt sbc1
-s_bp_80074524 14 bp omt sbc1
+s_comb_8007623C 34 bp comb free hp omt sbc1 sbc2 tm vs
+s_bp_800744DC 18 bp comb free hp omt sbc1 sbc2 tm vs
+s_bp_80074524 14 bp comb hp omt sbc1 sbc2
+# twins found by tools/name_twins.py
+s_bp_8005B4A4 168 comb
+s_bp_8005B4A4 160 free
+s_bp_8005B4A4 159 hp
+s_bp_8005B4A4 157 sbc2
+s_bp_8005B4A4 181 vs
+s_bp_8005B720 49 hp
+s_bp_8005BCE0 1642 comb
+s_bp_8005BCE0 1421 free
+s_bp_8005BCE0 1328 hp
+s_bp_8005BCE0 1536 sbc2
+s_bp_8005BCE0 1401 tm
+s_bp_8005BCE0 1660 vs
+s_bp_8005E0E0 143 hp
+s_bp_8005E0E0 84 sbc2
+s_bp_8005E6C0 16 hp
+s_bp_8005E6C0 16 sbc2
+s_bp_8005E700 71 hp
+s_bp_8005E700 71 sbc2
+s_bp_8005EA24 171 hp
+s_bp_8005EA24 431 sbc2
+s_bp_8005ECD0 213 hp
+s_bp_8005F158 262 hp
+s_bp_8005F158 262 sbc2
+s_bp_8005F5BC 66 free
+s_bp_8005F5BC 65 hp
+s_bp_8005F5BC 109 sbc2
+s_bp_8005F8F8 27 hp
+s_bp_8005FE38 395 hp
+s_bp_8005FE38 395 sbc2
+s_bp_80060464 192 hp
+s_bp_80060464 227 sbc2
+s_bp_800607F0 166 hp
+s_bp_800607F0 166 sbc2
+s_bp_80060C44 138 hp
+s_bp_80060C44 138 sbc2
+s_bp_80060E6C 292 comb
+s_bp_80060E6C 297 free
+s_bp_80060E6C 289 hp
+s_bp_80060E6C 292 sbc2
+s_bp_80060E6C 300 vs
+s_bp_800612DC 239 hp
+s_bp_800612DC 239 sbc2
+s_bp_80061698 156 hp
+s_bp_80061698 156 sbc2
+s_bp_80061908 109 hp
+s_bp_80061908 109 sbc2
+s_bp_80061ABC 90 hp
+s_bp_80061ABC 90 sbc2
+s_bp_80061C24 25 hp
+s_bp_80061C24 25 sbc2
+s_bp_80061C88 101 hp
+s_bp_80061C88 101 sbc2
+s_bp_80061E1C 101 hp
+s_bp_80061E1C 101 sbc2
+s_bp_80061FB0 272 comb
+s_bp_80061FB0 302 free
+s_bp_80061FB0 265 hp
+s_bp_80061FB0 266 sbc2
+s_bp_80061FB0 289 tm
+s_bp_80061FB0 275 vs
+s_bp_800623D4 230 free
+s_bp_800623D4 184 hp
+s_bp_800623D4 161 tm
+s_bp_8006268C 278 sbc2
+s_bp_8006268C 409 tm
+s_bp_80062D38 14 comb hp sbc2
+s_bp_80062D38 14 free tm vs
+s_bp_80063080 203 comb free sbc2 tm vs
+s_bp_80063080 203 hp
+s_bp_80063510 271 free
+s_bp_80063510 250 sbc1
+s_bp_80063510 281 sbc2
+s_bp_8006391C 79 hp
+s_bp_8006391C 79 sbc2
+s_bp_80063A58 484 hp
+s_bp_800685E4 30 hp
+s_bp_800685E4 30 sbc2
+s_bp_8006865C 69 hp
+s_bp_8006865C 69 sbc2
+s_bp_80068770 75 sbc2
+s_bp_80068BA0 262 hp
+s_bp_80068BA0 232 sbc2
+s_bp_80069028 156 hp
+s_bp_80069028 156 sbc2
+s_bp_80069C8C 249 hp
+s_bp_80069C8C 249 sbc2
+s_bp_8006A79C 65 hp
+s_bp_8006B29C 573 hp
+s_bp_8006B29C 573 sbc2
+s_bp_8006BCA0 841 hp
+s_bp_8006BCA0 840 sbc2
+s_bp_8006ECA4 147 hp
+s_bp_8006ECA4 147 sbc2
+s_bp_8006FB10 445 sbc2
+s_bp_8006FF34 459 hp
+s_bp_8006FF34 459 sbc2
+s_bp_80071D78 216 sbc2
+s_bp_80073204 107 hp
+s_bp_80073204 110 sbc2
+s_bp_80073420 17 hp
+s_bp_80073420 20 sbc2
+s_bp_80073470 17 hp
+s_bp_80073470 20 sbc2
+s_bp_80073600 331 sbc2
+s_bp_80073B2C 110 sbc2
+s_bp_80073CE4 109 hp
+s_bp_80073CE4 109 sbc2
+s_bp_80073F74 269 comb free tm vs
+s_bp_80073F74 269 hp
+s_bp_80073F74 269 sbc2
+s_comb_8005AF30 348 bp
+s_comb_8005AF30 411 free
+s_comb_8005AF30 332 hp
+s_comb_8005AF30 333 omt
+s_comb_8005AF30 336 sbc1
+s_comb_8005AF30 488 sbc2
+s_comb_8005AF30 330 tm
+s_comb_8005B808 50 sbc2
+s_comb_8005B808 51 vs
+s_comb_8005B8D0 50 vs
+s_comb_8005BBD8 147 vs
+s_comb_8005D774 100 bp
+s_comb_8005D774 162 vs
+s_comb_8005D910 265 bp
+s_comb_8005D910 356 vs
+s_comb_8005DF88 92 sbc2
+s_comb_8005DF88 144 tm
+s_comb_8005E0D8 464 sbc2
+s_comb_8005F23C 50 bp
+s_comb_8005F23C 103 vs
+s_comb_8005F7EC 215 sbc2
+s_comb_8005FB48 53 sbc2
+s_comb_8005FB48 65 vs
+s_comb_800605A8 135 free
+s_comb_800605A8 126 hp
+s_comb_800605A8 126 omt
+s_comb_800605A8 208 sbc1
+s_comb_8006076C 18 hp
+s_comb_8006076C 18 sbc2
+s_comb_800608D4 27 sbc2
+s_comb_80060C24 124 hp
+s_comb_80063460 173 sbc2
+s_comb_80063D2C 30 bp sbc1 sbc2
+s_comb_80063D2C 2 tm
+s_comb_80064AC0 495 sbc2
+s_comb_80065278 74 sbc2
+s_comb_80065F5C 3499 bp
+s_comb_80065F5C 3512 comb
+s_comb_80065F5C 3512 free
+s_comb_80065F5C 3569 hp
+s_comb_80065F5C 3492 omt
+s_comb_80065F5C 3479 sbc1
+s_comb_80065F5C 3485 sbc2
+s_comb_80065F5C 3524 tm
+s_comb_80065F5C 3472 vs
+s_comb_8006963C 118 comb
+s_comb_8006963C 90 vs
+s_comb_80069D40 5 bp
+s_comb_80069D84 31 hp
+s_comb_80069D84 37 vs
+s_comb_8006A230 25 hp
+s_comb_8006A9EC 82 vs
+s_comb_8006AEEC 249 vs
+s_comb_8006B2D0 44 vs
+s_comb_8006BC04 15 tm
+s_comb_8006BD38 65 sbc2
+s_comb_8006C4AC 275 comb
+s_comb_8006C4AC 287 sbc2
+s_comb_80070CC4 85 bp
+s_comb_80070E10 334 hp
+s_comb_80070E10 334 sbc2
+s_comb_80071348 444 hp
+s_comb_80071348 9 tm
+s_comb_8007379C 195 hp
+s_comb_8007379C 195 vs
+s_comb_80073AFC 258 bp
+s_comb_80073AFC 283 comb
+s_comb_80073AFC 296 free
+s_comb_80073AFC 329 hp
+s_comb_80073AFC 328 omt
+s_comb_80073AFC 328 sbc1
+s_comb_80073AFC 285 sbc2
+s_comb_80073AFC 271 tm
+s_comb_80073AFC 275 vs
+s_comb_80073F68 104 bp
+s_comb_80073F68 178 comb
+s_comb_80073F68 106 free
+s_comb_80073F68 104 hp
+s_comb_80073F68 104 omt
+s_comb_80073F68 134 sbc1
+s_comb_80073F68 136 sbc2
+s_comb_80073F68 134 tm
+s_comb_80073F68 185 vs
+s_comb_80075070 80 vs
+s_comb_800751B0 308 hp
+s_comb_800751B0 308 vs
+s_comb_800756DC 103 hp
+s_comb_800756DC 103 vs
+s_comb_80076088 77 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_80076814 20 bp comb free hp omt sbc1 sbc2 tm vs
+s_comb_8007891C 20 hp
+s_comb_8007A648 352 vs
+s_comb_800812E4 5893 hp
+s_comb_80089504 111 main_sel
+s_comb_800896C0 352 main_sel
+s_comb_8008AFF8 264 mode_sel
+s_comb_8008AFF8 265 main_sel
+s_comb_8008AFF8 264 bp comb free hp omt vs
+s_comb_8008B418 123 mode_sel
+s_comb_8008B418 122 main_sel
+s_comb_8008B604 34 bp comb free mode_sel vs
+s_comb_8008B604 34 main_sel
+s_comb_8008B68C 212 mode_sel
+s_comb_8008B68C 211 main_sel
+s_comb_8008B68C 212 bp comb free omt vs
+s_comb_8008B9DC 59 mode_sel
+s_comb_8008B9DC 59 main_sel
+s_comb_8008BAC8 149 hp
+s_comb_8008BAC8 139 omt
+s_comb_8008C29C 678 hp
+s_comb_8008C29C 713 omt
+s_comb_8008C29C 676 tm
+s_comb_8008EBB0 317 tm
+s_comb_8008F078 799 hp
+s_free_80063850 22 free vs
+s_free_8006514C 40 free
+s_free_8006514C 15 vs
+s_free_8006CB5C 244 comb
+s_free_80076A04 165 comb
+s_free_80076A04 166 tm
+s_free_80076C9C 86 comb hp tm vs
+s_hp_8006BCD0 215 tm
+s_hp_8008836C 89 mode_sel tm
+s_hp_8008836C 89 hp main_sel
+s_hp_800884D0 62 mode_sel
+s_hp_800884D0 62 main_sel
+s_hp_800884D0 66 hp
+s_hp_800884D0 66 tm
+s_hp_800885D8 279 main_sel mode_sel
+s_hp_800885D8 279 hp
+s_hp_80088E54 50 mode_sel
+s_hp_80088E54 50 main_sel
+s_hp_80088E54 51 hp
+s_hp_80088F20 274 mode_sel
+s_hp_80088F20 273 main_sel
+s_hp_80088F20 274 hp
+s_hp_8008A054 263 hp
+s_hp_8008A054 301 omt
+s_hp_8008A054 289 tm
+s_hp_8008A470 194 hp
+s_hp_8008A470 194 omt
+s_hp_8008A470 326 tm
+s_main_sel_8005BA2C 133 mode_sel
+s_main_sel_8005BA2C 135 main_sel
+s_main_sel_8005BE14 79 mode_sel
+s_main_sel_8005BE14 68 main_sel
+s_main_sel_8005BE14 65 ending
+s_main_sel_8005EE0C 126 mode_sel
+s_main_sel_8005EE0C 123 main_sel
+s_main_sel_8006917C 113 mode_sel
+s_main_sel_8006917C 117 main_sel
+s_main_sel_8006E608 247 mode_sel
+s_main_sel_8006E608 246 main_sel
+s_main_sel_8007438C 185 mode_sel
+s_main_sel_8007438C 188 main_sel
+s_main_sel_800783BC 264 mode_sel
+s_main_sel_800783BC 265 main_sel
+s_main_sel_80078868 212 mode_sel
+s_main_sel_80078868 211 main_sel
+s_main_sel_8007926C 264 mode_sel
+s_main_sel_8007926C 265 main_sel
+s_omt_8005E874 80 bp
+s_omt_8005E874 215 comb
+s_omt_8005E874 191 free
+s_omt_8005E874 122 hp
+s_omt_8005E874 161 sbc2
+s_omt_8005E874 121 tm
+s_omt_80068814 102 hp
+s_omt_80071CD0 309 bp
+s_omt_80071CD0 250 comb
+s_omt_80071CD0 309 free
+s_omt_80071CD0 309 hp
+s_omt_80071CD0 250 vs
+s_omt_800739F0 80 bp
+s_omt_800739F0 80 hp
+s_omt_800739F0 80 sbc2
+s_omt_800862C4 360 main_sel mode_sel
+s_omt_800862C4 360 omt
+s_omt_80086C84 34 mode_sel omt
+s_omt_80086C84 34 main_sel
+s_sbc1_8005FBB0 21 bp
+s_sbc1_8005FBB0 23 free
+s_sbc1_8005FBB0 21 hp
+s_sbc1_8005FBB0 37 tm
+s_sbc2_80073DE4 109 sbc2
+s_sbc2_80073DE4 95 tm
+s_tm_80087A08 157 ending
+s_tm_80087A08 154 tm
+s_tm_800883D0 177 mode_sel tm
+s_tm_80088694 150 mode_sel
+s_tm_80088694 150 tm
+s_tm_800888EC 93 mode_sel
+s_tm_800888EC 93 tm
+s_tm_80088E38 106 mode_sel
+s_tm_80088E38 106 tm

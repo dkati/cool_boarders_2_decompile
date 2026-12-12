@@ -45,7 +45,9 @@ split-main:
 	$(PYTHON) -m splat split $(BASENAME).yaml
 
 split-ovl:
+	$(PYTHON) tools/use_shared.py --off
 	@for o in $(OVERLAYS); do $(PYTHON) -m splat split ovl/$$o.yaml || exit 1; done
+	$(PYTHON) tools/use_shared.py
 
 $(BUILD)/%.o: %.s
 	@mkdir -p $(dir $@)

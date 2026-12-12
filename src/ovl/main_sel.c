@@ -5,11 +5,11 @@ INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", ovl_main_sel_entry);
 
 INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_8005B6C8);
 
-INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_8005BA2C);
+INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", s_main_sel_8005BA2C);
 
 INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_8005BC48);
 
-INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_8005BE14);
+INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", s_main_sel_8005BE14);
 
 INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_8005BF24);
 
@@ -39,7 +39,7 @@ INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_8005EB14);
 
 INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_8005EB80);
 
-INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_8005EE0C);
+INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", s_main_sel_8005EE0C);
 
 INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_8005EFF8);
 
@@ -117,7 +117,7 @@ INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_80068D80);
 
 INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_80068FB0);
 
-INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_8006917C);
+INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", s_main_sel_8006917C);
 
 INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_80069350);
 
@@ -135,7 +135,7 @@ INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_8006AF98);
 
 INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_8006CB9C);
 
-INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_8006E608);
+INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", s_main_sel_8006E608);
 
 INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_8006E9E0);
 
@@ -181,7 +181,7 @@ INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_80073980);
 
 INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_80073C78);
 
-INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_8007438C);
+INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", s_main_sel_8007438C);
 
 INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_8007467C);
 
@@ -201,9 +201,9 @@ INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_8007467C);
 
 INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", s_comb_800971C0);
 
-INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_800754CC);
+INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", s_comb_80089504);
 
-INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_80075688);
+INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", s_comb_800896C0);
 
 #include "ovl/shared/s_comb_80089C40.c"
 
@@ -213,39 +213,39 @@ INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", s_comb_8008A50C);
 
 INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", s_comb_8008AB98);
 
-INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_80076FC0);
+INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", s_comb_8008AFF8);
 
-INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_800773E4);
+INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", s_comb_8008B418);
 
-INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_800775CC);
+INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", s_comb_8008B604);
 
-INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_80077654);
+INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", s_comb_8008B68C);
 
-INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_800779A0);
+INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", s_comb_8008B9DC);
 
 #include "ovl/shared/s_omt_80085F24.c"
 
 INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", s_omt_800860A0);
 
-INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_80077E1C);
+INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", s_omt_800862C4);
 
-INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_800783BC);
+INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", s_main_sel_800783BC);
 
-INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_800787E0);
+INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", s_omt_80086C84);
 
-INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_80078868);
+INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", s_main_sel_80078868);
 
-INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_80078BB4);
+INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", s_hp_8008836C);
 
-INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_80078D18);
+INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", s_hp_800884D0);
 
-INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_80078E10);
+INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", s_hp_800885D8);
 
-INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_8007926C);
+INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", s_main_sel_8007926C);
 
-INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_80079690);
+INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", s_hp_80088E54);
 
-INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_80079758);
+INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", s_hp_80088F20);
 
 #include "ovl/shared/s_main_sel_80079B9C.c"
 

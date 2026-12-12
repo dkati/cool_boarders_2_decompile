@@ -9,6 +9,7 @@ reads before writing them (a straight scan, so it can be too high or low).
 Usage (repo root): python3 tools/check_args.py
 """
 import glob
+import os
 import re
 
 
@@ -35,11 +36,13 @@ def count(s, i):
         j += 1
 
 
-def asm_args(name, seen={}):
-    if name in seen:
-        return seen[name]
+def asm_args(name, o, seen={}):
+    if (name, o) in seen:
+        return seen[name, o]
     n = None
-    for f in sorted(glob.glob(f"asm/**/{name}.s", recursive=True))[:1]:
+    where = [f"asm/ovl/{o}/nonmatchings/{o}/{name}.s"] if o else []
+    where += glob.glob(f"asm/nonmatchings/**/{name}.s", recursive=True)
+    for f in [f for f in where if os.path.exists(f)][:1]:
         used, written, frame, call = set(), set(), 0, 0
         for line in open(f):
             m = re.match(r"\s*/\*.*?\*/\s+(\S+)\s*(.*)", line)
@@ -64,28 +67,59 @@ def asm_args(name, seen={}):
                 written |= {"a0", "a1", "a2", "a3"}
             call = op in ("jal", "jalr")
         n = max(used, default=-1) + 1
-    seen[name] = n
+    seen[name, o] = n
     return n
 
 
-def main():
-    text = {f: strip(open(f, encoding="utf-8").read()) for f in glob.glob("src/**/*.c", recursive=True)}
+def load(f):
+    """the text of f without comments, its .inc files put in their place"""
+    s = strip(open(f, encoding="utf-8").read())
+    raw = open(f, encoding="utf-8").read()
+    for inc in re.findall(r'#include "([^"]+\.inc)"', raw):
+        for p in (f"src/{inc}", os.path.join(os.path.dirname(f), inc)):
+            if os.path.exists(p):
+                s += "\n" + load(p)
+                break
+    return s
+
+
+def definitions(s):
     defs = {}
-    for s in text.values():
-        for m in re.finditer(r"^(?!extern|typedef|INCLUDE)[A-Za-z_][\w *]*?\b(\w+)\(", s, re.M):
-            n, j = count(s, m.end() - 1)
-            if re.match(r"\s*\{", s[j + 1:]):
-                defs.setdefault(m.group(1), 0 if s[m.end():j].strip() == "void" else n)
-    for f, s in sorted(text.items()):
-        for m in re.finditer(r"\b((?:s|func)_\w*[0-9A-F]{8})\(", s):
-            line = s[s.rfind("\n", 0, m.start()) + 1:m.start()]
-            if not line.startswith((" ", "\t")):
-                continue  # a declaration or definition
-            n = count(s, m.end() - 1)[0]
-            want = defs[m.group(1)] if m.group(1) in defs else asm_args(m.group(1))
-            if want is not None and n < want:
-                print(f"{f}:{s.count(chr(10), 0, m.start()) + 1}: {m.group(1)} gets {n}, uses {want}"
-                      + ("" if m.group(1) in defs else " (from asm)"))
+    for m in re.finditer(r"^(?!extern|typedef|INCLUDE)[A-Za-z_][\w *]*?\b(\w+)\(", s, re.M):
+        n, j = count(s, m.end() - 1)
+        if re.match(r"\s*\{", s[j + 1:]):
+            defs.setdefault(m.group(1), 0 if s[m.end():j].strip() == "void" else n)
+    return defs
+
+
+def main():
+    """every overlay is looked at on its own: one name can have another version in each"""
+    main_text = {f: load(f) for f in glob.glob("src/*.c")}
+    main_defs = {}
+    for s in main_text.values():
+        main_defs.update(definitions(s))
+    found = {}
+    for o in [""] + sorted(os.path.basename(p)[:-2] for p in glob.glob("src/ovl/*.c")):
+        text, defs = main_text, dict(main_defs)
+        if o:
+            files = [f"src/ovl/{o}.c"]
+            files += [f"src/ovl/shared/{n}.c" for n in re.findall(r'#include "ovl/shared/(\w+)\.c"',
+                                                                 open(files[0], encoding="utf-8").read())]
+            text = {f: load(f) for f in files}
+            for s in text.values():
+                defs.update(definitions(s))
+        for f, s in sorted(text.items()):
+            for m in re.finditer(r"\b((?:s|func)_\w*[0-9A-F]{8})\(", s):
+                line = s[s.rfind("\n", 0, m.start()) + 1:m.start()]
+                if not line.startswith((" ", "\t")):
+                    continue  # a declaration or definition
+                n = count(s, m.end() - 1)[0]
+                want = defs[m.group(1)] if m.group(1) in defs else asm_args(m.group(1), o)
+                if want is not None and n < want:
+                    found.setdefault((f, s.count("\n", 0, m.start()) + 1, m.group(1), n, want,
+                                      "" if m.group(1) in defs else " (from asm)"), []).append(o)
+    for (f, line, name, n, want, how), ovls in sorted(found.items()):
+        print(f"{f}:{line}: {name} gets {n}, uses {want}{how} in {' '.join(ovls) or 'main'}")
 
 
 if __name__ == "__main__":

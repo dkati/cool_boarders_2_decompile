@@ -2,8 +2,8 @@
 #define RS_SET sd_bp_8009FC88
 #define RS_B18 sd_omt_8009BD3C
 #define RS_TMD sd_hp_8009A860
-#define RS_LOADED D_80093E80
-#define RS_OPEN func_8005AF44
+#define RS_LOADED sd_comb_8009A490
+#define RS_OPEN s_comb_8005AF30
 #define RS_START s_bp_80073204
 #define RS_WALLS s_comb_80070CC4
 #define RS_RIDERS 1
