@@ -2579,6 +2579,30 @@ Both are in all 9 race overlays. "Run" is what coverage.sh reports.
   same pictures, both audits silent. Most of this code is in HP and SBC2,
   which the play tests do not run.
 
+### 169. Number check of all written C; camera views and course parts (batch 63)
+
+- New `tools/check_numbers.py` compares every NON_MATCHING function with the
+  original: which functions it calls, which variables it uses and, with `-n`,
+  which numbers appear. 1,719 functions compared, no wrong call found. 157
+  differ in some number; the ones that looked odd were checked by hand and are
+  the compiler folding sums, stack positions or inlined macros. The list is a
+  help for finding mistakes, not a proof that there are none.
+- Found and fixed with it: three functions (one in game.c, s_comb_80077764 and
+  s_comb_80077EE4, the race times) divided signed where the original divides
+  unsigned. Only matters for negative values.
+- 5 functions in C, all race overlays: s_comb_80060940 (the camera views;
+  VS has its own distances), s_bp_80063080 (sets up the moving course parts),
+  s_comb_80076088, s_bp_80073F74 and s_comb_80076814 (the race screen's
+  picture set).
+- The play test caught a mistake in s_comb_80060940 before it was committed:
+  its struct was 2 bytes short, so the demo picture changed. Fixed. The number
+  check had let it pass because it allowed nearby numbers; it is now exact.
+- s_mode_sel_8006F5D4 was declared with two different return types; fixed.
+- Left: 116 shared functions (40,788 instructions), 361 in one overlay
+  (75,412).
+- Checks: all 15 files match the disc, PC build fine, both play tests give the
+  same pictures, both audits silent.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.

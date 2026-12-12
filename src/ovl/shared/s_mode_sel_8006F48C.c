@@ -1,7 +1,7 @@
 /* Touches the MDEC/DMA registers (0x1F80xxxx): in the PC port only the
    recompiled original code reaches the emulated hardware, so it keeps that. */
 #ifndef PORT
-extern void s_mode_sel_8006F5D4();
+extern s32 s_mode_sel_8006F5D4();
 extern char sd_mode_sel_80070450[];
 extern u32 *sd_mode_sel_80070624;
 

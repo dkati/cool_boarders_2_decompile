@@ -754,8 +754,8 @@ DR_TPAGE *func_800130F0(u_long *ot, SPRT *p, RECT *strip, s16 clut, s32 x, s32 y
         }
         sprt->v0 = v;
         sprt->clut = clut;
-        sprt->u0 = u + (value % 10) * strip->w;
-        value /= 10;
+        sprt->u0 = u + ((u32)value % 10) * strip->w;
+        value = (u32)value / 10;
         addPrim(ot, sprt);
         if (value == 0) {
             break;

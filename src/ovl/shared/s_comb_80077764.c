@@ -51,11 +51,11 @@ void s_comb_80077764(u8 *w, s16 x, s32 y, s32 t) {
     s->r0 = 0x60;
     s->g0 = 0x80;
     s->b0 = 0x60;
-    x = s_comb_80077764_num(ot, s, (t / 60000) % 10, 1, -1, digits, x, y, adv);
+    x = s_comb_80077764_num(ot, s, (u32)t / 60000 % 10, 1, -1, digits, x, y, adv);
     x = s_comb_80077764_num(ot, s, 0, 1, -1, marks, x, y, adv);
-    x = s_comb_80077764_num(ot, s, (t / 1000) % 60, 2, 0, digits, x, y, adv);
+    x = s_comb_80077764_num(ot, s, (u32)t / 1000 % 60, 2, 0, digits, x, y, adv);
     x = s_comb_80077764_num(ot, s, 1, 1, -1, marks, x, y, adv);
-    s_comb_80077764_num(ot, s, t % 1000, 3, 0, digits, x, y, adv);
+    s_comb_80077764_num(ot, s, (u32)t % 1000, 3, 0, digits, x, y, adv);
     s->u0 = digits;
     s_comb_80096D78(ot, sd_comb_800A4D14);
     s->r0 = 0x80;
