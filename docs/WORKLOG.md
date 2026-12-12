@@ -2209,6 +2209,15 @@ NON_MATCHING, the matching build does not (still byte-identical, sha1 checked).
 - The demo races load through it: same courses, rider and board textures.
 - Checked: all 15 files match their sha1; both play tests unchanged.
 
+### 145. Forty-second batch (1 NON_MATCHING, 3 copies)
+- s_comb_80088C78 (comb/omt/sbc1): one row of the stage results: rank,
+  rider name plate, board kind and number (T-1..), 1st and 2nd try points
+  ("---" when missing), the total and, in time modes, the time
+  (s_comb_80089310).
+- The results-screen play test draws these rows (JIN 104 / NICK 44 /
+  KELLY 635 / BOSS 527 / YAGGI) and is unchanged pixel for pixel.
+- Checked: all 15 files match their sha1; both play tests unchanged.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.
