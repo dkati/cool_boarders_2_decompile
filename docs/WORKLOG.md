@@ -2419,6 +2419,18 @@ All four are in all 9 race overlays. "Run" is what coverage.sh reports.
   psyq.h: LINE_G2, DR_TWIN, setPolyGT4.
 - Checked: all 15 files match their sha1; both play tests byte-identical.
 
+### 160. Fifty-seventh batch (6 NON_MATCHING, 54 copies)
+All six are in all 9 race overlays. "Run" is what coverage.sh reports.
+- s_comb_8006E230: height of the ground under a point (run: 11161 times).
+- s_comb_8006FC8C: nearest point on a ground triangle's plane (run: 3274).
+- s_comb_8006FEE8: mirrors a direction in that plane (not run).
+- s_comb_80070760, s_comb_800709BC: is the rider beside a rail; slide along
+  it (not run: the tests never grind a rail).
+- s_comb_800956FC: where a line goes through a plane (not run).
+- The GTE squares and products they use work on 16 bits; the C versions
+  cut their values to 16 bits in the same places.
+- Checked: all 15 files match their sha1; both play tests byte-identical.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.

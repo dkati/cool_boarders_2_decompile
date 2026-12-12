@@ -1,4 +1,4 @@
-extern void s_comb_800956FC();
+extern s32 s_comb_800956FC();
 
 #ifdef NON_MATCHING
 /* Where p0 and p1 are against the line a-b (and the line's box) */
