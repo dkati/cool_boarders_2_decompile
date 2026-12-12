@@ -2909,6 +2909,21 @@ Both are in all 9 race overlays. "Run" is what coverage.sh reports.
   compared, 6 listed, only what moved to the helpers. BP, HP, OMT, SBC2 and TM
   are compiled and compared only.
 
+### 186. The standings screen (batch 79)
+
+- s_comb_800874E0 from assembly to C, 3 overlay copies (comb omt sbc1, all
+  with the same logic): heading, column titles, the 8 riders with the trick
+  names of the run, scrolling, fades and slides, the final standings with a
+  time column.
+- Comparison with the original (temporary log, removed): 402 frames in the
+  results play test (modes 0, 1 and 3), each with the same number of packet
+  words, the same ordering table and the same screen state. 307 frames differ
+  in the hash; in the three frames dumped word by word only the top byte of a
+  corner colour differs, which is unused (leftover stack data in the original).
+  Modes 2 and 4 to 11 are not reached by the tests.
+- Checks: 15 files match, PC build and play tests pass (pictures unchanged),
+  audits silent. Number check: constants folded by the compiler only.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.
