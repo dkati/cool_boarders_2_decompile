@@ -3016,6 +3016,15 @@ functions (`_rider_jump`, `_rider_turn`, `_rider_lands`, `_rider_takes_off`,
   ranking. 8 pictures of this run are equal to those of a build with HP's
   original code.
 
+### 193. SBC1's own functions: the other riders of the contest (batch 85)
+
+- 2 functions of SBC1 (Big Air contest): `func_80068EF0` makes up a computer
+  rider's jump (points by difficulty, course and place, grabs, flips, name,
+  a chance to fall) and `func_8005F5C8` lets the riders jump before and after
+  the player. SBC1 is now in C except sound and two-player code.
+- Compared with the original on 12000 random contests with the same random
+  seed: points, names and memory identical.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.
