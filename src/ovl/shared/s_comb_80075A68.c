@@ -1,3 +1,4 @@
+/* for: bp comb free hp omt sbc1 sbc2 tm vs */
 extern u8 sd_bp_8009EBDC[]; /* pad buffers, 0x24 bytes each */
 extern u32 func_8001B320();
 extern s32 sd_comb_800A4CB8;

@@ -83,6 +83,41 @@ def load(f):
     return s
 
 
+def active(s, o):
+    """s with the lines blanked that #if leaves out in overlay o (a test that
+    names PORT is not decided: both its sides stay)"""
+    names = {"NON_MATCHING", f"OVL_{o.upper()}"}
+    stack = []  # [this side is in, a side was in already, undecided]
+    out = []
+    for line in s.split("\n"):
+        m = re.match(r"\s*#\s*(ifdef|ifndef|if|elif|else|endif|define|undef)\b\s*(.*)", line)
+        on = all(x[0] for x in stack)
+        if not m:
+            out.append(line if on else "")
+            continue
+        out.append("")
+        op, rest = m.groups()
+        if op in ("define", "undef"):
+            if on:
+                (names.add if op == "define" else names.discard)(re.match(r"\w+", rest).group(0))
+        elif op == "endif":
+            stack.pop()
+        elif op == "else":
+            stack[-1][0] = stack[-1][2] or not stack[-1][1]
+        else:
+            if op != "if" and op != "elif":
+                rest = ("!" if op == "ifndef" else "") + f"defined({rest})"
+            unsure = "PORT" in rest or re.sub(r"defined\(\s*\w+\s*\)|[\s!&|()]", "", rest) != ""
+            e = re.sub(r"defined\(\s*(\w+)\s*\)", lambda m: str(m.group(1) in names), rest)
+            val = unsure or eval(e.replace("&&", " and ").replace("||", " or ").replace("!", " not "))
+            if op == "elif":
+                val = val and (stack[-1][2] or not stack[-1][1])
+                stack[-1] = [val, stack[-1][1] or val, stack[-1][2] or unsure]
+            else:
+                stack.append([val, val, unsure])
+    return "\n".join(out)
+
+
 def definitions(s):
     defs = {}
     for m in re.finditer(r"^(?!extern|typedef|INCLUDE)[A-Za-z_][\w *]*?\b(\w+)\(", s, re.M):
@@ -105,7 +140,7 @@ def main():
             files = [f"src/ovl/{o}.c"]
             files += [f"src/ovl/shared/{n}.c" for n in re.findall(r'#include "ovl/shared/(\w+)\.c"',
                                                                  open(files[0], encoding="utf-8").read())]
-            text = {f: load(f) for f in files}
+            text = {f: active(load(f), o) for f in files}
             for s in text.values():
                 defs.update(definitions(s))
         for f, s in sorted(text.items()):

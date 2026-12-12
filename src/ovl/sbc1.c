@@ -42,7 +42,7 @@ INCLUDE_ASM("asm/ovl/sbc1/nonmatchings/sbc1", s_bp_8005BCE0);
 
 #include "ovl/shared/s_comb_8005E0D8.c"
 
-INCLUDE_ASM("asm/ovl/sbc1/nonmatchings/sbc1", s_bp_8005E0E0);
+#include "ovl/shared/s_bp_8005E0E0.c"
 
 #include "ovl/shared/s_comb_8005E9E0.c"
 
@@ -74,7 +74,7 @@ INCLUDE_ASM("asm/ovl/sbc1/nonmatchings/sbc1", s_bp_8005F5BC);
 
 INCLUDE_ASM("asm/ovl/sbc1/nonmatchings/sbc1", func_8005F5C8);
 
-INCLUDE_ASM("asm/ovl/sbc1/nonmatchings/sbc1", s_comb_800605A8);
+#include "ovl/shared/s_comb_800605A8__sbc1.c"
 
 #include "ovl/shared/s_sbc1_8005FBB0.c"
 

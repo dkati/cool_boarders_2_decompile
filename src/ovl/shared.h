@@ -162,7 +162,8 @@ typedef struct {
 /* Race settings block (pointer at sd_comb_800A5D5C) */
 typedef struct {
     s16 unk0;
-    u8 pad2[0x12];
+    s16 unk2;
+    u8 pad4[0x10];
     s16 unk14;
     s16 pad16;
     s32 unk18;
@@ -227,6 +228,29 @@ typedef struct {
     s16 pad4EE;
     S80065428_E *unk4F0;
 } S80065428;
+
+#if defined(OVL_SBC1) || defined(OVL_SBC2)
+/* The contest: 8 riders, two runs each (trick name in two lines) */
+typedef struct {
+    u8 unk0;
+    u8 pad1[0x21];
+    u8 unk22;
+    u8 pad23[0x21];
+} S8005FBB0_S; /* 0x44 */
+typedef struct {
+    s16 unk0;
+    s16 unk2[2];
+    S8005FBB0_S s[2];
+    s16 unk8E;
+    s32 unk90;
+    s16 unk94[10];
+} S8005FBB0_E; /* 0xA8 */
+typedef struct {
+    s32 unk0, unk4;
+    s32 pad8;
+    S8005FBB0_E e[8];
+} S8005FBB0;
+#endif
 
 /* A GsOT (ordering table header), 0x14 bytes */
 typedef struct {

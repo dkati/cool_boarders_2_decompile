@@ -1,22 +1,3 @@
-typedef struct {
-    u8 unk0;
-    u8 pad1[0x21];
-    u8 unk22;
-    u8 pad23[0x21];
-} S8005FBB0_S; /* 0x44 */
-typedef struct {
-    s16 unk0;
-    s16 unk2[2];
-    S8005FBB0_S s[2];
-    s16 unk8E;
-    s32 unk90;
-    s16 unk94[10];
-} S8005FBB0_E; /* 0xA8 */
-typedef struct {
-    s32 unk0, unk4;
-    s32 pad8;
-    S8005FBB0_E e[8];
-} S8005FBB0;
 extern S8005FBB0 *sd_sbc1_80090BFC;
 
 /* Clear the 8 entries of the table at sd_sbc1_80090BFC */

@@ -81,6 +81,12 @@ def main():
         elif name in where:
             continue
         where[name] = set(parts[2:])
+    # a version can list its overlays with /* for: ... */ as well
+    for name, files in variants.items():
+        for o, f in files:
+            m = re.match(r"/\* for: ([\w ]+) \*/", open(f"src/ovl/shared/{f}.c").read())
+            for o2 in m.group(1).split() if m else ():
+                use[o2][name] = f
     total = 0
     for o in OVERLAYS:
         path = f"src/ovl/{o}.c"

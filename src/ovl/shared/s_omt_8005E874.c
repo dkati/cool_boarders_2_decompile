@@ -1,34 +1,169 @@
-#define H(o) (*(s16 *)((u8 *)p + (o)))
-extern s16 sd_omt_8009AC60;
+/* for: bp comb free hp omt sbc1 sbc2 tm */
+#if defined(OVL_OMT) || defined(OVL_SBC1)
+#define FEW_PANELS /* only the last trick and the score */
+#endif
+#define H(o) (*(s16 *)(r + (o)))
+#define W(o) (*(s32 *)(r + (o)))
+#define Q(o) (*(s32 *)(q + (o)))
 extern s32 s_comb_8006AC14();
+#ifndef FEW_PANELS
+extern void s_comb_8006C358();
+#endif
+#if defined(OVL_COMB) || defined(OVL_FREE) || defined(OVL_HP) || defined(OVL_TM) || defined(OVL_SBC2)
+extern void s_comb_8006BBB4();
+#endif
+
+/* Where the counters of the panel are (as in COMB), and the score panel */
+#if defined(OVL_COMB) || defined(OVL_FREE)
+#define QO(o) (o)
+#define SCORE s_free_8006CB5C
+#elif defined(OVL_SBC2)
+#define QO(o) ((o) + 8)
+#define SCORE s_bp_8006A95C
+#else
+#define QO(o) ((o) - 8)
+#ifdef FEW_PANELS
+#define SCORE s_free_8006CB5C
+#elif defined(OVL_BP)
+#define SCORE s_bp_8006A95C
+#else
+#define SCORE s_hp_8006BCD0
+#endif
+#endif
+extern void SCORE();
+
+#if defined(OVL_COMB) || defined(OVL_FREE) || defined(OVL_TM)
+#define LAP_PANEL s_comb_8006BB5C
+extern void LAP_PANEL();
+#elif defined(OVL_SBC2)
+#define LAP_PANEL func_8006C6C0
+extern void LAP_PANEL();
+#endif
+#if defined(OVL_COMB) || defined(OVL_FREE) || defined(OVL_HP) || defined(OVL_SBC2)
+extern void s_comb_8006C2C8();
+#endif
+#if defined(OVL_COMB) || defined(OVL_FREE) || defined(OVL_HP)
+extern void s_comb_8006BC98();
+#endif
+#if !defined(OVL_BP) && !defined(OVL_SBC2)
+extern s16 sd_omt_8009AC60;
 extern void s_comb_8006B528();
-extern void s_free_8006CB5C();
+#endif
+#if defined(OVL_COMB) || defined(OVL_FREE)
+#define ARROW s_comb_8006AEEC
+extern s32 ARROW();
+extern void s_comb_8006B2D0();
+#elif defined(OVL_SBC2)
+#define ARROW s_bp_80069C8C
+extern s32 ARROW();
+#endif
+#ifdef OVL_COMB
+extern s32 sd_comb_8009FF98; /* game mode */
+extern void s_comb_8006BCD4();
+#endif
+#ifdef OVL_SBC2
+extern s32 D_800580A4;
+extern s32 func_8005F26C();
+extern void s_comb_8006BCD4();
+#endif
 
 #ifdef NON_MATCHING
-/* Per-frame panel for the rider p (omt) */
-void s_omt_8005E874(s32 ot, void *p, s32 a2, s32 a3) {
-    s32 on = -(a2 != a3);
-    s32 n = H(0x882) - 1;
-    u8 *q = (u8 *)p + 0x7C8;
-    u16 k;
+/* Per-frame panels for rider r, each overlay with those it needs: speed,
+   time, place, the last trick, the turn counter, the arrow to the rider
+   behind and the score. `paused` != mode: they stand still; mode 3 is a
+   replay. */
+void s_omt_8005E874(s32 ot, void *p, s32 paused, s32 mode) {
+    u8 *r = p;
+    u8 *q = r + 0x7C8;
+    s32 on = -(paused != mode);
+    s32 last = H(RO(0x88A)) - 1;
+    s32 course = **(s16 **)(r + 0x6D8);
+    s32 k = *(u16 *)(r + 0x76C);
+    s32 n, dir;
 
-    if (n < 0) {
-        n = 0;
+    if (last < 0) {
+        last = 0;
     }
-    k = H(0x76C);
-    if (**(s16 **)((u8 *)p + 0x6D8) == 1 || sd_comb_800A5D5C->unk18 == 6) {
+    if (course == 1 || sd_comb_800A5D5C->unk18 == 6) {
         H(0x7BA) = s_comb_8006AC14(ot, H(0x7C0), H(0x7BA), 0, 0);
     } else {
         H(0x7BA) = 0xC8;
     }
+#if !defined(OVL_BP) && !defined(FEW_PANELS)
+    s_comb_8006BBB4(ot, 2, q + 0x1C, on, Q(0x20));
+#endif
+#ifdef LAP_PANEL
+    LAP_PANEL(ot, Q(8), q + 4, on, H(RO(0x491C)));
+#endif
+#if defined(OVL_COMB) || defined(OVL_FREE) || defined(OVL_HP) || defined(OVL_SBC2)
+    s_comb_8006C2C8(ot, q + QO(0x3C), on, H(RO(0xCD6)));
+#endif
+#if defined(OVL_COMB) || defined(OVL_FREE) || defined(OVL_HP)
+    s_comb_8006BC98(ot, q + 0xC, on);
+#endif
+#if !defined(OVL_BP) && !defined(OVL_SBC2)
     if (sd_omt_8009AC60 != 0) {
-        s_comb_8006B528(ot, *(u8 **)((u8 *)p + 0x848) + n * 0x34, q + 0x44, on, 0x78);
+        s_comb_8006B528(ot, *(u8 **)(r + RO(0x850)) + last * 0x34, q + QO(0x4C), on, 0x78);
     }
-    if (a3 != 3) {
-        s_free_8006CB5C(ot, (u8 *)p + 0xE08, H(0xCAE), *(u8 **)((u8 *)p + 0x848), H(0x882), 0, 0, -1, k);
+#endif
+    if (mode == 3) {
+        return;
     }
+#ifndef FEW_PANELS
+    n = W(0x750) * 180;
+    if (n != 0) {
+        s_comb_8006C358(ot, q + QO(0x44), on, n < 0 ? -n : n, Q(QO(0x48)));
+    }
+#endif
+#ifdef ARROW
+    if (mode != 4) {
+        dir = 0;
+        if (course != 3 && course != 5 && paused != 5 && H(0x3C) >= 5) {
+            if (W(RO(0x48F8)) < W(0x704)) {
+                dir = -1;
+            } else if (Q(QO(0x54)) != 0) {
+                dir = -1;
+                if (on == 0) {
+                    Q(QO(0x54))--;
+                }
+            }
+        }
+        Q(QO(0x58)) = ARROW(ot, q + QO(0x50), on, r, Q(QO(0x5C)), Q(QO(0x58)), dir, 3);
+    }
+#endif
+#if defined(OVL_COMB)
+    if (sd_comb_8009FF98 == 4) {
+        k = H(RO(0xCD6));
+    }
+    SCORE(ot, r + RO(0xE10), H(RO(0xCB6)), *(u8 **)(r + RO(0x850)), H(RO(0x88A)), 0, 0, sd_comb_8009FF98, k);
+    if (sd_comb_8009FF98 == 1 && Q(0x10) >= 0) {
+        Q(0x10) = -1;
+    }
+#elif defined(OVL_TM)
+    SCORE(ot, r + RO(0xE10), H(RO(0xCB6)), *(u8 **)(r + RO(0x850)), H(RO(0x88A)), 0, -8, 5, k);
+#elif defined(OVL_FREE) || defined(OVL_SBC2)
+    SCORE(ot, r + RO(0xE10), H(RO(0xCB6)), *(u8 **)(r + RO(0x850)), H(RO(0x88A)), 0, 0, 0, k);
+#else
+    SCORE(ot, r + RO(0xE10), H(RO(0xCB6)), *(u8 **)(r + RO(0x850)), H(RO(0x88A)), 0, 0, -1, k);
+#endif
+#if defined(OVL_COMB) || defined(OVL_FREE)
+    s_comb_8006B2D0(ot, *(u8 **)(r + RO(0x850)) + last * 0x34, q + 0x10, Q(0x14), on, 0);
+#endif
+#ifdef OVL_COMB
+    s_comb_8006BCD4(ot, H(RO(0x491C)), 1, 0, 0);
+#endif
+#ifdef OVL_SBC2
+    s_comb_8006BCD4(ot, func_8005F26C(), D_800580A4 + 1, 0, 0);
+#endif
 }
-#undef H
 #else
 INCLUDE_ASM(OVL_ASM_DIR, s_omt_8005E874);
 #endif
+#undef H
+#undef W
+#undef Q
+#undef QO
+#undef SCORE
+#undef LAP_PANEL
+#undef ARROW
+#undef FEW_PANELS

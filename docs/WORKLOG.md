@@ -2651,6 +2651,32 @@ Both are in all 9 race overlays. "Run" is what coverage.sh reports.
   same pictures, both audits silent. HP, SBC2, TM, VS and the menus are not
   covered by a play test.
 
+### 172. Panels, end of a run and other overlay versions (batch 66)
+
+- From assembly to C in the overlays given: s_omt_8005E874 (the panels on the
+  screen during a run; BP, COMB, FREE, HP, SBC2, TM; one file, each overlay
+  with the panels it has), s_comb_800605A8 (end of a finished run: trick
+  total, best trick, records; FREE, HP, OMT, and SBC1 with its contest table),
+  s_sbc1_8005FBB0 (menu after an unfinished run; BP, FREE, HP, TM),
+  s_comb_8005DF88 (draw the course; SBC2, TM), s_comb_80065278 (set up a
+  figure, SBC2), s_bp_8005E0E0 (draw the rider in the menu view; SBC1, SBC2),
+  s_comb_8006FB98 (find the ground, TM), s_comb_80075A68 (read the pads) and
+  s_comb_80075AFC (send them over the link cable), both COMB.
+- Two oddities of the original: HP and OMT work out the run's total and split
+  times and then do not use them; TM's course drawing calls func_80087148 with
+  two arguments too few (written as 0 and -1 in the C, as the function would
+  read leftovers on the PC).
+- tools/use_shared.py: a `/* for: ... */` line now also works in the file of
+  another version (NAME__OVL.c). It was ignored before, so FREE, HP and TM
+  stayed on the assembly without a word; found by counting.
+- tools/check_args.py now follows #if per overlay. Tested with a planted
+  mistake, which it still finds.
+- Left: 96 shared functions (37,679 instructions), 349 in one overlay
+  (74,669).
+- Checks: all 15 files match the disc, PC build fine, both play tests give the
+  same pictures, both audits silent. COMB, HP, OMT, SBC2 and TM are not
+  covered by a play test.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.

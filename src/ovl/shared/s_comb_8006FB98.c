@@ -1,3 +1,4 @@
+/* for: bp comb free hp omt sbc1 sbc2 tm vs */
 typedef struct {
     s32 x, y, z, w;
 } S8006FB98_V;
@@ -11,6 +12,16 @@ typedef struct {
 } S8006FB98_T;
 extern s32 sd_comb_800A5AE8;
 extern s32 s_comb_8006E230();
+#ifdef OVL_TM
+typedef struct {
+    s32 tri;
+    u8 pad4[0x4F0];
+} S8006FB98_M; /* 0x4F4 */
+extern S8006FB98_M D_8009DD1C[]; /* course models */
+extern s16 D_8009600C;           /* part of the course the rider is in */
+extern s16 D_80096010[];         /* which course model each part uses */
+extern void s_comb_80070C78();
+#endif
 
 #ifdef NON_MATCHING
 /* Look for the ground under pos in triangle idx, then in its neighbours */
@@ -31,6 +42,15 @@ s32 s_comb_8006FB98(void *pos, s32 idx, void *qv, s32 a3) {
             }
         }
     }
+#ifdef OVL_TM
+    /* not found from the last triangle: try the start of the next part of
+       the course, then put the course of this part back */
+    if (q->idx < 0 && idx == 7) {
+        s_comb_80070C78(D_8009DD1C[D_80096010[D_8009600C + 1]].tri, NULL);
+        r = s_comb_8006E230(&v, 0, q, a3);
+        s_comb_80070C78(D_8009DD1C[D_80096010[D_8009600C]].tri, NULL);
+    }
+#endif
     return r;
 }
 #else
