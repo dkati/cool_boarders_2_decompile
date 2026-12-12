@@ -2095,6 +2095,15 @@ NON_MATCHING, the matching build does not (still byte-identical, sha1 checked).
 - include/psyq.h: added POLY_F4 and setPolyF4 (the standard PsyQ layout).
 - Checked: all 15 files match their sha1; both play tests unchanged.
 
+### 134. Thirty-first batch (1 NON_MATCHING)
+- s_tm_80088A60 (mode_sel/tm): draw a menu label as 16 vertical strips
+  that pulse in a wave when selected (the main-menu items such as
+  COMPETITION). Early-frames check: the main menu looks as before.
+- Skipped s_mode_sel_8006F738 (ending/mode_sel): the hand-written MDEC
+  bit-stream decoder for movies (irreducible control flow, uses the
+  status register); the PC port will play movies its own way.
+- Checked: all 15 files match their sha1; both play tests unchanged.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.

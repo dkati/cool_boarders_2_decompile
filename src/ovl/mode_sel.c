@@ -179,7 +179,7 @@ INCLUDE_ASM("asm/ovl/mode_sel/nonmatchings/mode_sel", func_8006E3AC);
 
 INCLUDE_ASM("asm/ovl/mode_sel/nonmatchings/mode_sel", func_8006E604);
 
-INCLUDE_ASM("asm/ovl/mode_sel/nonmatchings/mode_sel", s_tm_80088A60);
+#include "ovl/shared/s_tm_80088A60.c"
 
 INCLUDE_ASM("asm/ovl/mode_sel/nonmatchings/mode_sel", func_8006EB50);
 
