@@ -2924,7 +2924,7 @@ Both are in all 9 race overlays. "Run" is what coverage.sh reports.
 - Checks: 15 files match, PC build and play tests pass (pictures unchanged),
   audits silent. Number check: constants folded by the compiler only.
 
-## Step 187: one frame of a rider (1 function, 9 copies)
+### 187. One frame of a rider (batch 80)
 
 `s_comb_80065F5C` (3499 instructions, used by 9 overlays) is the heart of the
 game: it crouches, jumps, steers, spins, lands, falls, chooses the next pose
@@ -2940,6 +2940,16 @@ functions (`_rider_jump`, `_rider_turn`, `_rider_lands`, `_rider_takes_off`,
 | Compared with the original | 497 calls of the demo race, each with 20 sets of buttons and rider fields (19 of them random): 9940 runs, the rider is the same every time. All of memory is also the same, except the screen refresh counter (C costs no emulated time) and addresses of PC code |
 | Not run | the bp, hp, omt, sbc1, sbc2, tm and vs copies (compiled, numbers and calls compared only); the Half Pipe and Trick Master parts among them |
 | Temporary changes | a logger in port/gte.c and its call in s_bp_8005BCE0.c, both removed again |
+
+### 188. A memory dump was committed by mistake, and removed
+
+- Commit f7d50e1 (step 187) contained a file called `1`: 2 MB of PS1 memory,
+  so game data. It came from the comparison in step 187: the program already
+  uses the variable CB2_DUMP as the name of a memory dump file, and I used the
+  same name with the value 1. `git add -A` then took the file along.
+- The file is deleted in this commit. It is still in the history of the
+  repository until that commit is rewritten.
+- From now on files are added by name, not with `git add -A`.
 
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
