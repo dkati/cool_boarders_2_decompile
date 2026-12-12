@@ -2126,6 +2126,16 @@ NON_MATCHING, the matching build does not (still byte-identical, sha1 checked).
 - Checked: all 15 files match their sha1; both play tests unchanged (the
   demo rider may never fall, so the respawn path is not yet seen).
 
+### 137. Thirty-fourth batch (1 NON_MATCHING)
+- s_comb_800896C0 (bp/comb/free/vs): the 3-item menu screen drawn by the
+  s_comb_80089504 loop (choose with up/down and X, cancel with
+  triangle/circle/start, open/close animation via s_comb_80089C40).
+  The original keeps a "change title" step that can never run (its value
+  is always -1); the C leaves it out with a comment.
+- s_comb_80089C40 now returns the next free primitive (the PS1 code
+  leaves it in v0 and this caller uses it); still matching.
+- Checked: all 15 files match their sha1; both play tests unchanged.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.
