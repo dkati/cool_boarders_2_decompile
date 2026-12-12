@@ -759,9 +759,170 @@ INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_80064830);
 
 INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_80064D54);
 
-INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_80065BE8);
+/* The 3D model of a course (GsCOORDINATE2, GsDOBJ2, GsF_LIGHT) */
+typedef struct {
+    u32 flg;
+    MATRIX coord;
+    u8 rest[0x2C];
+} MsCoord;
+typedef struct {
+    u32 attribute;
+    MsCoord *coord2;
+    void *tmd;
+    u32 id;
+} MsObj;
+typedef struct {
+    s32 vx, vy, vz;
+    u8 r, g, b, pad;
+} MsLight;
 
-INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_80066468);
+extern u32 *D_8007C188[10];        /* the courses' pictures (TIM) */
+extern s16 D_8007C1B0;             /* the course shown, */
+extern s16 D_8007C1B4;             /* the one the numbers were reset for, */
+extern s16 D_8007C1B8;             /* how many can be chosen */
+extern s16 D_8007C1BC;             /* and the first of them */
+extern MsObj *D_8007C1C0;
+extern MsCoord *D_8007C1C4;
+extern MsLight D_8007C1C8[10][3];
+void s_main_sel_8005D7D0();
+extern void *func_8001F1A0();
+extern void GsMapModelingData();
+extern void GsInitCoordinate2();
+extern void GsLinkObject4();
+
+#ifdef NON_MATCHING
+/* Get the courses of this mode out of the file: from word 8 on, for each course
+   where its model and where its picture is */
+void func_80065BE8(u32 *file) {
+    static const u8 light[16][3] = {{0x60, 0x60, 0x60}, {0x70, 0x60, 0x60}, {0x60, 0x60, 0x60}, {0x60, 0x60, 0x60},
+                                    {0x60, 0x60, 0x60}, {0x60, 0x60, 0x60}, {0x40, 0x40, 0x50}, {0x60, 0x60, 0x60},
+                                    {0x60, 0x60, 0x60}, {0x60, 0x60, 0x60}, {0x60, 0x60, 0x60}, {0x60, 0x60, 0x60},
+                                    {0x60, 0x60, 0x60}, {0x60, 0x60, 0x60}, {0x60, 0x60, 0x60}, {0x60, 0x60, 0x60}};
+    u32 *model[10];
+    const u8 *c;
+    s32 n = 0;      /* courses in the file */
+    s32 i, k;
+
+    switch (g_Setup->mode) {
+    case 0: /* competition: the race and the big air of this round */
+        D_8007C1BC = g_Setup->unk14;
+        D_8007C1B8 = n = 2;
+        break;
+    case 2:
+    case 3:
+    case 4:
+        n = 10;
+        D_8007C1B8 = g_Setup->unk26 ? g_Setup->unk36 : g_Setup->unk34;
+        D_8007C1BC = 0;
+        break;
+    case 5: /* big air */
+        D_8007C1B8 = n = 3;
+        D_8007C1BC = 10;
+        break;
+    case 7: /* half-pipe */
+        D_8007C1B8 = n = 1;
+        D_8007C1BC = 14;
+        break;
+    case 8: /* board park */
+        D_8007C1B8 = n = 1;
+        D_8007C1BC = 15;
+        break;
+    }
+    for (i = 0; i < 10; i++) {
+        model[i] = file + file[8 + (i < n ? i : 0) * 2];
+        if (i < n) {
+            D_8007C188[i] = file + file[9 + i * 2];
+        }
+    }
+    s_main_sel_8005D7D0(D_8007C188[g_Setup->unk14 - D_8007C1BC]);
+    D_8007C1C0 = func_8001F1A0(D_8007C1B8 * sizeof(MsObj));
+    D_8007C1C4 = func_8001F1A0(D_8007C1B8 * sizeof(MsCoord));
+    for (i = 0; i < D_8007C1B8; i++) {
+        c = light[g_Setup->mode == 0 && i == 1 ? 10 : D_8007C1BC + i];
+        for (k = 0; k < 3; k++) {
+            MsLight *l = &D_8007C1C8[i][k];
+
+            l->vx = 0;
+            l->vy = 0;
+            l->vz = 1;
+            l->r = c[0];
+            l->g = c[1];
+            l->b = c[2];
+        }
+        GsMapModelingData(model[i] + 1);
+        GsInitCoordinate2(0, &D_8007C1C4[i]);
+        GsLinkObject4(model[i] + 3, &D_8007C1C0[i], 0);
+        D_8007C1C0[i].coord2 = &D_8007C1C4[i];
+        D_8007C1C0[i].attribute = 0;
+    }
+}
+#else
+INCLUDE_ASM(OVL_ASM_DIR, func_80065BE8);
+#endif
+
+extern char *D_8007AC50[];         /* names of the courses */
+extern s16 D_8007AC90[];           /* the big air of each round of the competition */
+extern s32 D_8007C3A8[];           /* the model's place */
+extern s16 D_8007C3B8[];           /* and rotation */
+void *func_80066B00(ShGsOT *ot, void *p, s32 x, s32 y, s16 sel);
+void *func_8006688C(ShGsOT *ot, void *p, s32 x, s32 y, s16 sel);
+void *func_80066F44(ShGsOT *ot, void *p, s32 x, s32 y, s16 sel);
+void *func_80067168(ShGsOT *ot, void *p, s32 y);
+void *func_8006733C(ShGsOT *ot, void *p, s32 y);
+void *func_80067B8C(ShGsOT *ot, void *p, s32 y);
+void *func_80067EF8(ShGsOT *ot, void *p, s32 y);
+void *func_800682DC(ShGsOT *ot, void *p, s32 y);
+void *func_80068618(ShGsOT *ot, void *p, s32 y);
+void *func_80068A4C(ShGsOT *ot, void *p, s32 y);
+void *func_80068D80(ShGsOT *ot, void *p, s32 y);
+void *func_80068FB0(ShGsOT *ot, void *p, s32 y);
+void func_80069350(ShGsOT *ot, s32 *pos, s16 *rot);
+
+#ifdef NON_MATCHING
+/* The course window at height y: name, figures and records, and the model */
+void *func_80066468(ShGsOT *ot, void *p, s16 y, s16 mode, s16 title) {
+    if (title) {
+        p = func_80066B00(ot, p, 8, y + 0x10, 10);
+    }
+    p = func_8006688C(ot, p, 3, y + 0xF, 10);
+    p = func_80066F44(ot, p, 0x53, y + 0x17, 10);
+    if (mode == 0 && D_8007C1B0 != D_8007C1BC) { /* the big air of the competition */
+        p = func_8005E3F0(ot, p, D_8007AC50[D_8007AC90[D_8007C1BC]], 0x10, y + 0x50, 1, 1);
+        p = func_80067EF8(ot, p, y);
+        p = func_800682DC(ot, p, y);
+    } else if (mode == 0 || (mode >= 2 && mode <= 5) || mode == 7 || mode == 8) {
+        p = func_8005E3F0(ot, p, D_8007AC50[D_8007C1B0], 0x10, y + 0x50, 1, 1);
+        switch (mode) {
+        case 5:
+            p = func_80067EF8(ot, p, y);
+            p = func_800682DC(ot, p, y);
+            p = func_80067168(ot, p, y);
+            break;
+        case 7:
+            p = func_80068618(ot, p, y);
+            p = func_80068A4C(ot, p, y);
+            p = func_80067168(ot, p, y);
+            break;
+        case 8:
+            p = func_80068D80(ot, p, y);
+            p = func_80068FB0(ot, p, y);
+            break;
+        default:
+            p = func_8006733C(ot, p, y);
+            p = func_80067B8C(ot, p, y);
+            if (mode != 0 && g_Setup->unk26 == 0) {
+                p = func_80067168(ot, p, y);
+            }
+            break;
+        }
+    }
+    D_80058ACC = (u32 *)p;
+    func_80069350(ot, D_8007C3A8, D_8007C3B8);
+    return D_80058ACC;
+}
+#else
+INCLUDE_ASM(OVL_ASM_DIR, func_80066468);
+#endif
 
 #include "ovl/shared/func_8006688C.c"
 
@@ -769,29 +930,304 @@ INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_80066468);
 
 #include "ovl/shared/func_80066F44.c"
 
-INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_80067168);
+#ifdef NON_MATCHING
+/* Pictures of one texture page, all of them y lower */
+typedef struct {
+    s16 cx, cy, u, v, w, h, x, y;
+} MsPic;
 
-INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_8006733C);
+static void *_info_pics(ShGsOT *ot, void *p, s32 y, const MsPic *t, s32 n) {
+    POLY_FT4 *q;
 
-INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_80067B8C);
+    for (; n > 0; n--, t++) {
+        q = _menu_pic(&sd_main_sel_8007C184, p, 0, 0x180, 0, t->cx, t->cy, 0x7F);
+        MENU_PIC(q, t->u, t->v, t->u + t->w, t->v + t->h, t->x, y + t->y, t->x + t->w, y + t->y + t->h);
+        p = _menu_add(ot, q, 0x1FFC);
+    }
+    return p;
+}
 
-INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_80067EF8);
+/* A number on its way up: n, but not over max */
+static s32 _up_to(u32 n, s32 max) {
+    return (u32)max < n ? max : (s32)n;
+}
 
-INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_800682DC);
+/* and one step further */
+static void _count_on(u32 *n) {
+    *n += 0x100;
+    if (*n > 360000) {
+        *n = 360000;
+    }
+}
 
-INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_80068618);
+/* A text of the list on the right */
+static void *_info_text(ShGsOT *ot, void *p, char *s, s32 x, s32 y) {
+    return func_8005E3F0(ot, p, s, x, (s16)y, 1, 1);
+}
 
-INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_80068A4C);
+static void *_info_int(ShGsOT *ot, void *p, char *format, s32 v, s32 x, s32 y) {
+    char s[16];
 
-INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_80068D80);
+    sprintf(s, format, (s16)v);
+    return _info_text(ot, p, s, x, y);
+}
 
-INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_80068FB0);
+/* v in tenths */
+static void *_info_tenths(ShGsOT *ot, void *p, s32 v, s32 x, s32 y) {
+    char s[16];
+
+    v = (s16)v;
+    sprintf(s, "%2d.%1d", v / 10, v % 10);
+    return _info_text(ot, p, s, x, y);
+}
+
+/* v in 1/1000 seconds */
+static void *_info_time(ShGsOT *ot, void *p, u32 v, s32 x, s32 y) {
+    char s[16];
+
+    sprintf(s, "%1d'%02d'%03d", (s16)(v / 60000), (s16)(v / 1000 % 60), (s16)(v % 1000));
+    return _info_text(ot, p, s, x, y);
+}
+#endif
+
+#ifdef NON_MATCHING
+/* The word RANK below the figures */
+void *func_80067168(ShGsOT *ot, void *p, s32 y) {
+    static const MsPic t[1] = {{0x360, 0x1D2, 0xD0, 0x64, 0x28, 0x10, 0x5A, 0x58}};
+
+    return _info_pics(ot, p, y, t, 1);
+}
+#else
+INCLUDE_ASM(OVL_ASM_DIR, func_80067168);
+#endif
+
+extern u32 D_8007C174;             /* the figures count up: races, */
+extern u32 D_8007C178;             /* big air, */
+extern u32 D_8007C17C;             /* half-pipe, */
+extern u32 D_8007C180;             /* board park */
+void *s_main_sel_8006917C(ShGsOT *ot, void *p, s32 y);
+
+#ifdef NON_MATCHING
+/* The figures of a race course: length, largest and average slope, the
+   records for time, tricks and total (marked when they are the player's) and the
+   official time */
+void *func_8006733C(ShGsOT *ot, void *p, s32 y) {
+    static const s16 length[10] = {8869, 9863, 10400, 9233, 5580, 12833, 12246, 9833, 8880, 4316};
+    static const s16 max_slope[10] = {284, 322, 496, 340, 349, 413, 498, 347, 627, 585};
+    static const s16 slope[10] = {168, 231, 294, 235, 226, 308, 401, 296, 462, 302};
+    static const s16 target[10][3] = {{1, 55, 0}, {2, 0, 0},  {1, 53, 0}, {2, 14, 0}, {1, 11, 0},
+                                      {2, 30, 0}, {2, 8, 0}, {1, 55, 0}, {2, 6, 0},  {1, 5, 0}};
+    s32 k = D_8007C1B0;
+    CourseRecords *rec = &g_Setup->course[k];
+    u32 n;
+
+    if (D_8007C1B4 != k) {
+        D_8007C174 = 0;
+        D_8007C1B4 = k;
+    }
+    n = D_8007C174;
+    p = _info_int(ot, p, "%5d", _up_to(n * 3, length[k]), 0x100, y + 0x17);
+    p = _info_tenths(ot, p, _up_to(n >> 3, max_slope[k]), 0x108, y + 0x2B);
+    p = _info_tenths(ot, p, _up_to(n / 9, slope[k]), 0x108, y + 0x3F);
+    p = _info_time(ot, p, _up_to(n * 70, rec->table[0][0].value), 0xF5, y + 0x6F);
+    if (((u16)g_Setup->unk40 >> k) & 1) {
+        p = s_main_sel_8006917C(ot, p, (s16)(y + 0x6F));
+    }
+    p = _info_int(ot, p, "%5d", _up_to(n * 2, (s16)rec->table[1][0].value), 0xFB, y + 0x80);
+    if (((u16)g_Setup->unk42 >> k) & 1) {
+        p = s_main_sel_8006917C(ot, p, (s16)(y + 0x80));
+    }
+    p = _info_int(ot, p, "%5d", _up_to(n * 2, (s16)rec->table[2][0].value), 0xFB, y + 0x92);
+    if (((u16)g_Setup->unk44 >> k) & 1) {
+        p = s_main_sel_8006917C(ot, p, (s16)(y + 0x92));
+    }
+    n = _up_to(n * 70, target[k][0] * 60000 + target[k][1] * 1000 + target[k][2]);
+    p = _info_time(ot, p, n, 0xE3, y + 0xB8);
+    _count_on(&D_8007C174);
+    return p;
+}
+#else
+INCLUDE_ASM(OVL_ASM_DIR, func_8006733C);
+#endif
+
+#ifdef NON_MATCHING
+/* The labels of these figures */
+void *func_80067B8C(ShGsOT *ot, void *p, s32 y) {
+    static const MsPic t[3] = {{0x300, 0x1D4, 0, 0, 0x68, 0x46, 0x30, -0x68},
+                               {0x320, 0x1D4, 0, 0x46, 0x68, 0x50, 0x30, -0x22},
+                               {0x330, 0x1D4, 0, 0x96, 0x68, 0x22, 0x30, 0x2E}};
+
+    return _info_pics(ot, p, y, t, 3);
+}
+#else
+INCLUDE_ASM(OVL_ASM_DIR, func_80067B8C);
+#endif
+
+#ifdef NON_MATCHING
+/* The figures of a big air: length, largest slope, no average, and the record */
+void *func_80067EF8(ShGsOT *ot, void *p, s32 y) {
+    static const s16 length[3] = {333, 666, 500};
+    static const s16 max_slope[3] = {200, 370, 480};
+    s32 k = g_Setup->mode == 0 ? D_8007AC90[D_8007C1BC] - 10 : D_8007C1B0 - D_8007C1BC;
+    u32 n;
+
+    if (D_8007C1B4 != D_8007C1B0) {
+        D_8007C178 = 0;
+        D_8007C1B4 = D_8007C1B0;
+    }
+    n = D_8007C178;
+    p = _info_int(ot, p, "%5d", _up_to(n >> 3, length[k]), 0x100, y + 0x17);
+    p = _info_tenths(ot, p, _up_to(n / 12, max_slope[k]), 0x108, y + 0x2B);
+    p = _info_text(ot, p, "____", 0x108, y + 0x3F);
+    p = _info_int(ot, p, "%5d", _up_to(n / 6, g_Setup->event[k].best[0].value), 0xF8, y + 0x65);
+    _count_on(&D_8007C178);
+    return p;
+}
+#else
+INCLUDE_ASM(OVL_ASM_DIR, func_80067EF8);
+#endif
+
+#ifdef NON_MATCHING
+/* The labels of these */
+void *func_800682DC(ShGsOT *ot, void *p, s32 y) {
+    static const MsPic t[2] = {{0x300, 0x1D4, 0, 0, 0x68, 0x46, 0x30, -0x68},
+                               {0x340, 0x1D0, 0x68, 0x96, 0x68, 0x22, 0x30, -0x22}};
+
+    return _info_pics(ot, p, y, t, 2);
+}
+#else
+INCLUDE_ASM(OVL_ASM_DIR, func_800682DC);
+#endif
+
+#ifdef NON_MATCHING
+/* The figures of the half-pipe and its record */
+void *func_80068618(ShGsOT *ot, void *p, s32 y) {
+    u32 n = D_8007C17C;
+
+    p = _info_int(ot, p, "%3d", _up_to(n / 10, 800), 0x10A, y + 0x1A);
+    p = _info_int(ot, p, "%2d", _up_to(n / 120, 20), 0x112, y + 0x32);
+    p = _info_int(ot, p, "%2d", _up_to(n / 33, 83), 0x112, y + 0x4A);
+    p = _info_int(ot, p, "%2d", _up_to(n / 120, 20), 0x115, y + 0x62);
+    p = _info_int(ot, p, "%2d", _up_to(n / 100, 26), 0x112, y + 0x7C);
+    p = _info_int(ot, p, "0.%1d", _up_to(n / 350, 7), 0xF6, y + 0x93);
+    p = _info_int(ot, p, "%2d", _up_to(n / 36, 85), 0x120, y + 0x93);
+    p = _info_tenths(ot, p, _up_to(n / 6, g_Setup->best[0].value), 0xF8, y + 0xB5);
+    _count_on(&D_8007C17C);
+    return p;
+}
+#else
+INCLUDE_ASM(OVL_ASM_DIR, func_80068618);
+#endif
+
+#ifdef NON_MATCHING
+/* The labels of these */
+void *func_80068A4C(ShGsOT *ot, void *p, s32 y) {
+    static const MsPic t[2] = {{0x330, 0x1D0, 0x68, 0, 0x68, 0x96, 0x30, -0x68},
+                               {0x340, 0x1D0, 0x68, 0x96, 0x68, 0x22, 0x30, 0x2E}};
+
+    return _info_pics(ot, p, y, t, 2);
+}
+#else
+INCLUDE_ASM(OVL_ASM_DIR, func_80068A4C);
+#endif
+
+#ifdef NON_MATCHING
+/* The figures of the board park */
+void *func_80068D80(ShGsOT *ot, void *p, s32 y) {
+    u32 n = D_8007C180;
+
+    p = _info_int(ot, p, "%4d", _up_to(n * 3, 7833), 0x108, y + 0x17);
+    p = _info_tenths(ot, p, _up_to(n >> 3, 360), 0x108, y + 0x2B);
+    p = _info_tenths(ot, p, _up_to(n / 9, 124), 0x108, y + 0x3F);
+    _count_on(&D_8007C180);
+    return p;
+}
+#else
+INCLUDE_ASM(OVL_ASM_DIR, func_80068D80);
+#endif
+
+#ifdef NON_MATCHING
+/* The labels of these */
+void *func_80068FB0(ShGsOT *ot, void *p, s32 y) {
+    static const MsPic t[1] = {{0x300, 0x1D4, 0, 0, 0x68, 0x46, 0x30, -0x68}};
+
+    return _info_pics(ot, p, y, t, 1);
+}
+#else
+INCLUDE_ASM(OVL_ASM_DIR, func_80068FB0);
+#endif
 
 #include "ovl/shared/s_main_sel_8006917C.c"
 
-INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_80069350);
+extern MATRIX *TransMatrix();
+struct S80069814;
+void s_main_sel_80069814(struct S80069814 *lights, s16 n);
+extern MATRIX D_80058E20;          /* no rotation */
+extern void GsGetLs();
+extern void GsSetLsMatrix();
+extern void GsSetLightMatrix();
+extern void func_80032908();
 
-INCLUDE_ASM("asm/ovl/main_sel/nonmatchings/main_sel", func_80069534);
+#ifdef NON_MATCHING
+/* Draw the model of the course shown */
+void func_80069350(ShGsOT *ot, s32 *pos, s16 *rot) {
+    s32 k = D_8007C1B0 - D_8007C1BC;
+    MATRIX m;
+
+    s_main_sel_80069814((struct S80069814 *)D_8007C1C8[k], 4);
+    m = D_80058E20;
+    RotMatrix((SVECTOR *)rot, &m);
+    TransMatrix(&m, (VECTOR *)pos);
+    D_8007C1C4[k].coord = m;
+    D_8007C1C4[k].flg = 0;
+    GsGetLs(&D_8007C1C4[k], &m);
+    GsSetLsMatrix(&m);
+    GsSetLightMatrix(&m);
+    func_80032908(&D_8007C1C0[k], &ot[GsGetActiveBuff()], 1, 0x1F800000);
+}
+#else
+INCLUDE_ASM(OVL_ASM_DIR, func_80069350);
+#endif
+
+extern s16 D_8007ACA4;             /* step of the fade, 5 = over */
+extern u16 D_8007C3C0[512];        /* the palette as it is */
+extern u16 D_8007C7C0[512];        /* and on its way */
+
+#ifdef NON_MATCHING
+/* Fade the palette at (0x300, 0x1C6) from its own colours to a dark green, or
+   back (way 1), in five calls. Returns way, 0 at the end */
+s16 func_80069534(s16 way) {
+    RECT area;
+    s32 n, i, c;
+
+    area.x = 0x300;
+    area.y = 0x1C6;
+    area.w = 0x100;
+    area.h = 1;
+    if (D_8007ACA4 == 5) {
+        StoreImage(&area, (u_long *)D_8007C3C0);
+        DrawSync(0);
+        D_8007ACA4 = 0;
+    }
+    n = way == 1 ? 4 - D_8007ACA4 : D_8007ACA4;
+    for (i = 0; i < 512; i++) {
+        c = D_8007C3C0[i];
+        if (c != 0) {
+            c = ((c & 0x1F) * (4 - n) / 4) | (((c >> 5 & 0x1F) * (4 - n) + 16 * n) / 4 << 5) |
+                ((c >> 10 & 0x1F) * (4 - n) / 4 << 10);
+        }
+        D_8007C7C0[i] = c;
+    }
+    if (++D_8007ACA4 >= 5) {
+        LoadImage(&area, (u_long *)D_8007C3C0);
+        return 0;
+    }
+    LoadImage(&area, (u_long *)D_8007C7C0);
+    return way;
+}
+#else
+INCLUDE_ASM(OVL_ASM_DIR, func_80069534);
+#endif
 
 #include "ovl/shared/s_main_sel_80069814.c"
 

@@ -1,4 +1,4 @@
-typedef struct {
+typedef struct S80069814 {
     s32 w[4];
 } S80069814; /* GsF_LIGHT */
 

@@ -3086,6 +3086,20 @@ functions (`_rider_jump`, `_rider_turn`, `_rider_lands`, `_rider_takes_off`,
   calls for each function).
 - Compared with the original: 100 random calls each, 900 in all, no difference.
 
+### 198. main_sel: the course window (batch 90)
+
+- 13 functions: the courses of each mode out of the file (`func_80065BE8`), the
+  window (`func_80066468`), the figures that count up with the records (races,
+  big air, half-pipe, board park), their labels, the rotating model
+  (`func_80069350`) and the fade of the picture's palette (`func_80069534`).
+- Common parts: `_info_pics`, `_info_int`, `_info_tenths`, `_info_time`, `_up_to`.
+- 300 random calls each of 11 functions: 10 equal to the original. The fade
+  differed in the address of a local variable in the 5 cases looked at; the
+  palette was empty in that run, so its colours were only seen in a picture of
+  the menu, not compared.
+- From here on no tests and no comparisons, by the user's wish: the user plays
+  and reports. Batches are only compiled (PC build and matching build).
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.
