@@ -2292,6 +2292,16 @@ NON_MATCHING, the matching build does not (still byte-identical, sha1 checked).
 - Not exercised by the play tests; only the build checks it.
 - Checked: all 15 files match their sha1; both play tests unchanged.
 
+### 152. Forty-ninth batch (1 NON_MATCHING, 4 copies)
+- s_comb_8008DECC (bp/comb/free/vs): draws the pause panel for the pause
+  menu (s_comb_8008DB08). It draws the 6 frame pieces, the header (1P or
+  2P version), and the 4 items or a setting's 4 values with the pulsing
+  highlight. Then come the 2 x 4 score table with totals (the cursor cell
+  and the higher total pulse in size and colour) and the table's 5 lines
+  (TILEs).
+- Not exercised by the play tests; only the build checks it.
+- Checked: all 15 files match their sha1; both play tests unchanged.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.
