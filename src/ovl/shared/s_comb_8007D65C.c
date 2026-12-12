@@ -1,13 +1,6 @@
-typedef struct {
-    u8 u, v;
-    s16 w, h;
-    u16 clut;
-    u16 tpage;
-} S8007D65C_D;
-
 #ifdef NON_MATCHING
 /* A textured rectangle (POLY_FT4) centred on x = 0 */
-POLY_FT4 *s_comb_8007D65C(u32 *ot, POLY_FT4 *p, s32 y, S8007D65C_D *d, s32 dy) {
+POLY_FT4 *s_comb_8007D65C(u32 *ot, POLY_FT4 *p, s32 y, TexCell *d, s32 dy) {
     s16 y2;
 
     setlen(p, 9);

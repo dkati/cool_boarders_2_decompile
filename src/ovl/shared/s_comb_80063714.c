@@ -6,7 +6,7 @@ extern u8 s_comb_80091424(u8 *h);
 extern void s_comb_80065604(s32 a, s32 b);
 extern s32 s_comb_80097B44();
 extern void s_comb_80070C78();
-extern void s_comb_80063D2C();
+extern s32 s_comb_80063D2C(void);
 extern void GsMapModelingData();
 extern void GsLinkObject4();
 extern u8 *sd_comb_800A4AB0;

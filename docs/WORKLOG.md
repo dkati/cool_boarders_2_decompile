@@ -2465,6 +2465,25 @@ Both are in all 9 race overlays. "Run" is what coverage.sh reports.
 - s_comb_8007B5C0: the word and points after a jump (not run).
 - Checked: all 15 files match their sha1; both play tests byte-identical.
 
+### 163. Sixtieth batch (9 functions, 14 files)
+"Run" is what coverage.sh reports.
+- s_comb_8007CD1C: the big messages of a race (run: 1270 times; all 9 race
+  overlays).
+- s_comb_80070E10 (comb, free, vs) and its twin s_bp_8006F5A8 (bp; omt,
+  sbc1, tm): did the rider run into a wall, post or line of the course
+  (the first run 5070 times in free, the twin not run). Both come from
+  s_comb_80070E10.inc. bp differs: low walls only call func_80016860.
+- s_comb_80062694: top speed of a rider, 2 versions (free's run 2480 times,
+  the one of comb and vs not run).
+- s_comb_80063D2C: memory for moving course parts, 3 versions (free's run).
+- s_comb_800756DC: back to the course, 2 versions (not run).
+- s_comb_800608D4: next state of a rider (not run).
+- s_bp_800744DC (run in sbc1), s_bp_80074524 (not run): memory of the
+  picture set; added to docs/shared_groups.txt by hand.
+- s_comb_80069D84 left as asm: it only picks a sound.
+- Checked: all 15 files match their sha1; both play tests byte-identical;
+  check_args.py finds nothing.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.

@@ -276,7 +276,7 @@ INCLUDE_ASM("asm/ovl/omt/nonmatchings/omt", s_free_8006CB5C);
 
 #include "ovl/shared/s_comb_80070CC4.c"
 
-INCLUDE_ASM("asm/ovl/omt/nonmatchings/omt", s_bp_8006F5A8);
+#include "ovl/shared/s_bp_8006F5A8__omt.c"
 
 INCLUDE_ASM("asm/ovl/omt/nonmatchings/omt", s_bp_8006FB10);
 
@@ -340,9 +340,9 @@ INCLUDE_ASM("asm/ovl/omt/nonmatchings/omt", s_bp_80073F74);
 
 INCLUDE_ASM("asm/ovl/omt/nonmatchings/omt", func_800748D8);
 
-INCLUDE_ASM("asm/ovl/omt/nonmatchings/omt", s_bp_800744DC);
+#include "ovl/shared/s_bp_800744DC.c"
 
-INCLUDE_ASM("asm/ovl/omt/nonmatchings/omt", s_bp_80074524);
+#include "ovl/shared/s_bp_80074524.c"
 
 #include "ovl/shared/s_comb_8007623C.c"
 
@@ -439,7 +439,7 @@ INCLUDE_ASM("asm/ovl/omt/nonmatchings/omt", s_comb_80078FAC);
 
 #include "ovl/shared/s_comb_8007C8E8.c"
 
-INCLUDE_ASM("asm/ovl/omt/nonmatchings/omt", s_comb_8007CD1C);
+#include "ovl/shared/s_comb_8007CD1C.c"
 
 #include "ovl/shared/s_comb_8007D65C.c"
 

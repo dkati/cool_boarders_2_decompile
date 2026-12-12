@@ -432,3 +432,5 @@ s_comb_800767C4 20 bp comb free hp omt sbc1 sbc2 tm vs
 s_comb_8007676C 22 bp comb free hp omt sbc1 sbc2 tm vs
 s_comb_80076310 28 bp comb free hp omt sbc1 sbc2 tm vs
 s_comb_8007623C 34 bp comb free hp omt sbc1 sbc2 tm
+s_bp_800744DC 18 bp omt sbc1
+s_bp_80074524 14 bp omt sbc1
