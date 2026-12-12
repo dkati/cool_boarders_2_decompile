@@ -2698,6 +2698,22 @@ Both are in all 9 race overlays. "Run" is what coverage.sh reports.
 - Checks: all 15 files match the disc, PC build fine, both play tests give the
   same pictures, both audits silent.
 
+### 174. Camera slope mode and score pictures for more overlays (batch 68, first part)
+
+- 2 functions from assembly to C, 8 overlay copies: s_bp_80060464 (camera
+  follows the slope; BP, HP, OMT, SBC1, SBC2, TM, with the HP and OMT/SBC1
+  differences in `#if`) and s_hp_80075B48 (score panel pictures; HP, VS).
+- Correction to step 173: it said the functions of step 171 had been read
+  again for the hidden `nop` after a branch. That had only been done from
+  memory; they have now been compared with full listings. Nothing to correct.
+- Checks: 15 files match, PC build and play tests pass, pictures unchanged,
+  number check 8 compared, 0 different. The play tests run only FREE and SBC1,
+  so the other copies are compiled and compared, not played.
+- Rest of batch 68, read but not written: s_bp_8006A95C, s_hp_8006BCD0,
+  s_free_8006CB5C (score panel), s_comb_8008BAC8 (HP, OMT), s_comb_8008EBB0
+  (SBC2, TM), s_sbc2_80073DE4, s_comb_8006963C, s_hp_80088E54, s_hp_800884D0,
+  s_hp_8008836C.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.

@@ -94,7 +94,7 @@ INCLUDE_ASM("asm/ovl/hp/nonmatchings/hp", s_comb_80060728);
 
 #include "ovl/shared/s_bp_8005FE38.c"
 
-INCLUDE_ASM("asm/ovl/hp/nonmatchings/hp", s_bp_80060464);
+#include "ovl/shared/s_bp_80060464.c"
 
 #include "ovl/shared/s_bp_800607F0.c"
 
@@ -370,7 +370,7 @@ INCLUDE_ASM("asm/ovl/hp/nonmatchings/hp", s_comb_80073AFC);
 
 #include "ovl/shared/s_comb_80076310.c"
 
-INCLUDE_ASM("asm/ovl/hp/nonmatchings/hp", s_hp_80075B48);
+#include "ovl/shared/s_hp_80075B48.c"
 
 #include "ovl/shared/s_free_80076C9C.c"
 
