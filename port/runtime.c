@@ -447,6 +447,8 @@ static LONG WINAPI on_guest_jump(EXCEPTION_POINTERS *e)
 static LONG WINAPI on_crash(EXCEPTION_POINTERS *e)
 {
     EXCEPTION_RECORD *r = e->ExceptionRecord;
+    if (!getenv("CB2_HEADLESS")) /* playing: keep the report */
+        freopen("crash_log.txt", "w", stderr);
     fprintf(stderr, "CRASH: exception %08lX at %p", r->ExceptionCode, r->ExceptionAddress);
     if (r->ExceptionCode == EXCEPTION_ACCESS_VIOLATION && r->NumberParameters >= 2)
         fprintf(stderr, " (%s %08lX)", r->ExceptionInformation[0] == 8 ? "execute" :

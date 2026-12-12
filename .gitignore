@@ -18,3 +18,9 @@ expected/
 
 # memory card images (your saves)
 saves/
+
+# local files of the PC build
+crash_log.txt
+controller.txt
+/cb2.exe
+/*.log

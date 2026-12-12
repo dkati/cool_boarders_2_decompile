@@ -14,6 +14,13 @@ extern s32 sd_comb_800A5AE8;
 #ifdef NON_MATCHING
 void s_comb_80070C78(s32 arg0, S80070C78 *h) {
     sd_comb_800A5AE8 = arg0 + 8;
+    if (h == NULL) { /* Trick Master has none; the original reads address 0 */
+        sd_comb_800A4B80 = NULL;
+        sd_comb_800A4B84 = NULL;
+        sd_comb_800A4B88 = 0;
+        sd_comb_800A4B8C = 0;
+        return;
+    }
     sd_comb_800A4B80 = (u8 *)h + h->unk8;
     sd_comb_800A4B88 = h->unk4;
     sd_comb_800A4B8C = h->unk6;

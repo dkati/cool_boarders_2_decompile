@@ -193,7 +193,9 @@ void s_comb_8006CB0C(u8 *r) {
             st = 0;
         }
     } else if (*(s16 *)(a + 0x16) == 0) {
-        st = 0;
+        if (st == 3) { /* a grind begun with a button (1, 2) goes on */
+            st = 0;
+        }
         e = ((ang - *(s16 *)(r + 0x1DA)) << 20) >> 20;
         if (e < 0) {
             e = -e;

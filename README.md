@@ -37,10 +37,14 @@ repository folder; it reads `disc/SCUS_943.58` and the BIN in `original_rom/`.
 
 Keys: arrows = d-pad, Z = cross, X = circle, A = square, S = triangle,
 Enter = Start (also skips the intro movie), Space = Select, Q/W = L1/R1, 1/2 = L2/R2, Esc = quit.
+Game controllers work too (d-pad or left stick; PS4/PS5 pads as labelled, Xbox pads with A = cross).
+If the buttons of another pad are mixed up, make a file `controller.txt` where you start the game:
+`show 1` prints the number of each button pressed, and lines like `cross 2` set them.
+A crash writes `crash_log.txt` there.
 
 Testing options (environment variables): `CB2_HEADLESS=1` (no window),
 `CB2_FRAMES=n` (stop after n frames), `CB2_SHOT=n,n` (screenshots),
-`CB2_INPUT=frame:button,...` (scripted presses), `CB2_PROBE=x,y,frame` (log what draws
+`CB2_INPUT=frame:button,...` (scripted presses), `CB2_POKE=frame:addr=value,...` (hex, writes to PS1 memory), `CB2_PROBE=x,y,frame` (log what draws
 a pixel), `CB2_VRAM=file` (dump VRAM at the end), `CB2_VERBOSE=1..3`, `CB2_FASTCD=n`,
 `CB2_COUNT=addr,...` (count calls), `CB2_CARD=file` (another memory card image).
 

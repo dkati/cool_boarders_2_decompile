@@ -7,6 +7,7 @@
  *       build/port/shot_n.bmp). */
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
+#include <mmsystem.h>
 #include "runtime.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -150,6 +151,137 @@ static void scripted_input(void)
     }
 }
 
+/* CB2_POKE=frame:addr=value,... writes a word into the game's memory (tests) */
+static void poke_script(unsigned frames)
+{
+    static const char *e;
+    static int init;
+    if (!init) { e = getenv("CB2_POKE"); init = 1; }
+    for (const char *t = e; t && *t; t = strchr(t, ','), t = t ? t + 1 : NULL) {
+        unsigned f, a, v;
+        if (sscanf(t, "%u:%x=%x", &f, &a, &v) == 3 && f == frames && a >= 0x80000000u && a < 0x80200000u)
+            *(u32 *)(uintptr_t)a = v;
+    }
+}
+
+/* Game controllers. PlayStation 4 and 5 pads (and most others) come through winmm,
+   Xbox pads through XInput. A file controller.txt with lines like "cross 1" gives other
+   button numbers for winmm, for adapters of old pads; it may also say "show 1" to print
+   the number of each button pressed. Buttons have the bits of the PS1 pad, pressed = 1 */
+static int pad_map[16] = {8, 10, 11, 9, -1, -1, -1, -1, 6, 7, 4, 5, 3, 2, 1, 0};
+
+static void controller_file(int *show)
+{
+    static const char *names[16] = {"select", "l3", "r3", "start", "", "", "", "",
+                                    "l2", "r2", "l1", "r1", "triangle", "circle", "cross", "square"};
+    FILE *f = fopen("controller.txt", "r");
+    char name[32];
+    int n;
+    if (!f)
+        return;
+    while (fscanf(f, "%31s %d", name, &n) == 2) {
+        if (!strcmp(name, "show"))
+            *show = n;
+        for (int i = 0; i < 16; i++)
+            if (names[i][0] && !strcmp(name, names[i]))
+                pad_map[i] = n;
+    }
+    fclose(f);
+}
+
+static u16 stick(int x, int y) /* -100 to 100, y down */
+{
+    return (x < -50 ? 1 << 7 : 0) | (x > 50 ? 1 << 5 : 0) | (y < -50 ? 1 << 4 : 0) | (y > 50 ? 1 << 6 : 0);
+}
+
+static u16 read_xinput(int *found)
+{
+    typedef struct { DWORD packet; WORD buttons; BYTE lt, rt; SHORT lx, ly, rx, ry; } State;
+    static DWORD (WINAPI *get)(DWORD, State *);
+    static int init, wait;
+    /* PS1 bit of each XInput button: up down left right start back L3 R3 LB RB - - A B X Y */
+    static const signed char bit[16] = {4, 6, 7, 5, 3, 0, 1, 2, 10, 11, -1, -1, 14, 13, 15, 12};
+    State st;
+    u16 b = 0;
+    if (!init) {
+        HMODULE m = LoadLibraryA("xinput1_4.dll");
+        if (!m)
+            m = LoadLibraryA("xinput9_1_0.dll");
+        if (m)
+            get = (DWORD (WINAPI *)(DWORD, State *))(void *)GetProcAddress(m, "XInputGetState");
+        init = 1;
+    }
+    *found = 0;
+    if (!get || (wait > 0 && wait--))
+        return 0;
+    for (DWORD i = 0; i < 4; i++) {
+        if (get(i, &st) != 0)
+            continue;
+        *found = 1;
+        for (int k = 0; k < 16; k++)
+            if (bit[k] >= 0 && (st.buttons >> k & 1))
+                b |= 1u << bit[k];
+        if (st.lt > 60)
+            b |= 1 << 8;
+        if (st.rt > 60)
+            b |= 1 << 9;
+        return b | stick(st.lx / 328, -st.ly / 328);
+    }
+    wait = 120; /* asking for a missing pad is slow: again in two seconds */
+    return 0;
+}
+
+static u16 read_controller(void)
+{
+    static int init, show, id = -1, wait;
+    static DWORD shown;
+    JOYINFOEX j;
+    JOYCAPSA c;
+    int found;
+    u16 b = read_xinput(&found);
+    if (!init) {
+        controller_file(&show);
+        init = 1;
+    }
+    if (found)
+        return b;
+    memset(&j, 0, sizeof j);
+    j.dwSize = sizeof j;
+    j.dwFlags = JOY_RETURNBUTTONS | JOY_RETURNPOV | JOY_RETURNX | JOY_RETURNY;
+    if (id < 0) {
+        if (wait > 0 && wait--)
+            return 0;
+        for (UINT i = 0; i < 16 && id < 0; i++)
+            if (joyGetPosEx(i, &j) == JOYERR_NOERROR)
+                id = (int)i;
+        wait = 120;
+        if (id < 0)
+            return 0;
+        memset(&c, 0, sizeof c);
+        joyGetDevCapsA((UINT)id, &c, sizeof c);
+        fprintf(stderr, "controller %d: %04X:%04X, %u buttons\n", id, c.wMid, c.wPid, c.wNumButtons);
+    } else if (joyGetPosEx((UINT)id, &j) != JOYERR_NOERROR) {
+        id = -1; /* unplugged */
+        return 0;
+    }
+    if (show && j.dwButtons & ~shown)
+        for (int k = 0; k < 32; k++)
+            if ((j.dwButtons & ~shown) >> k & 1)
+                fprintf(stderr, "controller button %d\n", k);
+    shown = j.dwButtons;
+    for (int k = 0; k < 16; k++)
+        if (pad_map[k] >= 0 && pad_map[k] < 32 && (j.dwButtons >> pad_map[k] & 1))
+            b |= 1u << k;
+    if (j.dwPOV != JOY_POVCENTERED) {
+        int a = (int)(j.dwPOV / 100) % 360;
+        if (a > 290 || a < 70) b |= 1 << 4;
+        if (a > 20 && a < 160) b |= 1 << 5;
+        if (a > 110 && a < 250) b |= 1 << 6;
+        if (a > 200 && a < 340) b |= 1 << 7;
+    }
+    return b | stick(((int)j.dwXpos - 32768) / 328, ((int)j.dwYpos - 32768) / 328);
+}
+
 static void read_keys(void)
 {
     static const struct { int vk, bit; } map[] = {
@@ -161,6 +293,9 @@ static void read_keys(void)
         for (unsigned i = 0; i < sizeof map / sizeof map[0]; i++)
             if (GetAsyncKeyState(map[i].vk) & 0x8000)
                 b &= ~(1u << map[i].bit);
+    u16 pad = read_controller();
+    if (wnd && GetForegroundWindow() == wnd)
+        b &= ~pad;
     rt_pad_buttons = b;
 }
 
@@ -219,6 +354,7 @@ void plat_frame(void)
         rt_pad_buttons = 0xFFFF;
     }
     scripted_input();
+    poke_script(frames);
     if (!fast) { /* 60 frames a second */
         LARGE_INTEGER now;
         next.QuadPart += freq.QuadPart / 60;

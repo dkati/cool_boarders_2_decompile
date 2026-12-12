@@ -3210,6 +3210,24 @@ functions (`_rider_jump`, `_rider_turn`, `_rider_lands`, `_rider_takes_off`,
 - README and PORT_PLAN say so now. Next: fix what playing shows, then stage 2 (native
   replacements for the PsyQ libraries).
 
+### 209. Fixes after the first real play session
+- Big Air Master crashed while loading: s_comb_80070C78 gets an empty (NULL) header there. The
+  original reads address 8 without harm; on the PC that is a crash. Now checked.
+- Grinding never started (board park and all other modes): s_bp_8006B29C and s_comb_8006CB0C reset
+  the grind state every frame; the original resets it only in state 3 (sideways), so a grind begun
+  with L1 or R1 lives until the turn is done. Checked with the rider placed on the board park's
+  rail: states 1, then 3, slides along, loses the balance after about 30 frames without steering.
+- New reference build (GAME_C=0, only original code). It shows that Titan's Toe has no finish
+  banner in the original either, and that Big Air Master's clock behaves the same.
+- Free ride with 3 courses is right: the game starts with 3 (init.c), championship stage 3 opens
+  6 and stage 6 opens 9 (sbc2.c), finishing it opens 10.
+- Crash after EXIT on Titan's Toe: NOT reproduced (exit from the results with a normal score,
+  with a new record + name + saving, and from the pause menu all work). Crashes while playing now
+  write crash_log.txt for the next time.
+- Game controllers: winmm (PS4, PS5 and other pads), XInput (Xbox pads), controller.txt for other
+  button numbers. Not tested with a real pad.
+- CB2_POKE: writes into PS1 memory at a frame (tests).
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.
