@@ -2302,6 +2302,33 @@ NON_MATCHING, the matching build does not (still byte-identical, sha1 checked).
 - Not exercised by the play tests; only the build checks it.
 - Checked: all 15 files match their sha1; both play tests unchanged.
 
+### 153. Fiftieth batch (2 NON_MATCHING, 6 copies), coverage tool, corrections
+- s_comb_8006D510 (comb/free/vs) and its bp-layout twin s_bp_8006BCA0
+  (bp/omt/sbc1): one frame of movement on the ground. It adds the push to
+  the speed, moves, finds the ground, undoes the move when it is off the
+  course, too steep or through a wall, and works the speed out again from
+  the distance really covered. The twin was generated (fields 0x48xx are 8
+  lower, other callee names); the instruction lists differ only in those.
+- tm has a different, shorter s_bp_8006BCA0 (no wall checks, an extra call
+  in triangle 7); it stays asm for now.
+- New tools/port/coverage.sh: builds an instrumented exe and lists every C
+  function the play tests really call (build/port/cover_*.txt). 131 of the
+  315 shared files run in at least one test. The demo runs the `free`
+  overlay and the results test `sbc1`, not `comb` as assumed before.
+- Corrections to earlier steps, from that list:
+  - s_comb_80060E14 (follow camera, step 139) is NOT run by either test.
+  - s_bp_80063A58 (step 147) and s_comb_8007A648 (step 140) ARE run.
+  - s_comb_8006D510 runs 2540 times in the demo, s_comb_8006CB0C too (its
+    no-grind path).
+- Correction: the candidate list (build/cands.txt) was filtered and missed
+  most functions, so "only four left" was wrong. tools/remaining.py gives
+  the true count: 141 shared functions (45,700 instructions) and 704 in a
+  single overlay (178,000), including sound and 2P-only ones.
+- port/build.sh now rebuilds an overlay when a shared file it includes
+  changes; before, only changes to src/ovl/*.c itself were noticed.
+- Checked: all 15 files match their sha1; both play tests unchanged, also
+  with all C compiled from scratch.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.

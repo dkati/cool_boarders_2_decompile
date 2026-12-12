@@ -1,11 +1,11 @@
 extern u16 sd_comb_8009FF6E, sd_comb_8009FF72;
 extern s32 sd_comb_800A5AE8;
 extern s32 s_comb_8006D400();
-extern void s_comb_8006D510();
+extern s32 s_comb_8006D510();
 extern s32 s_comb_8006FB98();
 extern s32 s_comb_80070760();
 extern s32 s_comb_800709BC();
-extern void s_comb_80070E10();
+extern s32 s_comb_80070E10();
 extern void s_comb_80071348();
 extern void s_comb_80072164();
 typedef struct { u8 b[0x58]; } S8006CB0C_B;

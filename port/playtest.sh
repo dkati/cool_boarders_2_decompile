@@ -22,7 +22,7 @@ o.save(sys.argv[1])" "$out" "$@"
 }
 run() { # frames-to-shoot last-frame input
     rm -f build/port/shot_*
-    CB2_HEADLESS=1 CB2_INPUT="$3" CB2_SHOT="$1" CB2_FRAMES="$2" timeout 900 ./build/port/cb2.exe 2>&1 \
+    CB2_HEADLESS=1 CB2_INPUT="$3" CB2_SHOT="$1" CB2_FRAMES="$2" timeout 900 ${CB2_EXE:-./build/port/cb2.exe} 2>&1 \
         | grep -iE "CRASH|FATAL" | head -3 || true
 }
 what=${1:-all}

@@ -15,6 +15,7 @@ void rt_dump_trace(void);
 void gpu_display(u32 *out, int *w, int *h);
 extern u16 rt_pad_buttons;
 
+void (*rt_exit_hook)(void); /* set by tools/port/cover.c */
 static volatile unsigned frames;
 static int headless, fast;
 static HWND wnd;
@@ -242,6 +243,8 @@ void plat_frame(void)
             }
         }
         rt_dump_trace();
+        if (rt_exit_hook)
+            rt_exit_hook();
         ExitProcess(0);
     }
 }

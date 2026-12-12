@@ -21,6 +21,16 @@ mkdir -p build/recomp build/port/obj $G
 #    versions of its functions (GAME_C=0 builds with recompiled code only, for
 #    comparison). Each C file gets generated glue in $G (see gen_game_glue.py).
 GAMEFLAGS="-std=gnu89 -O2 -g -DM2CTX -DNON_MATCHING -DPORT -Wno-error=incompatible-pointer-types -fwrapv -fno-strict-aliasing -fno-builtin -Iinclude -Isrc -w"
+# the overlay C files include src/ovl/shared/*.c: a change there rebuilds them
+if [ "${GAME_C:-1}" = 1 ]; then
+    for f in src/ovl/*.c; do
+        o=build/port/obj/ovl_$(basename "${f%.c}").o
+        g=$G/$(basename "${f%.c}")_glue.c
+        for n in $(sed -n 's/^#include "\(ovl\/shared[^"]*\)".*/src\/\1/p' "$f") src/ovl/shared.h; do
+            if [ -f "$o" ] && [ "$n" -nt "$o" ]; then rm -f "$o" "$g"; break; fi
+        done
+    done
+fi
 OVL_C=$(ls src/ovl/*.c 2>/dev/null | sed 's|src/ovl/||; s|\.c$||')
 cp port/overrides.txt build/recomp/skip.txt.new
 if [ "${GAME_C:-1}" = 1 ]; then
