@@ -428,7 +428,7 @@ void s_comb_8007891C(s32 demo) {
 
 #include "ovl/shared/s_comb_80078D80.c"
 
-INCLUDE_ASM("asm/ovl/sbc2/nonmatchings/sbc2", s_comb_80078FAC);
+#include "ovl/shared/s_comb_80078FAC.c"
 
 #include "ovl/shared/s_comb_80079B90.c"
 

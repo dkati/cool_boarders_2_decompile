@@ -2879,6 +2879,20 @@ Both are in all 9 race overlays. "Run" is what coverage.sh reports.
   4475, 80094A30 735, 80093894 65; 80092DCC is not reached by the tests.
   Number check: only calls and variables that moved into near_tris.h.
 
+### 184. The sky (batch 77)
+
+- s_comb_80078FAC from assembly to C, 9 overlay copies (all the race
+  overlays): a dome of 9 rings of 16 points around the camera, plain at the
+  top, with the picture below. The original keeps its variables in the
+  scratchpad, the C in ordinary ones.
+- `include/gte.h`: projecting one point, setting the translation. The flag
+  reader was unsigned, so "< 0" never held in this function; now signed (the
+  routines of step 183 put it in a signed variable and were right).
+- Comparison with the original (temporary log, removed): packets and ordering
+  table of all 1038 calls in the demo race are equal.
+- Checks: 15 files match, PC build and play tests pass (pictures unchanged),
+  audits silent.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.

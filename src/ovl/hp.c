@@ -421,7 +421,7 @@ void s_comb_80065BA0(s32 demo) {
 
 #include "ovl/shared/s_comb_80078D80.c"
 
-INCLUDE_ASM("asm/ovl/hp/nonmatchings/hp", s_comb_80078FAC);
+#include "ovl/shared/s_comb_80078FAC.c"
 
 #include "ovl/shared/s_comb_80079B90.c"
 

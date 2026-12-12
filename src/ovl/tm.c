@@ -444,7 +444,7 @@ INCLUDE_ASM("asm/ovl/tm/nonmatchings/tm", func_800784D0);
 
 #include "ovl/shared/s_comb_80078D80.c"
 
-INCLUDE_ASM("asm/ovl/tm/nonmatchings/tm", s_comb_80078FAC);
+#include "ovl/shared/s_comb_80078FAC.c"
 
 #include "ovl/shared/s_comb_80079B90.c"
 
