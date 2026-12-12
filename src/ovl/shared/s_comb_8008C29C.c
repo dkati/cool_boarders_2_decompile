@@ -1,0 +1,288 @@
+/* for: bp comb free hp omt tm vs */
+typedef struct {
+    DRAWENV draw;
+    DISPENV disp;
+    u_long *ot;
+    void *pk;
+    void *cur;
+} S8008C29C_DB;
+typedef struct { u8 b[8]; } S8008C29C_F;
+typedef struct { u8 b[4]; } S8008C29C_K;
+/* who: the course; first, res: which of the three tables and the results */
+#if defined(OVL_HP) || defined(OVL_TM)
+#define NE_ARGS void *wheel, u32 *name, s32 place
+#define NE_ROW place
+#define NE_NO_TITLE
+#elif defined(OVL_OMT)
+#define NE_ARGS void *wheel, u32 *name, s32 who, s32 place
+#define NE_ROW (place != 0 ? place + 2 : 0)
+#else
+#define NE_ARGS void *wheel, u32 *name, s32 first, s32 who, s32 *res
+#define NE_ROW res[3 + first]
+#endif
+#if OVL_RIDER == 0 || defined(OVL_BP)
+#define NE_CLOSE 0x11
+#else
+#define NE_CLOSE 0x5A
+#endif
+#ifdef OVL_TM
+#define NE_CELL func_80089C90
+#define NE_LEFT 0x59
+#define NE_LINE 0x1C
+extern DR_TPAGE *func_80089C90(u_long *ot, TILE_16 *tile, s32 row, s32 col, u8 *rgb);
+#else
+#define NE_CELL func_8001DD60
+#define NE_LEFT -0x20
+#define NE_LINE 0x16
+extern void *func_8001DD60();
+#endif
+#ifdef NE_NO_TITLE
+#define NE_PLATE (&sd_comb_80099B90)
+extern TexCell sd_comb_80099B90;
+#else
+#define NE_PLATE sd_comb_80099B84
+extern u8 sd_comb_80099B84[0xC]; /* title plate */
+extern u8 sd_comb_80099B90[8];   /* title font */
+extern u8 sd_comb_80099B98[4];   /* title colour */
+extern char *D_80047DC4[];
+extern void *func_80012C30();
+#endif
+extern s16 D_8004534C;
+extern u16 D_80047DC0;
+extern u8 D_80047D6C[];   /* the characters of the wheel */
+extern u8 D_800570F4[];   /* the last name used */
+extern void func_80012868();
+extern u32 func_8001B320(s32 port, u8 *info);
+extern void func_80015B70();
+extern void *func_80012950();
+extern void *func_80012B6C();
+extern void *func_8001DB10();
+#if defined(OVL_HP)
+extern void *s_hp_800885D8();
+#elif defined(OVL_TM)
+extern void *s_tm_800883D0(u_long *ot, void *p, s32 x, s32 y, s32 sel, s32 glow);
+#elif defined(OVL_OMT)
+extern void *s_omt_800862C4(u_long *ot, void *p, s32 course, s32 x, s32 y, s32 sel, s32 glow);
+#else
+extern void *s_comb_80089EB0();
+extern void *s_comb_8008A50C();
+extern void *s_comb_8008AB98();
+#endif
+
+#ifdef NON_MATCHING
+/* Enter a name for the records: a wheel of 48 letters in the middle turned
+   with left and right, X picks one, which flies to its place in the table, O
+   or the triangle takes it back; the last sign (0x2F) or the fourth letter
+   ends it. `name` gets four characters, '@' for an empty one; the last name
+   used is filled in at the start. place: which line of the table is new. */
+void s_comb_8008C29C(NE_ARGS) {
+    S8008C29C_DB db[2];
+    u_long ot0[3], ot1[3];
+    u8 rgb[4];
+    u8 letter[4]; /* the letters picked */
+    s32 fly[4];   /* frames until each has arrived, -1: it has */
+    TexCell plate = *(TexCell *)NE_PLATE;
+#ifndef NE_NO_TITLE
+    S8008C29C_F font = *(S8008C29C_F *)sd_comb_80099B90;
+    S8008C29C_K col = *(S8008C29C_K *)sd_comb_80099B98;
+#endif
+    S8008C29C_DB *d;
+    s32 buf, i, v, dx;
+    s32 n = 0;       /* letters picked */
+    s32 turn = 0;    /* 16 to 1 or -16 to -1: the wheel is turning */
+    s32 glow = 0;    /* of the new line */
+    s32 hold = 0;    /* frames until a held button counts again */
+    s32 close = -1;  /* frames until the end */
+    s32 pad = -1, old, hit;
+    u8 cur, prev = 0;
+    s32 row = NE_ROW;
+
+    func_80012868(db, 0x2000);
+    db[0].ot = ot0;
+    db[1].ot = ot1;
+    if (D_800570F4[0] != 0) {
+        cur = 0x2F;
+        *name = *(u32 *)D_800570F4;
+    } else {
+        *name = 0x40404040;
+        cur = 0;
+    }
+    for (i = 3; i >= 0; i--) {
+        letter[i] = 0;
+        fly[i] = -1;
+    }
+    buf = D_8004534C;
+    do {
+        old = pad;
+        pad = func_8001B320(0, 0);
+        hit = pad ^ (old & pad);
+        if (!(pad & 0xA000)) {
+            hold = 0;
+        }
+        if (close < 0) {
+            if (((pad & 0x2000) && hold < 2) || (hit & 0x2000)) {
+                func_80015B70(0x13, 0x80);
+                turn = 0x10;
+                prev = cur;
+                cur = (cur + 1) % 48;
+                hold = hold != 0 ? 0xC : 0x18;
+            }
+            if (((pad & 0x8000) && hold < 2) || (hit & 0x8000)) {
+                func_80015B70(0x13, 0x80);
+                turn = -0x10;
+                prev = cur;
+                cur = (cur + 47) % 48;
+                hold = hold != 0 ? 0xC : 0x18;
+            }
+            if (hit & 0x40) {
+                letter[n] = cur;
+                fly[n] = 0x10;
+                if (n == 3 || cur == 0x2F) {
+                    close = NE_CLOSE;
+                } else {
+                    for (i = n; i < 4; i++) {
+                        ((u8 *)name)[i] = '@';
+                    }
+                }
+                if (cur == 0x2F) {
+                    func_80015B70(0x16, 0x80);
+                    glow = 0x20;
+                } else {
+                    func_80015B70(0x14, 0x80);
+                }
+                n++;
+            }
+        } else if (hit & 0x800) {
+            close = 1;
+        }
+        if ((hit & 0x30) && n > 0 && close < 0 && n < 4) {
+            func_80015B70(0x15, 0x80);
+            n--;
+            close = -1;
+            fly[n] = -1;
+            ((u8 *)name)[n] = '@';
+        }
+        d = &db[buf];
+        d->cur = d->pk;
+        ClearOTag(d->ot, 3);
+        d->cur = func_80012950(d->ot + 1, d->cur, 0x10, 0x10, &plate, 0x80);
+        d->cur = func_80012B6C(d->ot + 1, d->cur, plate.tpage);
+#ifndef NE_NO_TITLE
+        d->cur = func_80012C30(d->ot + 1, d->cur, &font, 0x733E, 0x80, 0x18, D_80047DC4[who], &col, 0);
+#endif
+        v = glow * 0xFF / 32;
+#if defined(OVL_HP)
+        d->cur = s_hp_800885D8(d->ot + 1, d->cur, 0, 0, place, v);
+#elif defined(OVL_TM)
+        d->cur = s_tm_800883D0(d->ot + 1, d->cur, 0, 0, place, v);
+#elif defined(OVL_OMT)
+        d->cur = s_omt_800862C4(d->ot + 1, d->cur, who - 10, 0, 0, place, v);
+#else
+        switch (first) {
+        case 0:
+            d->cur = s_comb_80089EB0(d->ot + 1, d->cur, who, 0, 0, 0x100, res, v);
+            break;
+        case 1:
+            d->cur = s_comb_8008A50C(d->ot + 1, d->cur, who, 0, 0, 0x100, res, v);
+            break;
+        case 2:
+            d->cur = s_comb_8008AB98(d->ot + 1, d->cur, who, 0, 0, 0x100, res, v);
+            break;
+        }
+#endif
+        if (close < 0) {
+            /* the place of the next letter: red, green, blue in turn */
+            v = (D_80047DC0 + 0x10) % 32 - 0x10;
+            if (v < 0) {
+                v = -v;
+            }
+            i = D_80047DC0 / 32 - D_80047DC0 / 96 * 3;
+            rgb[0] = i == 0 ? v * 12 : v * 4;
+            rgb[1] = i == 1 ? v * 12 : v * 4;
+            rgb[2] = i == 2 ? v * 12 : v * 4;
+            d->cur = NE_CELL(d->ot + 2, d->cur, row, n, rgb);
+        }
+        dx = 0;
+        if (turn != 0) {
+            v = turn < 0 ? -turn : turn;
+            rgb[2] = v >= 8 ? (v - 8) * 12 : 0;
+            rgb[0] = v * 6;
+            rgb[1] = rgb[2];
+            d->cur = func_8001DB10(d->ot + 2, d->cur, wheel, 0xA0, 0x78, prev, 0x1000, rgb);
+            if (turn > 0) {
+                rgb[1] = v < 9 ? (8 - v) * 12 : 0;
+                turn--;
+                dx = turn * turn;
+                rgb[2] = (0x10 - v) * 6;
+                rgb[0] = rgb[1];
+            } else {
+                rgb[2] = v < 9 ? (8 - v) * 12 : 0;
+                turn++;
+                dx = -turn * turn;
+                rgb[1] = (0x10 - v) * 6;
+                rgb[0] = rgb[2];
+            }
+        } else {
+            rgb[0] = rgb[1] = rgb[2] = 0x60;
+        }
+        if (close < 0) {
+            d->cur = func_8001DB10(d->ot + 2, d->cur, wheel, dx + 0xA0, 0x78, cur, 0x1000, rgb);
+        }
+        for (i = 0; i < 4; i++) {
+            if (fly[i] < 0) {
+                continue;
+            }
+            if (letter[i] < 0x2F) {
+                v = 0x10 - fly[i];
+                rgb[0] = rgb[1] = rgb[2] = i < 3 ? v * 0xFF / 16 : v * 0x9F / 16 + 0x60;
+                d->cur = func_8001DB10(d->ot + 2, d->cur, wheel, (NE_LEFT + i * 0x10) * v / 16 + 0xA0,
+                                       ((row + 1) * NE_LINE - 0x34) * v / 16 + 0x78, letter[i],
+                                       fly[i] * 0xE0 + 0x200, rgb);
+                if (--fly[i] == -1) {
+                    ((u8 *)name)[i] = D_80047D6C[letter[i]];
+                    glow = 0x10;
+                    if (i == 3) {
+                        glow = 0x20;
+                        func_80015B70(0x16, 0x80);
+                    }
+                }
+            } else {
+                rgb[0] = rgb[1] = rgb[2] = fly[i] * 6;
+                d->cur = func_8001DB10(d->ot + 2, d->cur, wheel, 0xA0, 0x78, letter[i],
+                                       (0x10 - fly[i]) * 0x140 + 0x1000, rgb);
+                fly[i]--;
+            }
+        }
+        DrawSync(0);
+        VSync(0);
+        PutDispEnv(&d->disp);
+        PutDrawEnv(&d->draw);
+        DrawOTag(d->ot);
+        buf = (buf + 1) % 2;
+        D_80047DC0++;
+        if (close > 0) {
+            close--;
+        }
+        if (glow > 0) {
+            glow--;
+        }
+        if (hold > 0) {
+            hold--;
+        }
+    } while (close != 0);
+    DrawSync(0);
+    func_8001F378(db[0].pk);
+    func_8001F378(db[1].pk);
+    D_8004534C = buf;
+}
+#else
+INCLUDE_ASM(OVL_ASM_DIR, s_comb_8008C29C);
+#endif
+#undef NE_ARGS
+#undef NE_ROW
+#undef NE_NO_TITLE
+#undef NE_CLOSE
+#undef NE_CELL
+#undef NE_LEFT
+#undef NE_LINE
+#undef NE_PLATE

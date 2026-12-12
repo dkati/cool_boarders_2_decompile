@@ -562,7 +562,7 @@ INCLUDE_ASM("asm/ovl/vs/nonmatchings/vs", func_80086D60);
 
 #include "ovl/shared/s_comb_8008C264.c"
 
-INCLUDE_ASM("asm/ovl/vs/nonmatchings/vs", s_comb_8008C29C);
+#include "ovl/shared/s_comb_8008C29C.c"
 
 #include "ovl/shared/s_comb_8008CEDC.c"
 

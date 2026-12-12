@@ -2833,6 +2833,18 @@ Both are in all 9 race overlays. "Run" is what coverage.sh reports.
   audits silent; number check: only array and struct members that have their
   own symbol in the original. The play tests run the FREE and SBC1 copies.
 
+### 181. Entering a name (batch 74)
+
+- s_comb_8008C29C from assembly to C, 7 overlay copies: the screen where the
+  player picks four letters from a turning wheel for the records. One file;
+  HP, OMT and TM show their own table and call it with fewer arguments. VS's
+  copy is the same code as COMB's.
+- func_80089C90 (TM): the cell that marks the next letter, with rows further
+  apart than in the other overlays.
+- Checks: 15 files match, PC build and play tests pass (pictures unchanged),
+  audits silent; number check: 8 compared, none listed. The play tests do not
+  reach this screen, so it is compiled and compared only.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.
