@@ -2845,6 +2845,17 @@ Both are in all 9 race overlays. "Run" is what coverage.sh reports.
   audits silent; number check: 8 compared, none listed. The play tests do not
   reach this screen, so it is compiled and compared only.
 
+### 182. End of a run that was given up (batch 75)
+
+- s_comb_8008F078 from assembly to C, 5 overlay copies (BP, COMB, FREE, HP,
+  VS): a word drops in and bursts into 160 triangles, then a menu of three
+  items. HP has one word, the others choose one of four.
+- The original writes out the texture-page packet by hand; the C calls
+  func_80012B6C, which makes the same packet.
+- Checks: 15 files match, PC build and play tests pass (pictures unchanged),
+  audits silent; number check: 5 compared, 2 listed (that packet). The play
+  tests do not reach this screen, so it is compiled and compared only.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.

@@ -570,7 +570,7 @@ INCLUDE_ASM("asm/ovl/free/nonmatchings/free", s_comb_800812E4);
 
 #include "ovl/shared/s_comb_8008EE7C.c"
 
-INCLUDE_ASM("asm/ovl/free/nonmatchings/free", s_comb_8008F078);
+#include "ovl/shared/s_comb_8008F078.c"
 
 #include "ovl/shared/s_comb_8008FE70.c"
 
