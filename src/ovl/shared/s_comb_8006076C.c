@@ -4,7 +4,7 @@
 #else
 #define RUN_AGAIN s_bp_80073420
 #endif
-extern u8 *sd_comb_800A5B10[2];
+extern u8 *sd_comb_800A5B10[3];
 extern s32 RUN_AGAIN();
 
 #ifdef NON_MATCHING

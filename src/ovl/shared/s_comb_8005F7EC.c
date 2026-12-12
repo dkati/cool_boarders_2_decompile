@@ -1,5 +1,5 @@
-/* for: comb free sbc2 */
-extern u8 *sd_comb_800A5B10[2];
+/* for: comb free sbc2 vs */
+extern u8 *sd_comb_800A5B10[3];
 extern s32 sd_comb_800A5D10;
 #if OVL_RIDER == 0
 #define RIDER_POST s_comb_80071A38

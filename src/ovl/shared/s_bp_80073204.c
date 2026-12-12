@@ -1,4 +1,4 @@
-/* for: bp omt sbc1 sbc2 tm */
+/* for: bp hp omt sbc1 sbc2 tm */
 #define H(o) (*(s16 *)(r + (o)))
 #define W(o) (*(s32 *)(r + (o)))
 #define B(o) (*(s8 *)(r + (o)))
@@ -6,8 +6,8 @@ extern void bzero();
 extern void s_comb_80074F6C();
 
 #ifdef NON_MATCHING
-/* Start a run record (the 0x3BF4-byte block at RO(0xCC4)): clear it, note the
-   course and mode, set up its 6 tracks and the live one, the running sums
+/* Start a run record (at RO(0xCC4)): clear it, note the
+   course and mode, set up its tracks and the live one, the running sums
    of the per-part times, and take a saved record (e.g. the ghost) when it
    is for this course and mode */
 void s_bp_80073204(u8 *r, u16 *start, u8 *saved) {
@@ -18,7 +18,7 @@ void s_bp_80073204(u8 *r, u16 *start, u8 *saved) {
 
     W(RO(0xCC0)) = 0;
     W(RO(0xCBC)) = 0;
-    bzero(rec, 0x3BF4);
+    bzero(rec, REC_SIZE);
     W(RO(0xCC4)) = 0;
     B(RO(0xCCC)) = sd_comb_8009A4FC;
     B(RO(0xCCD)) = mode;
@@ -28,7 +28,7 @@ void s_bp_80073204(u8 *r, u16 *start, u8 *saved) {
     H(RO(0xCD6)) = 0;
     W(RO(0xCC8)) = 0;
     H(RO(0xCD0)) = start[1];
-    for (i = 0; i < 6; i++) {
+    for (i = 0; i < REC_TRACKS; i++) {
         s_comb_80074F6C(rec + 0x14 + i * 0x34);
     }
     s_comb_80074F6C(r + RO(0x854));
@@ -41,9 +41,9 @@ void s_bp_80073204(u8 *r, u16 *start, u8 *saved) {
     }
 #endif
     for (i = 0; i < 4; i++) {
-        *(s32 *)(rec + 0x14C + i * 4) = 0;
+        *(s32 *)(rec + REC_SUMS + i * 4) = 0;
         for (j = 0; j < i; j++) {
-            *(s32 *)(rec + 0x14C + i * 4) += part[j];
+            *(s32 *)(rec + REC_SUMS + i * 4) += part[j];
         }
     }
     if (saved != NULL && *(s32 *)saved != 0 && saved[9] == sd_comb_800A5D5C->unk14

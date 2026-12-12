@@ -1,3 +1,4 @@
+/* for: bp comb free hp omt sbc1 sbc2 tm vs */
 extern s32 func_8001F378(void *ptr);
 
 #ifdef NON_MATCHING

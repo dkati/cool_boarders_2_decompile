@@ -1,3 +1,4 @@
+/* for: bp comb free hp omt sbc1 sbc2 tm vs */
 typedef struct {
     s16 unk0, unk2, unk4;
 } S80070CC4;
@@ -11,6 +12,9 @@ extern s32 sd_comb_800A5D10;
 extern s32 sd_comb_800A5D20;
 extern s32 sd_comb_800A5D30;
 extern void s_comb_80072164();
+#ifdef OVL_BP
+extern s32 D_8009FE70;
+#endif
 
 /* Set up the course's two start entries and race counters */
 void s_comb_80070CC4(void) {
@@ -49,5 +53,8 @@ void s_comb_80070CC4(void) {
         sd_comb_800A5D30 = 4;
         break;
     }
+#ifdef OVL_BP
+    D_8009FE70 = 0;
+#endif
     s_comb_80072164();
 }

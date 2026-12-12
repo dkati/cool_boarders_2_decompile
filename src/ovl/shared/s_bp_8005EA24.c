@@ -1,6 +1,6 @@
 /* for: bp hp omt sbc1 tm */
 extern s32 sd_comb_800A5AE8;
-extern u8 *sd_comb_800A5B10[2];
+extern u8 *sd_comb_800A5B10[3];
 extern s32 s_comb_8007DBB8();
 
 #ifdef NON_MATCHING

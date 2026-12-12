@@ -2603,6 +2603,33 @@ Both are in all 9 race overlays. "Run" is what coverage.sh reports.
 - Checks: all 15 files match the disc, PC build fine, both play tests give the
   same pictures, both audits silent.
 
+### 170. Race loop, race start, rider view: the other overlays' versions (batch 64)
+
+- 35 overlay copies that were still assembly now come from C, by putting each
+  overlay's differences into the existing file (19 files, `/* for: */`):
+  the race loop (s_bp_80061FB0), race start (s_bp_800623D4, s_comb_80063460),
+  race memory (s_bp_8005B4A4, s_comb_80063D2C, s_free_80063850), a rider's
+  view (s_comb_8005D910), the frame (s_comb_8005D774), back on the course
+  (s_comb_800756DC), run records (s_bp_80073204, 80073420, 80073470) and a few
+  small ones. VS keeps its own loop, view and frame (two players).
+- Differences worth knowing: HP's run record has 49 tracks instead of 6
+  (0x44B0 bytes, REC_SIZE in shared.h). FREE races against a saved run and
+  loads a demo run from a file. TM has 13 sets of moving course parts and
+  draws the course with a different function (rider first). SBC2 hides riders
+  depending on their place. COMB and SBC2 mark riders behind the camera.
+- `sd_comb_800A5B10` (the riders) is declared with 3 entries: SBC2 has three,
+  and a modern compiler may break a loop that goes past the declared size.
+- tools/check_numbers.py found two mistakes before the commit: FREE frees with
+  its own function (s_free_80063850), and TM's s_comb_80063D2C only returns -1.
+- tools/use_shared.py wrote a wrong name when a `NAME__OVL.c` file was removed;
+  fixed.
+- Left: 107 shared functions (39,468 instructions), 356 in one overlay
+  (75,635).
+- Checks: all 15 files match the disc, PC build fine, both play tests give the
+  same pictures, both audits silent. The FREE demo now runs its race loop,
+  start, view and frame from this C. COMB, HP, SBC2 and TM are not covered by
+  a play test.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.

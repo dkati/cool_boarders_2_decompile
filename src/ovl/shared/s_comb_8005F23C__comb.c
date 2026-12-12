@@ -6,7 +6,7 @@ extern void s_comb_8006BC40();
 extern void s_comb_8006AB40();
 extern void s_comb_8006C4AC();
 extern s32 sd_comb_8009FF90;
-extern u8 *sd_comb_800A5B10[2];
+extern u8 *sd_comb_800A5B10[3];
 extern s32 sd_omt_80099974; /* replay kind */
 
 #ifdef NON_MATCHING

@@ -14,7 +14,7 @@ extern void func_80015B70();
 extern void func_80017074();
 extern void func_8001728C();
 extern u32 s_comb_80075A68(void);
-extern s32 s_comb_80075AFC(s32 pad);
+extern s32 s_comb_80075AFC(u32 pad);
 extern void *func_8001DE20();
 extern void *s_comb_8008DECC();
 

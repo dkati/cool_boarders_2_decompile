@@ -8,7 +8,7 @@ INCLUDE_ASM("asm/ovl/vs/nonmatchings/vs", ovl_vs_entry);
 
 INCLUDE_ASM("asm/ovl/vs/nonmatchings/vs", s_comb_8005AF30);
 
-INCLUDE_ASM("asm/ovl/vs/nonmatchings/vs", s_bp_8005B4A4);
+#include "ovl/shared/s_bp_8005B4A4.c"
 
 #include "ovl/shared/s_comb_8005B808.c"
 
@@ -60,7 +60,7 @@ INCLUDE_ASM("asm/ovl/vs/nonmatchings/vs", s_comb_8005F23C);
 
 #include "ovl/shared/s_comb_8005F544.c"
 
-INCLUDE_ASM("asm/ovl/vs/nonmatchings/vs", s_comb_8005F7EC);
+#include "ovl/shared/s_comb_8005F7EC.c"
 
 INCLUDE_ASM("asm/ovl/vs/nonmatchings/vs", s_comb_8005FB48);
 
@@ -134,7 +134,7 @@ INCLUDE_ASM("asm/ovl/vs/nonmatchings/vs", s_bp_80061FB0);
 
 #include "ovl/shared/s_comb_80063D2C.c"
 
-INCLUDE_ASM("asm/ovl/vs/nonmatchings/vs", s_free_80063850);
+#include "ovl/shared/s_free_80063850.c"
 
 #include "ovl/shared/s_comb_80063DDC.c"
 
@@ -170,7 +170,7 @@ INCLUDE_ASM("asm/ovl/vs/nonmatchings/vs", s_comb_800658FC);
 
 #include "ovl/shared/s_comb_80065968.c"
 
-void s_comb_80065BA0(void) {
+void s_comb_80065BA0(s32 demo) {
 }
 
 #include "ovl/shared/s_comb_80065BA8.c"
@@ -343,7 +343,7 @@ INCLUDE_ASM("asm/ovl/vs/nonmatchings/vs", s_comb_80073F68);
 
 INCLUDE_ASM("asm/ovl/vs/nonmatchings/vs", s_comb_800751B0);
 
-INCLUDE_ASM("asm/ovl/vs/nonmatchings/vs", s_comb_800756DC);
+#include "ovl/shared/s_comb_800756DC.c"
 
 #include "ovl/shared/s_comb_80075894.c"
 
@@ -351,7 +351,7 @@ INCLUDE_ASM("asm/ovl/vs/nonmatchings/vs", s_comb_800756DC);
 
 #include "ovl/shared/s_comb_80075A68.c"
 
-INCLUDE_ASM("asm/ovl/vs/nonmatchings/vs", s_comb_80075AFC);
+#include "ovl/shared/s_comb_80075AFC.c"
 
 #include "ovl/shared/s_bp_80073F74.c"
 
@@ -359,7 +359,7 @@ INCLUDE_ASM("asm/ovl/vs/nonmatchings/vs", s_comb_80075AFC);
 
 #include "ovl/shared/s_bp_800744DC.c"
 
-INCLUDE_ASM("asm/ovl/vs/nonmatchings/vs", s_bp_80074524);
+#include "ovl/shared/s_bp_80074524.c"
 
 #include "ovl/shared/s_comb_8007623C.c"
 
@@ -407,7 +407,7 @@ INCLUDE_ASM("asm/ovl/vs/nonmatchings/vs", s_free_80076C9C);
 
 #include "ovl/shared/s_comb_80078560.c"
 
-void s_comb_8007891C(void) {
+void s_comb_8007891C(s32 demo) {
 }
 
 #include "ovl/shared/s_comb_80078924.c"

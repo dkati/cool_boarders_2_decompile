@@ -142,9 +142,14 @@ extern void *sd_comb_800A4D10;
 extern void *sd_comb_800A4D14;
 extern void *sd_comb_800A4D18;
 
-/* The 0x3BF4-byte block of a rider saved and restored as a whole */
+/* The run record of a rider, saved and restored as a whole: 0x14 bytes of
+   head, REC_TRACKS tracks of 0x34 bytes, the sums (REC_SUMS) and the times.
+   HP has room for far more tracks, so its record is 0x44B0 bytes. */
+#define REC_TRACKS BY_RIDER(6, 6, 6, 0x31)
+#define REC_SUMS (0x14 + REC_TRACKS * 0x34)
+#define REC_SIZE (REC_SUMS + 0x3AA8)
 typedef struct {
-    s32 w[0x3BF4 / 4];
+    s32 w[REC_SIZE / 4];
 } ShBlock3BF4;
 
 /* An ordering table header (really a GsOT: unk4 is its first entry, so
@@ -286,7 +291,7 @@ extern s32 sd_comb_800A5AE4;
 
 /* The riders (2 slots; 1-player overlays use the first). Their structure is
    laid out differently in BP, so files cast it to their own type. */
-extern u8 *sd_comb_800A5B10[2];
+extern u8 *sd_comb_800A5B10[3];
 
 /* libgs / libgte functions overlays call */
 extern void GsInitCoordinate2(void *super, void *base);

@@ -1,4 +1,4 @@
-/* for: bp comb free sbc1 sbc2 vs */
+/* for: bp comb free sbc1 sbc2 tm vs */
 extern void *func_8001F1A0(u32 size);
 extern void *sd_comb_800A5B04;
 extern void *sd_comb_800A5D18;
@@ -17,7 +17,12 @@ extern u8 *sd_free_800A296C;
 extern u8 *sd_free_800A2970;
 #endif
 
-#ifdef NON_MATCHING
+#ifdef OVL_TM
+/* TM has its 13 sets of parts in its own data */
+s32 s_comb_80063D2C(void) {
+    return -1;
+}
+#elif defined(NON_MATCHING)
 /* Room for the moving course parts: 16 bytes for each of one kind, 80 for
    each of the other. Returns 0 if there is none left. FREE and VS also keep
    a copy of both rider models for the second player. */

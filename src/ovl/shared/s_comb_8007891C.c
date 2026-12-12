@@ -1,2 +1,2 @@
-void s_comb_8007891C(void) {
+void s_comb_8007891C(s32 demo) {
 }

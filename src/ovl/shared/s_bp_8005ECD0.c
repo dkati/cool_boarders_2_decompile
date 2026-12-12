@@ -1,5 +1,5 @@
 /* for: bp hp omt sbc1 tm */
-extern u8 *sd_comb_800A5B10[2];
+extern u8 *sd_comb_800A5B10[3];
 extern s32 sd_comb_800A5D10;
 extern s32 s_bp_8006FF34();
 extern void s_comb_800728EC();

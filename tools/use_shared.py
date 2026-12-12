@@ -110,7 +110,7 @@ def main():
             if ok(m.group(1)) or m.group(1) in use[o].values():
                 return m.group(0)
             print(f"{o}: {m.group(1)} is not in its group here, back to asm")
-            return f'INCLUDE_ASM("asm/ovl/{o}/nonmatchings/{o}", {m.group(1)});'
+            return f'INCLUDE_ASM("asm/ovl/{o}/nonmatchings/{o}", {m.group(1).split("__")[0]});'
         text = re.sub(r'INCLUDE_ASM\("asm/ovl/\w+/nonmatchings/\w+", (\w+)\);', sub, text)
         text = re.sub(r'#include "ovl/shared/(\w+)\.c"', unsub, text)
         open(path, "w", newline="\n").write(text)

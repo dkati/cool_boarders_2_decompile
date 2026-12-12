@@ -1,7 +1,7 @@
 /* Functions the race start and the race loops call */
 extern void s_comb_80063DDC(void);
 extern void s_comb_80063E24(s32 set);
-extern void s_comb_80065BA0(void);
+extern void s_comb_80065BA0(s32 demo);
 extern void s_comb_8006A8A8(s32 on);
 extern void s_comb_80074230(void);
 extern void s_comb_80074D0C(s32 i);
