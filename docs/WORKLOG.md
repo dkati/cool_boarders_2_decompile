@@ -2984,6 +2984,19 @@ functions (`_rider_jump`, `_rider_turn`, `_rider_lands`, `_rider_takes_off`,
   no difference. The entries of FREE and SBC1 run in the play tests (pictures
   unchanged); those of the other overlays were built and read only.
 
+### 191. BP's own functions: the trick panel and the combo sign (batch 83)
+
+- 12 functions of Board Park (BP): the pad with the buttons to press, the name
+  of the trick, the power bar (`func_8008510C` and helpers) and the sign whose
+  size shows the combo (`func_80085824`). BP is now in C except sound and
+  two-player code.
+- New play test `sh port/playtest.sh park`: from the title through the menus
+  into Board Park, then a run. It works in the PC build; it is now part of
+  `all`, the coverage run and my checks (two runs gave the same picture).
+- Compared with the original inside that run: 12000 random states (6000 panel,
+  6000 combo). Packets and memory identical except the address of a temporary
+  rectangle on the stack.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.
