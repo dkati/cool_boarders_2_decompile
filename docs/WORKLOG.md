@@ -2342,6 +2342,22 @@ All six are in all 9 race overlays. "Run" is what coverage.sh reports.
 - s_comb_80073254 left for later: three field layouts (comb, bp, hp).
 - Checked: all 15 files match their sha1; both play tests byte-identical.
 
+### 155. Fifty-second batch (7 NON_MATCHING, 63 copies)
+All seven are in all 9 race overlays. "Run" is what coverage.sh reports.
+- s_comb_800722F8: do two paths cross, seen from above, and where (run:
+  43060 times in the demo).
+- s_comb_8006F13C: hitting a wall or an object on the course; picks the
+  hit and pushes the rider along the wall (run: 3 hits or checks).
+- s_comb_8006AC7C: the rider's shadow on the ground (run: 1270 times).
+- s_comb_80080AB0 / s_comb_80080D78: set up / move and draw the flying
+  object of courses 3 and 4 (not run; build only).
+- s_comb_8007C2FC: draws a number in the big digits with its unit (not
+  run; build only).
+- s_comb_80091220: packs a replay ("Kid" header, a bit mask and only the
+  changed bytes of each record) (not run; build only).
+- s_comb_80060940 left for later (jump table; vs has its own version).
+- Checked: all 15 files match their sha1; both play tests byte-identical.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.
