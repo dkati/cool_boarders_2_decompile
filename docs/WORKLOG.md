@@ -2769,6 +2769,35 @@ Both are in all 9 race overlays. "Run" is what coverage.sh reports.
   with their own symbol, a table written as `static`). No play test runs the
   menus.
 
+### 178. Record tables, race menu, start of a run, camera (batch 71)
+
+- 7 functions from assembly to C, 40 overlay copies: s_comb_80089EB0,
+  s_comb_8008A50C and s_comb_8008AB98 (the three record tables of a course,
+  which unroll), s_comb_8008D5B0 (pictures of the menu after a race),
+  s_tm_80087A08 (text in small letters; ENDING, TM), s_omt_80071CD0 (the start
+  of a run for one or two riders) and s_bp_80060E6C (the rider's camera, every
+  frame; one file for nine overlays).
+- Tables of records: 0xC0 bytes per course at D_80057664 (3 section times, 3
+  entries of 12 bytes each for time, trick points and the third table, best
+  trick and its name).
+- The demo play test caught two things:
+  - s_bp_80060E6C saved and cleared two 16-bit fields (0x1D8, 0x1DC) as 32-bit
+    ones. Fixed.
+  - With s_omt_80071CD0 in C the demo race runs one screen refresh (1/60 s)
+    earlier, so its picture changes. This is the test's clock, not the code:
+    the PC build counts time per recompiled call, C calling C is free, and the
+    first frame of the start was 1320 cycles from the limit. Checked by dumping
+    all 2 MB of game memory right after the function's only call: equal except
+    for PC addresses, old stack contents and the refresh counter. With
+    the 1320 cycles added back the old picture returns bit for bit.
+  - So the reference picture of the demo is new from this step on: md5
+    7f55f6440bd42100a2874e6743262d94 (was 39dfb23751bda8b8f6caaedbbc577c7b).
+    The results picture is unchanged.
+- Checks: 15 files match, PC build and play tests pass, audits silent; number
+  check: 40 compared, 3 listed, harmless (record fields with their own symbol).
+  Only s_omt_80071CD0 (without its first part) and s_bp_80060E6C run in the
+  play tests, both in FREE.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.

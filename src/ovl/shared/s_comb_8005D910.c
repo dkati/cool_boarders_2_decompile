@@ -17,7 +17,7 @@ extern void GsScaleScreen();
 extern void s_comb_80078FAC();
 extern void s_comb_80079C84();
 extern void VIEW_NEXT();
-extern void s_bp_80060E6C();
+extern s32 s_bp_80060E6C(u8 *r, s32 hold);
 extern void s_comb_80060940();
 extern void s_comb_8007A648(u8 *ot, s32 *tr, void *coord);
 extern void s_omt_8005E874(s32 ot, void *p, s32 a2, s32 a3);

@@ -39,7 +39,7 @@ extern void *s_comb_80090094(u_long *ot, void *p, s32 a2, s32 kind, s32 t);
    table (kind < 0), then lets the player move with up/down and pick with
    X. Picking the "retry" entry (code 1) resets the run and switches to the
    short list; any other entry ends the menu and returns its code. */
-s32 s_comb_8008CEDC(s32 kind, s32 a1, s32 t, s32 course, s32 a4) {
+s32 s_comb_8008CEDC(s32 kind, s32 a1, s32 t, s32 course, s32 *a4) {
     S_8008CEDC_DB db[2];
     u_long ot0[3];
     u_long ot1[3];
