@@ -1,7 +1,7 @@
 /* The entry of a race overlay; RACE_ENTRY is its name. */
 #if defined(OVL_SBC1) || defined(OVL_SBC2)
 #define RACE_OPENING /* the opening mode (0) has a block of its own */
-#define RACE_CHAMP S8005FBB0
+#define RACE_CHAMP ShContest
 #else
 #define RACE_CHAMP void /* not used there */
 #endif
@@ -21,8 +21,8 @@
 
 extern u8 *sd_comb_800A5B1C;
 extern s16 *RACE_NAMES;
-extern RACE_CHAMP *sd_sbc1_80090BFC; /* the championship */
-extern s32 *sd_bp_8009FA40;         /* best split times of the course */
+extern RACE_CHAMP *g_Contest; /* the championship */
+extern s32 *g_BestSplits;         /* best split times of the course */
 extern ShRace *g_Race;
 extern ShBlock3BF4 *RACE_RUN;       /* the saved run to race against */
 extern s32 g_SaveNeeded;              /* save data changed */
@@ -44,7 +44,7 @@ extern u8 s_comb_80091424(u8 *h);
 #endif
 #ifdef OVL_SBC2
 extern s32 State_GoEnding();
-extern s16 D_8009B7D4[];
+extern s16 g_ChampFirstThree[];
 #endif
 
 /* Set the pointers into the setup block, run the race with its music and load
@@ -61,8 +61,8 @@ s32 RACE_ENTRY(GameState *state) {
     sd_comb_800A5B1C = (u8 *)&g_SetupBlock.unk2C;
     RACE_NAMES = &g_SetupBlock.unk46;
     g_Race = (ShRace *)&g_SetupBlock;
-    sd_sbc1_80090BFC = (RACE_CHAMP *)&g_SetupBlock.stage;
-    sd_bp_8009FA40 = (s32 *)&g_SetupBlock.courseRec[g_SetupBlock.course];
+    g_Contest = (RACE_CHAMP *)&g_SetupBlock.stage;
+    g_BestSplits = (s32 *)&g_SetupBlock.courseRec[g_SetupBlock.course];
 #if defined(OVL_SBC2)
     if (g_SetupBlock.stage == 0) {
         g_SaveNeeded = 0;
@@ -132,7 +132,7 @@ s32 RACE_ENTRY(GameState *state) {
         State_GoMainMenu(state, 1);
     } else if (end == 5) {
 #ifdef OVL_SBC2
-        State_GoEnding(state, D_8009B7D4);
+        State_GoEnding(state, g_ChampFirstThree);
         return 6;
 #endif
     } else if (g_SetupBlock.mode == 0) {

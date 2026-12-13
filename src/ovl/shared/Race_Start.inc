@@ -54,7 +54,7 @@ extern s32 sd_bp_8009EA3C;             /* the file of the demo */
 extern ShBlock3BF4 *g_GhostRun;  /* the saved run to race against */
 #endif
 #ifdef OVL_TM
-extern void func_800740E4();
+extern void Park_Start();
 extern s32 sd_comb_800A5D2C;
 #endif
 #include "ovl/shared/race_calls.inc"
@@ -120,11 +120,11 @@ static void Race_StartCommon(ShRace *race, s32 state, s32 demo, s32 half) {
     Race_SetUp(mode, (s16)snow, (s16)a, (s16)half, play);
     RS_CLEAR(demo);
     Shadow_Init(b);
-    s_comb_80074230();
+    TextMenu_Reset();
     RespawnSpots_Select(mode);
     RacePads_Clear();
 #ifdef OVL_TM
-    func_800740E4(sd_comb_800A5D2C);
+    Park_Start(sd_comb_800A5D2C);
 #endif
     RS_B18 = RS_HUD;
     s_comb_80080938(RS_HUD);

@@ -21,19 +21,19 @@ INCLUDE_ASM(OVL_ASM_DIR, ovl_tm_entry);
 
 #include "ovl/shared/Race_StartFrame.c"
 
-#include "ovl/shared/s_comb_8005B968.c"
+#include "ovl/shared/TimeLimit_Change.c"
 
 #include "ovl/shared/RaceClock_Start.c"
 
 #include "ovl/shared/RaceClock_Step.c"
 
-#include "ovl/shared/s_comb_8005BA08.c"
+#include "ovl/shared/Race_SetFrameRate.c"
 
-#include "ovl/shared/s_comb_8005BA28.c"
+#include "ovl/shared/Screen_Fade.c"
 
-#include "ovl/shared/s_comb_8005BB00.c"
+#include "ovl/shared/Screen_FadeLate.c"
 
-#include "ovl/shared/s_comb_8005BBD8.c"
+#include "ovl/shared/Screen_SetLayout.c"
 
 #include "ovl/shared/Race_Loop.c"
 
@@ -41,7 +41,7 @@ INCLUDE_ASM(OVL_ASM_DIR, ovl_tm_entry);
 
 #include "ovl/shared/Rider_DrawView.c"
 
-#include "ovl/shared/s_comb_8005DE24.c"
+#include "ovl/shared/Screen_DrawBox.c"
 
 #include "ovl/shared/s_comb_8005DEE4.c"
 
@@ -59,9 +59,9 @@ INCLUDE_ASM(OVL_ASM_DIR, ovl_tm_entry);
 
 #include "ovl/shared/Rider_UpdateBoardSound2.c"
 
-#include "ovl/shared/s_omt_8005E874.c"
+#include "ovl/shared/Hud_Draw.c"
 
-#include "ovl/shared/s_comb_8005F23C__tm.c"
+#include "ovl/shared/Hud_DrawSigns__tm.c"
 
 #include "ovl/shared/Race_SetPlaces2.c"
 
@@ -69,7 +69,7 @@ INCLUDE_ASM(OVL_ASM_DIR, ovl_tm_entry);
 
 #include "ovl/shared/Race_MeasureSpeeds2.c"
 
-#include "ovl/shared/s_comb_8005FC1C.c"
+#include "ovl/shared/Race_TotalPoints.c"
 
 #include "ovl/shared/Rider_Restart2.c"
 
@@ -77,7 +77,7 @@ INCLUDE_ASM(OVL_ASM_DIR, ovl_tm_entry);
 
 #include "ovl/shared/Rider_PassCheckpoint2.c"
 
-#include "ovl/shared/s_sbc1_8005FBB0__bp.c"
+#include "ovl/shared/Run_NotFinished__bp.c"
 
 #include "ovl/shared/RaceSound_Pause.c"
 
@@ -95,7 +95,7 @@ INCLUDE_ASM(OVL_ASM_DIR, ovl_tm_entry);
 
 #ifdef NON_MATCHING
 /* Move the four last points of the trail n course parts up the hill */
-void func_8005FCE8(u8 *trail, s32 n) {
+void Park_MoveTrail(u8 *trail, s32 n) {
     s32 i;
 
     for (i = 0; i < 4; i++) {
@@ -106,7 +106,7 @@ void func_8005FCE8(u8 *trail, s32 n) {
     }
 }
 #else
-INCLUDE_ASM(OVL_ASM_DIR, func_8005FCE8);
+INCLUDE_ASM(OVL_ASM_DIR, Park_MoveTrail);
 #endif
 
 #include "ovl/shared/Camera_Smooth.c"
@@ -207,13 +207,13 @@ void s_comb_8007891C(s32 demo) {
 
 INCLUDE_ASM("asm/ovl/tm/nonmatchings/tm", Rider_Cry2);
 
-#include "ovl/shared/s_bp_80068BA0.c"
+#include "ovl/shared/Trick_CountPoints2.c"
 
-#include "ovl/shared/s_comb_8006A1A0.c"
+#include "ovl/shared/Trick_LosePoints.c"
 
-#include "ovl/shared/s_comb_8006A230.c"
+#include "ovl/shared/Trick_AddUp.c"
 
-#include "ovl/shared/s_bp_80069028.c"
+#include "ovl/shared/Trick_ReadButtons2.c"
 
 #include "ovl/shared/Rider_WindSpins.c"
 
@@ -223,7 +223,7 @@ INCLUDE_ASM("asm/ovl/tm/nonmatchings/tm", Rider_Cry2);
 
 #ifdef NON_MATCHING
 /* The list of tricks is full: go on with only the last one in it */
-void func_80069738(u8 *r) {
+void Trick_KeepLast(u8 *r) {
     typedef struct { s32 w[13]; } Trick;
     s32 n = *(s16 *)(r + RIDER_TRICK_COUNT);
     Trick *list;
@@ -235,75 +235,75 @@ void func_80069738(u8 *r) {
     }
 }
 #else
-INCLUDE_ASM(OVL_ASM_DIR, func_80069738);
+INCLUDE_ASM(OVL_ASM_DIR, Trick_KeepLast);
 #endif
 
 #include "ovl/shared/Shadow_Init.c"
 
 #include "ovl/shared/Rider_DrawSpeed.c"
 
-#include "ovl/shared/s_hp_8006A874.c"
+#include "ovl/shared/Hud_DrawLongTimeLeft.c"
 
-#include "ovl/shared/s_comb_8006AB94.c"
+#include "ovl/shared/Hud_DrawReplaySign.c"
 
-#include "ovl/shared/s_comb_8006AC14.c"
+#include "ovl/shared/Hud_DrawFakieSign.c"
 
 #include "ovl/shared/Shadow_Draw.c"
 
 #include "ovl/shared/Rider_DrawArrow2.c"
 
-#include "ovl/shared/s_comb_8006B2D0.c"
+#include "ovl/shared/Hud_DrawJumpPoints.c"
 
-#include "ovl/shared/s_comb_8006B370.c"
+#include "ovl/shared/Hud_DrawTrickDebug.c"
 
-#include "ovl/shared/s_comb_8006B528.c"
+#include "ovl/shared/Hud_DrawTrickName.c"
 
-#include "ovl/shared/s_comb_8006B920.c"
+#include "ovl/shared/Trick_GetName.c"
 
-#include "ovl/shared/s_comb_8006BB20.c"
+#include "ovl/shared/Hud_DrawStartSign.c"
 
-#include "ovl/shared/s_comb_8006BB5C.c"
+#include "ovl/shared/Hud_DrawBigWords.c"
 
-#include "ovl/shared/s_comb_8006BBB4.c"
+#include "ovl/shared/Hud_DrawCheckpoint.c"
 
-#include "ovl/shared/s_comb_8006BC98.c"
+#include "ovl/shared/Hud_DrawCourseSign.c"
 
-#include "ovl/shared/s_comb_8006BCD4.c"
+#include "ovl/shared/Hud_DrawPlace.c"
 
 #include "ovl/shared/Rider_IsOnScreen2.c"
 
-#include "ovl/shared/s_comb_8006BE3C.c"
+#include "ovl/shared/Hud_BlinkRiderMark.c"
 
-#include "ovl/shared/s_hp_8006BCD0.c"
+#include "ovl/shared/Hud_DrawScore3.c"
 
-#include "ovl/shared/s_comb_8006C2C8.c"
+#include "ovl/shared/Hud_DrawFalls.c"
 
-#include "ovl/shared/s_comb_8006C358.c"
+#include "ovl/shared/Hud_DrawTurns.c"
 
 extern char D_80092928[];      /* "%d Combo" */
 extern int sprintf();
-extern s32 sd_comb_800A5D34;   /* a font */
-void s_comb_8009624C(s32 i, s32 on, u8 r, u8 g, u8 b);
-void s_comb_80095E90(u32 *ot, s32 i, u8 *a2, s32 a3, s32 a4, s32 a5);
+extern s32 g_BigTextFont;   /* a font */
+void Font_SetColorMode(s32 i, s32 on, u8 r, u8 g, u8 b);
+void Text_Draw(u32 *ot, s32 i, u8 *a2, s32 a3, s32 a4, s32 a5);
 
 #ifdef NON_MATCHING
 /* Show how many tricks in a row were right, from two on */
-void func_8006B2F4(s32 widget, s32 n) {
+void Hud_DrawRightInRow(s32 widget, s32 n) {
     ShWidget *w = (ShWidget *)widget;
     char text[0x40];
 
     if (n >= 2) {
         sprintf(text, D_80092928, n);
-        s_comb_8009624C(sd_comb_800A5D34, 0, 0x40, 0x80, 0x40);
-        s_comb_80095E90((u32 *)(w->unk4 + 0xC), sd_comb_800A5D34, (u8 *)text, 0x38, -0x5C, 0);
-        s_comb_8009624C(sd_comb_800A5D34, 0, 0x80, 0x80, 0x80);
+        Font_SetColorMode(g_BigTextFont, 0, 0x40, 0x80, 0x40);
+        Text_Draw((u32 *)(w->unk4 + 0xC), g_BigTextFont, (u8 *)text, 0x38, -0x5C, 0);
+        Font_SetColorMode(g_BigTextFont, 0, 0x80, 0x80, 0x80);
     }
 }
 #else
-INCLUDE_ASM(OVL_ASM_DIR, func_8006B2F4);
+INCLUDE_ASM(OVL_ASM_DIR, Hud_DrawRightInRow);
 #endif
 
-#include "ovl/shared/s_comb_8006BC04.c"
+#include "ovl/shared/Hud_DrawEndMenu.c"
 
 #include "ovl/shared/Rails_SetUp.c"
 
@@ -371,13 +371,13 @@ INCLUDE_ASM("asm/ovl/tm/nonmatchings/tm", s_comb_80073AFC);
 
 #include "ovl/shared/Rider_PoseAtEnd.c"
 
-#include "ovl/shared/s_comb_80074230.c"
+#include "ovl/shared/TextMenu_Reset.c"
 
-#include "ovl/shared/s_comb_80074240.c"
+#include "ovl/shared/TextMenu_DrawBar.c"
 
-#include "ovl/shared/s_comb_800743F0.c"
+#include "ovl/shared/TextMenu_Ask.c"
 
-#include "ovl/shared/s_comb_80074750.c"
+#include "ovl/shared/TextMenu_Run.c"
 
 #include "ovl/shared/RespawnSpots_Select.c"
 
@@ -385,7 +385,7 @@ INCLUDE_ASM("asm/ovl/tm/nonmatchings/tm", s_comb_80073AFC);
 
 #include "ovl/shared/RunRecord_Start2.c"
 
-#include "ovl/shared/s_comb_80074F6C.c"
+#include "ovl/shared/Trick_Clear.c"
 
 #include "ovl/shared/RunRecord_Save2.c"
 
@@ -408,152 +408,152 @@ INCLUDE_ASM("asm/ovl/tm/nonmatchings/tm", s_comb_80073AFC);
 /* The contest: a course without an end, made of four parts taken from 12 models,
    and one wanted trick after the other */
 typedef struct {
-    s16 unk0, unk2;            /* the grabs; -1 any */
+    s16 grab1, grab2;          /* the grabs; -1 any */
     s16 turn, flip;            /* half turns, flips */
-    s8 unk8;                   /* -1: only in the other stance (unk1) */
-    s8 unk9;                   /* turn to the other side; with a flip, -1: this side only */
+    s8 otherStance;            /* -1: only in the other stance */
+    s8 otherSide;              /* turn to the other side; with a flip, -1: this side only */
     s8 done;                   /* -1 shown */
     s8 padB;
 } TmTrick;
-extern s16 D_8009600C;         /* part of the course the rider is in */
-extern s16 D_80096010[];       /* which course model each of the 4 parts uses */
-extern s16 D_80096018[20];     /* tricks of each level */
-extern TmTrick D_80096040[19][10];
-extern s16 D_8009CB28;         /* level reached */
-extern s16 D_8009CB2C;         /* level of the wanted trick */
-extern s16 D_8009CB30;         /* the last level */
-extern s16 D_8009CB34;         /* tricks done in this level */
-extern s16 D_8009CB38;         /* number of the wanted trick in its level */
-extern s32 D_8009CB3C;         /* frames its name has been shown */
-extern s32 D_8009CB40;         /* frames to show it */
-extern s16 D_8009CB44;         /* -1: show its buttons too */
-extern s32 D_8009CB48;         /* made */
-extern s32 D_8009CB4C;         /* missed */
-extern s32 D_8009CB50;         /* made in a row */
-extern s16 D_8009CB54;         /* how many times the turn */
-extern s16 D_8009CB58;         /* kind of picture on the screens (func_80087148) */
-extern s32 D_8009CB5C;         /* these pictures */
-void func_80075030(void);
+extern s16 g_ParkPart;         /* part of the course the rider is in */
+extern s16 g_ParkPartModel[];       /* which course model each of the 4 parts uses */
+extern s16 g_ParkLevelTricks[20];     /* tricks of each level */
+extern TmTrick g_ParkTricks[19][10];
+extern s16 g_ParkLevel;         /* level reached */
+extern s16 g_ParkTrickLevel;         /* level of the wanted trick */
+extern s16 g_ParkLastLevel;         /* the last level */
+extern s16 g_ParkDone;         /* tricks done in this level */
+extern s16 g_ParkTrick;         /* number of the wanted trick in its level */
+extern s32 g_ParkNameFrame;         /* frames its name has been shown */
+extern s32 g_ParkNameFrames;         /* frames to show it */
+extern s16 g_ParkShowButtons;         /* -1: show its buttons too */
+extern s32 g_ParkMade;         /* made */
+extern s32 g_ParkMissed;         /* missed */
+extern s32 g_ParkRightInRow;         /* made in a row */
+extern s16 g_ParkTurnTimes;         /* how many times the turn */
+extern s16 g_ParkScreenKind;         /* kind of picture on the screens (ParkScreens_Update) */
+extern s32 g_ParkScreenPictures;         /* these pictures */
+void Park_PlaceParts(void);
 
 #ifdef NON_MATCHING
 /* Start it; pictures: those of the screens beside the course */
-void func_800740E4(s32 pictures) {
+void Park_Start(s32 pictures) {
     s32 i, j;
 
-    D_80096010[0] = 2;
-    D_8009600C = 1;
-    D_80096010[1] = 12;
-    D_80096010[2] = 0;
-    D_80096010[3] = 1;
-    func_80075030();
-    D_8009CB30 = 99;
-    D_8009CB3C = -1;
-    D_8009CB28 = 0;
-    D_8009CB2C = 0;
-    D_8009CB34 = 0;
-    D_8009CB38 = 0;
-    D_8009CB40 = 60;
-    D_8009CB44 = 0;
-    D_8009CB48 = 0;
-    D_8009CB4C = 0;
-    D_8009CB50 = 0;
-    D_8009CB54 = 1;
+    g_ParkPartModel[0] = 2;
+    g_ParkPart = 1;
+    g_ParkPartModel[1] = 12;
+    g_ParkPartModel[2] = 0;
+    g_ParkPartModel[3] = 1;
+    Park_PlaceParts();
+    g_ParkLastLevel = 99;
+    g_ParkNameFrame = -1;
+    g_ParkLevel = 0;
+    g_ParkTrickLevel = 0;
+    g_ParkDone = 0;
+    g_ParkTrick = 0;
+    g_ParkNameFrames = 60;
+    g_ParkShowButtons = 0;
+    g_ParkMade = 0;
+    g_ParkMissed = 0;
+    g_ParkRightInRow = 0;
+    g_ParkTurnTimes = 1;
     for (i = 0; i < 19; i++) {
         for (j = 0; j < 10; j++) {
-            D_80096040[i][j].done = 0;
+            g_ParkTricks[i][j].done = 0;
         }
     }
-    D_8009CB58 = 0;
-    D_8009CB5C = pictures;
+    g_ParkScreenKind = 0;
+    g_ParkScreenPictures = pictures;
 }
 #else
-INCLUDE_ASM(OVL_ASM_DIR, func_800740E4);
+INCLUDE_ASM(OVL_ASM_DIR, Park_Start);
 #endif
 
 #ifdef NON_MATCHING
 /* Show the first trick */
-void func_800741FC(void) {
-    D_8009CB3C = 0;
-    D_8009CB44 = -1;
+void Park_ShowFirst(void) {
+    g_ParkNameFrame = 0;
+    g_ParkShowButtons = -1;
 }
 #else
-INCLUDE_ASM(OVL_ASM_DIR, func_800741FC);
+INCLUDE_ASM(OVL_ASM_DIR, Park_ShowFirst);
 #endif
 
 #ifdef NON_MATCHING
-s32 func_80074218(void) {
-    return D_8009CB48;
+s32 Park_GetMade(void) {
+    return g_ParkMade;
 }
 #else
-INCLUDE_ASM(OVL_ASM_DIR, func_80074218);
+INCLUDE_ASM(OVL_ASM_DIR, Park_GetMade);
 #endif
 
 #ifdef NON_MATCHING
-s32 func_80074228(void) {
-    return D_8009CB4C;
+s32 Park_GetMissed(void) {
+    return g_ParkMissed;
 }
 #else
-INCLUDE_ASM(OVL_ASM_DIR, func_80074228);
+INCLUDE_ASM(OVL_ASM_DIR, Park_GetMissed);
 #endif
 
 #ifdef NON_MATCHING
 /* The grade: 10 at the start, one better every two levels, 0 the best */
-s32 func_80074238(void) {
-    s32 n = D_8009CB28 - 1;
+s32 Park_GetGrade(void) {
+    s32 n = g_ParkLevel - 1;
 
     n = (n < 0 ? 0 : n) / 2;
     return n < 10 ? 10 - n : 0;
 }
 #else
-INCLUDE_ASM(OVL_ASM_DIR, func_80074238);
+INCLUDE_ASM(OVL_ASM_DIR, Park_GetGrade);
 #endif
 
-s32 func_8007452C(s16 ok, s16 pad);
+s32 Park_NextTrick(s16 ok, s16 pad);
 
 #ifdef NON_MATCHING
 /* Half turns wanted, with the number of times */
 static s32 _tm_turn(const TmTrick *w) {
-    return w->turn * (w->flip == 0 ? D_8009CB54 : (D_8009CB54 + 1) / 2);
+    return w->turn * (w->flip == 0 ? g_ParkTurnTimes : (g_ParkTurnTimes + 1) / 2);
 }
 
 /* Is the trick t the wanted one? */
-static s32 _tm_right(const TmTrick *w, const S80074F6C *t) {
+static s32 _tm_right(const TmTrick *w, const ShTrick *t) {
     s32 ok = -1;
     s32 turn, bad;
 
-    if (w->unk8 == -1 && t->unk1 == 0) {
+    if (w->otherStance == -1 && t->fakie == 0) {
         ok = 0;
     }
-    if (w->unk0 != -1 && (w->unk0 != t->unk1C || w->unk2 != t->unk1E)) {
+    if (w->grab1 != -1 && (w->grab1 != t->grab1 || w->grab2 != t->grab2)) {
         ok = 0;
     }
     if (w->turn != 0) {
         turn = _tm_turn(w);
-        if (w->unk9 != 0) {
+        if (w->otherSide != 0) {
             turn = -turn;
         }
-        if (t->unk1 == 0) {
+        if (t->fakie == 0) {
             turn = -turn;
         }
-        if ((turn > 0 && t->unk20 < turn) || (turn < 0 && turn < t->unk20)) {
+        if ((turn > 0 && t->halfTurns < turn) || (turn < 0 && turn < t->halfTurns)) {
             bad = -1;
-            if (w->flip != 0 && w->unk9 != -1) { /* with a flip either side will do */
-                bad = (t->unk20 < 0 ? -t->unk20 : t->unk20) < (turn < 0 ? -turn : turn);
+            if (w->flip != 0 && w->otherSide != -1) { /* with a flip either side will do */
+                bad = (t->halfTurns < 0 ? -t->halfTurns : t->halfTurns) < (turn < 0 ? -turn : turn);
             }
             if (bad) {
                 ok = 0;
             }
         }
-    } else if (w->flip != 0 && t->unk20 != 0) {
+    } else if (w->flip != 0 && t->halfTurns != 0) {
         ok = 0;
     }
     if (w->flip != 0) {
-        if ((w->flip > 0 && t->unk22 < w->flip) || (w->flip < 0 && w->flip < t->unk22)) {
-            if (w->turn == 0 || t->unk22 == 0) {
+        if ((w->flip > 0 && t->flips < w->flip) || (w->flip < 0 && w->flip < t->flips)) {
+            if (w->turn == 0 || t->flips == 0) {
                 ok = 0;
             }
         }
-    } else if (w->turn != 0 && t->unk22 != 0) {
+    } else if (w->turn != 0 && t->flips != 0) {
         ok = 0;
     }
     return ok;
@@ -561,117 +561,117 @@ static s32 _tm_right(const TmTrick *w, const S80074F6C *t) {
 #endif
 
 #ifdef NON_MATCHING
-/* The trick t is over (unk26 == -1: landed): -1 if it was the wanted one, else 0 */
-s32 func_8007428C(s32 unused, S80074F6C *t, s32 pad) {
-    TmTrick *w = &D_80096040[D_8009CB2C][D_8009CB38];
+/* The trick t is over (made == -1: landed): -1 if it was the wanted one, else 0 */
+s32 Park_CheckTrick(s32 unused, ShTrick *t, s32 pad) {
+    TmTrick *w = &g_ParkTricks[g_ParkTrickLevel][g_ParkTrick];
     s32 ok = 0;
 
     if (t != NULL) {
-        if (t->unk26 == -1) {
+        if (t->made == -1) {
             ok = _tm_right(w, t);
         }
-        if (func_8007452C(ok, pad) == -1) {
+        if (Park_NextTrick(ok, pad) == -1) {
             w->done = -1;
         }
     }
     return ok;
 }
 #else
-INCLUDE_ASM(OVL_ASM_DIR, func_8007428C);
+INCLUDE_ASM(OVL_ASM_DIR, Park_CheckTrick);
 #endif
 
 extern int rand();
-void func_80074854(s32 ok, s32 pad);
+void Park_CountTrick(s32 ok, s32 pad);
 
 #ifdef NON_MATCHING
 /* Go on to the next trick: in the first level whatever happened, later only after
    the right one. Returns -1 if it did */
-s32 func_8007452C(s16 ok, s16 pad) {
-    s32 was = D_8009CB28;
+s32 Park_NextTrick(s16 ok, s16 pad) {
+    s32 was = g_ParkLevel;
     s32 ret = 0;
     s32 n;
 
     if (ok == -1 || was == 0) {
         ret = -1;
-        D_8009CB34++;
-        n = was < 19 ? D_80096018[was] : was < 26 ? 7 : was < 41 ? 8 : 10;
-        if (D_8009CB34 >= n) { /* next level */
-            if (D_8009CB28 == 0) {
+        g_ParkDone++;
+        n = was < 19 ? g_ParkLevelTricks[was] : was < 26 ? 7 : was < 41 ? 8 : 10;
+        if (g_ParkDone >= n) { /* next level */
+            if (g_ParkLevel == 0) {
                 RaceClock_Start();
             }
-            D_8009CB34 = 0;
-            D_8009CB28++;
-            if (D_8009CB28 > D_8009CB30) {
-                D_8009CB28 = D_8009CB30;
+            g_ParkDone = 0;
+            g_ParkLevel++;
+            if (g_ParkLevel > g_ParkLastLevel) {
+                g_ParkLevel = g_ParkLastLevel;
             }
-            D_8009CB40 = D_8009CB28 < 26 ? 60 : 30;
+            g_ParkNameFrames = g_ParkLevel < 26 ? 60 : 30;
         }
-        if (D_8009CB28 < 19) {
-            D_8009CB2C = D_8009CB28;
-            D_8009CB38 = D_8009CB34;
+        if (g_ParkLevel < 19) {
+            g_ParkTrickLevel = g_ParkLevel;
+            g_ParkTrick = g_ParkDone;
         } else { /* any trick but the same again */
-            D_8009CB2C = rand() % 18 + 1;
+            g_ParkTrickLevel = rand() % 18 + 1;
             do {
-                n = rand() % D_80096018[D_8009CB2C];
-            } while (n == D_8009CB38);
-            D_8009CB38 = n;
+                n = rand() % g_ParkLevelTricks[g_ParkTrickLevel];
+            } while (n == g_ParkTrick);
+            g_ParkTrick = n;
         }
-        D_8009CB54 = D_8009CB28 < 17 ? 1 : rand() % 8 + 1;
+        g_ParkTurnTimes = g_ParkLevel < 17 ? 1 : rand() % 8 + 1;
     }
-    func_80074854(ok, pad);
-    if (D_8009CB28 == 0) {
-        D_8009CB44 = -1;
-        D_8009CB58 = D_8009CB38 != 0;
+    Park_CountTrick(ok, pad);
+    if (g_ParkLevel == 0) {
+        g_ParkShowButtons = -1;
+        g_ParkScreenKind = g_ParkTrick != 0;
     } else if (was == 0) {
-        D_8009CB44 = 0;
-        D_8009CB58 = 2;
+        g_ParkShowButtons = 0;
+        g_ParkScreenKind = 2;
     } else {
-        D_8009CB58 = 3;
+        g_ParkScreenKind = 3;
     }
     if (ok == -1) {
-        D_8009CB50++;
+        g_ParkRightInRow++;
     } else {
-        D_8009CB50 = 0;
+        g_ParkRightInRow = 0;
     }
     return ret;
 }
 #else
-INCLUDE_ASM(OVL_ASM_DIR, func_8007452C);
+INCLUDE_ASM(OVL_ASM_DIR, Park_NextTrick);
 #endif
 
 extern void SoundQueue_AddEffect();
 
 #ifdef NON_MATCHING
 /* Count the trick, and show the next one (after a wrong one the buttons) */
-void func_80074854(s32 ok, s32 pad) {
+void Park_CountTrick(s32 ok, s32 pad) {
     if (ok == -1) {
-        D_8009CB44 = 0;
-        D_8009CB3C = 0;
-        D_8009CB48++;
+        g_ParkShowButtons = 0;
+        g_ParkNameFrame = 0;
+        g_ParkMade++;
         SoundQueue_AddEffect(0x1A, pad);
     } else {
-        D_8009CB44 = -1;
-        D_8009CB4C++;
-        if (D_8009CB28 >= 19) {
-            D_8009CB3C = 0;
+        g_ParkShowButtons = -1;
+        g_ParkMissed++;
+        if (g_ParkLevel >= 19) {
+            g_ParkNameFrame = 0;
         }
         SoundQueue_AddEffect(0x1B, pad);
     }
 }
 #else
-INCLUDE_ASM(OVL_ASM_DIR, func_80074854);
+INCLUDE_ASM(OVL_ASM_DIR, Park_CountTrick);
 #endif
 
 #include "ovl/shared/s_comb_8005DF88__tm.c"
 
 extern void func_80032908();   /* GsSortObject4 */
 extern void s_comb_800915B0();
-void func_80074DF8(s32 *obj, ShGsOT *ot, s32 shift, u32 *scr, s32 deep, s32 cut, s32 attr);
+void Park_DrawObject(s32 *obj, ShGsOT *ot, s32 shift, u32 *scr, s32 deep, s32 cut, s32 attr);
 
 #ifdef NON_MATCHING
 /* Draw the six objects of a piece of a course model, seen from cam. other: it belongs
    to another part than the rider's. near: its triangles are cut at the screen */
-void func_80074B24(ShGsOT *ot, s32 *cam, s32 piece, s32 model, s32 other, s32 near) {
+void Park_DrawPiece(ShGsOT *ot, s32 *cam, s32 piece, s32 model, s32 other, s32 near) {
     static const s8 order[6] = {1, 2, 3, 4, 5, 0};
     static const s16 deep[6] = {8, 0x30, 8, 0x18, 8, 0x18};
     s32 **obj = (s32 **)(D_8009DD18[model].parts + piece * 0x38 + 0x20);
@@ -691,19 +691,19 @@ void func_80074B24(ShGsOT *ot, s32 *cam, s32 piece, s32 model, s32 other, s32 ne
         attr |= 0x400;
     }
     for (i = 0; i < 6; i++) {
-        func_80074DF8(obj[order[i]], ot, 3, scr, deep[i], i != 0 && near != 0, attr);
+        Park_DrawObject(obj[order[i]], ot, 3, scr, deep[i], i != 0 && near != 0, attr);
     }
     pos[6] += cam[0];
     pos[7] += cam[1];
     pos[8] += cam[2];
 }
 #else
-INCLUDE_ASM(OVL_ASM_DIR, func_80074B24);
+INCLUDE_ASM(OVL_ASM_DIR, Park_DrawPiece);
 #endif
 
 #ifdef NON_MATCHING
 /* Draw an object, deep entries further back in the list */
-void func_80074DF8(s32 *obj, ShGsOT *ot, s32 shift, u32 *scr, s32 deep, s32 cut, s32 attr) {
+void Park_DrawObject(s32 *obj, ShGsOT *ot, s32 shift, u32 *scr, s32 deep, s32 cut, s32 attr) {
     if (obj == NULL) {
         return;
     }
@@ -717,85 +717,85 @@ void func_80074DF8(s32 *obj, ShGsOT *ot, s32 shift, u32 *scr, s32 deep, s32 cut,
     ot->org -= deep;
 }
 #else
-INCLUDE_ASM(OVL_ASM_DIR, func_80074DF8);
+INCLUDE_ASM(OVL_ASM_DIR, Park_DrawObject);
 #endif
 
 extern void Speaker_Say();
-extern void func_80069738();
-extern void func_8005FCE8();
-s32 func_80075204(void);
+extern void Trick_KeepLast();
+extern void Park_MoveTrail();
+s32 Park_ChooseModel(void);
 
 #ifdef NON_MATCHING
 /* The rider has come into the third part: take the first away, put a new one at the
    end, and move him back by one part. On the ground that also counts as a trick not
    done */
-void func_80074E80(u8 *r) {
-    S80074F6C *t;
+void Park_MoveOn(u8 *r) {
+    ShTrick *t;
     s32 i, n;
 
-    if (D_8009600C == 2) {
+    if (g_ParkPart == 2) {
         for (i = 0; i < 3; i++) {
-            D_80096010[i] = D_80096010[i + 1];
+            g_ParkPartModel[i] = g_ParkPartModel[i + 1];
         }
-        D_80096010[3] = func_80075204();
-        D_8009600C = 1;
+        g_ParkPartModel[3] = Park_ChooseModel();
+        g_ParkPart = 1;
         if (*(s16 *)(r + RIDER_AIR) != 0) {
             *(s32 *)(r + RIDER_IN_JUMP) = -1;
         } else {
             n = *(s16 *)(r + RIDER_TRICK_COUNT);
             if (n < *(s16 *)(r + RIDER_TRICK_MAX)) {
-                t = (S80074F6C *)(*(u8 **)(r + RIDER_TRICK_LIST) + n * 0x34);
+                t = (ShTrick *)(*(u8 **)(r + RIDER_TRICK_LIST) + n * TRICK_SIZE);
                 *(s16 *)(r + RIDER_TRICK_COUNT) = n + 1;
-                s_comb_80074F6C(t);
-                t->unk28 = *(s32 *)(r + RIDER_POS);
-                t->unk2C = *(s32 *)(r + 0x34);
-                t->unk26 = 0;
+                Trick_Clear(t);
+                t->fromX = *(s32 *)(r + RIDER_POS);
+                t->fromZ = *(s32 *)(r + 0x34);
+                t->made = 0;
                 *(s32 *)(r + RIDER_JUMP_POINTS) = 0;
                 *(s32 *)(r + RIDER_JUMP_RESULT) = 0;
                 if (*(s8 *)(r + RIDER_WHO) <= 0) {
                     Speaker_Say(8);
                     SoundQueue_AddEffect(0x1B, r[RIDER_SOUND]);
                 }
-                func_8007452C(0, r[RIDER_SOUND]);
+                Park_NextTrick(0, r[RIDER_SOUND]);
                 Speaker_Say(8);
-                func_80069738(r);
+                Trick_KeepLast(r);
             }
         }
         for (i = 0; i < 3; i++) { /* the places on the ground */
             *(s32 *)(r + RIDER_KEYS + i * 0x58 + 8) -= 0x4CD2;
             *(s32 *)(r + RIDER_KEYS + i * 0x58 + 0xC) += 0x83D4;
         }
-        func_8005FCE8(*(u8 **)(r + RIDER_CAMERA), -1);
+        Park_MoveTrail(*(u8 **)(r + RIDER_CAMERA), -1);
     }
-    func_80075030();
+    Park_PlaceParts();
 }
 #else
-INCLUDE_ASM(OVL_ASM_DIR, func_80074E80);
+INCLUDE_ASM(OVL_ASM_DIR, Park_MoveOn);
 #endif
 
-void func_80075114(S80061FB0_T *m, s32 piece, s32 part);
+void Park_PlacePiece(S80061FB0_T *m, s32 piece, s32 part);
 
 #ifdef NON_MATCHING
 /* Put the models of the four parts where they belong, the rider's part is at 0 */
-void func_80075030(void) {
+void Park_PlaceParts(void) {
     s32 i, k;
 
     for (i = 0; i < 4; i++) {
         for (k = 0; k < 8; k++) {
-            func_80075114(&D_8009DD18[D_80096010[i]], k, i - 1);
+            Park_PlacePiece(&D_8009DD18[g_ParkPartModel[i]], k, i - 1);
         }
-        if (i == D_8009600C) {
-            Walls_Set(D_8009DD18[D_80096010[i]].head, NULL);
+        if (i == g_ParkPart) {
+            Walls_Set(D_8009DD18[g_ParkPartModel[i]].head, NULL);
         }
     }
 }
 #else
-INCLUDE_ASM(OVL_ASM_DIR, func_80075030);
+INCLUDE_ASM(OVL_ASM_DIR, Park_PlaceParts);
 #endif
 
 #ifdef NON_MATCHING
 /* Move piece of model m by part parts down the hill */
-void func_80075114(S80061FB0_T *m, s32 piece, s32 part) {
+void Park_PlacePiece(S80061FB0_T *m, s32 piece, s32 part) {
     s32 *at = (s32 *)(m->parts + piece * 0x38);
     s32 *pos = (s32 *)(m->coords + piece * 0x50);
 
@@ -808,110 +808,110 @@ void func_80075114(S80061FB0_T *m, s32 piece, s32 part) {
     pos[8] = at[2];
 }
 #else
-INCLUDE_ASM(OVL_ASM_DIR, func_80075114);
+INCLUDE_ASM(OVL_ASM_DIR, Park_PlacePiece);
 #endif
 
 #ifdef NON_MATCHING
 /* The model of the next part: in the first level in order, for the eighth trick 3;
    then any of 12 that is not there already */
-s32 func_80075204(void) {
+s32 Park_ChooseModel(void) {
     s32 n, i;
 
-    if (D_8009CB28 == 0 && D_8009CB34 < 10) {
-        return D_8009CB34 == 7 ? 3 : D_80096010[1] + 2;
+    if (g_ParkLevel == 0 && g_ParkDone < 10) {
+        return g_ParkDone == 7 ? 3 : g_ParkPartModel[1] + 2;
     }
     do {
         n = rand() % 12;
-        for (i = 0; i < 3 && D_80096010[i] != n; i++) {
+        for (i = 0; i < 3 && g_ParkPartModel[i] != n; i++) {
         }
     } while (i < 3);
     return n;
 }
 #else
-INCLUDE_ASM(OVL_ASM_DIR, func_80075204);
+INCLUDE_ASM(OVL_ASM_DIR, Park_ChooseModel);
 #endif
 
-extern void s_comb_8006B528();
-void *func_80086DF0(u_long *ot, void *p, s16 level, s16 n, u16 way);
+extern void Hud_DrawTrickName();
+void *TrickButtons_Draw(u_long *ot, void *p, s16 level, s16 n, u16 way);
 
 #ifdef NON_MATCHING
 /* Show the wanted trick: its name, in the first levels also its buttons. way: the
    rider's stance */
-void func_800752F8(ShWidget *w, s32 way) {
-    TmTrick *k = &D_80096040[D_8009CB2C][D_8009CB38];
-    S80074F6C t;
+void Park_ShowTrick(ShWidget *w, s32 way) {
+    TmTrick *k = &g_ParkTricks[g_ParkTrickLevel][g_ParkTrick];
+    ShTrick t;
 
-    if (D_8009CB44 == -1 && D_8009CB28 < 19) {
-        g_NextPrim = func_80086DF0((u_long *)(w->unk4 + 0xC), g_NextPrim, D_8009CB2C, D_8009CB38, way);
+    if (g_ParkShowButtons == -1 && g_ParkLevel < 19) {
+        g_NextPrim = TrickButtons_Draw((u_long *)(w->unk4 + 0xC), g_NextPrim, g_ParkTrickLevel, g_ParkTrick, way);
     }
-    s_comb_80074F6C(&t);
-    t.unk1C = k->unk0;
-    t.unk1E = k->unk2;
-    t.unk20 = _tm_turn(k);
-    t.unk22 = k->flip;
-    t.unk26 = -1;
-    t.unk1 = k->unk8 != 0 ? 0x28 : 0;
-    t.unk2 = k->unk9 != 0 ? 0x28 : 0;
-    t.unk4 = k->unk0 != -1 ? 0x28 : 0;
-    t.unk5 = k->unk2 != -1 ? 0x28 : 0;
-    t.unkA = (t.unk20 < 0 ? -t.unk20 : t.unk20) * 40;
-    t.unkC = (k->flip < 0 ? -k->flip : k->flip) * 40;
+    Trick_Clear(&t);
+    t.grab1 = k->grab1;
+    t.grab2 = k->grab2;
+    t.halfTurns = _tm_turn(k);
+    t.flips = k->flip;
+    t.made = -1;
+    t.fakie = k->otherStance != 0 ? 0x28 : 0;
+    t.backside = k->otherSide != 0 ? 0x28 : 0;
+    t.grabs[0] = k->grab1 != -1 ? 0x28 : 0;
+    t.grabs[1] = k->grab2 != -1 ? 0x28 : 0;
+    t.spin = (t.halfTurns < 0 ? -t.halfTurns : t.halfTurns) * 40;
+    t.flip = (k->flip < 0 ? -k->flip : k->flip) * 40;
     /* in the first levels the name stays */
-    s_comb_8006B528(w, &t, &D_8009CB3C, D_8009CB28 < 19 && D_8009CB3C >= D_8009CB40 / 2 ? -1 : 0, D_8009CB40);
+    Hud_DrawTrickName(w, &t, &g_ParkNameFrame, g_ParkLevel < 19 && g_ParkNameFrame >= g_ParkNameFrames / 2 ? -1 : 0, g_ParkNameFrames);
 }
 #else
-INCLUDE_ASM(OVL_ASM_DIR, func_800752F8);
+INCLUDE_ASM(OVL_ASM_DIR, Park_ShowTrick);
 #endif
 
-#include "ovl/shared/s_bp_80073F74.c"
+#include "ovl/shared/Hud_SetPictures.c"
 
-#include "ovl/shared/s_comb_80076088.c"
+#include "ovl/shared/Hud_SetPicture.c"
 
-#include "ovl/shared/s_bp_800744DC.c"
+#include "ovl/shared/Hud_AllocPictures.c"
 
-#include "ovl/shared/s_bp_80074524.c"
+#include "ovl/shared/Hud_FreePictures.c"
 
-#include "ovl/shared/s_comb_8007623C.c"
+#include "ovl/shared/Hud_DrawPlaceLabel.c"
 
-#include "ovl/shared/s_comb_800762C4.c"
+#include "ovl/shared/Hud_DrawSpeedUnit.c"
 
-#include "ovl/shared/s_comb_80076310.c"
+#include "ovl/shared/Hud_DrawRiderMark.c"
 
-#include "ovl/shared/s_free_80076A04.c"
+#include "ovl/shared/Hud_DrawScoreLabels.c"
 
-#include "ovl/shared/s_free_80076C9C.c"
+#include "ovl/shared/Hud_DrawBestLabels.c"
 
-#include "ovl/shared/s_comb_8007676C.c"
+#include "ovl/shared/Hud_DrawFakiePicture.c"
 
-#include "ovl/shared/s_comb_800767C4.c"
+#include "ovl/shared/Hud_DrawReplayPicture.c"
 
-#include "ovl/shared/s_comb_80076814.c"
+#include "ovl/shared/Hud_DrawDemoPicture.c"
 
-#include "ovl/shared/s_comb_80076864.c"
+#include "ovl/shared/Hud_SetFonts.c"
 
-#include "ovl/shared/s_comb_80076AEC.c"
+#include "ovl/shared/Hud_SetDigits.c"
 
-#include "ovl/shared/s_comb_80076C2C.c"
+#include "ovl/shared/Hud_SetPlaceDigits.c"
 
-#include "ovl/shared/s_comb_80076D68.c"
+#include "ovl/shared/Font_Add.c"
 
-#include "ovl/shared/s_comb_80076EF8.c"
+#include "ovl/shared/Hud_AllocDigits.c"
 
-#include "ovl/shared/s_comb_80076F58.c"
+#include "ovl/shared/Hud_FreeDigits.c"
 
-#include "ovl/shared/s_comb_80076FA0.c"
+#include "ovl/shared/Hud_DrawNumber.c"
 
-#include "ovl/shared/s_comb_8007715C.c"
+#include "ovl/shared/Hud_DrawSpeedNumber.c"
 
-#include "ovl/shared/s_comb_8007735C.c"
+#include "ovl/shared/Text_DrawNumber.c"
 
-#include "ovl/shared/s_comb_80077548.c"
+#include "ovl/shared/Hud_DrawPlaceDigit.c"
 
-extern void *sd_comb_800A4D10;  /* the digits (sprites) */
-extern void *sd_comb_800A4D14;  /* their pages */
-extern void *sd_comb_800A4D18;  /* their sizes */
-extern void s_comb_80096CF4();
-extern void s_comb_80096D78();
+extern void *g_DigitSprites;  /* the digits (sprites) */
+extern void *g_DigitModes;  /* their pages */
+extern void *g_DigitSizes;  /* their sizes */
+extern void Draw_AddSprite();
+extern void Draw_AddMode();
 
 #ifdef NON_MATCHING
 /* Draw val with n digits from (x, y) on; empty places as `pad` (-1: not) */
@@ -936,7 +936,7 @@ static void _tm_digits(u32 *ot, SPRT *s, s32 x, s32 y, s32 n, s32 val, s32 pad, 
         if (digit[i] >= 0) {
             u = s->u0;
             s->u0 = u + s->w * digit[i];
-            s_comb_80096CF4(ot, s);
+            Draw_AddSprite(ot, s);
             s->u0 = u;
         }
         s->x0 += adv;
@@ -946,10 +946,10 @@ static void _tm_digits(u32 *ot, SPRT *s, s32 x, s32 y, s32 n, s32 val, s32 pad, 
 
 #ifdef NON_MATCHING
 /* Draw a time (ms) as minutes:seconds.thousandths */
-void func_8007705C(ShWidget *w, s32 x, s32 y, u32 ms) {
+void Park_DrawTime(ShWidget *w, s32 x, s32 y, u32 ms) {
     u32 *ot = (u32 *)(w->unk4 + 0xC);
-    SPRT *s = (SPRT *)sd_comb_800A4D10;
-    s32 adv = *(s16 *)sd_comb_800A4D18;
+    SPRT *s = (SPRT *)g_DigitSprites;
+    s32 adv = *(s16 *)g_DigitSizes;
     s32 u = s->u0;
     s32 marks = u + s->w * 10; /* the colon and the point follow the digits */
     s32 min = ms / 60000 % 1000;
@@ -979,30 +979,30 @@ void func_8007705C(ShWidget *w, s32 x, s32 y, u32 ms) {
     x += adv;
     s->u0 = u;
     _tm_digits(ot, s, x, y, 3, ms % 1000, 0, adv);
-    s_comb_80096D78(ot, sd_comb_800A4D14);
+    Draw_AddMode(ot, g_DigitModes);
     s->r0 = s->g0 = s->b0 = 0x80;
 }
 #else
-INCLUDE_ASM(OVL_ASM_DIR, func_8007705C);
+INCLUDE_ASM(OVL_ASM_DIR, Park_DrawTime);
 #endif
 
-#include "ovl/shared/s_comb_80077EE4.c"
+#include "ovl/shared/Text_DrawTime.c"
 
-#include "ovl/shared/s_comb_80078054.c"
+#include "ovl/shared/Hud_DrawPoints.c"
 
-#include "ovl/shared/s_comb_80078470.c"
+#include "ovl/shared/Hud_DrawBest.c"
 
-#include "ovl/shared/s_comb_80078560.c"
+#include "ovl/shared/Hud_DrawFallCount.c"
 
 #ifdef NON_MATCHING
 /* The panel: the time, tricks made (green), missed (red) */
-void func_800784D0(ShWidget *w, s32 x, s32 y, s32 ms, s32 made, s32 missed) {
+void Park_DrawPanel(ShWidget *w, s32 x, s32 y, s32 ms, s32 made, s32 missed) {
     u32 *ot = (u32 *)(w->unk4 + 0xC);
-    SPRT *s = (SPRT *)sd_comb_800A4D10;
-    s32 adv = ((s16 *)sd_comb_800A4D18)[0];
-    s32 h = ((s16 *)sd_comb_800A4D18)[1];
+    SPRT *s = (SPRT *)g_DigitSprites;
+    s32 adv = ((s16 *)g_DigitSizes)[0];
+    s32 h = ((s16 *)g_DigitSizes)[1];
 
-    func_8007705C(w, x, y, ms);
+    Park_DrawTime(w, x, y, ms);
     s->r0 = 0x40;
     s->g0 = 0x80;
     s->b0 = 0x80;
@@ -1013,14 +1013,14 @@ void func_800784D0(ShWidget *w, s32 x, s32 y, s32 ms, s32 made, s32 missed) {
     _tm_digits(ot, s, x + adv * 3, y + 0xE + h, 5, missed, -1, adv);
 }
 #else
-INCLUDE_ASM(OVL_ASM_DIR, func_800784D0);
+INCLUDE_ASM(OVL_ASM_DIR, Park_DrawPanel);
 #endif
 
-#include "ovl/shared/s_comb_80078924.c"
+#include "ovl/shared/BigText_DrawInGrid.c"
 
-#include "ovl/shared/s_comb_80078A7C.c"
+#include "ovl/shared/BigText_DrawLetters.c"
 
-#include "ovl/shared/s_comb_80078BFC.c"
+#include "ovl/shared/BigText_DrawLetter.c"
 
 #include "ovl/shared/s_comb_80078D80.c"
 
@@ -1044,31 +1044,31 @@ INCLUDE_ASM(OVL_ASM_DIR, func_800784D0);
 
 #include "ovl/shared/SnowSpray_Free.c"
 
-#include "ovl/shared/s_comb_8007AC70.c"
+#include "ovl/shared/StartSign_Draw.c"
 
-#include "ovl/shared/s_comb_8007AF20.c"
+#include "ovl/shared/StartSign_DrawTurned.c"
 
-#include "ovl/shared/s_comb_8007B0FC.c"
+#include "ovl/shared/StartSign_DrawPieces.c"
 
-#include "ovl/shared/s_comb_8007B3A8.c"
+#include "ovl/shared/CourseSign_Draw.c"
 
-#include "ovl/shared/s_comb_8007B5C0.c"
+#include "ovl/shared/JumpPoints_Draw.c"
 
-#include "ovl/shared/s_comb_8007BF24.c"
+#include "ovl/shared/Draw_TurnedCell.c"
 
-#include "ovl/shared/s_comb_8007C2FC.c"
+#include "ovl/shared/JumpPoints_DrawNumber.c"
 
-#include "ovl/shared/s_comb_8007C550.c"
+#include "ovl/shared/JumpPoints_DrawScaled.c"
 
-#include "ovl/shared/s_comb_8007C8E8.c"
+#include "ovl/shared/JumpPoints_DrawGrowing.c"
 
-#include "ovl/shared/s_comb_8007CD1C.c"
+#include "ovl/shared/BigWords_Draw.c"
 
-#include "ovl/shared/s_comb_8007D65C.c"
+#include "ovl/shared/BigWords_DrawCell.c"
 
-#include "ovl/shared/s_comb_8007D780.c"
+#include "ovl/shared/Checkpoint_Draw.c"
 
-#include "ovl/shared/s_comb_8007D96C.c"
+#include "ovl/shared/Checkpoint_DrawGap.c"
 
 #include "ovl/shared/s_comb_8007DBB8.c"
 
@@ -1092,7 +1092,7 @@ INCLUDE_ASM(OVL_ASM_DIR, func_800784D0);
 
 #include "ovl/shared/FadeSound_Stop.c"
 
-#include "ovl/shared/s_comb_8007E960.c"
+#include "ovl/shared/RacePads_SetLayout.c"
 
 #include "ovl/shared/Track_Set.c"
 
@@ -1138,23 +1138,23 @@ INCLUDE_ASM(OVL_ASM_DIR, func_800784D0);
 
 /* The buttons of the wanted trick: 0 to 9 pictures, then the words + / TO 3D SPIN
    FLIP */
-extern s16 D_8009A360[][10][11];
-extern s16 D_8009B3B4[][10];   /* how many */
-s32 func_8008741C(s16 sign);
-void *func_8008745C(u_long *ot, void *p, s16 sign, s16 x, u16 way);
-void *func_8008787C(u_long *ot, void *p, s16 sign, s16 x);
-void *func_80087948(u_long *ot, void *p, s16 w);
+extern s16 g_TrickButtons[][10][11];
+extern s16 g_TrickButtonCount[][10];   /* how many */
+s32 TrickButtons_Width(s16 sign);
+void *TrickButtons_DrawButton(u_long *ot, void *p, s16 sign, s16 x, u16 way);
+void *TrickButtons_DrawWord(u_long *ot, void *p, s16 sign, s16 x);
+void *TrickButtons_DrawBar(u_long *ot, void *p, s16 w);
 
 #ifdef NON_MATCHING
 /* Show them in the middle of a bar */
-void *func_80086DF0(u_long *ot, void *p, s16 level, s16 n, u16 way) {
-    s16 *sign = D_8009A360[level][n];
-    s32 count = D_8009B3B4[level][n];
+void *TrickButtons_Draw(u_long *ot, void *p, s16 level, s16 n, u16 way) {
+    s16 *sign = g_TrickButtons[level][n];
+    s32 count = g_TrickButtonCount[level][n];
     s32 w = 0;
     s32 i, x;
 
     for (i = 0; i < count; i++) {
-        w += func_8008741C(sign[i]);
+        w += TrickButtons_Width(sign[i]);
     }
     x = (0x140 - w) / 2;
     if ((level == 4 && n == 3) || (level == 18 && n == 6)) { /* the same for both stances */
@@ -1163,16 +1163,16 @@ void *func_80086DF0(u_long *ot, void *p, s16 level, s16 n, u16 way) {
     w = 0;
     for (i = 0; i < count; i++) {
         if (sign[i] < 10) {
-            p = func_8008745C(ot, p, sign[i], x + w, way);
+            p = TrickButtons_DrawButton(ot, p, sign[i], x + w, way);
         } else {
-            p = func_8008787C(ot, p, sign[i], x + w);
+            p = TrickButtons_DrawWord(ot, p, sign[i], x + w);
         }
-        w += func_8008741C(sign[i]);
+        w += TrickButtons_Width(sign[i]);
     }
-    return func_80087948(ot, p, w);
+    return TrickButtons_DrawBar(ot, p, w);
 }
 #else
-INCLUDE_ASM(OVL_ASM_DIR, func_80086DF0);
+INCLUDE_ASM(OVL_ASM_DIR, TrickButtons_Draw);
 #endif
 
 extern s16 D_8009D638;         /* frames a picture has been shown */
@@ -1182,7 +1182,7 @@ extern s16 D_8009D63C, D_8009D640; /* which of two */
 /* The pictures on the screens beside the course, a new one every 11 frames. kind: 0
    to 2 two in turn, 3 any but `not` (0 to 3), else image. set: offsets (words) and
    the pictures */
-void func_80087148(s32 kind, u32 *set, u32 *image, s32 not) {
+void ParkScreens_Update(s32 kind, u32 *set, u32 *image, s32 not) {
     static const u8 any[4] = {2, 3, 4, 6};
     RECT area;
     s32 n = 0;
@@ -1220,16 +1220,16 @@ void func_80087148(s32 kind, u32 *set, u32 *image, s32 not) {
     D_8009D638++;
 }
 #else
-INCLUDE_ASM(OVL_ASM_DIR, func_80087148);
+INCLUDE_ASM(OVL_ASM_DIR, ParkScreens_Update);
 #endif
 
 #ifdef NON_MATCHING
 /* The width of a sign */
-s32 func_8008741C(s16 sign) {
+s32 TrickButtons_Width(s16 sign) {
     return sign < 10 ? 0x10 : sign < 12 ? 0x18 : sign < 14 ? 0x20 : 0x28;
 }
 #else
-INCLUDE_ASM(OVL_ASM_DIR, func_8008741C);
+INCLUDE_ASM(OVL_ASM_DIR, TrickButtons_Width);
 #endif
 
 extern s16 D_8009D644;         /* the last sign 8 or 9 */
@@ -1239,7 +1239,7 @@ extern s32 GetGraphType();
 #ifdef NON_MATCHING
 /* Draw a button. 2 and 3, 8 and 9 change places with the stance; 8 and 9 have two
    pictures each */
-void *func_8008745C(u_long *ot, void *p, s16 sign, s16 x, u16 way) {
+void *TrickButtons_DrawButton(u_long *ot, void *p, s16 sign, s16 x, u16 way) {
     static const u8 cell[8] = {6, 7, 4, 5, 2, 3, 0, 1};
     SPRT *s = p;
     DR_TPAGE *d = (DR_TPAGE *)(s + 1);
@@ -1286,28 +1286,28 @@ void *func_8008745C(u_long *ot, void *p, s16 sign, s16 x, u16 way) {
     return d + 1;
 }
 #else
-INCLUDE_ASM(OVL_ASM_DIR, func_8008745C);
+INCLUDE_ASM(OVL_ASM_DIR, TrickButtons_DrawButton);
 #endif
 
-void *s_tm_80087A08(u_long *ot, void *p, char *text, u16 x, u16 y);
+void *SmallText_Draw(u_long *ot, void *p, char *text, u16 x, u16 y);
 
 #ifdef NON_MATCHING
 /* Write one of the words */
-void *func_8008787C(u_long *ot, void *p, s16 sign, s16 x) {
+void *TrickButtons_DrawWord(u_long *ot, void *p, s16 sign, s16 x) {
     static char *const word[6] = {" + ", " / ", " TO ", " 3D ", " SPIN ", " FLIP "};
 
     if (sign < 10 || sign >= 16) {
         return p;
     }
-    return s_tm_80087A08(ot, p, word[sign - 10], x, 0xB0);
+    return SmallText_Draw(ot, p, word[sign - 10], x, 0xB0);
 }
 #else
-INCLUDE_ASM(OVL_ASM_DIR, func_8008787C);
+INCLUDE_ASM(OVL_ASM_DIR, TrickButtons_DrawWord);
 #endif
 
 #ifdef NON_MATCHING
 /* The see-through bar behind them */
-void *func_80087948(u_long *ot, void *p, s16 w) {
+void *TrickButtons_DrawBar(u_long *ot, void *p, s16 w) {
     POLY_F4 *q = p;
     s32 x = (0x140 - w) / 2;
 
@@ -1324,12 +1324,12 @@ void *func_80087948(u_long *ot, void *p, s16 w) {
     return q + 1;
 }
 #else
-INCLUDE_ASM(OVL_ASM_DIR, func_80087948);
+INCLUDE_ASM(OVL_ASM_DIR, TrickButtons_DrawBar);
 #endif
 
-#include "ovl/shared/s_tm_80087A08.c"
+#include "ovl/shared/SmallText_Draw.c"
 
-#include "ovl/shared/s_comb_8008EBB0__tm.c"
+#include "ovl/shared/EndMenu_Draw__tm.c"
 
 #include "ovl/shared/Ranking_Run.c"
 
@@ -1359,17 +1359,17 @@ extern void Music_Stop();
 extern void Sound_PlayPhraseOn();
 extern s32 func_8001E968();
 extern s32 Heap_Free(void *ptr);
-extern void s_comb_8008C29C();
+extern void RunName_Enter();
 extern void Ranking_Run(s32 mark);
-extern s32 s_hp_8008A054();
-s32 func_8008918C(TmRecord *list, s32 grade, s32 made, u32 time);
+extern s32 AfterRun_Menu2();
+s32 Park_FindPlace(TmRecord *list, s32 grade, s32 made, u32 time);
 
 #ifdef NON_MATCHING
 /* The contest is over: put it in the ranking and let the player write the name, or
    show the ranking; then the menu, whose choice is returned */
-s32 func_80088FE0(s32 grade, s32 made, s32 missed, s32 time) {
+s32 Park_Finish(s32 grade, s32 made, s32 missed, s32 time) {
     TmRecord *list = (TmRecord *)g_ParkRecords;
-    s32 rank = func_8008918C(list, grade, made, time);
+    s32 rank = Park_FindPlace(list, grade, made, time);
     void *pictures;
     TmRecord *e;
     s32 i, ret;
@@ -1390,7 +1390,7 @@ s32 func_80088FE0(s32 grade, s32 made, s32 missed, s32 time) {
         func_8001E968(D_80093770, &pictures, 0);
         Music_Play(0x12, 2);
         Sound_PlayPhraseOn(0x20000, 0x19);
-        s_comb_8008C29C(pictures, e, rank);
+        RunName_Enter(pictures, e, rank);
         Heap_Free(pictures);
     } else {
         Music_Play(0x12, 2);
@@ -1400,18 +1400,18 @@ s32 func_80088FE0(s32 grade, s32 made, s32 missed, s32 time) {
         g_Setup->ridersOpen |= 0x20;
         g_SaveNeeded = 1;
     }
-    ret = s_hp_8008A054(rank, grade, made, missed, time);
+    ret = AfterRun_Menu2(rank, grade, made, missed, time);
     Music_Stop();
     return ret;
 }
 #else
-INCLUDE_ASM(OVL_ASM_DIR, func_80088FE0);
+INCLUDE_ASM(OVL_ASM_DIR, Park_Finish);
 #endif
 
 #ifdef NON_MATCHING
 /* The place in the ranking (0 to 2), -1 none: the better grade, then more tricks
    made, then the shorter time */
-s32 func_8008918C(TmRecord *list, s32 grade, s32 made, u32 time) {
+s32 Park_FindPlace(TmRecord *list, s32 grade, s32 made, u32 time) {
     s32 i;
 
     for (i = 0; i < 3; i++) {
@@ -1424,16 +1424,16 @@ s32 func_8008918C(TmRecord *list, s32 grade, s32 made, u32 time) {
     return -1;
 }
 #else
-INCLUDE_ASM(OVL_ASM_DIR, func_8008918C);
+INCLUDE_ASM(OVL_ASM_DIR, Park_FindPlace);
 #endif
 
-#include "ovl/shared/s_comb_8008C29C.c"
+#include "ovl/shared/RunName_Enter.c"
 
 #include "ovl/shared/func_80089C90.c"
 
-#include "ovl/shared/s_hp_8008A054.c"
+#include "ovl/shared/AfterRun_Menu2.c"
 
-#include "ovl/shared/s_hp_8008A470__tm.c"
+#include "ovl/shared/AfterRun_Draw2__tm.c"
 
 typedef struct { s32 x0, y0, x1, y1, x2, y2; } TmBar;
 extern TmBar D_8009388C;       /* the bar: its thin end, its thick end's corners */
@@ -1445,7 +1445,7 @@ extern void *Draw_Text();
 
 #ifdef NON_MATCHING
 /* The bar of the grade, filled up to fill (0 to 255), moved right by x */
-void *func_8008A6E0(u_long *ot, void *p, s32 x, s32 fill) {
+void *Park_DrawGradeBar(u_long *ot, void *p, s32 x, s32 fill) {
     TmBar b = D_8009388C;
     TexCell mark = D_800938A4;
     RECT font = D_800938B0;
@@ -1516,7 +1516,7 @@ void *func_8008A6E0(u_long *ot, void *p, s32 x, s32 fill) {
 #undef BAR_Y
 }
 #else
-INCLUDE_ASM(OVL_ASM_DIR, func_8008A6E0);
+INCLUDE_ASM(OVL_ASM_DIR, Park_DrawGradeBar);
 #endif
 
 #include "ovl/shared/Records_DrawArrows.c"
@@ -1563,21 +1563,21 @@ INCLUDE_ASM(OVL_ASM_DIR, func_8008A6E0);
 
 #include "ovl/shared/s_comb_80095AEC.c"
 
-#include "ovl/shared/s_comb_80095C84.c"
+#include "ovl/shared/Text_SetPage.c"
 
-#include "ovl/shared/s_comb_80095D20.c"
+#include "ovl/shared/Text_DrawLetters.c"
 
-#include "ovl/shared/s_comb_80095E90.c"
+#include "ovl/shared/Text_Draw.c"
 
-#include "ovl/shared/s_comb_80095F24.c"
+#include "ovl/shared/Text_DrawInGrid.c"
 
-#include "ovl/shared/s_comb_80096070.c"
+#include "ovl/shared/Font_ClearAll.c"
 
-#include "ovl/shared/s_comb_800960E4.c"
+#include "ovl/shared/Font_AddTim.c"
 
-#include "ovl/shared/s_comb_8009621C.c"
+#include "ovl/shared/Font_SetColor.c"
 
-#include "ovl/shared/s_comb_8009624C.c"
+#include "ovl/shared/Font_SetColorMode.c"
 
 #include "ovl/shared/s_comb_800962A0.c"
 
@@ -1591,9 +1591,9 @@ INCLUDE_ASM(OVL_ASM_DIR, func_8008A6E0);
 
 #include "ovl/shared/s_comb_800968B4.c"
 
-#include "ovl/shared/s_comb_80096CF4.c"
+#include "ovl/shared/Draw_AddSprite.c"
 
-#include "ovl/shared/s_comb_80096D78.c"
+#include "ovl/shared/Draw_AddMode.c"
 
 #include "ovl/shared/s_comb_80096DE8.c"
 

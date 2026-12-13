@@ -2,7 +2,7 @@
 ovl_ending_entry = 0x8005ab6c; // type:func
 // ---- twin names (tools/name_twins.py) ----
 Menu_ReadPads = 0x8005B398; // type:func
-s_tm_80087A08 = 0x8005FA7C; // type:func
+SmallText_Draw = 0x8005FA7C; // type:func
 g_PadSameFrames = 0x80064098;
 g_PadsPressed = 0x8006409C;
 g_PadsRepeated = 0x800640A0;

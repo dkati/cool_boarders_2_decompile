@@ -4,7 +4,7 @@ typedef struct {
     s32 w[0x3BF4 / 4];
 } S80074DB4_R;
 extern s32 g_Mirrored;
-extern void s_comb_80074F6C();
+extern void Trick_Clear();
 extern void bzero();
 
 #ifdef NON_MATCHING
@@ -30,9 +30,9 @@ void RunRecord_Start(void *p, u16 *a1, u8 *save) {
     W(RIDER_RECORD + 0x4) = 0;
     H(RIDER_RECORD + 0xC) = a1[1];
     for (i = 0; i < 6; i++) {
-        s_comb_80074F6C(buf + 0x14 + i * 0x34);
+        Trick_Clear(buf + 0x14 + i * TRICK_SIZE);
     }
-    s_comb_80074F6C((u8 *)p + RIDER_JUMP);
+    Trick_Clear((u8 *)p + RIDER_JUMP);
     *(u8 **)((u8 *)p + RIDER_TRICK_LIST) = buf + 0x14;
 #ifdef PORT
     /* Some modes (the demo race) have no part table (NULL). The PS1 then

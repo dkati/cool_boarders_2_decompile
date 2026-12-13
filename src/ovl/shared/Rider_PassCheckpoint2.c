@@ -3,7 +3,7 @@
 #define W(o) (*(s32 *)(r + (o)))
 extern s32 g_RaceEnd;    /* state of the race */
 extern s32 sd_bp_8009E998[];  /* times of the leader */
-extern s32 *sd_bp_8009FA40;   /* best split times */
+extern s32 *g_BestSplits;   /* best split times */
 
 #ifdef NON_MATCHING
 /* A rider passed a checkpoint: note the time, show the split (against the
@@ -27,7 +27,7 @@ s32 Rider_PassCheckpoint2(s32 left, s32 now) {
             if (lap < 4) {
                 W(RIDER_CHECKPOINT_SIGN) = 0;
                 W(RIDER_GAP) = 0;
-                W(RIDER_GAP_TIME) = now - W(RIDER_SPLITS + lap * 4 - 8) - sd_bp_8009FA40[lap - 2];
+                W(RIDER_GAP_TIME) = now - W(RIDER_SPLITS + lap * 4 - 8) - g_BestSplits[lap - 2];
             }
             if (i == 0) {
                 if (lap < 4) {

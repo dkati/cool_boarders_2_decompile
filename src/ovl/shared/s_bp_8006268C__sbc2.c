@@ -52,7 +52,7 @@ s32 s_bp_8006268C(u8 *f, s16 *pl) {
     DrawSync(0);
     for (i = 0; i < 8; i++) {
         if (i != pl[0]) {
-            Racer_LoadBoard(i, *(s16 *)((u8 *)sd_sbc1_80090BFC + i * 0xA8 + 0xC), t, alt1);
+            Racer_LoadBoard(i, *(s16 *)((u8 *)g_Contest + i * 0xA8 + 0xC), t, alt1);
         }
     }
     Heap_Free(*(void **)(f + 0x20));

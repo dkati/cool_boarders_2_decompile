@@ -108,7 +108,7 @@ void *Anim_PlayFrame();
 void Movie_PlayNumber(s32 i);
 void s_comb_80078D80(u8 r, u8 g, u8 b, s32 a, s32 el);
 void s_comb_80078FAC();
-void *s_tm_80087A08(u_long *ot, void *p, char *text, u16 x, u16 y);
+void *SmallText_Draw(u_long *ot, void *p, char *text, u16 x, u16 y);
 void func_8005AEDC(ShGsOT *ot, s32 white);
 void func_8005B158(ShGsOT *ot);
 void func_8005B644(void);
@@ -629,13 +629,13 @@ static void _prize(ShGsOT *ot, s32 what, char *below) {
     u_long *org = (u_long *)&ot[GsGetActiveBuff()].org[1];
 
     if (what != 2) {
-        g_NextPrim = s_tm_80087A08(org, g_NextPrim, D_80062F7C, 0x3C, 0x60);
-        g_NextPrim = s_tm_80087A08(org, g_NextPrim, D_80062F90, 0x3C, 0x70);
-        g_NextPrim = s_tm_80087A08(org, g_NextPrim, D_80062F70[what], 0x44, 0x88);
+        g_NextPrim = SmallText_Draw(org, g_NextPrim, D_80062F7C, 0x3C, 0x60);
+        g_NextPrim = SmallText_Draw(org, g_NextPrim, D_80062F90, 0x3C, 0x70);
+        g_NextPrim = SmallText_Draw(org, g_NextPrim, D_80062F70[what], 0x44, 0x88);
         g_NextPrim = func_8005FCF0(org, g_NextPrim, what, 0xA4, 0x86);
     }
     if (below != NULL) {
-        g_NextPrim = s_tm_80087A08(org, g_NextPrim, below, 0x74, 0xD0);
+        g_NextPrim = SmallText_Draw(org, g_NextPrim, below, 0x74, 0xD0);
     }
     func_8005AEDC(ot, 0);
 }
@@ -1000,7 +1000,7 @@ void *func_8005F894(ShGsOT *ot, void *p, s32 shade, s32 abr) {
 INCLUDE_ASM(OVL_ASM_DIR, func_8005F894);
 #endif
 
-#include "ovl/shared/s_tm_80087A08.c"
+#include "ovl/shared/SmallText_Draw.c"
 
 #ifdef NON_MATCHING
 /* The buttons to hold for the prize: what 0 to 2 */

@@ -21,19 +21,19 @@ INCLUDE_ASM(OVL_ASM_DIR, ovl_sbc2_entry);
 
 #include "ovl/shared/Race_StartFrame.c"
 
-#include "ovl/shared/s_comb_8005B968.c"
+#include "ovl/shared/TimeLimit_Change.c"
 
 #include "ovl/shared/RaceClock_Start.c"
 
 #include "ovl/shared/RaceClock_Step.c"
 
-#include "ovl/shared/s_comb_8005BA08.c"
+#include "ovl/shared/Race_SetFrameRate.c"
 
-#include "ovl/shared/s_comb_8005BA28.c"
+#include "ovl/shared/Screen_Fade.c"
 
-#include "ovl/shared/s_comb_8005BB00.c"
+#include "ovl/shared/Screen_FadeLate.c"
 
-#include "ovl/shared/s_comb_8005BBD8.c"
+#include "ovl/shared/Screen_SetLayout.c"
 
 #include "ovl/shared/Race_Loop.c"
 
@@ -41,7 +41,7 @@ INCLUDE_ASM(OVL_ASM_DIR, ovl_sbc2_entry);
 
 #include "ovl/shared/Rider_DrawView.c"
 
-#include "ovl/shared/s_comb_8005DE24.c"
+#include "ovl/shared/Screen_DrawBox.c"
 
 #include "ovl/shared/s_comb_8005DEE4.c"
 
@@ -61,9 +61,9 @@ INCLUDE_ASM(OVL_ASM_DIR, ovl_sbc2_entry);
 
 #include "ovl/shared/Rider_UpdateBoardSound2.c"
 
-#include "ovl/shared/s_omt_8005E874.c"
+#include "ovl/shared/Hud_Draw.c"
 
-#include "ovl/shared/s_comb_8005F23C__sbc2.c"
+#include "ovl/shared/Hud_DrawSigns__sbc2.c"
 
 /* One of the 8 riders of the race. Only three of them are full riders (their
    record is at 0x4928); the others just move from triangle to triangle. */
@@ -93,7 +93,7 @@ extern s32 g_ForkCount;       /* how many */
 extern s32 g_RaceClock; /* frames since the start */
 extern u8 *g_Riders[3];
 extern s32 g_CoursePieces;
-extern S8005FBB0 *sd_sbc1_80090BFC; /* the championship */
+extern ShContest *g_Contest; /* the championship */
 #define RACERS ((Racer *)g_Racers)
 #define RECORD(r) (*(Racer **)((r) + RIDER_START))
 
@@ -245,7 +245,7 @@ INCLUDE_ASM(OVL_ASM_DIR, Race_SetPlaces2);
 
 #include "ovl/shared/Race_MeasureSpeeds.c"
 
-#include "ovl/shared/s_comb_8005FC1C.c"
+#include "ovl/shared/Race_TotalPoints.c"
 
 #include "ovl/shared/Rider_Restart2.c"
 
@@ -591,7 +591,7 @@ void Racers_Finish(s32 state) {
         time = -1;
     }
     for (i = 0; i < 8; i++) {
-        sd_sbc1_80090BFC->e[racer[i].who].unk90 = i == 0 ? time : Racer_Time(&racer[i], place, time);
+        g_Contest->e[racer[i].who].sum = i == 0 ? time : Racer_Time(&racer[i], place, time);
     }
 }
 #else
@@ -635,12 +635,12 @@ void Racers_RunAhead(void) {
 INCLUDE_ASM(OVL_ASM_DIR, Racers_RunAhead);
 #endif
 
-extern s16 D_80010CD4[]; /* points of each place */
+extern s16 g_PlacePoints[]; /* points of each place */
 
 #ifdef NON_MATCHING
 /* The first three of the championship by points, into out; the player's place
    there is returned (0 is the first) */
-s32 func_800613D0(s16 *out) {
+s32 Champ_FirstThree(s16 *out) {
     s32 points[8], order[8];
     s32 races = *(s16 *)((u8 *)g_Race + 0x2A);
     s32 me = g_Race->rider;
@@ -650,8 +650,8 @@ s32 func_800613D0(s16 *out) {
     for (i = 0; i < 8; i++) {
         points[i] = 0;
         for (k = 0; k < races; k++) {
-            if (sd_sbc1_80090BFC->e[i].unk94[k] >= 0) {
-                points[i] += D_80010CD4[sd_sbc1_80090BFC->e[i].unk94[k]];
+            if (g_Contest->e[i].places[k] >= 0) {
+                points[i] += g_PlacePoints[g_Contest->e[i].places[k]];
             }
         }
     }
@@ -679,39 +679,39 @@ s32 func_800613D0(s16 *out) {
     return place;
 }
 #else
-INCLUDE_ASM(OVL_ASM_DIR, func_800613D0);
+INCLUDE_ASM(OVL_ASM_DIR, Champ_FirstThree);
 #endif
 
 extern s16 D_8008D064[]; /* music of each rider */
-extern s16 D_8009B7D4[]; /* the first three of the championship */
+extern s16 g_ChampFirstThree[]; /* the first three of the championship */
 extern s32 g_RaceEnd; /* how the race ended */
 extern void RaceSound_LoadFiles();
 extern void Sound_PlayEffectOn();
 extern void SpuSetKey();
-extern void func_80081D98();
-extern s32 func_800820B8();
-extern void s_sbc1_8005FBB0();
+extern void Champ_Rank();
+extern s32 Champ_ShowResults();
+extern void Contest_Clear();
 
 #ifdef NON_MATCHING
 /* After a race of the championship: times, points and the results screen.
    Returns what comes next: 1 the next race, 0xA or 0xB the choices on the
    screen (0xB: the last three races again), 0xC the end of all races, 0 the
    menu. need: the place that must be reached to go on. */
-s32 func_800615B0(s32 need, s32 *places, s32 *points) {
+s32 Champ_AfterRace(s32 need, s32 *places, s32 *points) {
     s32 last = *(s16 *)((u8 *)g_Race + 0x2A) - 1;
     s32 me = g_Race->rider;
     s32 next = 2;
     s32 res = -1;
     s32 i, k, first;
-    S8005FBB0 *t;
+    ShContest *t;
 
     if (g_RaceEnd != 3) {
         RaceSound_LoadFiles(0x27, 0x28);
         Sound_PlayEffectOn(0xB9C, 0x800000, 2, 0xC0);
         Racers_Finish(g_RaceEnd);
-        func_80081D98(places, points, sd_sbc1_80090BFC, me);
-        res = func_800820B8(1, sd_sbc1_80090BFC, me, need, places, points);
-        if (sd_sbc1_80090BFC->unk0 >= last
+        Champ_Rank(places, points, g_Contest, me);
+        res = Champ_ShowResults(1, g_Contest, me, need, places, points);
+        if (g_Contest->round >= last
             && (need < 0 || (g_RaceEnd == 5 && need >= RACERS[0].place - 1))) {
             next = 0xC;
         }
@@ -727,39 +727,39 @@ s32 func_800615B0(s32 need, s32 *places, s32 *points) {
         next = 0xA;
     } else if (res == 3) {
         next = 0xB;
-        t = sd_sbc1_80090BFC;
-        first = t->unk0 / 3;
+        t = g_Contest;
+        first = t->round / 3;
         if (first >= 3) {
             first = 2;
         }
         first *= 3;
-        t->unk0 = first - 1;
-        t->unk4 = 0;
+        t->round = first - 1;
+        t->run = 0;
         for (i = 0; i < 8; i++) {
-            t->e[i].unk0 = 0;
+            t->e[i].board = 0;
             for (k = 0; k < 2; k++) {
-                t->e[i].unk2[k] = -1;
-                t->e[i].s[k].unk0 = 0;
-                t->e[i].s[k].unk22 = 0;
+                t->e[i].score[k] = -1;
+                t->e[i].s[k].line1 = 0;
+                t->e[i].s[k].line2 = 0;
             }
-            t->e[i].unk8E = 0;
-            t->e[i].unk90 = 0;
+            t->e[i].points = 0;
+            t->e[i].sum = 0;
             for (k = first; k < 10; k++) {
-                t->e[i].unk94[k] = -1;
+                t->e[i].places[k] = -1;
             }
         }
     } else if (next != 0xC) {
         next = 0;
-        s_sbc1_8005FBB0();
+        Contest_Clear();
     }
-    sd_sbc1_80090BFC->pad8 = func_800613D0(D_8009B7D4);
+    g_Contest->place = Champ_FirstThree(g_ChampFirstThree);
     return next;
 }
 #else
-INCLUDE_ASM(OVL_ASM_DIR, func_800615B0);
+INCLUDE_ASM(OVL_ASM_DIR, Champ_AfterRace);
 #endif
 
-#include "ovl/shared/s_sbc1_8005FBB0.c"
+#include "ovl/shared/Contest_Clear.c"
 
 #include "ovl/shared/RaceSound_Pause.c"
 
@@ -874,13 +874,13 @@ void s_comb_80065BA0(s32 demo) {
 
 INCLUDE_ASM("asm/ovl/sbc2/nonmatchings/sbc2", Rider_Cry2);
 
-#include "ovl/shared/s_bp_80068BA0.c"
+#include "ovl/shared/Trick_CountPoints2.c"
 
-#include "ovl/shared/s_comb_8006A1A0.c"
+#include "ovl/shared/Trick_LosePoints.c"
 
-#include "ovl/shared/s_comb_8006A230.c"
+#include "ovl/shared/Trick_AddUp.c"
 
-#include "ovl/shared/s_bp_80069028.c"
+#include "ovl/shared/Trick_ReadButtons2.c"
 
 #include "ovl/shared/Rider_WindSpins.c"
 
@@ -892,50 +892,50 @@ INCLUDE_ASM("asm/ovl/sbc2/nonmatchings/sbc2", Rider_Cry2);
 
 #include "ovl/shared/Rider_DrawSpeed.c"
 
-#include "ovl/shared/s_comb_8006AB40.c"
+#include "ovl/shared/Hud_DrawTimeLeft.c"
 
-#include "ovl/shared/s_comb_8006AB94.c"
+#include "ovl/shared/Hud_DrawReplaySign.c"
 
-#include "ovl/shared/s_comb_8006AC14.c"
+#include "ovl/shared/Hud_DrawFakieSign.c"
 
 #include "ovl/shared/Shadow_Draw.c"
 
 #include "ovl/shared/Rider_DrawArrow2.c"
 
-#include "ovl/shared/s_comb_8006B528.c"
+#include "ovl/shared/Hud_DrawTrickName.c"
 
-#include "ovl/shared/s_comb_8006B920.c"
+#include "ovl/shared/Trick_GetName.c"
 
-#include "ovl/shared/s_comb_8006BB20.c"
+#include "ovl/shared/Hud_DrawStartSign.c"
 
-extern u32 *func_80081A3C();
+extern u32 *LapSign_Draw();
 
 #ifdef NON_MATCHING
 /* The lap sign */
-void func_8006C6C0(ShWidget *w, s32 unused, s32 *count, s32 hold, s32 kind) {
-    g_NextPrim = func_80081A3C((u32 *)(w->unk4 + 0xC), g_NextPrim, count, kind == 1, hold);
+void Hud_DrawLapSign(ShWidget *w, s32 unused, s32 *count, s32 hold, s32 kind) {
+    g_NextPrim = LapSign_Draw((u32 *)(w->unk4 + 0xC), g_NextPrim, count, kind == 1, hold);
 }
 #else
-INCLUDE_ASM(OVL_ASM_DIR, func_8006C6C0);
+INCLUDE_ASM(OVL_ASM_DIR, Hud_DrawLapSign);
 #endif
 
-#include "ovl/shared/s_comb_8006BBB4.c"
+#include "ovl/shared/Hud_DrawCheckpoint.c"
 
-#include "ovl/shared/s_comb_8006BC04.c"
+#include "ovl/shared/Hud_DrawEndMenu.c"
 
-#include "ovl/shared/s_comb_8006BC98.c"
+#include "ovl/shared/Hud_DrawCourseSign.c"
 
-#include "ovl/shared/s_comb_8006BCD4.c"
+#include "ovl/shared/Hud_DrawPlace.c"
 
 #include "ovl/shared/Rider_IsOnScreen.c"
 
-#include "ovl/shared/s_comb_8006BE3C.c"
+#include "ovl/shared/Hud_BlinkRiderMark.c"
 
-#include "ovl/shared/s_bp_8006A95C.c"
+#include "ovl/shared/Hud_DrawScore2.c"
 
-#include "ovl/shared/s_comb_8006C2C8.c"
+#include "ovl/shared/Hud_DrawFalls.c"
 
-#include "ovl/shared/s_comb_8006C358.c"
+#include "ovl/shared/Hud_DrawTurns.c"
 
 INCLUDE_ASM("asm/ovl/sbc2/nonmatchings/sbc2", s_comb_8006C4AC);
 
@@ -1003,13 +1003,13 @@ INCLUDE_ASM("asm/ovl/sbc2/nonmatchings/sbc2", s_comb_80073AFC);
 
 #include "ovl/shared/Rider_PoseAtEnd.c"
 
-#include "ovl/shared/s_comb_80074230.c"
+#include "ovl/shared/TextMenu_Reset.c"
 
-#include "ovl/shared/s_comb_80074240.c"
+#include "ovl/shared/TextMenu_DrawBar.c"
 
-#include "ovl/shared/s_comb_800743F0.c"
+#include "ovl/shared/TextMenu_Ask.c"
 
-#include "ovl/shared/s_comb_80074750.c"
+#include "ovl/shared/TextMenu_Run.c"
 
 #include "ovl/shared/RespawnSpots_Select.c"
 
@@ -1017,7 +1017,7 @@ INCLUDE_ASM("asm/ovl/sbc2/nonmatchings/sbc2", s_comb_80073AFC);
 
 #include "ovl/shared/RunRecord_Start2.c"
 
-#include "ovl/shared/s_comb_80074F6C.c"
+#include "ovl/shared/Trick_Clear.c"
 
 #include "ovl/shared/RunRecord_Save2.c"
 
@@ -1037,68 +1037,68 @@ INCLUDE_ASM("asm/ovl/sbc2/nonmatchings/sbc2", s_comb_80073AFC);
 
 #include "ovl/shared/RacePads_Swap.c"
 
-#include "ovl/shared/s_bp_80073F74.c"
+#include "ovl/shared/Hud_SetPictures.c"
 
-#include "ovl/shared/s_comb_80076088.c"
+#include "ovl/shared/Hud_SetPicture.c"
 
-#include "ovl/shared/s_bp_800744DC.c"
+#include "ovl/shared/Hud_AllocPictures.c"
 
-#include "ovl/shared/s_bp_80074524.c"
+#include "ovl/shared/Hud_FreePictures.c"
 
-#include "ovl/shared/s_comb_8007623C.c"
+#include "ovl/shared/Hud_DrawPlaceLabel.c"
 
-#include "ovl/shared/s_comb_800762C4.c"
+#include "ovl/shared/Hud_DrawSpeedUnit.c"
 
-#include "ovl/shared/s_comb_80076310.c"
+#include "ovl/shared/Hud_DrawRiderMark.c"
 
-#include "ovl/shared/s_bp_800746A0.c"
+#include "ovl/shared/Hud_DrawScoreLabels2.c"
 
-#include "ovl/shared/s_bp_800748B0.c"
+#include "ovl/shared/Hud_DrawBestLabels2.c"
 
-#include "ovl/shared/s_comb_8007676C.c"
+#include "ovl/shared/Hud_DrawFakiePicture.c"
 
-#include "ovl/shared/s_comb_800767C4.c"
+#include "ovl/shared/Hud_DrawReplayPicture.c"
 
-#include "ovl/shared/s_comb_80076814.c"
+#include "ovl/shared/Hud_DrawDemoPicture.c"
 
-#include "ovl/shared/s_comb_80076864.c"
+#include "ovl/shared/Hud_SetFonts.c"
 
-#include "ovl/shared/s_comb_80076AEC.c"
+#include "ovl/shared/Hud_SetDigits.c"
 
-#include "ovl/shared/s_comb_80076C2C.c"
+#include "ovl/shared/Hud_SetPlaceDigits.c"
 
-#include "ovl/shared/s_comb_80076D68.c"
+#include "ovl/shared/Font_Add.c"
 
-#include "ovl/shared/s_comb_80076EF8.c"
+#include "ovl/shared/Hud_AllocDigits.c"
 
-#include "ovl/shared/s_comb_80076F58.c"
+#include "ovl/shared/Hud_FreeDigits.c"
 
-#include "ovl/shared/s_comb_80076FA0.c"
+#include "ovl/shared/Hud_DrawNumber.c"
 
-#include "ovl/shared/s_comb_8007715C.c"
+#include "ovl/shared/Hud_DrawSpeedNumber.c"
 
-#include "ovl/shared/s_comb_8007735C.c"
+#include "ovl/shared/Text_DrawNumber.c"
 
-#include "ovl/shared/s_comb_80077548.c"
+#include "ovl/shared/Hud_DrawPlaceDigit.c"
 
-#include "ovl/shared/s_comb_80077764.c"
+#include "ovl/shared/Hud_DrawClock.c"
 
-#include "ovl/shared/s_comb_80077EE4.c"
+#include "ovl/shared/Text_DrawTime.c"
 
-#include "ovl/shared/s_comb_80078054.c"
+#include "ovl/shared/Hud_DrawPoints.c"
 
-#include "ovl/shared/s_bp_800766E4.c"
+#include "ovl/shared/Hud_DrawBest2.c"
 
-#include "ovl/shared/s_comb_80078560.c"
+#include "ovl/shared/Hud_DrawFallCount.c"
 
 void s_comb_8007891C(s32 demo) {
 }
 
-#include "ovl/shared/s_comb_80078924.c"
+#include "ovl/shared/BigText_DrawInGrid.c"
 
-#include "ovl/shared/s_comb_80078A7C.c"
+#include "ovl/shared/BigText_DrawLetters.c"
 
-#include "ovl/shared/s_comb_80078BFC.c"
+#include "ovl/shared/BigText_DrawLetter.c"
 
 #include "ovl/shared/s_comb_80078D80.c"
 
@@ -1122,31 +1122,31 @@ void s_comb_8007891C(s32 demo) {
 
 #include "ovl/shared/SnowSpray_Free.c"
 
-#include "ovl/shared/s_comb_8007AC70.c"
+#include "ovl/shared/StartSign_Draw.c"
 
-#include "ovl/shared/s_comb_8007AF20.c"
+#include "ovl/shared/StartSign_DrawTurned.c"
 
-#include "ovl/shared/s_comb_8007B0FC.c"
+#include "ovl/shared/StartSign_DrawPieces.c"
 
-#include "ovl/shared/s_comb_8007B3A8.c"
+#include "ovl/shared/CourseSign_Draw.c"
 
-#include "ovl/shared/s_comb_8007B5C0.c"
+#include "ovl/shared/JumpPoints_Draw.c"
 
-#include "ovl/shared/s_comb_8007BF24.c"
+#include "ovl/shared/Draw_TurnedCell.c"
 
-#include "ovl/shared/s_comb_8007C2FC.c"
+#include "ovl/shared/JumpPoints_DrawNumber.c"
 
-#include "ovl/shared/s_comb_8007C550.c"
+#include "ovl/shared/JumpPoints_DrawScaled.c"
 
-#include "ovl/shared/s_comb_8007C8E8.c"
+#include "ovl/shared/JumpPoints_DrawGrowing.c"
 
-#include "ovl/shared/s_comb_8007CD1C.c"
+#include "ovl/shared/BigWords_Draw.c"
 
-#include "ovl/shared/s_comb_8007D65C.c"
+#include "ovl/shared/BigWords_DrawCell.c"
 
-#include "ovl/shared/s_comb_8007D780.c"
+#include "ovl/shared/Checkpoint_Draw.c"
 
-#include "ovl/shared/s_comb_8007D96C.c"
+#include "ovl/shared/Checkpoint_DrawGap.c"
 
 #include "ovl/shared/s_comb_8007DBB8.c"
 
@@ -1170,7 +1170,7 @@ void s_comb_8007891C(s32 demo) {
 
 #include "ovl/shared/FadeSound_Stop.c"
 
-#include "ovl/shared/s_comb_8007E960.c"
+#include "ovl/shared/RacePads_SetLayout.c"
 
 #include "ovl/shared/Track_Set.c"
 
@@ -1224,7 +1224,7 @@ extern u16 g_FrameCount;        /* frame counter */
 extern s32 D_80047DA0[];      /* points of each place */
 extern TexCell D_8008E220;    /* a digit, and the dot */
 extern TexCell D_8008E22C;
-extern TexCell D_8008E244[2]; /* the signs of func_80081A3C */
+extern TexCell D_8008E244[2]; /* the signs of LapSign_Draw */
 
 #ifdef NON_MATCHING
 /* A picture at (x, y), shaded grey, and its texture page */
@@ -1236,7 +1236,7 @@ static void *_res_cell(u32 *ot, void *p, s32 x, s32 y, TexCell *c, s32 shade) {
 
 #ifdef NON_MATCHING
 /* A number, right-aligned: two digits, a dot and up to two more in front */
-void *func_80081760(u32 *ot, void *p, s32 value) {
+void *Champ_DrawNumber(u32 *ot, void *p, s32 value) {
     TexCell digit = D_8008E220;
     s32 x = 0x16;
     s32 i;
@@ -1262,15 +1262,15 @@ void *func_80081760(u32 *ot, void *p, s32 value) {
     return p;
 }
 #else
-INCLUDE_ASM(OVL_ASM_DIR, func_80081760);
+INCLUDE_ASM(OVL_ASM_DIR, Champ_DrawNumber);
 #endif
 
-#include "ovl/shared/s_comb_8008EBB0__sbc2.c"
+#include "ovl/shared/EndMenu_Draw__sbc2.c"
 
 #ifdef NON_MATCHING
 /* The lap sign: it slides in and wobbles; with `two` it slides out again while
    a second one comes in. hold: the time stands still (pause) */
-u32 *func_80081A3C(u32 *ot, u32 *p, s32 *count, s32 two, s32 hold) {
+u32 *LapSign_Draw(u32 *ot, u32 *p, s32 *count, s32 two, s32 hold) {
     TexCell *c = &D_8008E244[0];
     s32 t = *count;
     s32 step = 0;
@@ -1302,7 +1302,7 @@ u32 *func_80081A3C(u32 *ot, u32 *p, s32 *count, s32 two, s32 hold) {
     return p;
 }
 #else
-INCLUDE_ASM(OVL_ASM_DIR, func_80081A3C);
+INCLUDE_ASM(OVL_ASM_DIR, LapSign_Draw);
 #endif
 
 /* An order of the riders: rank[i] is the line of rider i, same[n] the place
@@ -1315,12 +1315,12 @@ typedef struct {
 #ifdef NON_MATCHING
 /* The order of the last race by time, the places it gives, and the order of the
    championship by the sum of the points; `me` comes first among equals */
-void func_80081D98(RankList *places, RankList *points, S8005FBB0 *t, s32 me) {
+void Champ_Rank(RankList *places, RankList *points, ShContest *t, s32 me) {
     s32 in[8], v[8];
     s32 i, j, n, k = 0, last = -1, best;
 
     for (i = 0; i < 8; i++) {
-        v[i] = t->e[i].unk90 > 0 ? t->e[i].unk90 : 999998;
+        v[i] = t->e[i].sum > 0 ? t->e[i].sum : 999998;
         in[i] = 1;
     }
     for (n = 0; n < 8; n++) {
@@ -1344,11 +1344,11 @@ void func_80081D98(RankList *places, RankList *points, S8005FBB0 *t, s32 me) {
     }
     for (i = 0; i < 8; i++) {
         j = places->same[places->rank[i]];
-        t->e[i].unk94[t->unk0] = j >= 0 ? j : -1;
+        t->e[i].places[t->round] = j >= 0 ? j : -1;
         v[i] = 0;
-        for (j = 0; j <= t->unk0; j++) {
-            if (t->e[i].unk94[j] >= 0) {
-                v[i] += D_80047DA0[t->e[i].unk94[j]];
+        for (j = 0; j <= t->round; j++) {
+            if (t->e[i].places[j] >= 0) {
+                v[i] += D_80047DA0[t->e[i].places[j]];
             }
         }
         in[i] = 1;
@@ -1381,7 +1381,7 @@ void func_80081D98(RankList *places, RankList *points, S8005FBB0 *t, s32 me) {
     }
 }
 #else
-INCLUDE_ASM(OVL_ASM_DIR, func_80081D98);
+INCLUDE_ASM(OVL_ASM_DIR, Champ_Rank);
 #endif
 
 /* What the results screen shows */
@@ -1402,7 +1402,7 @@ enum {
 };
 typedef struct {
     s32 state;       /* RES_..., below 0 = done */
-    S8005FBB0 *t;    /* 0x04, the championship */
+    ShContest *t;    /* 0x04, the championship */
     s32 me;          /* 0x08 */
     s32 need;        /* 0x0C, the place that must be reached, below 0 = any */
     s32 pad10[5];
@@ -1432,11 +1432,11 @@ extern void SoundQueue_Clear();
 extern void Music_Play();
 extern void Music_Stop();
 extern u32 Pad_Read();
-void *func_8008244C(u32 *ot, void *p, s32 press, Results *r, RankList *places, RankList *points, s32 x, s32 y);
+void *Champ_DrawResults(u32 *ot, void *p, s32 press, Results *r, RankList *places, RankList *points, s32 x, s32 y);
 
 #ifdef NON_MATCHING
 /* The results screen after a race, a loop of its own. Returns Results.result */
-s32 func_800820B8(s32 state, S8005FBB0 *t, s32 me, s32 need, RankList *places, RankList *points) {
+s32 Champ_ShowResults(s32 state, ShContest *t, s32 me, s32 need, RankList *places, RankList *points) {
     ResBuffer db[2];
     u32 ot[2][3];
     Results r;
@@ -1451,11 +1451,11 @@ s32 func_800820B8(s32 state, S8005FBB0 *t, s32 me, s32 need, RankList *places, R
     } else if (g_Setup->hardMode == 0 && g_Setup->unk28 == 0) {
         /* stages 3 and 6 of the championship open new courses */
         open = g_Setup->mirrorMode != 0 ? &g_Setup->mirrorCoursesOpen : &g_Setup->coursesOpen;
-        if (t->unk0 == 2 && *open < 6) {
+        if (t->round == 2 && *open < 6) {
             *open = 6;
             g_SaveNeeded = 1;
         }
-        if (t->unk0 == 5 && *open < 9) {
+        if (t->round == 5 && *open < 9) {
             *open = 9;
             g_SaveNeeded = 1;
         }
@@ -1468,7 +1468,7 @@ s32 func_800820B8(s32 state, S8005FBB0 *t, s32 me, s32 need, RankList *places, R
     r.need = need;
     r.sel = 0;
     r.result = -1;
-    r.save = t->unk0 == 2 || t->unk0 == 5;
+    r.save = t->round == 2 || t->round == 5;
     r.timer = r.len = 0; /* the original sets them for RES_IN and RES_COUNT only */
     if (state == RES_IN) {
         r.timer = r.len = 0x1E;
@@ -1488,7 +1488,7 @@ s32 func_800820B8(s32 state, S8005FBB0 *t, s32 me, s32 need, RankList *places, R
         d = &db[draw];
         d->next = d->packets;
         ClearOTag((u_long *)d->ot, 3);
-        d->next = func_8008244C(d->ot, d->next, pad ^ (old & pad), &r, places, points, 0, 0);
+        d->next = Champ_DrawResults(d->ot, d->next, pad ^ (old & pad), &r, places, points, 0, 0);
         Speech_Update();
         SoundQueue_Play();
         DrawSync(0);
@@ -1508,7 +1508,7 @@ s32 func_800820B8(s32 state, S8005FBB0 *t, s32 me, s32 need, RankList *places, R
     return r.result;
 }
 #else
-INCLUDE_ASM(OVL_ASM_DIR, func_800820B8);
+INCLUDE_ASM(OVL_ASM_DIR, Champ_ShowResults);
 #endif
 
 extern TexCell D_8008E258[8]; /* title, race, -, then the headings of the columns */
@@ -1529,10 +1529,10 @@ extern char D_8008E390[], D_8008E3A0[], D_8008E3B0[], D_8008E3C0[];
 extern s32 func_80017DE8();
 extern s32 func_80085B68();
 extern s32 func_80085C04();
-extern void *func_800842A0();
-extern void *func_800853EC();
-extern void *func_800856E4();
-extern void *func_80085AD8();
+extern void *Champ_DrawRow();
+extern void *Champ_DrawGameOver();
+extern void *Champ_DrawMenu();
+extern void *Champ_DrawLine();
 
 #ifdef NON_MATCHING
 /* Height and colour of the line of each rider: blue to green in the race, red
@@ -1599,7 +1599,7 @@ static s32 _results_next(Results *r, s32 press, RankList *places, s32 *timer, s3
     case RES_POINTS:
         if (ok) {
             Sound_PlayEffect(1, 0x80);
-            if (r->t->unk0 < g_Setup->stages - 1) {
+            if (r->t->round < g_Setup->stages - 1) {
                 next = RES_MENU;
                 *timer = 0xF;
                 D_80090FA4 = 0;
@@ -1638,7 +1638,7 @@ static s32 _results_next(Results *r, s32 press, RankList *places, s32 *timer, s3
         if (r->timer == 0) {
             next = RES_POINTS;
             *timer = 0;
-            if (r->t->unk0 < g_Setup->stages - 1) {
+            if (r->t->round < g_Setup->stages - 1) {
                 Speech_Say(rand() % 4 + 0xB);
             }
         }
@@ -1755,7 +1755,7 @@ static void *_res_text(u32 *ot, void *p, s32 x, s32 y, char *s) {
 #ifdef NON_MATCHING
 /* One frame of the results screen: buttons, state and the whole picture at
    (x, y). Returns the next free packet */
-void *func_8008244C(u32 *ot, void *p, s32 press, Results *r, RankList *places, RankList *points, s32 x, s32 y) {
+void *Champ_DrawResults(u32 *ot, void *p, s32 press, Results *r, RankList *places, RankList *points, s32 x, s32 y) {
     TexCell place = D_8008E2C8;
     s32 ly[8];
     u8 col[8][4];
@@ -1898,13 +1898,13 @@ void *func_8008244C(u32 *ot, void *p, s32 press, Results *r, RankList *places, R
         p = _res_text(ot, p, 0x68, 0x2B, D_8008E3B0);
     }
     if (ask >= 0) {
-        p = func_800853EC(ot, p, x, y, ask, r);
+        p = Champ_DrawGameOver(ot, p, x, y, ask, r);
     }
     if (menu >= 0) {
-        p = func_800856E4(ot, p, x, y, menu, r, D_80090FA4);
+        p = Champ_DrawMenu(ot, p, x, y, menu, r, D_80090FA4);
     }
     if (line > 0 && line_y > 0) {
-        p = func_80085AD8(ot, p, x, line_y + y, line);
+        p = Champ_DrawLine(ot, p, x, line_y + y, line);
     }
 
     /* the titles, and which race it was */
@@ -1923,8 +1923,8 @@ void *func_8008244C(u32 *ot, void *p, s32 press, Results *r, RankList *places, R
     p = _res_cell(ot, p, sx, sy, &D_8008E258[1], shade);
     rgb[0] = rgb[1] = rgb[2] = shade;
     rgb[3] = 0;
-    p = func_80012EA0(ot, p, &D_8008E2E0, 0x7472, slide + x + 0xE4, sy, r->t->unk0 + 1, rgb);
-    p = Draw_Panel(ot, p, sx, sy, D_8008E258[1].w + (r->t->unk0 < 9 ? 8 : 16) + 4, D_8008E258[1].h, 2,
+    p = func_80012EA0(ot, p, &D_8008E2E0, 0x7472, slide + x + 0xE4, sy, r->t->round + 1, rgb);
+    p = Draw_Panel(ot, p, sx, sy, D_8008E258[1].w + (r->t->round < 9 ? 8 : 16) + 4, D_8008E258[1].h, 2,
                       D_8008E2E8, shade, 0);
 
     /* the place needed to go on */
@@ -1960,8 +1960,8 @@ void *func_8008244C(u32 *ot, void *p, s32 press, Results *r, RankList *places, R
     for (i = 0; i < 8; i++) {
         n = r->state == RES_IN || r->state == RES_RETRY_OUT ? places->rank[i] : points->rank[i];
         sx = n & 1 ? slide : -slide;
-        p = func_800842A0(ot, p, x + sx, ly[i] + y, places->same[places->rank[i]],
-                          points->same[points->rank[i]], i, r->t->unk0, &r->t->e[i], gain, mode, dx, shade);
+        p = Champ_DrawRow(ot, p, x + sx, ly[i] + y, places->same[places->rank[i]],
+                          points->same[points->rank[i]], i, r->t->round, &r->t->e[i], gain, mode, dx, shade);
         if (i == r->me) { /* his line is blinking */
             t = ~g_FrameCount & 0x1F;
             for (k = 0; k < 3; k++) {
@@ -1982,7 +1982,7 @@ void *func_8008244C(u32 *ot, void *p, s32 press, Results *r, RankList *places, R
     return p;
 }
 #else
-INCLUDE_ASM(OVL_ASM_DIR, func_8008244C);
+INCLUDE_ASM(OVL_ASM_DIR, Champ_DrawResults);
 #endif
 
 extern TexCell D_8008E470[8]; /* names of the riders */
@@ -1996,7 +1996,7 @@ extern u8 D_8008E530[3][4];   /* colours of points, places and units */
 extern RECT D_8008E53C;       /* digits */
 extern RECT D_8008E544;       /* digits of the times */
 extern RECT D_8008E54C;       /* the font of the boards' names */
-extern void *func_80084FC0();
+extern void *Champ_DrawTime();
 
 #ifdef NON_MATCHING
 static u8 *_res_shade(u8 *out, u8 *rgb, s32 shade) {
@@ -2012,7 +2012,7 @@ static u8 *_res_shade(u8 *out, u8 *rgb, s32 shade) {
 /* One line of the table. mode 0: place, time, board and the points won; 1: only
    name and sum; 2: the place and points of each race of the championship.
    place, rank: in the race and in the championship, from 0, -1 = none */
-void *func_800842A0(u32 *ot, void *p, s32 x, s32 y, s32 place, s32 rank, s32 who, s32 race, S8005FBB0_E *e,
+void *Champ_DrawRow(u32 *ot, void *p, s32 x, s32 y, s32 place, s32 rank, s32 who, s32 race, ShContestRider *e,
                     s32 gain, s32 mode, s32 dx, s32 shade) {
     u8 rgb[4];
     s32 i, total, n;
@@ -2027,8 +2027,8 @@ void *func_800842A0(u32 *ot, void *p, s32 x, s32 y, s32 place, s32 rank, s32 who
 
     total = 0;
     for (i = 0; i <= race; i++) {
-        if (e->unk94[i] >= 0) {
-            total += D_80047DA0[e->unk94[i]];
+        if (e->places[i] >= 0) {
+            total += D_80047DA0[e->places[i]];
         }
     }
     if (place >= 0 && D_80047DA0[place] >= gain) {
@@ -2041,12 +2041,12 @@ void *func_800842A0(u32 *ot, void *p, s32 x, s32 y, s32 place, s32 rank, s32 who
     p = Draw_TexturePage(ot, p, D_8008E4E0.tpage);
 
     if (mode == 0) {
-        p = func_80084FC0(ot, p, &D_8008E544, 0x7376, x + 0x62, y, e->unk90, shade);
-        n = e->unk0 % 4;
+        p = Champ_DrawTime(ot, p, &D_8008E544, 0x7376, x + 0x62, y, e->sum, shade);
+        n = e->board % 4;
         _res_shade(rgb, D_80090FA0, shade);
         p = Draw_Text(ot, p, &D_8008E54C, 0x733E, (n == 3 ? D_80090F90.w / 2 : 0) + x + 0xB0, y, D_8008E520[n],
                           rgb, 0);
-        p = _res_cell(ot, p, x + 0xA4, y, &D_8008E4C0[e->unk0 / 4], shade);
+        p = _res_cell(ot, p, x + 0xA4, y, &D_8008E4C0[e->board / 4], shade);
         if (place >= 0 && D_80047DA0[place] - gain > 0) {
             _res_shade(rgb, D_8008E530[2], shade);
             p = Draw_SpriteRgb(ot, p, x + 0xFD, y, &D_8008E4EC, rgb, 0);
@@ -2060,8 +2060,8 @@ void *func_800842A0(u32 *ot, void *p, s32 x, s32 y, s32 place, s32 rank, s32 who
     } else if (mode == 2) {
         _res_shade(rgb, D_8008E530[0], shade);
         for (i = 0; i <= race; i++) {
-            if (e->unk94[i] >= 0) {
-                p = func_800130F0(ot, p, &D_8008E53C, 0x733E, x + 0x8A + i * 0x11, y, D_80047DA0[e->unk94[i]], 1, rgb);
+            if (e->places[i] >= 0) {
+                p = func_800130F0(ot, p, &D_8008E53C, 0x733E, x + 0x8A + i * 0x11, y, D_80047DA0[e->places[i]], 1, rgb);
             } else {
                 p = _res_cell(ot, p, x + 0x8A + i * 0x11, y, &D_8008E4F8, shade);
             }
@@ -2073,7 +2073,7 @@ void *func_800842A0(u32 *ot, void *p, s32 x, s32 y, s32 place, s32 rank, s32 who
     return p;
 }
 #else
-INCLUDE_ASM(OVL_ASM_DIR, func_800842A0);
+INCLUDE_ASM(OVL_ASM_DIR, Champ_DrawRow);
 #endif
 
 extern RECT D_8008E554; /* the sign in place of the digits of a missing time */
@@ -2102,7 +2102,7 @@ static s32 _res_page(RECT *r) {
 #ifdef NON_MATCHING
 /* A time as m:ss.cc in eight characters (10 in the strip is the dot, 11 the
    colon); below 0: no time */
-void *func_80084FC0(u32 *ot, void *p, RECT *strip, s32 clut, s32 x, s32 y, s32 time, s32 shade) {
+void *Champ_DrawTime(u32 *ot, void *p, RECT *strip, s32 clut, s32 x, s32 y, s32 time, s32 shade) {
     s32 value = time;
     s32 i, n;
 
@@ -2133,7 +2133,7 @@ void *func_80084FC0(u32 *ot, void *p, RECT *strip, s32 clut, s32 x, s32 y, s32 t
     return Draw_TexturePage(ot, p, _res_page(&D_8008E554));
 }
 #else
-INCLUDE_ASM(OVL_ASM_DIR, func_80084FC0);
+INCLUDE_ASM(OVL_ASM_DIR, Champ_DrawTime);
 #endif
 
 extern TexCell D_8008E55C;    /* "Game over" */
@@ -2160,7 +2160,7 @@ static s32 _res_blink(void) {
 #ifdef NON_MATCHING
 /* "Game over", after a race that was not good enough: it comes turning while
    fade goes to 0, then the choice */
-void *func_800853EC(u32 *ot, void *p, s32 x, s32 y, s32 fade, Results *r) {
+void *Champ_DrawGameOver(u32 *ot, void *p, s32 x, s32 y, s32 fade, Results *r) {
     s32 i;
 
     p = func_80013340(ot, p, &D_8008E55C, x + 0xA0, y + 0x60, fade * 288, fade * 19 + 0x100, 0);
@@ -2178,7 +2178,7 @@ void *func_800853EC(u32 *ot, void *p, s32 x, s32 y, s32 fade, Results *r) {
     return p;
 }
 #else
-INCLUDE_ASM(OVL_ASM_DIR, func_800853EC);
+INCLUDE_ASM(OVL_ASM_DIR, Champ_DrawGameOver);
 #endif
 
 extern TexCell D_8008E590[3]; /* next round, gear select, save */
@@ -2188,7 +2188,7 @@ extern char *D_8008E638[7];   /* messages of the memory card */
 #ifdef NON_MATCHING
 /* The menu of the championship, and below it the message of the memory card
    (msg below 0; -7 = saved) */
-void *func_800856E4(u32 *ot, void *p, s32 x, s32 y, s32 fade, Results *r, s32 msg) {
+void *Champ_DrawMenu(u32 *ot, void *p, s32 x, s32 y, s32 fade, Results *r, s32 msg) {
     u8 rgb[4];
     s32 i, n;
     char *s;
@@ -2215,12 +2215,12 @@ void *func_800856E4(u32 *ot, void *p, s32 x, s32 y, s32 fade, Results *r, s32 ms
     return p;
 }
 #else
-INCLUDE_ASM(OVL_ASM_DIR, func_800856E4);
+INCLUDE_ASM(OVL_ASM_DIR, Champ_DrawMenu);
 #endif
 
 #ifdef NON_MATCHING
 /* The line above the riders who do not go on, red */
-void *func_80085AD8(u32 *ot, LINE_F2 *l, s32 x, s32 y, s32 bright) {
+void *Champ_DrawLine(u32 *ot, LINE_F2 *l, s32 x, s32 y, s32 bright) {
     setLineF2(l);
     setRGB0(l, bright, bright / 4, bright / 4);
     l->x0 = x;
@@ -2230,7 +2230,7 @@ void *func_80085AD8(u32 *ot, LINE_F2 *l, s32 x, s32 y, s32 bright) {
     return l + 1;
 }
 #else
-INCLUDE_ASM(OVL_ASM_DIR, func_80085AD8);
+INCLUDE_ASM(OVL_ASM_DIR, Champ_DrawLine);
 #endif
 
 extern char D_8008E654[]; /* the file on the memory card */
@@ -2279,12 +2279,12 @@ typedef struct {
     s16 board[8];     /* 0x14 */
     s16 place[8][10]; /* 0x24 */
 } ContestSave; /* 0xC4 */
-void func_80085D28(ContestSave *out, S8005FBB0 *t);
+void func_80085D28(ContestSave *out, ShContest *t);
 
 #ifdef NON_MATCHING
 /* Save the championship, behind the settings and records in the same file.
    0 done, below 0 as above and -3 no room on the card */
-s32 func_80085C04(S8005FBB0 *t) {
+s32 func_80085C04(ShContest *t) {
     u8 buf[0x2000];
     s32 events[8];
     u8 *head = buf + 0x200;
@@ -2321,20 +2321,20 @@ INCLUDE_ASM(OVL_ASM_DIR, func_80085C04);
 #endif
 
 #ifdef NON_MATCHING
-void func_80085D28(ContestSave *out, S8005FBB0 *t) {
+void func_80085D28(ContestSave *out, ShContest *t) {
     s32 i, k;
 
     out->size = 0xC4;
-    out->stage = t->unk0 + 1;
+    out->stage = t->round + 1;
     out->unk10 = g_Setup->hardMode;
     out->unk12 = g_Setup->mirrorMode;
     for (i = 0; i < 5; i++) {
         out->sel[i] = g_Setup->sel[0].v[i];
     }
     for (i = 0; i < 8; i++) {
-        out->board[i] = t->e[i].unk0;
+        out->board[i] = t->e[i].board;
         for (k = 0; k < 10; k++) {
-            out->place[i][k] = t->e[i].unk94[k];
+            out->place[i][k] = t->e[i].places[k];
         }
     }
 }
@@ -2384,21 +2384,21 @@ INCLUDE_ASM(OVL_ASM_DIR, func_80085D28);
 
 #include "ovl/shared/s_comb_80095AEC.c"
 
-#include "ovl/shared/s_comb_80095C84.c"
+#include "ovl/shared/Text_SetPage.c"
 
-#include "ovl/shared/s_comb_80095D20.c"
+#include "ovl/shared/Text_DrawLetters.c"
 
-#include "ovl/shared/s_comb_80095E90.c"
+#include "ovl/shared/Text_Draw.c"
 
-#include "ovl/shared/s_comb_80095F24.c"
+#include "ovl/shared/Text_DrawInGrid.c"
 
-#include "ovl/shared/s_comb_80096070.c"
+#include "ovl/shared/Font_ClearAll.c"
 
-#include "ovl/shared/s_comb_800960E4.c"
+#include "ovl/shared/Font_AddTim.c"
 
-#include "ovl/shared/s_comb_8009621C.c"
+#include "ovl/shared/Font_SetColor.c"
 
-#include "ovl/shared/s_comb_8009624C.c"
+#include "ovl/shared/Font_SetColorMode.c"
 
 #include "ovl/shared/s_comb_800962A0.c"
 
@@ -2412,9 +2412,9 @@ INCLUDE_ASM(OVL_ASM_DIR, func_80085D28);
 
 #include "ovl/shared/s_comb_800968B4.c"
 
-#include "ovl/shared/s_comb_80096CF4.c"
+#include "ovl/shared/Draw_AddSprite.c"
 
-#include "ovl/shared/s_comb_80096D78.c"
+#include "ovl/shared/Draw_AddMode.c"
 
 #include "ovl/shared/s_comb_80096DE8.c"
 

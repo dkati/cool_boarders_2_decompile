@@ -5,7 +5,7 @@ typedef struct {
     u8 pad90[0x4C];
     s32 sx, sy, sz; /* 0xDC */
 } S8006A9EC;
-extern void s_comb_800762C4();
+extern void Hud_DrawSpeedUnit();
 #ifdef OVL_VS
 #define DIST_X 0
 #else
@@ -22,8 +22,8 @@ s32 Rider_DrawSpeed(ShWidget *w, S8006A9EC *p, s32 show, s32 x, s32 y) {
     s32 v = d * 108000 / 170500 * 100 / 110 * 100 / 160;
 
     if (show) {
-        s_comb_8007715C(ot, v, x + DIST_X, yy);
-        s_comb_800762C4(ot, x + DIST_X + 0x18, yy);
+        Hud_DrawSpeedNumber(ot, v, x + DIST_X, yy);
+        Hud_DrawSpeedUnit(ot, x + DIST_X + 0x18, yy);
     }
     return d;
 }

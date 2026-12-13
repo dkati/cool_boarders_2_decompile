@@ -7,7 +7,7 @@ extern void PushMatrix(void);
 extern void PopMatrix(void);
 extern u_short GetTPage();
 extern void SetDrawMode();
-extern void s_comb_80096D78(u32 *ot, ShPrim3 *prim);
+extern void Draw_AddMode(u32 *ot, ShPrim3 *prim);
 extern void *GsTMDfastNF3(), *GsTMDfastF4L(), *GsTMDfastNF4(), *GsTMDfastTF4L(), *GsTMDfastTNF4();
 extern void *GsTMDfastNG3(), *GsTMDfastG4L(), *GsTMDfastNG4(), *GsTMDfastTG4L(), *GsTMDfastTNG4();
 extern void *s_comb_800922A8(u8 *prim, SVECTOR *verts, void *pk, s32 n, s32 shift, ShGsOT *ot, u32 *scr);
@@ -87,7 +87,7 @@ void s_comb_800915B0(u32 *obj, ShGsOT *ot, s32 shift, u32 *scr) {
                 g_NextPrim = (u32 *)(t + 1);
                 NEAR_LINK(entry, t, 4, glass ? 0x22 : 0x20);
                 if (glass) {
-                    s_comb_80096D78(entry, &sd_comb_800A57E0);
+                    Draw_AddMode(entry, &sd_comb_800A57E0);
                 }
             }
             p += 0x10;

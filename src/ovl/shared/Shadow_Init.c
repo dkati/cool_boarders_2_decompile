@@ -5,7 +5,7 @@ extern S8006A8A8 sd_comb_8009899C;
 extern S8006A8A8 sd_comb_800A4B50;
 extern POLY_FT4 g_ShadowPicture;
 extern s32 sd_comb_800A4B60;
-extern s32 sd_comb_800A5D24;
+extern s32 g_ShowTrickDebug;
 
 #ifdef NON_MATCHING
 void Shadow_Init(s32 on) {
@@ -17,7 +17,7 @@ void Shadow_Init(s32 on) {
         sd_comb_800A4B60 = 0;
     }
     sd_comb_800A4B50 = sd_comb_8009899C;
-    sd_comb_800A5D24 = 0;
+    g_ShowTrickDebug = 0;
     sd_comb_800A4B50.b[4] = 0x22;
     SetPolyFT4(&g_ShadowPicture);
     g_ShadowPicture.r0 = 0x80;

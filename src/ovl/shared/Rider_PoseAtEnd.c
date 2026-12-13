@@ -31,9 +31,9 @@ extern u16 g_ButtonStart;    /* the buttons that go on */
 #define TURN_BY -1
 #endif
 #ifdef OVL_TM
-#define FADE s_comb_8005BA28
+#define FADE Screen_Fade
 #else
-#define FADE s_comb_8005BB00
+#define FADE Screen_FadeLate
 #endif
 #if defined(OVL_HP) || defined(OVL_FREE)
 #define POSE_STEP Rider_SetPose

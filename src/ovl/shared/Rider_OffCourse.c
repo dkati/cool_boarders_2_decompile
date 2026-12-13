@@ -114,8 +114,8 @@ void Rider_OffCourse(u8 *r, s32 pad) {
             *(s32 *)(r + RIDER_TRICK_LIST + 0x3C) = 0;
             rec = *(u8 **)(r + RIDER_TRICK_LIST);
             if (k < *(s16 *)(r + RIDER_TRICK_LIST + 0x38) && rec != NULL) {
-                *(s32 *)(rec + k * 0x34 + 0x28) = *(s32 *)(r + RIDER_TRICK_LIST + 0x2C);
-                *(s32 *)(rec + *(s16 *)(r + RIDER_TRICK_LIST + 0x3A) * 0x34 + 0x2C) = *(s32 *)(r + RIDER_TRICK_LIST + 0x30);
+                *(s32 *)(rec + k * TRICK_SIZE + 0x28) = *(s32 *)(r + RIDER_TRICK_LIST + 0x2C);
+                *(s32 *)(rec + *(s16 *)(r + RIDER_TRICK_LIST + 0x3A) * TRICK_SIZE + 0x2C) = *(s32 *)(r + RIDER_TRICK_LIST + 0x30);
                 (*(s16 *)(r + RIDER_TRICK_LIST + 0x3A))++;
             }
         }

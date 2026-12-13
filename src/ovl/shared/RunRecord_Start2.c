@@ -3,7 +3,7 @@
 #define W(o) (*(s32 *)(r + (o)))
 #define B(o) (*(s8 *)(r + (o)))
 extern void bzero();
-extern void s_comb_80074F6C();
+extern void Trick_Clear();
 
 #ifdef NON_MATCHING
 /* Start a run record (at RIDER_RECORD): clear it, note the
@@ -29,9 +29,9 @@ void RunRecord_Start2(u8 *r, u16 *start, u8 *saved) {
     W(RIDER_RECORD + 0x4) = 0;
     H(RIDER_RECORD + 0xC) = start[1];
     for (i = 0; i < REC_TRACKS; i++) {
-        s_comb_80074F6C(rec + 0x14 + i * 0x34);
+        Trick_Clear(rec + 0x14 + i * TRICK_SIZE);
     }
-    s_comb_80074F6C(r + RIDER_JUMP);
+    Trick_Clear(r + RIDER_JUMP);
     *(u8 **)(r + RIDER_TRICK_LIST) = rec + 0x14;
 #ifdef PORT
     /* Some modes have no part table (NULL). The PS1 then reads RAM address 0,

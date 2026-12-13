@@ -109,3 +109,8 @@ The race code is in `src/ovl/shared/`, one file per function: `Race_`, `Rider_`,
 A rider's data is laid out a little differently in some overlays, so many of these functions exist twice:
 `Rider_Grind2` is `Rider_Grind` for the other layouts. `src/ovl/rider.h` names the places in that data
 (`RIDER_SPEED`, `RIDER_FALL`, ...); they are right for every layout, so use them instead of numbers.
+
+Tricks and points are `Trick_`, what is drawn over the race `Hud_` (and `Text_`, `Font_`), the menus after a
+run `Run_`, `AfterRun_`, `MatchPanel_`. The events have their own: `Judges_` (half pipe), `Contest_` (big air),
+`Park_` (board park), `TrickPanel_` and `Combo_` (practice), `Champ_` (championship). One jump with its points is a
+`ShTrick`; its places are also in `rider.h` (`TRICK_SPIN`, ...), named after the game's own debug display.

@@ -1,6 +1,6 @@
 extern s32 sd_comb_800A4B98;
 extern s16 D_80092A3C[3];
-extern s16 D_8009BC0C;
+extern s16 g_PipeWall;
 extern void Speech_Clear(void);
 extern void Speech_Say();
 
@@ -24,7 +24,7 @@ static void Rider_SlideBegins(u8 *r, u8 *late) {
 
 void Rider_SlideAlong(u8 *r, SVECTOR *dir, SVECTOR *nrm, s32 kind) {
     Rider_SlideAlongCommon(r, r + 0x960, dir, nrm);
-    D_8009BC0C = kind != 0x4C;
+    g_PipeWall = kind != 0x4C;
 }
 #else
 INCLUDE_ASM(OVL_ASM_DIR, Rider_SlideAlong);

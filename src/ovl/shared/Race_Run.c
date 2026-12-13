@@ -40,7 +40,7 @@ extern s32 g_CoursePieces;
 extern s32 g_Mirrored;
 extern s32 RL_LOAD(u8 *f, s16 *pl);
 extern s32 Race_Alloc(void);
-extern s32 s_bp_800744DC(void);
+extern s32 Hud_AllocPictures(void);
 extern void RL_START();
 extern void RL_FREE(void);
 #ifdef OVL_TM
@@ -70,9 +70,9 @@ extern void Figure_InitRider();
 #ifdef OVL_COMB
 extern s32 g_LinkState;
 #endif
-extern void s_bp_80074524(void);
+extern void Hud_FreePictures(void);
 extern void s_bp_80063080();
-extern void s_bp_80073F74();
+extern void Hud_SetPictures();
 extern s32 Race_Loop();
 extern void RL_MUSIC();
 extern void Camera_SetView();
@@ -108,12 +108,12 @@ s32 Race_Run(u8 *f, s32 n) {
 #endif
     ok = RL_LOAD(f, (s16 *)g_Race);
     ok &= Race_Alloc();
-    ok &= s_bp_800744DC();
-    ok &= s_comb_80076EF8();
+    ok &= Hud_AllocPictures();
+    ok &= Hud_AllocDigits();
     s_comb_800808C8();
     RL_MUSIC();
-    s_bp_80073F74();
-    s_comb_80076864();
+    Hud_SetPictures();
+    Hud_SetFonts();
 #ifdef OVL_FREE
     for (i = 0; i < RIDERS; i++) {
         Figure_InitRider(g_Riders[i], i, -(((s16 *)g_Race)[i * 5] == 6));
@@ -188,8 +188,8 @@ s32 Race_Run(u8 *f, s32 n) {
 #elif !defined(OVL_TM)
     s_bp_80062D38();
 #endif
-    s_comb_80076F58();
-    s_bp_80074524();
+    Hud_FreeDigits();
+    Hud_FreePictures();
     switch (state) {
     case 1:
         return 2;

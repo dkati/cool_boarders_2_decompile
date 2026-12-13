@@ -76,7 +76,7 @@
 #define RIDER_START_SIGN 0x7C8  /* [s32] */
 #define RIDER_BIG_WORD 0x7CC    /* [s32] */
 #define RIDER_BIG_WORD_KIND 0x7D0 /* [s32] */
-#define RIDER_SIGN 0x7D4        /* [s32] */
+#define RIDER_SIGN 0x7D4        /* [s32] at some places of the course */
 #define RIDER_JUMP_POINTS 0x7D8 /* [s32] */
 #define RIDER_JUMP_RESULT 0x7DC /* [s32] 1 = points, 0 = none, -1 = he fell */
 #define RIDER_CHECKPOINT_SIGN 0x7E0 /* [s32] */
@@ -100,8 +100,8 @@
 #define RIDER_CROWD_COUNT RO(0x84C) /* [s16] */
 
 /* jumps and tricks */
-#define RIDER_TRICK_LIST RO(0x850) /* [ptr] the tricks of the run, 0x34 bytes each */
-#define RIDER_JUMP RO(0x854)    /* the jump being made, the same 0x34 bytes */
+#define RIDER_TRICK_LIST RO(0x850) /* [ptr] the tricks of the run, TRICK_SIZE bytes each */
+#define RIDER_JUMP RO(0x854)    /* the jump being made, TRICK_SIZE bytes */
 #define RIDER_TRICK_MAX RO(0x888) /* [s16] */
 #define RIDER_TRICK_COUNT RO(0x88A) /* [s16] */
 #define RIDER_IN_JUMP RO(0x88C) /* [s32] a jump is not counted yet */
@@ -121,6 +121,34 @@
 #define RIDER_BOARD_COORD RO(0xC60) /* [GsCOORDINATE2] */
 #define RIDER_BOARD_MATRIX RO(0xC64)
 #define RIDER_TILT RO(0xCB0)    /* [s16] turned by the flips, then two more angles */
+
+/* A jump with its tricks and points: RIDER_JUMP and each entry of
+   RIDER_TRICK_LIST (the struct is ShTrick in shared.h). The names are those of
+   the game's own debug display. */
+#define TRICK_SPEED 0x0         /* [u8] points for the speed at the take-off */
+#define TRICK_FAKIE 0x1         /* [u8] taken off the other way round */
+#define TRICK_BACKSIDE 0x2      /* [u8] */
+#define TRICK_HOLD 0x3          /* [u8] how long the grab was held */
+#define TRICK_GRABS 0x4         /* [u8 x 2] the second grab counts half as much again */
+#define TRICK_LANDING 0x6       /* [u8] how straight he landed */
+#define TRICK_ALLEYOOP 0x7      /* [u8] half pipe */
+#define TRICK_TO_FAKIE 0x8      /* [u8] half pipe */
+#define TRICK_SPIN 0xA          /* [s16] */
+#define TRICK_FLIP 0xC          /* [s16] */
+#define TRICK_BOTH 0xE          /* [s16] "3D": a spin and a flip together */
+#define TRICK_LENGTH 0x10       /* [s16] of the jump; in the half pipe its height */
+#define TRICK_TOTAL 0x14        /* [s32] all these together */
+#define TRICK_TAKEOFF 0x18      /* [s32] speed at the take-off */
+#define TRICK_GRAB1 0x1C        /* [s16] number of the grab, -1 = none */
+#define TRICK_GRAB2 0x1E        /* [s16] */
+#define TRICK_HALF_TURNS 0x20   /* [s16] < 0 = to the left */
+#define TRICK_FLIPS 0x22        /* [s16] < 0 = back */
+#define TRICK_WOUND_UP 0x24     /* [s16] -1 = he turned from the take-off on */
+#define TRICK_MADE 0x26         /* [s16] -1 = yes, 0 = he only rode past the place */
+#define TRICK_FROM_X 0x28       /* [s32] place of the take-off; half pipe: height */
+#define TRICK_FROM_Z 0x2C       /* [s32] half pipe: angle of the landing */
+#define TRICK_LIP 0x30          /* [s16] half pipe: which wall */
+#define TRICK_SIZE 0x34
 
 /* the run */
 #define RIDER_CHECKPOINT RO(0xCB6) /* [s16] the next one */

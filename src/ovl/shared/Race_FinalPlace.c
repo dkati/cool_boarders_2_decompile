@@ -1,6 +1,6 @@
 #define H(r, o) (*(s16 *)((r) + (o)))
 #define W(r, o) (*(s32 *)((r) + (o)))
-extern s32 sd_comb_8009FF98;
+extern s32 g_ScoreKind;
 
 #ifdef NON_MATCHING
 /* In a two-rider race at the finish (state 3 or 4), work out the place
@@ -18,7 +18,7 @@ s16 Race_FinalPlace(u8 *p) {
     s16 b;
     u8 *r;
 
-    if (sd_comb_8009FF98 < 5 && sd_comb_8009FF98 >= 3) {
+    if (g_ScoreKind < 5 && g_ScoreKind >= 3) {
         for (i = 0; i < 2; i++) {
             r = g_Riders[i];
             k = H(r, RIDER_CHECKPOINT);
@@ -28,10 +28,10 @@ s16 Race_FinalPlace(u8 *p) {
             n = H(r, RIDER_TRICK_COUNT);
             tot[i] = 0;
             for (j = 0; j < n; j++) {
-                tot[i] += W(*(u8 **)(r + RIDER_TRICK_LIST) + j * 0x34, 0x14);
+                tot[i] += W(*(u8 **)(r + RIDER_TRICK_LIST) + j * TRICK_SIZE, TRICK_TOTAL);
             }
-            if (sd_comb_8009FF98 == 4) {
-                sc[i] = s_comb_8005FC1C(course, tot[i], W(r, RIDER_SPLITS + k * 4) - W(r, RIDER_SPLITS), H(r, RIDER_FALLS));
+            if (g_ScoreKind == 4) {
+                sc[i] = Race_TotalPoints(course, tot[i], W(r, RIDER_SPLITS + k * 4) - W(r, RIDER_SPLITS), H(r, RIDER_FALLS));
             } else {
                 sc[i] = tot[i];
             }

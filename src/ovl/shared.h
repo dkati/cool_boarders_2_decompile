@@ -123,7 +123,7 @@ extern ShSet12 *sd_comb_800A5AE0;
 typedef struct {
     u8 pad0[4];
     u8 r, g, b;
-    u8 flags; /* bit 1: s_comb_8009624C */
+    u8 flags; /* bit 1: Font_SetColorMode */
     s16 x;  /* 0x8, text position */
     s16 y;
     u8 u;   /* 0xC, font cell */
@@ -138,14 +138,14 @@ typedef struct {
     s32 unk28;
     s32 unk2C;
     s32 unk30;
-} ShColor;
-extern s32 sd_comb_800A5B30;
-extern ShColor sd_comb_800A5B38[8];
+} ShFont;
+extern s32 g_FontCount;
+extern ShFont g_Fonts[8];
 
-/* heap blocks of the s_comb_80076EF8 group */
-extern void *sd_comb_800A4D10;
-extern void *sd_comb_800A4D14;
-extern void *sd_comb_800A4D18;
+/* heap blocks of the Hud_AllocDigits group */
+extern void *g_DigitSprites;
+extern void *g_DigitModes;
+extern void *g_DigitSizes;
 
 /* The run record of a rider, saved and restored as a whole: 0x14 bytes of
    head, REC_TRACKS tracks of 0x34 bytes, the sums (REC_SUMS) and the times.
@@ -172,7 +172,7 @@ typedef struct {
     s16 course;
     s16 pad16;
     s32 mode;
-    s16 unk1C;
+    s16 rule; /* 0 boost, 1 time, 2 trick, 3 total */
 } ShRace;
 extern ShRace *g_Race;
 
@@ -234,27 +234,47 @@ typedef struct {
     S80065428_E *unk4F0;
 } S80065428;
 
+/* A jump with its tricks and points (the places are TRICK_... in rider.h) */
+typedef struct {
+    u8 speed, fakie, backside, hold;
+    u8 grabs[2];
+    u8 landing, alleyoop, toFakie;
+    u8 pad9;
+    s16 spin, flip, both;
+    u16 length;
+    s16 pad12;
+    s32 total;
+    s32 takeoff;
+    s16 grab1, grab2;
+    s16 halfTurns, flips;
+    s16 woundUp, made;
+    s32 fromX, fromZ;
+    s16 lip;
+    s16 pad32;
+} ShTrick; /* 0x34 */
+
 #if defined(OVL_SBC1) || defined(OVL_SBC2)
-/* The contest: 8 riders, two runs each (trick name in two lines) */
+/* The contest (big air: two runs each, with the name of the trick in two lines)
+   or the championship */
 typedef struct {
-    u8 unk0;
+    u8 line1;
     u8 pad1[0x21];
-    u8 unk22;
+    u8 line2;
     u8 pad23[0x21];
-} S8005FBB0_S; /* 0x44 */
+} ShContestRun; /* 0x44 */
 typedef struct {
-    s16 unk0;
-    s16 unk2[2];
-    S8005FBB0_S s[2];
-    s16 unk8E;
-    s32 unk90;
-    s16 unk94[10];
-} S8005FBB0_E; /* 0xA8 */
+    s16 board;
+    s16 score[2];         /* of each run, -1 = not yet */
+    ShContestRun s[2];
+    s16 points;           /* for his place */
+    s32 sum;              /* big air: points * 10; championship: time of the race */
+    s16 places[10];       /* in each race, -1 = none */
+} ShContestRider; /* 0xA8 */
 typedef struct {
-    s32 unk0, unk4;
-    s32 pad8;
-    S8005FBB0_E e[8];
-} S8005FBB0;
+    s32 round, run;
+    s32 place;            /* of the player */
+    ShContestRider e[8];
+} ShContest;
 #endif
 
 /* A GsOT (ordering table header), 0x14 bytes */
@@ -297,7 +317,7 @@ extern ShAnimCount sd_comb_8009C5C4;
 /* Screen size (main program) */
 extern s32 D_80058E10, D_80058E18;
 
-/* VRAM animation settings (RacePads_SetButtons, s_comb_8007E960) */
+/* The pad buttons by what they do (RacePads_SetButtons, RacePads_SetLayout) */
 extern u16 g_Buttons[16];
 /* Track cross sections (Track_Set sets the pointer) */
 typedef struct {
@@ -312,15 +332,15 @@ typedef struct {
 } ShTrack; /* 0x90 */
 extern ShTrack *g_Track;
 extern s32 g_Mirrored;
-extern s32 sd_comb_800A5D28; /* text colour entries */
-extern s32 sd_comb_800A5D34;
+extern s32 g_TextFont; /* text colour entries */
+extern s32 g_BigTextFont;
 extern SVECTOR *sd_comb_800A4D50;
 void s_comb_80078D80(u8 r, u8 g, u8 b, s32 a, s32 el);
 struct S800607B4;
 void Camera_Clear(struct S800607B4 *cam, s16 a1, s32 a2, s32 a3, s32 a4, s32 a5); /* sky dome points (160) */
 /* Text drawing (shared files) */
-s32 s_comb_80095D20(u32 *ot, ShColor *c, u8 *s, s16 x, s32 y, s32 dx, s32 dy, s32 wrap);
-void s_comb_8009624C(s32 i, s32 on, u8 r, u8 g, u8 b);
+s32 Text_DrawLetters(u32 *ot, ShFont *c, u8 *s, s16 x, s32 y, s32 dx, s32 dy, s32 wrap);
+void Font_SetColorMode(s32 i, s32 on, u8 r, u8 g, u8 b);
 
 /* Status flags of the race (Race_ClearFlags clears them) */
 extern s32 g_RaceFlags;

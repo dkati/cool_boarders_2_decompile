@@ -4,7 +4,7 @@
 #define I32(p, o) (*(s32 *)((u8 *)(p) + (o)))
 /* what differs between the overlays */
 #if OVL_RIDER == 0
-#define CHOOSE_TRICK s_comb_8006A288
+#define CHOOSE_TRICK Trick_ReadButtons
 #define PUSH Rider_PushCopy
 #define JUMP Rider_JumpUp
 #define STEP_1 Rider_AddGravity
@@ -12,11 +12,11 @@
 #define STOP Rider_Push
 #define COLLIDE Rider_Grind
 #define EDGE Rider_TurnSpeed
-#define POINTS s_comb_80069E00
+#define POINTS Trick_CountPoints
 #define LEAN Rider_GetSlope
-#define COMBOS sd_comb_8009A568
+#define COMBOS g_GrabPairs
 #else
-#define CHOOSE_TRICK s_bp_80069028
+#define CHOOSE_TRICK Trick_ReadButtons2
 #define PUSH Rider_PushCopy2
 #define JUMP Rider_JumpUp2
 #define STEP_1 Rider_AddGravity2
@@ -24,9 +24,9 @@
 #define STOP Rider_Push2
 #define COLLIDE Rider_Grind2
 #define EDGE Rider_TurnSpeed2
-#define POINTS s_bp_80068BA0
+#define POINTS Trick_CountPoints2
 #define LEAN Rider_GetSlope2
-#define COMBOS sd_bp_80097C10
+#define COMBOS g_GrabPairs2
 #endif
 #if defined(OVL_HP) || defined(OVL_OMT) || defined(OVL_SBC1)
 #define KEEP_LEAN   /* the lean is used whole, and kept in the air */
@@ -127,19 +127,19 @@ extern s32 sd_comb_800A5DA0;
 extern void SnowSpray_Add();
 #endif
 #ifdef OVL_HP
-extern s16 D_8009BC0C;          /* which wall of the pipe */
-extern u16 D_8009A868;
-extern u8 D_8009A86C[], D_8009A87C[];
-extern void func_80069A4C();
-extern void func_8006A0B4();
+extern s16 g_PipeWall;          /* which wall of the pipe */
+extern u16 g_PipeJumps;
+extern u8 g_JudgedJump[], g_JudgedRun[];
+extern void Trick_SayName();
+extern void Judges_AddJump();
 extern void Sound_PlayEffect();
 extern void Speech_Say();
 extern long SquareRoot12();
 #endif
 #ifdef OVL_TM
-extern s32 func_8007428C();
-extern void func_80069738();
-extern u32 s_comb_8005B968(u32 n, s32 mode);
+extern s32 Park_CheckTrick();
+extern void Trick_KeepLast();
+extern u32 TimeLimit_Change(u32 n, s32 mode);
 #endif
 /* what each button does: masks set by the options */
 extern u16 g_Buttons[16];
@@ -172,7 +172,7 @@ extern u16 g_Buttons[16];
 #define SPIN I32(r, RIDER_SPIN)
 #define FLIP_LEFT I16(r, RIDER_FLIP_LEFT)
 #define SPIN_LEFT I16(r, RIDER_SPIN_LEFT)
-#define TRACK (r + RIDER_JUMP)   /* the jump being made, 0x34 bytes */
+#define TRACK (r + RIDER_JUMP)   /* the jump being made */
 #define WAITING I32(r, RIDER_IN_JUMP)
 #define BOARD (*(u8 **)(r + RIDER_SKILLS))
 #define TRICK(slot, i) I16(r, RIDER_TRICKS + (slot) * 4 + (i) * 2)
@@ -450,8 +450,8 @@ static void _rider_scores(u8 *r, S80065F5C *w) {
 
     if (FALL_LEFT != 0) {
         I32(r, RIDER_JUMP_RESULT) = -1;
-    } else if (I8(t, 4) != 0 || I16(t, 0xA) != 0 || I16(t, 0xC) != 0) {
-        n = I32(t, 0x14);
+    } else if (I8(t, TRICK_GRABS) != 0 || I16(t, TRICK_SPIN) != 0 || I16(t, TRICK_FLIP) != 0) {
+        n = I32(t, TRICK_TOTAL);
 #ifdef OVL_HP
         tune = n < 0x1F4 ? 0x23 : n < 0x258 ? 0x24 : n < 0x2BC ? 0x25 : n < 0x320 ? 0x26
              : n < 0x384 ? 0x27 : n < 0x3E8 ? 0x28 : 0x29;
@@ -464,25 +464,25 @@ static void _rider_scores(u8 *r, S80065F5C *w) {
         tune = TUNE_POINTS + 5;
 #endif
         I32(r, RIDER_JUMP_RESULT) = 0;
-        I32(t, 0x14) = 0;
-        I16(t, 0x26) = 0;
+        I32(t, TRICK_TOTAL) = 0;
+        I16(t, TRICK_MADE) = 0;
     }
 #ifdef OVL_HP
-    if (I16(t, 0x26) == -1 && HEARD) {
-        func_80069A4C(t);
-        if (I32(t, 0x14) >= 0x384) {
+    if (I16(t, TRICK_MADE) == -1 && HEARD) {
+        Trick_SayName(t);
+        if (I32(t, TRICK_TOTAL) >= 0x384) {
             Sound_PlayEffect(0x1A, w->pad);
         }
     }
-    func_8006A0B4(D_8009A86C, D_8009A87C);
-    D_8009A868++;
+    Judges_AddJump(g_JudgedJump, g_JudgedRun);
+    g_PipeJumps++;
     if (tune >= 0 && w->demo == 0) {
         Speech_Say(tune);
     }
 #else
 #ifdef OVL_TM
-    if (func_8007428C(sd_comb_800A5D0C[0], t, w->pad) == -1) {
-        s_comb_8005B968(0x2710, 1);
+    if (Park_CheckTrick(sd_comb_800A5D0C[0], t, w->pad) == -1) {
+        TimeLimit_Change(0x2710, 1);
     } else if (tune >= 0) {
         tune = 8;
     }
@@ -498,13 +498,13 @@ static void _rider_scores(u8 *r, S80065F5C *w) {
     if (n < I16(r, RIDER_TRICK_MAX) && list != 0) {
         if (w->demo >= 0) {
             ((S80065F5C_T *)list)[n] = *(S80065F5C_T *)t;
-            I16(r, RIDER_BONUS) += I32(t, 0x14);
+            I16(r, RIDER_BONUS) += I32(t, TRICK_TOTAL);
         }
         I16(r, RIDER_TRICK_COUNT)++;
         I32(r, RIDER_JUMP_POINTS) = 0;
         I32(r, RIDER_TRICK_NAME) = 0;
 #ifdef OVL_TM
-        func_80069738(r);
+        Trick_KeepLast(r);
 #endif
     }
     WAITING = 0;
@@ -517,7 +517,7 @@ static void _rider_lands(u8 *r, S80065F5C *w, s32 off, s32 way) {
 
 #ifdef OVL_HP
     n = YAW;
-    if (D_8009BC0C == 1) {
+    if (g_PipeWall == 1) {
         n = -n;
     }
     if (n < 0) {
@@ -525,7 +525,7 @@ static void _rider_lands(u8 *r, S80065F5C *w, s32 off, s32 way) {
     }
     i = I32(r, RIDER_VELOCITY + 0x8);
     i = i != 0 ? ratan2(I32(r, RIDER_VELOCITY + 0x4), -i) : 0x400;
-    I32(TRACK, 0x2C) = WRAP(n - i);
+    I32(TRACK, TRICK_FROM_Z) = WRAP(n - i);
 #endif
     if (PLAY != 3 && (u32)(w->now - 0x17) < 0xD) { /* still holding a trick */
         YAW = way;
@@ -565,9 +565,9 @@ static void _rider_lands(u8 *r, S80065F5C *w, s32 off, s32 way) {
         _rider_slows(r, way);
     }
 #ifdef OVL_HP
-    I16(TRACK, 0x30) = D_8009BC0C;
+    I16(TRACK, TRICK_LIP) = g_PipeWall;
 #endif
-    I32(TRACK, 0x14) = POINTS(r, TRACK);
+    I32(TRACK, TRICK_TOTAL) = POINTS(r, TRACK);
     if (WAITING != 0) {
         _rider_scores(r, w);
     }
@@ -642,36 +642,36 @@ static void _rider_takes_off(u8 *r, S80065F5C *w) {
         JUMPING = 3;
         I16(r, 0x1C) = -1;
     }
-    I8(t, 4) = 0;
-    I8(t, 5) = 0;
-    I8(t, 3) = 0;
-    I8(t, 6) = 0;
-    I8(t, 2) = 0;
-    I8(t, 7) = 0;
-    I8(t, 8) = 0;
-    I16(t, 0xA) = 0;
-    I16(t, 0xC) = 0;
-    I16(t, 0xE) = 0;
-    I16(t, 0x10) = 0;
-    I32(t, 0x14) = 0;
-    I16(t, 0x1C) = -1;
-    I16(t, 0x1E) = -1;
-    I16(t, 0x20) = 0;
-    I16(t, 0x22) = 0;
-    I16(t, 0x30) = 0;
-    I16(t, 0x24) = spins;
-    I16(t, 0x26) = -1;
+    I8(t, TRICK_GRABS) = 0;
+    I8(t, TRICK_GRABS + 1) = 0;
+    I8(t, TRICK_HOLD) = 0;
+    I8(t, TRICK_LANDING) = 0;
+    I8(t, TRICK_BACKSIDE) = 0;
+    I8(t, TRICK_ALLEYOOP) = 0;
+    I8(t, TRICK_TO_FAKIE) = 0;
+    I16(t, TRICK_SPIN) = 0;
+    I16(t, TRICK_FLIP) = 0;
+    I16(t, TRICK_BOTH) = 0;
+    I16(t, TRICK_LENGTH) = 0;
+    I32(t, TRICK_TOTAL) = 0;
+    I16(t, TRICK_GRAB1) = -1;
+    I16(t, TRICK_GRAB2) = -1;
+    I16(t, TRICK_HALF_TURNS) = 0;
+    I16(t, TRICK_FLIPS) = 0;
+    I16(t, TRICK_LIP) = 0;
+    I16(t, TRICK_WOUND_UP) = spins;
+    I16(t, TRICK_MADE) = -1;
 #ifdef OVL_HP
-    I32(t, 0x18) = SquareRoot12((w->speed >> 6) * (w->speed >> 6)
+    I32(t, TRICK_TAKEOFF) = SquareRoot12((w->speed >> 6) * (w->speed >> 6)
                                 + (I32(r, RIDER_VELOCITY + 0x4) >> 6) * (I32(r, RIDER_VELOCITY + 0x4) >> 6));
-    I32(t, 0x28) = 0; /* height */
-    I32(t, 0x2C) = 0;
+    I32(t, TRICK_FROM_X) = 0; /* height */
+    I32(t, TRICK_FROM_Z) = 0;
 #else
-    I32(t, 0x18) = w->speed;
-    I32(t, 0x28) = I32(r, RIDER_POS);
-    I32(t, 0x2C) = I32(r, 0x34);
+    I32(t, TRICK_TAKEOFF) = w->speed;
+    I32(t, TRICK_FROM_X) = I32(r, RIDER_POS);
+    I32(t, TRICK_FROM_Z) = I32(r, 0x34);
 #endif
-    I8(t, 1) = SWITCH != I32(r, RIDER_START_SWITCH) ? 0x28 : 0;
+    I8(t, TRICK_FAKIE) = SWITCH != I32(r, RIDER_START_SWITCH) ? 0x28 : 0;
 }
 
 /* A fall: which pose, and the wound up spins are lost. */
@@ -1164,8 +1164,8 @@ s32 Rider_Move(u8 *r, s32 pad, s32 scale) {
 #ifdef OVL_HP
         else {
             n = I32(r, 0x74) - I32(r, 0x30);
-            if (I32(TRACK, 0x28) < n) {
-                I32(TRACK, 0x28) = n;
+            if (I32(TRACK, TRICK_FROM_X) < n) {
+                I32(TRACK, TRICK_FROM_X) = n;
             }
         }
 #endif

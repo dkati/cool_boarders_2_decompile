@@ -40,7 +40,7 @@ extern void *D_8009D690, *D_8009D694;
 #define RA_VIEWS 1
 #endif
 #if defined(OVL_COMB) || defined(OVL_VS)
-extern s32 sd_comb_8009FF90, sd_comb_8009FF94;
+extern s32 g_MatchRule, g_MatchWinner;
 #endif
 typedef struct {
     u8 r, g, b, pad;
@@ -123,8 +123,8 @@ s32 Race_Alloc(void) {
     s_comb_80078D80(RA_LIGHT_COL[course].r, RA_LIGHT_COL[course].g, RA_LIGHT_COL[course].b,
                     RA_LIGHT_DIR[course].a, RA_LIGHT_DIR[course].el);
 #if defined(OVL_COMB) || defined(OVL_VS)
-    sd_comb_8009FF94 = 0;
-    sd_comb_8009FF90 = *(s16 *)((u8 *)g_Race + 0x1C);
+    g_MatchWinner = 0;
+    g_MatchRule = *(s16 *)((u8 *)g_Race + 0x1C);
 #endif
     return -1;
 }

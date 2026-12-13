@@ -12,7 +12,7 @@ extern s32 RacePads_Swap(u32 pad);
 extern u8 sd_comb_800A5D58;     /* how dark the picture is */
 extern u16 g_ButtonStart;    /* the buttons that go on */
 extern int rand();
-#define FADE s_comb_8005BB00
+#define FADE Screen_FadeLate
 #define POSE_STEP Rider_SetPose
 #define VIEW_TURN Race_MeasureSpeeds
 #define VIEW_MOVE Rider_UpdateBoardSound

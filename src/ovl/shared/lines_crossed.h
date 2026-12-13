@@ -30,7 +30,7 @@ extern s32 g_StartZone;
 extern s32 g_StartZone2;
 extern s32 Lines_Cross();
 extern s16 Board_SetSpeeds();
-extern void s_comb_80074F6C();
+extern void Trick_Clear();
 #ifdef OVL_BP
 extern s32 D_8009FE70;
 #else
@@ -157,13 +157,13 @@ void LINES_CROSSED(u8 *r, s32 *from, s32 *to) {
 #endif
                         *(s32 *)(r + RIDER_IN_JUMP) = -1;
                     } else {
-                        s32 at34 = *(s16 *)(r + RIDER_TRICK_COUNT) * 0x34;
+                        s32 at34 = *(s16 *)(r + RIDER_TRICK_COUNT) * TRICK_SIZE;
 
                         (*(s16 *)(r + RIDER_TRICK_COUNT))++;
-                        s_comb_80074F6C(*(u8 **)(r + RIDER_TRICK_LIST) + at34);
-                        *(s32 *)(*(u8 **)(r + RIDER_TRICK_LIST) + at34 + 0x28) = from[0];
-                        *(s32 *)(*(u8 **)(r + RIDER_TRICK_LIST) + at34 + 0x2C) = from[2];
-                        *(s16 *)(*(u8 **)(r + RIDER_TRICK_LIST) + at34 + 0x26) = 0;
+                        Trick_Clear(*(u8 **)(r + RIDER_TRICK_LIST) + at34);
+                        *(s32 *)(*(u8 **)(r + RIDER_TRICK_LIST) + at34 + TRICK_FROM_X) = from[0];
+                        *(s32 *)(*(u8 **)(r + RIDER_TRICK_LIST) + at34 + TRICK_FROM_Z) = from[2];
+                        *(s16 *)(*(u8 **)(r + RIDER_TRICK_LIST) + at34 + TRICK_MADE) = 0;
 #if !defined(OVL_BP) && !defined(OVL_SBC2)
                         *(s32 *)(r + RIDER_JUMP_POINTS) = 0;
                         *(s32 *)(r + RIDER_JUMP_RESULT) = 0;

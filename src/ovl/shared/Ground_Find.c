@@ -18,8 +18,8 @@ typedef struct {
     u8 pad4[0x4F0];
 } S8006FB98_M; /* 0x4F4 */
 extern S8006FB98_M D_8009DD1C[]; /* course models */
-extern s16 D_8009600C;           /* part of the course the rider is in */
-extern s16 D_80096010[];         /* which course model each part uses */
+extern s16 g_ParkPart;           /* part of the course the rider is in */
+extern s16 g_ParkPartModel[];         /* which course model each part uses */
 extern void Walls_Set();
 #endif
 
@@ -46,9 +46,9 @@ s32 Ground_Find(void *pos, s32 idx, void *qv, s32 a3) {
     /* not found from the last triangle: try the start of the next part of
        the course, then put the course of this part back */
     if (q->idx < 0 && idx == 7) {
-        Walls_Set(D_8009DD1C[D_80096010[D_8009600C + 1]].tri, NULL);
+        Walls_Set(D_8009DD1C[g_ParkPartModel[g_ParkPart + 1]].tri, NULL);
         r = Ground_Height(&v, 0, q, a3);
-        Walls_Set(D_8009DD1C[D_80096010[D_8009600C]].tri, NULL);
+        Walls_Set(D_8009DD1C[g_ParkPartModel[g_ParkPart]].tri, NULL);
     }
 #endif
     return r;

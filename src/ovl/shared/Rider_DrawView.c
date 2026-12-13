@@ -20,7 +20,7 @@ extern void VIEW_NEXT();
 extern s32 Camera_Move(u8 *r, s32 hold);
 extern void Camera_SetView();
 extern void SnowSpray_Draw(u8 *ot, s32 *tr, void *coord);
-extern void s_omt_8005E874(s32 ot, void *p, s32 a2, s32 a3);
+extern void Hud_Draw(s32 ot, void *p, s32 a2, s32 a3);
 extern s32 s_comb_8005DEE4(s32 kind, s32 id);
 extern void s_comb_8005DF88(s32 a0, s32 a1, s32 a2, s32 a3, s32 idx);
 extern void VIEW_RIDER(ShGsOT *ot, u8 *r, s32 size);
@@ -28,7 +28,7 @@ extern void VIEW_RIDER(ShGsOT *ot, u8 *r, s32 size);
 #define VIEW_MARKS
 extern s32 sd_comb_80099ED0;
 extern s32 Rider_IsOnScreen();
-extern void s_comb_8006BE3C();
+extern void Hud_BlinkRiderMark();
 #endif
 extern void s_comb_8005EB18(ShWidget *w, u8 *rider);
 
@@ -62,7 +62,7 @@ s32 Rider_DrawView(s32 ot, s32 who, s32 paused, s32 mode, s32 draw) {
     s32 next = run[0x64 / 2] >= 0 ? run[0x58 / 2] + 2 : -1;
 #endif
 
-    s_omt_8005E874(ot, r, paused, mode);
+    Hud_Draw(ot, r, paused, mode);
     if (paused == mode && mode != 3) {
         if (*(s16 *)(r + RIDER_RAIL) != 0) {
             if (*(s16 *)(r + RIDER_LAST_RAIL) == 0) {
@@ -161,7 +161,7 @@ s32 Rider_DrawView(s32 ot, s32 who, s32 paused, s32 mode, s32 draw) {
         /* a rider behind the camera: the arrow at the edge towards him */
         if (mode == 0 && i != who && Rider_IsOnScreen(ot, o, sd_comb_80099ED0 + 3, -0x20) == 0) {
             mark = (s32 *)(r + 0x7FC + (who < i ? i - 1 : i) * 8);
-            s_comb_8006BE3C(ot, mark, frozen, ((s16 *)mark)[2],
+            Hud_BlinkRiderMark(ot, mark, frozen, ((s16 *)mark)[2],
                             ((*(s32 *)((u8 *)cam + 0x118)
                               - ratan2(*(s32 *)(o + 0x84) - *(s32 *)(b + 0x5C),
                                        *(s32 *)(o + 0x8C) - *(s32 *)(b + 0x64))) << 20) >> 20);

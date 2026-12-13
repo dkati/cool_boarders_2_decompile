@@ -21,19 +21,19 @@ INCLUDE_ASM(OVL_ASM_DIR, ovl_free_entry);
 
 #include "ovl/shared/Race_StartFrame.c"
 
-#include "ovl/shared/s_comb_8005B968.c"
+#include "ovl/shared/TimeLimit_Change.c"
 
 #include "ovl/shared/RaceClock_Start.c"
 
 #include "ovl/shared/RaceClock_Step.c"
 
-#include "ovl/shared/s_comb_8005BA08.c"
+#include "ovl/shared/Race_SetFrameRate.c"
 
-#include "ovl/shared/s_comb_8005BA28.c"
+#include "ovl/shared/Screen_Fade.c"
 
-#include "ovl/shared/s_comb_8005BB00.c"
+#include "ovl/shared/Screen_FadeLate.c"
 
-#include "ovl/shared/s_comb_8005BBD8.c"
+#include "ovl/shared/Screen_SetLayout.c"
 
 #include "ovl/shared/Race_Loop.c"
 
@@ -41,7 +41,7 @@ INCLUDE_ASM(OVL_ASM_DIR, ovl_free_entry);
 
 #include "ovl/shared/Rider_DrawView.c"
 
-#include "ovl/shared/s_comb_8005DE24.c"
+#include "ovl/shared/Screen_DrawBox.c"
 
 #include "ovl/shared/s_comb_8005DEE4.c"
 
@@ -61,9 +61,9 @@ INCLUDE_ASM(OVL_ASM_DIR, ovl_free_entry);
 
 #include "ovl/shared/Rider_UpdateBoardSound.c"
 
-#include "ovl/shared/s_omt_8005E874.c"
+#include "ovl/shared/Hud_Draw.c"
 
-#include "ovl/shared/s_comb_8005F23C__free.c"
+#include "ovl/shared/Hud_DrawSigns__free.c"
 
 #include "ovl/shared/Race_SetPlaces.c"
 
@@ -71,7 +71,7 @@ INCLUDE_ASM(OVL_ASM_DIR, ovl_free_entry);
 
 #include "ovl/shared/Race_MeasureSpeeds.c"
 
-#include "ovl/shared/s_comb_8005FC1C.c"
+#include "ovl/shared/Race_TotalPoints.c"
 
 #include "ovl/shared/Rider_Restart.c"
 
@@ -79,7 +79,7 @@ INCLUDE_ASM(OVL_ASM_DIR, ovl_free_entry);
 
 #include "ovl/shared/Rider_PassCheckpoint2.c"
 
-extern s32 sd_comb_8009A39C[]; /* time to beat per course */
+extern s32 g_GoalTimes[]; /* time to beat per course */
 extern s32 func_8001DA98();
 extern s32 func_8001DAD4();
 extern void Speaker_Say(); /* start a tune */
@@ -89,7 +89,7 @@ extern void Speaker_Say(); /* start a tune */
    course's three lists (time, trick points, total points), another if not.
    The total is the trick points plus 2500, 1 for each 20 units of time under
    the time to beat, and 500 without a fall or -10 for each. */
-void func_8005FBF0(u8 *r) {
+void Run_PlayTune(u8 *r) {
     CourseRecords *rec = &g_SetupBlock.courseRec[g_Race->course];
     u8 *track = *(u8 **)(r + RIDER_TRICK_LIST);
     s32 time = *(s32 *)(r + RIDER_SPLITS + 0xC);
@@ -98,9 +98,9 @@ void func_8005FBF0(u8 *r) {
     s32 total, i;
 
     for (i = 0; i < 6; i++) {
-        tricks += *(s32 *)(track + i * 0x34 + 0x14);
+        tricks += *(s32 *)(track + i * TRICK_SIZE + TRICK_TOTAL);
     }
-    total = tricks + 2500 + (sd_comb_8009A39C[g_Race->course] - time) / 20;
+    total = tricks + 2500 + (g_GoalTimes[g_Race->course] - time) / 20;
     total += falls != 0 ? -falls * 10 : 500;
     if (total < 0) {
         total = 0;
@@ -113,12 +113,12 @@ void func_8005FBF0(u8 *r) {
     }
 }
 #else
-INCLUDE_ASM(OVL_ASM_DIR, func_8005FBF0);
+INCLUDE_ASM(OVL_ASM_DIR, Run_PlayTune);
 #endif
 
-#include "ovl/shared/s_comb_800605A8__omt.c"
+#include "ovl/shared/Run_Finished__omt.c"
 
-#include "ovl/shared/s_sbc1_8005FBB0__bp.c"
+#include "ovl/shared/Run_NotFinished__bp.c"
 
 #include "ovl/shared/RaceSound_Pause.c"
 
@@ -276,13 +276,13 @@ void s_comb_80065BA0(s32 demo) {
 
 #include "ovl/shared/Rider_Cry.c"
 
-#include "ovl/shared/s_comb_80069E00.c"
+#include "ovl/shared/Trick_CountPoints.c"
 
-#include "ovl/shared/s_comb_8006A1A0.c"
+#include "ovl/shared/Trick_LosePoints.c"
 
-#include "ovl/shared/s_comb_8006A230.c"
+#include "ovl/shared/Trick_AddUp.c"
 
-#include "ovl/shared/s_comb_8006A288.c"
+#include "ovl/shared/Trick_ReadButtons.c"
 
 #include "ovl/shared/Rider_WindSpins.c"
 
@@ -294,45 +294,45 @@ void s_comb_80065BA0(s32 demo) {
 
 #include "ovl/shared/Rider_DrawSpeed.c"
 
-#include "ovl/shared/s_comb_8006AB40.c"
+#include "ovl/shared/Hud_DrawTimeLeft.c"
 
-#include "ovl/shared/s_comb_8006AB94.c"
+#include "ovl/shared/Hud_DrawReplaySign.c"
 
-#include "ovl/shared/s_comb_8006AC14.c"
+#include "ovl/shared/Hud_DrawFakieSign.c"
 
 #include "ovl/shared/Shadow_Draw.c"
 
 #include "ovl/shared/Rider_DrawArrow.c"
 
-#include "ovl/shared/s_comb_8006B2D0.c"
+#include "ovl/shared/Hud_DrawJumpPoints.c"
 
-#include "ovl/shared/s_comb_8006B370.c"
+#include "ovl/shared/Hud_DrawTrickDebug.c"
 
-#include "ovl/shared/s_comb_8006B528.c"
+#include "ovl/shared/Hud_DrawTrickName.c"
 
-#include "ovl/shared/s_comb_8006B920.c"
+#include "ovl/shared/Trick_GetName.c"
 
-#include "ovl/shared/s_comb_8006BB20.c"
+#include "ovl/shared/Hud_DrawStartSign.c"
 
-#include "ovl/shared/s_comb_8006BB5C.c"
+#include "ovl/shared/Hud_DrawBigWords.c"
 
-#include "ovl/shared/s_comb_8006BBB4.c"
+#include "ovl/shared/Hud_DrawCheckpoint.c"
 
-#include "ovl/shared/s_comb_8006BC04.c"
+#include "ovl/shared/Hud_DrawEndMenu.c"
 
-#include "ovl/shared/s_comb_8006BC98.c"
+#include "ovl/shared/Hud_DrawCourseSign.c"
 
-#include "ovl/shared/s_comb_8006BCD4.c"
+#include "ovl/shared/Hud_DrawPlace.c"
 
 #include "ovl/shared/Rider_IsOnScreen.c"
 
-#include "ovl/shared/s_comb_8006BE3C.c"
+#include "ovl/shared/Hud_BlinkRiderMark.c"
 
-#include "ovl/shared/s_free_8006CB5C.c"
+#include "ovl/shared/Hud_DrawScore.c"
 
-#include "ovl/shared/s_comb_8006C2C8.c"
+#include "ovl/shared/Hud_DrawFalls.c"
 
-#include "ovl/shared/s_comb_8006C358.c"
+#include "ovl/shared/Hud_DrawTurns.c"
 
 #include "ovl/shared/Rails_SetUp.c"
 
@@ -398,13 +398,13 @@ INCLUDE_ASM("asm/ovl/free/nonmatchings/free", s_comb_80073AFC);
 
 #include "ovl/shared/Rider_PoseAtEnd.c"
 
-#include "ovl/shared/s_comb_80074230.c"
+#include "ovl/shared/TextMenu_Reset.c"
 
-#include "ovl/shared/s_comb_80074240.c"
+#include "ovl/shared/TextMenu_DrawBar.c"
 
-#include "ovl/shared/s_comb_800743F0.c"
+#include "ovl/shared/TextMenu_Ask.c"
 
-#include "ovl/shared/s_comb_80074750.c"
+#include "ovl/shared/TextMenu_Run.c"
 
 #include "ovl/shared/RespawnSpots_Select.c"
 
@@ -412,7 +412,7 @@ INCLUDE_ASM("asm/ovl/free/nonmatchings/free", s_comb_80073AFC);
 
 #include "ovl/shared/RunRecord_Start.c"
 
-#include "ovl/shared/s_comb_80074F6C.c"
+#include "ovl/shared/Trick_Clear.c"
 
 #include "ovl/shared/RunRecord_Save.c"
 
@@ -432,68 +432,68 @@ INCLUDE_ASM("asm/ovl/free/nonmatchings/free", s_comb_80073AFC);
 
 #include "ovl/shared/RacePads_Swap.c"
 
-#include "ovl/shared/s_bp_80073F74.c"
+#include "ovl/shared/Hud_SetPictures.c"
 
-#include "ovl/shared/s_comb_80076088.c"
+#include "ovl/shared/Hud_SetPicture.c"
 
-#include "ovl/shared/s_bp_800744DC.c"
+#include "ovl/shared/Hud_AllocPictures.c"
 
-#include "ovl/shared/s_bp_80074524.c"
+#include "ovl/shared/Hud_FreePictures.c"
 
-#include "ovl/shared/s_comb_8007623C.c"
+#include "ovl/shared/Hud_DrawPlaceLabel.c"
 
-#include "ovl/shared/s_comb_800762C4.c"
+#include "ovl/shared/Hud_DrawSpeedUnit.c"
 
-#include "ovl/shared/s_comb_80076310.c"
+#include "ovl/shared/Hud_DrawRiderMark.c"
 
-#include "ovl/shared/s_free_80076A04.c"
+#include "ovl/shared/Hud_DrawScoreLabels.c"
 
-#include "ovl/shared/s_free_80076C9C.c"
+#include "ovl/shared/Hud_DrawBestLabels.c"
 
-#include "ovl/shared/s_comb_8007676C.c"
+#include "ovl/shared/Hud_DrawFakiePicture.c"
 
-#include "ovl/shared/s_comb_800767C4.c"
+#include "ovl/shared/Hud_DrawReplayPicture.c"
 
-#include "ovl/shared/s_comb_80076814.c"
+#include "ovl/shared/Hud_DrawDemoPicture.c"
 
-#include "ovl/shared/s_comb_80076864.c"
+#include "ovl/shared/Hud_SetFonts.c"
 
-#include "ovl/shared/s_comb_80076AEC.c"
+#include "ovl/shared/Hud_SetDigits.c"
 
-#include "ovl/shared/s_comb_80076C2C.c"
+#include "ovl/shared/Hud_SetPlaceDigits.c"
 
-#include "ovl/shared/s_comb_80076D68.c"
+#include "ovl/shared/Font_Add.c"
 
-#include "ovl/shared/s_comb_80076EF8.c"
+#include "ovl/shared/Hud_AllocDigits.c"
 
-#include "ovl/shared/s_comb_80076F58.c"
+#include "ovl/shared/Hud_FreeDigits.c"
 
-#include "ovl/shared/s_comb_80076FA0.c"
+#include "ovl/shared/Hud_DrawNumber.c"
 
-#include "ovl/shared/s_comb_8007715C.c"
+#include "ovl/shared/Hud_DrawSpeedNumber.c"
 
-#include "ovl/shared/s_comb_8007735C.c"
+#include "ovl/shared/Text_DrawNumber.c"
 
-#include "ovl/shared/s_comb_80077548.c"
+#include "ovl/shared/Hud_DrawPlaceDigit.c"
 
-#include "ovl/shared/s_comb_80077764.c"
+#include "ovl/shared/Hud_DrawClock.c"
 
-#include "ovl/shared/s_comb_80077EE4.c"
+#include "ovl/shared/Text_DrawTime.c"
 
-#include "ovl/shared/s_comb_80078054.c"
+#include "ovl/shared/Hud_DrawPoints.c"
 
-#include "ovl/shared/s_comb_80078470.c"
+#include "ovl/shared/Hud_DrawBest.c"
 
-#include "ovl/shared/s_comb_80078560.c"
+#include "ovl/shared/Hud_DrawFallCount.c"
 
 void s_comb_8007891C(s32 demo) {
 }
 
-#include "ovl/shared/s_comb_80078924.c"
+#include "ovl/shared/BigText_DrawInGrid.c"
 
-#include "ovl/shared/s_comb_80078A7C.c"
+#include "ovl/shared/BigText_DrawLetters.c"
 
-#include "ovl/shared/s_comb_80078BFC.c"
+#include "ovl/shared/BigText_DrawLetter.c"
 
 #include "ovl/shared/s_comb_80078D80.c"
 
@@ -517,31 +517,31 @@ void s_comb_8007891C(s32 demo) {
 
 #include "ovl/shared/SnowSpray_Free.c"
 
-#include "ovl/shared/s_comb_8007AC70.c"
+#include "ovl/shared/StartSign_Draw.c"
 
-#include "ovl/shared/s_comb_8007AF20.c"
+#include "ovl/shared/StartSign_DrawTurned.c"
 
-#include "ovl/shared/s_comb_8007B0FC.c"
+#include "ovl/shared/StartSign_DrawPieces.c"
 
-#include "ovl/shared/s_comb_8007B3A8.c"
+#include "ovl/shared/CourseSign_Draw.c"
 
-#include "ovl/shared/s_comb_8007B5C0.c"
+#include "ovl/shared/JumpPoints_Draw.c"
 
-#include "ovl/shared/s_comb_8007BF24.c"
+#include "ovl/shared/Draw_TurnedCell.c"
 
-#include "ovl/shared/s_comb_8007C2FC.c"
+#include "ovl/shared/JumpPoints_DrawNumber.c"
 
-#include "ovl/shared/s_comb_8007C550.c"
+#include "ovl/shared/JumpPoints_DrawScaled.c"
 
-#include "ovl/shared/s_comb_8007C8E8.c"
+#include "ovl/shared/JumpPoints_DrawGrowing.c"
 
-#include "ovl/shared/s_comb_8007CD1C.c"
+#include "ovl/shared/BigWords_Draw.c"
 
-#include "ovl/shared/s_comb_8007D65C.c"
+#include "ovl/shared/BigWords_DrawCell.c"
 
-#include "ovl/shared/s_comb_8007D780.c"
+#include "ovl/shared/Checkpoint_Draw.c"
 
-#include "ovl/shared/s_comb_8007D96C.c"
+#include "ovl/shared/Checkpoint_DrawGap.c"
 
 #include "ovl/shared/s_comb_8007DBB8.c"
 
@@ -565,7 +565,7 @@ void s_comb_8007891C(s32 demo) {
 
 #include "ovl/shared/FadeSound_Stop.c"
 
-#include "ovl/shared/s_comb_8007E960.c"
+#include "ovl/shared/RacePads_SetLayout.c"
 
 #include "ovl/shared/Track_Set.c"
 
@@ -631,43 +631,43 @@ void s_comb_8007891C(s32 demo) {
 
 #include "ovl/shared/Records_DrawArrows.c"
 
-#include "ovl/shared/s_comb_8008BAC8.c"
+#include "ovl/shared/Run_EnterRecords.c"
 
-#include "ovl/shared/s_comb_8008C264.c"
+#include "ovl/shared/Bits_Count.c"
 
-#include "ovl/shared/s_comb_8008C29C.c"
+#include "ovl/shared/RunName_Enter.c"
 
-#include "ovl/shared/s_comb_8008CEDC.c"
+#include "ovl/shared/AfterRun_Menu.c"
 
-#include "ovl/shared/s_comb_8008D5B0.c"
+#include "ovl/shared/AfterRun_Draw.c"
 
-#include "ovl/shared/s_comb_8008D91C.c"
+#include "ovl/shared/MatchPanel_SlideIn.c"
 
-#include "ovl/shared/s_comb_8008DB08.c"
+#include "ovl/shared/MatchPanel_Menu.c"
 
-#include "ovl/shared/s_comb_8008DECC.c"
+#include "ovl/shared/MatchPanel_Draw.c"
 
-#include "ovl/shared/s_comb_8008E988.c"
+#include "ovl/shared/MatchPanel_DrawNumber.c"
 
-#include "ovl/shared/s_comb_8008EBB0.c"
+#include "ovl/shared/EndMenu_Draw.c"
 
-#include "ovl/shared/s_comb_8008EE7C.c"
+#include "ovl/shared/EndMenu_DrawItems.c"
 
-#include "ovl/shared/s_comb_8008F078.c"
+#include "ovl/shared/RetiredMenu_Run.c"
 
-#include "ovl/shared/s_comb_8008FE70.c"
+#include "ovl/shared/BoardPanel_Run.c"
 
-#include "ovl/shared/s_comb_80090094.c"
+#include "ovl/shared/BoardPanel_Draw.c"
 
-#include "ovl/shared/s_comb_80090354.c"
+#include "ovl/shared/BoardPanel_DrawTitle.c"
 
-#include "ovl/shared/s_comb_8009042C.c"
+#include "ovl/shared/BoardPanel_DrawName.c"
 
-#include "ovl/shared/s_comb_80090750.c"
+#include "ovl/shared/BoardPanel_DrawLabels.c"
 
-#include "ovl/shared/s_comb_80090920.c"
+#include "ovl/shared/BoardPanel_DrawBar.c"
 
-#include "ovl/shared/s_comb_80090DA4.c"
+#include "ovl/shared/BoardPanel_DrawBoard.c"
 
 #include "ovl/shared/s_comb_800910E0.c"
 
@@ -711,21 +711,21 @@ void s_comb_8007891C(s32 demo) {
 
 #include "ovl/shared/s_comb_80095AEC.c"
 
-#include "ovl/shared/s_comb_80095C84.c"
+#include "ovl/shared/Text_SetPage.c"
 
-#include "ovl/shared/s_comb_80095D20.c"
+#include "ovl/shared/Text_DrawLetters.c"
 
-#include "ovl/shared/s_comb_80095E90.c"
+#include "ovl/shared/Text_Draw.c"
 
-#include "ovl/shared/s_comb_80095F24.c"
+#include "ovl/shared/Text_DrawInGrid.c"
 
-#include "ovl/shared/s_comb_80096070.c"
+#include "ovl/shared/Font_ClearAll.c"
 
-#include "ovl/shared/s_comb_800960E4.c"
+#include "ovl/shared/Font_AddTim.c"
 
-#include "ovl/shared/s_comb_8009621C.c"
+#include "ovl/shared/Font_SetColor.c"
 
-#include "ovl/shared/s_comb_8009624C.c"
+#include "ovl/shared/Font_SetColorMode.c"
 
 #include "ovl/shared/s_comb_800962A0.c"
 
@@ -739,9 +739,9 @@ void s_comb_8007891C(s32 demo) {
 
 #include "ovl/shared/s_comb_800968B4.c"
 
-#include "ovl/shared/s_comb_80096CF4.c"
+#include "ovl/shared/Draw_AddSprite.c"
 
-#include "ovl/shared/s_comb_80096D78.c"
+#include "ovl/shared/Draw_AddMode.c"
 
 #include "ovl/shared/s_comb_80096DE8.c"
 

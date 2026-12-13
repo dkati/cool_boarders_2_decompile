@@ -18,8 +18,8 @@ extern s32 WALK_HITS();
 extern void WALK_REC();
 extern void Rider_Bounce();
 #ifdef OVL_TM
-extern s16 D_8009600C;           /* part of the course the rider is in */
-extern s16 D_80096010[];         /* which course model each part uses */
+extern s16 g_ParkPart;           /* part of the course the rider is in */
+extern s16 g_ParkPartModel[];         /* which course model each part uses */
 extern void Walls_Set();
 extern void Rider_CrossLines();
 #endif
@@ -203,8 +203,8 @@ s32 Rider_MoveOnGround2(u8 *r, s32 fast) {
     *(s32 *)(nq + 8) = np.y;
 #ifdef OVL_TM
     if (*(s16 *)(q + 0x14) == 7 && *(s16 *)(nq + 0x14) == 0) { /* into the next part */
-        D_8009600C++;
-        Walls_Set(D_8009DD18[D_80096010[D_8009600C]].head, NULL);
+        g_ParkPart++;
+        Walls_Set(D_8009DD18[g_ParkPartModel[g_ParkPart]].head, NULL);
     }
 #else
     WALK_REC(r, q + 4, nq + 4);
