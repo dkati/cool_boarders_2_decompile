@@ -410,9 +410,10 @@ static void mix(s16 *out, int count, int speed)
     LeaveCriticalSection(&lock);
 }
 
-enum { BUFFERS = 5, PART = 441 }; /* 5 x 10 ms */
+enum { BUFFERS = 8, PART = 441 }; /* 8 x 10 ms: Windows takes 50 ms at a time, so 5 ran dry 16 times a second */
 
 static volatile int device; /* 1 = the thread below does the mixing */
+static volatile LONG sound_dry; /* how often the sound card had nothing left to play */
 
 static DWORD WINAPI player(LPVOID arg)
 {
@@ -437,6 +438,10 @@ static DWORD WINAPI player(LPVOID arg)
     for (int i = 0;; i = (i + 1) % BUFFERS) {
         while (!(head[i].dwFlags & WHDR_DONE))
             WaitForSingleObject(done, 100);
+        int waiting = 0;
+        for (int k = 0; k < BUFFERS; k++)
+            waiting += !(head[k].dwFlags & WHDR_DONE);
+        sound_dry += !waiting;
         mix(data[i], PART, game_speed);
         if (waveOutWrite(out, &head[i], sizeof head[i]) != MMSYSERR_NOERROR)
             break; /* unplugged */

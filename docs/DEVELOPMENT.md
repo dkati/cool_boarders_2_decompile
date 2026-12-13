@@ -39,6 +39,8 @@ generated files are compiled with warnings off. Things to know when a warning or
 - The picture: `port/gpu.c` is the PS1's GPU in software and always runs; `port/video.c` draws the same primitives with
   Direct3D 11 in high resolution. `sh tools/port/videotest.sh` compares the two without starting the game (they must
   agree at the PS1's size) and saves sample pictures in `build/videotest/`
+- `sh tools/port/soundtest.sh` compares the mixed music with the disc's and counts how often the sound card runs out of
+  data (it plays silence).
 - `sh tools/port/musictest.sh FILES...` plays music files through the playlist's code without the game and makes a
   picture of its window (`build/musictest/window.bmp`); `... 64 FILES...` with the 64-bit program's compiler
 - `sh editor/build.sh` builds the board editor (`build/editor/boardeditor.exe`) with the same GCC. `editor/editor.h` says
