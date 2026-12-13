@@ -48,7 +48,7 @@ void cd_set_image(FILE *f) /* disc.c has opened and checked it */
     disc = f;
 }
 
-static int read_raw(u32 lba, u8 *out)
+int cd_read_raw(u32 lba, u8 *out)
 {
     if (!disc || lba < 150 || fseek(disc, (long)(lba - 150) * RAW, SEEK_SET))
         return 0;
@@ -59,7 +59,7 @@ static int read_raw(u32 lba, u8 *out)
 static int read_data(u32 lba, u8 *out2048)
 {
     u8 raw[RAW];
-    if (!read_raw(lba, raw))
+    if (!cd_read_raw(lba, raw))
         return 0;
     memcpy(out2048, raw + 24, 2048);
     return 1;
@@ -144,7 +144,7 @@ static void lba_to_loc(u32 lba, u32 addr)
     MEM_SB(addr + 3, 0);
 }
 
-static u32 loc_to_lba(u32 addr)
+u32 cd_loc_to_lba(u32 addr)
 {
     return bcd(MEM_LB(addr)) * 60 * 75 + bcd(MEM_LB(addr + 1)) * 75 + bcd(MEM_LB(addr + 2));
 }
@@ -166,15 +166,6 @@ void ovr_CdPosToInt(CPU *c)
 {
     u32 p = c->r[4];
     c->r[2] = (u32)((bcd(MEM_LB(p) & 0xFF) * 60 + bcd(MEM_LB(p + 1) & 0xFF)) * 75 + bcd(MEM_LB(p + 2) & 0xFF) - 150);
-}
-
-/* DMA channel 3 (CD-ROM -> RAM) from the current sector, used by the streaming library */
-void cd_dma_read(u32 dst, u32 words)
-{
-    u32 off = ((cd_mode & 0x20) ? 12 : 24) + sector_pos;
-    for (u32 i = 0; i < words * 4 && off + i < RAW; i++)
-        MEM_SB(dst + i, sector[off + i]);
-    sector_pos += words * 4;
 }
 
 /* CdlFILE *CdSearchFile(CdlFILE *fp, char *name) */
@@ -212,12 +203,12 @@ static void control(CPU *c, u32 com, u32 param, u32 result)
     switch (com) {
     case 0x02: /* Setloc */
         if (param)
-            loc_lba = cur_lba = loc_to_lba(param);
+            loc_lba = cur_lba = cd_loc_to_lba(param);
         break;
     case 0x06: /* ReadN */
     case 0x1B: /* ReadS */
         if (param) /* with a position: seek there first */
-            loc_lba = loc_to_lba(param);
+            loc_lba = cd_loc_to_lba(param);
         seek_done = rt_cycles + seek_time(head_lba, loc_lba);
         cur_lba = loc_lba;
         reading = 1;
@@ -235,7 +226,7 @@ static void control(CPU *c, u32 com, u32 param, u32 result)
     case 0x15: /* SeekL */
     case 0x16: /* SeekP */
         if (param)
-            loc_lba = loc_to_lba(param);
+            loc_lba = cd_loc_to_lba(param);
         cur_lba = loc_lba;
         reading = 0;
         break;
@@ -286,7 +277,7 @@ void ovr_CdRead(CPU *c)
     cd_mode = mode | 0x20;
     cur_lba = loc_lba;
     while (read_left) {
-        if (!read_raw(cur_lba, sector))
+        if (!cd_read_raw(cur_lba, sector))
             break;
         for (int i = 0; i < size; i++)
             MEM_SB(read_dst + i, sector[off + i]);
@@ -367,20 +358,6 @@ void ovr_CdReady(CPU *c)
         c->r[2] = 1; /* CdlDataReady */
     } else {
         c->r[2] = 0; /* CdlNoIntr */
-    }
-}
-
-/* CD controller ports, as far as the streaming library reads them directly */
-u32 cd_port_read(u32 off)
-{
-    u32 base = (cd_mode & 0x20) ? 12 : 24;
-    switch (off) {
-    case 0: /* status: parameter FIFO empty and not full; data FIFO has data */
-        return 0x18 | (base + sector_pos < RAW ? 0x40 : 0);
-    case 2: /* data FIFO */
-        return base + sector_pos < RAW ? sector[base + sector_pos++] : 0;
-    default:
-        return 0;
     }
 }
 
@@ -465,7 +442,7 @@ void cd_sector_irq(CPU *c)
 {
     u64 due = rt_next_sector;
     for (;;) {
-        if (!reading || !read_raw(cur_lba, sector)) {
+        if (!reading || !cd_read_raw(cur_lba, sector)) {
             reading = 0;
             break;
         }

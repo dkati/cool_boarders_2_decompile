@@ -1,4 +1,4 @@
-/* Hardware registers (0x1F801xxx): DMA, GPU ports, MDEC ports, timers; and the
+/* Hardware registers (0x1F801xxx): DMA, GPU ports, timers; and the
  * "interrupts" that matter here: when a DMA transfer ends, the callback the game
  * registered with DMACallback runs soon afterwards (at the next function entry
  * outside a critical section), like the real interrupt would. */
@@ -13,11 +13,6 @@ void gpu_gp0(u32 w);
 void gpu_gp1(u32 w);
 u32 gpu_read(void);
 u32 gpu_status(void);
-void mdec_write_cmd(u32 w);
-void mdec_write_ctrl(u32 w);
-u32 mdec_read_data(void);
-u32 mdec_status(void);
-void cd_dma_read(u32 dst, u32 words);
 
 static u32 io[0x400]; /* 0x1F801000 .. 0x1F801FFF as words */
 #define REG(off) io[(off) >> 2]
@@ -189,22 +184,13 @@ static void dma_run(int ch)
         u32 a = madr;
         for (u32 i = 0; i < words; i++, a += step) {
             switch (ch) {
-            case 0: /* RAM -> MDEC */
-                mdec_write_cmd(MEM_LW(a));
-                break;
-            case 1: /* MDEC -> RAM */
-                MEM_SW(a, mdec_read_data());
-                break;
             case 2:
                 if (to_ram)
                     MEM_SW(a, gpu_read());
                 else
                     gpu_gp0(MEM_LW(a));
                 break;
-            case 3:
-                cd_dma_read(a, 1);
-                break;
-            default: /* SPU, PIO: sound is not emulated yet */
+            default: /* sound is not emulated yet; movies and the disc are read directly */
                 break;
             }
         }
@@ -234,22 +220,12 @@ u32 rt_io_read(u32 phys, int size)
     rt_tick(40); /* polling loops let time pass */
     if (rt_irq_pending)
         rt_service_irq();
-    if (off >= 0x800 && off < 0x804) { /* CD-ROM controller (byte ports) */
-        u32 cd_port_read(u32 off);
-        return cd_port_read(off & 3);
-    }
     switch (off & ~3u) {
     case 0x810:
         v = gpu_read();
         break;
     case 0x814:
         v = gpu_status();
-        break;
-    case 0x820:
-        v = mdec_read_data();
-        break;
-    case 0x824:
-        v = mdec_status();
         break;
     case 0x100: case 0x110: case 0x120: /* root counters */
         v = (timer += 64) & 0xFFFF;
@@ -286,12 +262,6 @@ void rt_io_write(u32 phys, u32 value, int size)
         return;
     case 0x814:
         gpu_gp1(value);
-        return;
-    case 0x820:
-        mdec_write_cmd(value);
-        return;
-    case 0x824:
-        mdec_write_ctrl(value);
         return;
     case 0x0F4: /* DICR: writing 1 to a flag bit clears it */
         REG(off) = (value & 0x00FFFFFF) | (REG(off) & 0x7F000000 & ~(value & 0x7F000000));

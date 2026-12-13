@@ -104,8 +104,9 @@ all libgte functions the game calls (steps 214 to 216, port/libgte.c) and
 all libgs functions it calls (steps 217 and 218, port/libgs.c). Disc
 reading and the memory card had PC versions already; the program now also comes
 from the disc image (step 219). The small set-up functions of
-libgpu, libcd, libapi, libetc and libc are native too. Still original: movies
-(St*, CdRead2) and sound (Spu*), each a step of its own; the link cable
+libgpu, libcd, libapi, libetc and libc are native too, and so are the movies
+(port/movie.c; the emulated MDEC chip is gone, so a `GAME_C=0` build cannot play
+them). Still original: sound (Spu*, and the movies' sound), a step of its own; the link cable
 (func_8003D714, func_8003D0D4, func_8003D10C: two-player); debug text
 (FntPrint, FntFlush) and the dev kit's PC files (PCcreat...).
 

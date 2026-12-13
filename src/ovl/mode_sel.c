@@ -1886,7 +1886,7 @@ INCLUDE_ASM(OVL_ASM_DIR, func_80068140);
 
 #include "ovl/shared/s_mode_sel_800681B0.c"
 
-INCLUDE_ASM("asm/ovl/mode_sel/nonmatchings/mode_sel", s_mode_sel_80068230);
+#include "ovl/shared/s_mode_sel_80068230.c"
 
 #include "ovl/shared/s_mode_sel_800685A8.c"
 

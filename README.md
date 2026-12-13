@@ -6,7 +6,7 @@ US release **SCUS-94358**. The goals:
 1. A **matching** decompilation: C source that compiles to the original executable
    byte for byte.
 2. A **native PC port** (Windows): every MIPS function is statically recompiled to C
-   and runs on a small PC runtime (software GPU, GTE, MDEC, CD from your disc image).
+   and runs on a small PC runtime (software GPU, GTE, movies and data from your disc image).
    The hand-decompiled C in `src/` is compiled into the PC build directly and
    replaces the recompiled version of each function it contains, so the port
    turns into real source code as decompilation goes on.
@@ -23,9 +23,9 @@ This repository contains **no game data**. You need your own copy of the game.
 - [x] C toolchain: GCC 2.7.2 + maspsx (ASPSX 2.56), `-O2 -G0`
 - [x] Single-player game code in C: main program and all 14 overlays (most of it written to
       work, not to match byte for byte; the newest parts are not play-tested yet)
-- [ ] Still assembly: sound and music, the movie player, two-player mode, and the PsyQ libraries
+- [ ] Still assembly: sound and music, two-player mode, and the PsyQ libraries
 - [x] Native port: boots, title screen, menus with keyboard, demo race and competition events play
-- [x] Native port: intro movie (CD streaming + MDEC)
+- [x] Native port: movies, read and decoded by the PC (silent for now)
 - [x] Native port: memory card saves (`saves/card1.mcd`, standard 128 KB card image)
 - [ ] Native port: sound and 2-player (deferred)
 
