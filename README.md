@@ -22,13 +22,41 @@ This repository contains **no game data**. You need your own copy of the game.
   playing; the left stick works as the d-pad
 - ✅ Saves in `saves/card1.mcd`, a memory card file that emulators can read
 - ✅ Window of any size
-- ✅ Optional: no loading times
-- ✅ Optional: skip the Sony screen, the UEP Systems logo and the intro video
-- ❌ Two-player mode (not yet)
+- ✅ Custom settings, such as no loading times ([read below](#custom-settings-cb2ini))
 
-Keyboard: arrows = d-pad, Z = cross, X = circle, A = square, S = triangle, Enter = Start,
+---
+
+- ❌ Two-player mode (not yet)
+- ❌ Better graphics: higher resolution, widescreen, texture filtering, shaders
+- ❌ 60 fps
+- ❌ All NPCs playable
+- ❌ Extra clothes for some riders, without the cheat code
+- ❌ Music from your own MP3 files
+- ❌ Board editor as a program of its own, with picture import and export to the game
+- ❌ Course builder (maybe)
+- ❌ More boards and board types
+- ❌ More NPCs and players
+- ❌ New tricks
+
+### Keyboard
+
+Arrows = d-pad, Z = cross, X = circle, A = square, S = triangle, Enter = Start,
 Space = Select, Q/W = L1/R1, 1/2 = L2/R2, Esc = quit. If a controller's buttons are mixed up,
 change their numbers in `controller.txt`.
+
+### Custom settings (`cb2.ini`)
+
+`cb2.ini` is a text file in the game's folder: the one with `original_rom/` or `saves/`, otherwise the
+one with the exe. The game makes it at the first start and adds settings that are missing. Change it
+with a text editor and restart the game.
+
+| Setting | Values | Default | What it does |
+|---|---|---|---|
+| `disc` | path of a `.cue` or `.bin` file | not set | Your disc image (US version). Not needed if it is in `original_rom/`; otherwise the game asks for it once and writes it here |
+| `skip_loading` | `true` / `false` | `false` | `true`: no waiting for the disc. `false`: the loading screens stay about as long as on a PS1, so you can read the tricks on them |
+| `skip_intro` | `true` / `false` | `false` | `true`: no snowboard video before the title screen |
+| `skip_uep_systems` | `true` / `false` | `false` | `true`: no UEP Systems logo at the start |
+| `skip_sony_presents` | `true` / `false` | `false` | `true`: no "Sony Computer Entertainment America Presents" screen at the start |
 
 ## Status
 
@@ -46,20 +74,6 @@ change their numbers in `controller.txt`.
 - [x] Native port: memory card saves (`saves/card1.mcd`, standard 128 KB card image)
 - [x] Native port: sound effects, voices, music (from the disc image's audio tracks) and movie sound
 - [ ] Native port: 2-player (deferred)
-
-## Settings (`cb2.ini`)
-
-`cb2.ini` is a text file in the game's folder: the one with `original_rom/` or `saves/`, otherwise the
-one with the exe. The game makes it at the first start and adds settings that are missing. Change it
-with a text editor and restart the game.
-
-| Setting | Values | Default | What it does |
-|---|---|---|---|
-| `disc` | path of a `.cue` or `.bin` file | not set | Your disc image (US version). Not needed if it is in `original_rom/`; otherwise the game asks for it once and writes it here |
-| `skip_loading` | `true` / `false` | `false` | `true`: no waiting for the disc. `false`: the loading screens stay about as long as on a PS1, so you can read the tricks on them |
-| `skip_intro` | `true` / `false` | `false` | `true`: no snowboard video before the title screen |
-| `skip_uep_systems` | `true` / `false` | `false` | `true`: no UEP Systems logo at the start |
-| `skip_sony_presents` | `true` / `false` | `false` | `true`: no "Sony Computer Entertainment America Presents" screen at the start |
 
 ## Development
 
