@@ -1,5 +1,5 @@
 /* The sound without the game (soundtest.sh). The disc's music must come out of the mixer unchanged but for
- * its volume, at normal speed and in fast forward; then the sound card plays silence, and it is counted how
+ * its volume, at normal speed and in fast forward; a movie's sound keeps its speed and its place; then the sound card plays silence, and it is counted how
  * often it ran out of data. Prints "0 wrong". */
 #include "../../port/sound.c"
 
@@ -20,11 +20,11 @@ static void compare(int speed, int volume)
     static s16 out[RATE * 2], real[RATE * 2 + PER_SECTOR * 2];
     int worst = 0, peak = 0;
     sound_cd_volume(volume, volume);
-    sound_music_play(tracks[0].start + 75 * 30, 0);
+    sound_music_play(tracks[1].start + 75 * 30, 0);
     for (int i = 0; i < 100; i++)
         mix(out + i * PART * 2, PART, speed);
     for (u32 i = 0; i < 75; i++)
-        read_sector(tracks[0].start + 75 * 30 + i, (u8 *)real + i * RAW);
+        read_sector(tracks[1].start + 75 * 30 + i, (u8 *)real + i * RAW);
     for (int i = 0; i < RATE * 2; i++) {
         int d = abs(out[i] - real[i] * volume / 0x80);
         worst = d > worst ? d : worst;
@@ -35,15 +35,39 @@ static void compare(int speed, int volume)
     sound_music_stop();
 }
 
+/* Fast forward: until the first jump a movie sounds as ever, and it stays with the pictures (150 sectors a second) */
+static void movie(void)
+{
+    enum { START = 27600 + 3000, SECONDS = 4 };
+    static s16 out[2][RATE * SECONDS * 2];
+    int peak = 0;
+    for (int k = 0; k < 2; k++) {
+        int speed = k ? 3 : 1, at;
+        sound_movie(tracks[0].start + START, tracks[0].start + START + 4000);
+        for (int i = 0; i < 100 * SECONDS; i++)
+            mix(out[k] + i * PART * 2, PART, speed);
+        at = (int)(movie_lba - tracks[0].start) - START;
+        printf("movie, speed %d: sector %d after %d s, should be %d\n", speed, at, SECONDS, 150 * speed * SECONDS);
+        wrong += abs(at - 150 * speed * SECONDS) > 100;
+        sound_movie(0, 0);
+    }
+    for (int i = 0; i < 2 * RATE * SECONDS; i++)
+        peak = abs(out[0][i]) > peak ? abs(out[0][i]) : peak;
+    int same = !memcmp(out[0], out[1], 5000 * 4);
+    printf("movie: loudest %d, the same until the first jump: %d\n", peak, same);
+    wrong += !same || peak < 1000;
+}
+
 int wmain(int argc, wchar_t **argv)
 {
-    int seconds = argc > 2 ? _wtoi(argv[2]) : 10;
+    int seconds = argc > 3 ? _wtoi(argv[3]) : 10;
     InitializeCriticalSection(&lock);
     init_curve();
-    sound_set_tracks(argv + 1, 1);
+    sound_set_tracks(argv + 1, 2);
     compare(1, 0x60);
     compare(1, 0x7F);
     compare(3, 0x60);
+    movie();
     device = 1;
     CreateThread(NULL, 0, player, NULL, 0, NULL);
     Sleep(1000); /* the start */

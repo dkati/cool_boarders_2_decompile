@@ -310,10 +310,30 @@ static int next_movie_sector(void)
     return 1;
 }
 
-static void movie_sample(s32 *left, s32 *right)
+/* speed: so many times faster run the pictures. The sound keeps its speed and its height, so it falls
+   behind; after half a second it goes to the right place, quietly for an instant */
+static double movie_behind; /* samples */
+static int movie_since;     /* that went to another place */
+
+static void movie_sample(s32 *left, s32 *right, int speed)
 {
+    enum { JUMP = 10 * 2016, FADE = 200 };
     if (!movie_end)
         return;
+    movie_behind += (speed - 1) * 37800.0 / RATE;
+    if (movie_behind >= (speed > 1 ? JUMP : 2016)) {
+        for (; movie_behind >= 2016; movie_behind -= 2016)
+            if (!next_movie_sector()) {
+                movie_end = 0;
+                return;
+            }
+        movie_since = 0;
+    }
+    double loud = movie_since < FADE ? (double)movie_since++ / FADE : 1;
+    if (speed > 1) {
+        double rest = (JUMP - movie_behind) / (speed - 1) / FADE;
+        loud = rest < loud ? rest : loud;
+    }
     while (movie_pos >= 2016) {
         if (!next_movie_sector()) {
             movie_end = 0;
@@ -328,8 +348,8 @@ static void movie_sample(s32 *left, s32 *right)
         out[side] = s[1] + t * (s[2] - s[0] + t * (2 * s[0] - 5 * s[1] + 4 * s[2] - s[3] +
                                                   t * (3 * (s[1] - s[2]) + s[3] - s[0]))) / 2;
     }
-    *left += (s32)out[0];
-    *right += (s32)out[1];
+    *left += (s32)(out[0] * loud);
+    *right += (s32)(out[1] * loud);
     movie_pos += 37800.0 / RATE;
 }
 
@@ -340,6 +360,8 @@ void sound_movie(u32 lba, u32 end) /* for movie.c; end 0 = stop */
     movie_lba = lba;
     movie_end = end;
     movie_pos = 2016;
+    movie_behind = 0;
+    movie_since = 1 << 20;
     memset(movie_data, 0, sizeof movie_data);
     movie_old[0] = movie_old[1] = movie_older[0] = movie_older[1] = 0;
     LeaveCriticalSection(&lock);
@@ -348,33 +370,27 @@ void sound_movie(u32 lba, u32 end) /* for movie.c; end 0 = stop */
 /* ---- mixing and Windows ---------------------------------------------------- */
 extern volatile int game_speed; /* platform.c: fast forward */
 
-/* speed: so many times faster run the voices and the movies, like the game (and so are higher): several
-   samples become one. The music keeps its own speed */
+/* speed: of the game. Music, effects and voices keep theirs; only the movies have to know it */
 static void mix(s16 *out, int count, int speed)
 {
     EnterCriticalSection(&lock);
     while (count--) {
-        s32 music[2] = {0, 0}, sum[2] = {0, 0};
-        music_sample(&music[0], &music[1]);
-        for (int n = 0; n < speed; n++) {
-            s32 left = music[0], right = music[1];
-            movie_sample(&left, &right);
-            left = clamp16(left * mix_left / 0x80);
-            right = clamp16(right * mix_right / 0x80);
-            left = left * cd_left / 0x8000;
-            right = right * cd_right / 0x8000;
-            next_noise();
-            for (Voice *v = voices; v < voices + VOICES; v++)
-                if (v->on || v->level) {
-                    s32 s = voice_sample(v);
-                    left += s * v->left >> 14;
-                    right += s * v->right >> 14;
-                }
-            sum[0] += clamp16(left) * main_left >> 14;
-            sum[1] += clamp16(right) * main_right >> 14;
-        }
-        *out++ = (s16)(sum[0] / speed);
-        *out++ = (s16)(sum[1] / speed);
+        s32 left = 0, right = 0;
+        music_sample(&left, &right);
+        movie_sample(&left, &right, speed);
+        left = clamp16(left * mix_left / 0x80);
+        right = clamp16(right * mix_right / 0x80);
+        left = left * cd_left / 0x8000;
+        right = right * cd_right / 0x8000;
+        next_noise();
+        for (Voice *v = voices; v < voices + VOICES; v++)
+            if (v->on || v->level) {
+                s32 s = voice_sample(v);
+                left += s * v->left >> 14;
+                right += s * v->right >> 14;
+            }
+        *out++ = (s16)(clamp16(left) * main_left >> 14);
+        *out++ = (s16)(clamp16(right) * main_right >> 14);
     }
     LeaveCriticalSection(&lock);
 }

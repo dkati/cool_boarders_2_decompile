@@ -15,7 +15,7 @@ This repository contains **no game data**. You need your own copy of the game.
 - ✅ Runs on Windows from your own disc image (`.cue` or `.bin`), no emulator needed
 - ✅ Single player is 100% playable
 - ✅ Effects, voices, music and movies with sound
-- ✅ Fast forward: everything but the music goes three times faster while you hold the touchpad button (PS4/PS5 controller), the right
+- ✅ Fast forward: the game goes three times faster, with all sound at its normal speed, while you hold the touchpad button (PS4/PS5 controller), the right
   stick's button (others) or Tab; `fast_forward` in `cb2.ini` sets how fast
 - ✅ Keyboard, PS4/PS5, Xbox and other Windows controllers, also plugged in while
   playing; the left stick works as the d-pad
