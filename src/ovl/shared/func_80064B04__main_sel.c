@@ -12,7 +12,7 @@ extern u32 sd_main_sel_8007AE34;   /* held buttons */
 extern u16 sd_main_sel_8007CDA6, sd_main_sel_8007CDA8;   /* held, ports 1 and 2 */
 extern u16 sd_main_sel_8007CDAA, sd_main_sel_8007CDAC;   /* repeating */
 extern u16 sd_main_sel_8007CDAE, sd_main_sel_8007CDB0;   /* new presses */
-extern void func_80015B70();
+extern void Sound_PlayEffect();
 extern void s_main_sel_8005D7D0(u32 *tim);
 extern void *func_80066B00(ShGsOT *ot, void *p, s32 x, s32 y, s16 sel);
 extern void *func_8006688C(ShGsOT *ot, void *p, s32 x, s32 y, s16 sel);
@@ -47,7 +47,7 @@ void *func_80064B04(ShGsOT *ot, void *p, s16 sel) {
         }
         if (step != 0) {
             n += step;
-            func_80015B70(3, 0x7F);
+            Sound_PlayEffect(3, 0x7F);
             s_main_sel_8005D7D0(D_8007C188[n]);
             D_800570DC = n + D_8007C1BC;
             if (D_800570E0 >= 2 && D_800570E0 <= 4 && D_800570DE != 10) {

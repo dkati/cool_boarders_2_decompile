@@ -10,9 +10,9 @@ extern s16 D_8005AB3C;
 extern u16 D_80047DC0;
 extern s32 sd_comb_80099C40[4]; /* what each item returns */
 extern void func_80012868();
-extern void func_80015B70();
-extern void func_80017074();
-extern void func_8001728C();
+extern void Sound_PlayEffect();
+extern void Music_Play();
+extern void Music_Stop();
 extern u32 s_comb_80075A68(void);
 extern s32 s_comb_80075AFC(u32 pad);
 extern void *func_8001DE20();
@@ -36,7 +36,7 @@ s32 s_comb_8008DB08(s32 a0, s32 *val, s32 a2) {
     ret[1] = sd_comb_80099C40[1];
     ret[2] = sd_comb_80099C40[2];
     ret[3] = sd_comb_80099C40[3];
-    func_80017074(0x12, 2);
+    Music_Play(0x12, 2);
     func_80012868(db, 0x2000);
     db[0].ot = ot0;
     db[1].ot = ot1;
@@ -57,7 +57,7 @@ s32 s_comb_8008DB08(s32 a0, s32 *val, s32 a2) {
         hit[1] = pad[1] ^ (old[1] & pad[1]);
         if (sub == 0) {
             if ((hit[0] & 0x40) || (hit[1] & 0x40)) {
-                func_80015B70(0x12, 0x80);
+                Sound_PlayEffect(0x12, 0x80);
                 if (item == 1) {
                     sub = 1;
                 } else {
@@ -65,24 +65,24 @@ s32 s_comb_8008DB08(s32 a0, s32 *val, s32 a2) {
                 }
             } else if ((hit[0] & 0x1000) || (hit[1] & 0x1000)) {
                 if (item > 0) {
-                    func_80015B70(0x11, 0x80);
+                    Sound_PlayEffect(0x11, 0x80);
                     item--;
                 }
             } else if (((hit[0] & 0x4000) || (hit[1] & 0x4000)) && item < 3) {
-                func_80015B70(0x11, 0x80);
+                Sound_PlayEffect(0x11, 0x80);
                 item++;
             }
         } else {
             if ((hit[0] & 0x40) || (hit[1] & 0x40)) {
-                func_80015B70(0x12, 0x80);
+                Sound_PlayEffect(0x12, 0x80);
                 sub = 0;
             } else if ((hit[0] & 0x1000) || (hit[1] & 0x1000)) {
                 if (v > 0) {
-                    func_80015B70(0x11, 0x80);
+                    Sound_PlayEffect(0x11, 0x80);
                     v--;
                 }
             } else if (((hit[0] & 0x4000) || (hit[1] & 0x4000)) && v < 3) {
-                func_80015B70(0x11, 0x80);
+                Sound_PlayEffect(0x11, 0x80);
                 v++;
             }
         }
@@ -103,7 +103,7 @@ s32 s_comb_8008DB08(s32 a0, s32 *val, s32 a2) {
     func_8001F378(db[0].pk);
     func_8001F378(db[1].pk);
     D_8004534C = buf;
-    func_8001728C();
+    Music_Stop();
     if (*val != v) {
         *val = v;
     }

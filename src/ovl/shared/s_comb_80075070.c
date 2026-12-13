@@ -10,7 +10,7 @@ typedef struct {
     s32 v[4];
 } S80075070_V;
 extern void s_comb_80060940();
-extern void s_comb_80069D84();
+extern void Rider_Cry();
 
 #ifdef OVL_VS
 #define FALL_SOUND 0xE
@@ -44,7 +44,7 @@ void s_comb_80075070(void *p, s32 t, S80075070_V *v) {
             H(0xCD6 - 0)++;
         }
         if (quiet == 0 && snd != 0) {
-            s_comb_80069D84(FALL_SOUND, ch);
+            Rider_Cry(FALL_SOUND, ch);
         }
     }
 }

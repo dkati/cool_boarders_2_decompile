@@ -9,7 +9,7 @@
 extern s32 D_8005AB5C;         /* link cable: 1 leads, 2 follows, -1 broken */
 extern u32 *D_80058ACC;        /* next free primitive */
 extern u16 D_80047D10;         /* save to the memory card without asking */
-extern u16 D_80057FBA, D_80057FBC, D_80057FBE; /* volumes */
+extern u16 g_PhraseVolume, g_EffectVolume, g_MusicVolume; /* volumes */
 extern u8 D_800714B8, D_800714BC; /* link cable: this side's state, the other's */
 extern s16 D_800714A0;         /* -1: no pad in port 2 */
 extern s16 D_80082C7E;         /* the options are open */
@@ -17,7 +17,7 @@ typedef struct { u8 b[26]; } ModeSaved;
 typedef struct { u8 b[10]; } ModeSaved2;
 extern ModeSaved D_80082C48;   /* name and progress as they are on the card */
 extern ModeSaved2 D_80082C68;  /* and the volumes */
-extern ModeSaved2 D_80057FB8;
+extern ModeSaved2 g_CdVolume;
 extern u32 *D_80071510[6][72]; /* the moving pictures of the items; 5: snow on the screen */
 extern s16 D_80071BD0[6];      /* pictures of each */
 extern u16 sd_main_sel_8007CDA6, sd_main_sel_8007CDAA, sd_main_sel_8007CDAE, sd_main_sel_8007CDB0;
@@ -27,12 +27,12 @@ extern int rand();
 extern int strlen();
 extern int sprintf();
 extern s32 func_80045300();    /* memcmp */
-extern void func_80015948();   /* sound: load */
-extern void func_80015B70();   /* sound: effect */
-extern void func_80015E18();   /* sound: voice */
-extern void func_80015EC8();   /* sound: volumes */
-extern void func_80017074();   /* music: play */
-extern void func_8001728C();   /* music: stop */
+extern void Sound_LoadFromMemory();   /* sound: load */
+extern void Sound_PlayEffect();   /* sound: effect */
+extern void Sound_PlayPhraseOn();   /* sound: voice */
+extern void Sound_SetVolumes();   /* sound: volumes */
+extern void Music_Play();   /* music: play */
+extern void Music_Stop();   /* music: stop */
 extern void *func_8001579C(void);
 extern void func_80018264(void);
 extern void func_8001BF08();
@@ -162,7 +162,7 @@ static void *_sprite(ShGsOT *ot, void *p, s32 deep, s32 px, s32 py, s32 cx, s32 
 /* Name, progress and volumes as they are now count as saved */
 static void _set_saved(void) {
     D_80082C48 = *(ModeSaved *)&g_Setup->unk2C;
-    D_80082C68 = D_80057FB8;
+    D_80082C68 = g_CdVolume;
 }
 
 static s32 _linked(void) {
@@ -184,7 +184,7 @@ s16 ovl_mode_sel_entry(GameState *state) {
     s32 all, more, i, r;
     void *image;
 
-    func_80015948(state->unkC[3], 2, state->unkC[4], 3);
+    Sound_LoadFromMemory(state->unkC[3], 2, state->unkC[4], 3);
     func_8001F378((void *)state->unkC[3]);
     func_8001F378((void *)state->unkC[4]);
 #ifdef PORT
@@ -214,7 +214,7 @@ s16 ovl_mode_sel_entry(GameState *state) {
     do {
         how = 0;
         item = 0;
-        func_80015E18(0x20000, 0);
+        Sound_PlayPhraseOn(0x20000, 0);
         D_800714B8 = 0;
         D_800714BC = 0;
         func_8001EEE0((u16 *)state->unkC[0]);
@@ -249,7 +249,7 @@ s16 ovl_mode_sel_entry(GameState *state) {
                 break;
             }
             if (sd_main_sel_8007CDAE & 0x840) {
-                func_80015E18(0x20000, 1);
+                Sound_PlayPhraseOn(0x20000, 1);
                 D_800714B8 = 1;
                 break;
             }
@@ -273,7 +273,7 @@ s16 ovl_mode_sel_entry(GameState *state) {
             break;
         }
 
-        func_80017074(2, 2);
+        Music_Play(2, 2);
         D_800714B8 = 0xFF;
         D_800714BC = 0xFF;
         func_8001BF08();
@@ -312,11 +312,11 @@ s16 ovl_mode_sel_entry(GameState *state) {
                     continue;
                 }
                 if (g_Setup->unk34 < 10 && all && (sd_main_sel_8007CDA6 & 0xF)) {
-                    func_80015E18(0x20000, 1);
+                    Sound_PlayPhraseOn(0x20000, 1);
                     g_Setup->unk34 = 10;
                 }
                 if (g_Setup->unk36 < 10 && more && (sd_main_sel_8007CDA6 & 0xF)) {
-                    func_80015E18(0x20000, 0x10);
+                    Sound_PlayPhraseOn(0x20000, 0x10);
                     g_Setup->unk36 = 10;
                     g_Setup->unk3C = 1;
                     g_Setup->unk26 = 1;
@@ -334,7 +334,7 @@ s16 ovl_mode_sel_entry(GameState *state) {
                 break;
             }
         }
-        func_8001728C();
+        Music_Stop();
     } while (how == 0);
 
     func_8001F378((void *)state->unk8);
@@ -379,7 +379,7 @@ INCLUDE_ASM(OVL_ASM_DIR, ovl_mode_sel_entry);
 
 #ifdef NON_MATCHING
 static void _cheer(void) {
-    func_80015E18(0x20000, rand() % 2 + 15);
+    Sound_PlayPhraseOn(0x20000, rand() % 2 + 15);
 }
 #endif
 
@@ -413,7 +413,7 @@ s16 func_8005B3C8(s16 state) {
             } else if ((state & 0x30) && (state & 0xF) == 3) {
                 if (g_Setup->unk28 != 0) {
                     heard = 1;
-                    func_80015E18(0x20000, 1);
+                    Sound_PlayPhraseOn(0x20000, 1);
                 }
                 if (g_Setup->unk3C != 0 && (held & 8)) {
                     g_Setup->unk26 = 1;
@@ -425,34 +425,34 @@ s16 func_8005B3C8(s16 state) {
             }
         }
         if ((state & 0xF) == 3 && (state & 0x20) && D_800714A0 != 0) { /* no second pad */
-            func_80015B70(6, 0x7F);
+            Sound_PlayEffect(6, 0x7F);
             state &= 0x7FFF;
             heard = 1;
         }
         if (!heard) {
-            func_80015B70(4, 0x7F);
+            Sound_PlayEffect(4, 0x7F);
         }
     } else if (press & 0x30) {
         state = state & 0xF0 ? state & 0xF : state | 0x4000;
-        func_80015B70(5, 0x7F);
+        Sound_PlayEffect(5, 0x7F);
     } else if (press & 0x5000) {
         if (state < 6) {
             state = press & 0x1000 ? up[state] : down[state];
-            func_80015B70(0, 0x7F);
+            Sound_PlayEffect(0, 0x7F);
         }
     } else if (!(state & 0xF0)) {
         if ((press & 0xA000) && (state == 4 || state == 5)) {
             state = 9 - state;
-            func_80015B70(0, 0x7F);
+            Sound_PlayEffect(0, 0x7F);
         }
     } else {
         if (press & 0x8000) {
             state = (state & 0xF) | (state & 0x10 ? 0x20 : 0x10);
-            func_80015B70(3, 0x7F);
+            Sound_PlayEffect(3, 0x7F);
         }
         if (press & 0x2000) {
             state = (state & 0xF) | (state & 0x10 ? 0x20 : 0x10);
-            func_80015B70(3, 0x7F);
+            Sound_PlayEffect(3, 0x7F);
         }
     }
     return state;
@@ -730,9 +730,9 @@ void func_8005CC60(s16 reset) {
             D_80071464 = 0;
             if (++D_80071460 == 3 || want[D_8007145C][D_80071460] == 0) {
                 D_80071460 = 0;
-                func_80015E18(0x20000, 1);
+                Sound_PlayPhraseOn(0x20000, 1);
                 if (++D_8007145C == 6) {
-                    func_80015E18(0x20000, 1);
+                    Sound_PlayPhraseOn(0x20000, 1);
                     g_Setup->unk22 = 1;
                 }
             }
@@ -1245,7 +1245,7 @@ s16 func_80064668(ShGsOT *ot) {
         }
         if ((sd_main_sel_8007CDB0 & 0x100) && g_Setup->unk3C != 0) { /* select on pad 2 */
             s_mode_sel_800681B0(2);
-            func_80017074(2, 2);
+            Music_Play(2, 2);
             after_movie = 1;
             continue;
         }
@@ -1387,7 +1387,7 @@ s16 func_80065BD4(s16 sel) {
     s32 n = sel;
 
     if (press & 0x40) {
-        func_80015B70(4, 0x7F);
+        Sound_PlayEffect(4, 0x7F);
         return sel | 0x8000;
     }
     if (press & 0x1000) {
@@ -1406,12 +1406,12 @@ s16 func_80065BD4(s16 sel) {
             n = 4;
         }
     } else if (press & 0x30) {
-        func_80015B70(5, 0x7F);
+        Sound_PlayEffect(5, 0x7F);
         return sel | 0x4000;
     } else {
         return sel;
     }
-    func_80015B70(0, 0x7F);
+    Sound_PlayEffect(0, 0x7F);
     return n;
 }
 #else
@@ -1426,9 +1426,9 @@ void func_80065D70(ShGsOT *ot) {
     s32 was = 0;
     s32 move;
 
-    value[0] = D_80057FBE;
-    value[1] = D_80057FBA;
-    value[2] = D_80057FBC;
+    value[0] = g_MusicVolume;
+    value[1] = g_PhraseVolume;
+    value[2] = g_EffectVolume;
     for (;;) {
         D_80058ACC = func_80065094(ot, D_80058ACC, 6);
         D_80058ACC = func_800665D0(ot, D_80058ACC, sel);
@@ -1436,18 +1436,18 @@ void func_80065D70(ShGsOT *ot) {
         D_80058ACC = func_800672D0(ot, D_80058ACC, "Exit", 0x9C, 0xC0);
         D_80058ACC = s_main_sel_8007438C(ot, D_80058ACC, 0x84, 0xBE, 0x40);
         func_8005C7D4(ot);
-        func_80015EC8(value[2], value[1], value[0]);
+        Sound_SetVolumes(value[2], value[1], value[0]);
         move = (sd_main_sel_8007CDA6 & 0xA000) != 0;
         if (!move && was) {
             if (sel == 1) {
-                func_80015E18(0x20000, 1);
+                Sound_PlayPhraseOn(0x20000, 1);
             } else if (sel == 2) {
-                func_80015B70(4, 0x7F);
+                Sound_PlayEffect(4, 0x7F);
             }
         }
         was = move;
         if (sd_main_sel_8007CDAE & 0x40) {
-            func_80015B70(4, 0x7F);
+            Sound_PlayEffect(4, 0x7F);
             return;
         }
         if (sd_main_sel_8007CDAA & 0x2000) {
@@ -1461,12 +1461,12 @@ void func_80065D70(ShGsOT *ot) {
         } else if (sd_main_sel_8007CDAE & 0x1000) {
             if (sel > 0) {
                 sel--;
-                func_80015B70(0, 0x7F);
+                Sound_PlayEffect(0, 0x7F);
             }
         } else if (sd_main_sel_8007CDAE & 0x4000) {
             if (sel < 2) {
                 sel++;
-                func_80015B70(0, 0x7F);
+                Sound_PlayEffect(0, 0x7F);
             }
         }
     }
@@ -1490,28 +1490,28 @@ void func_80066018(ShGsOT *ot) {
             continue;
         }
         if (sd_main_sel_8007CDAE & 0x40) {
-            func_80015B70(4, 0x7F);
+            Sound_PlayEffect(4, 0x7F);
             switch (sel) {
             case 0: func_80068B2C(0, 0, 0, 0); break;
             case 1: func_8006CD48(-1); break;
             case 2: func_8006B7DC(10, -1); break;
             case 3: s_hp_8008836C(-1); break;
             }
-            func_80015B70(5, 0x7F);
+            Sound_PlayEffect(5, 0x7F);
             back = 1;
             continue;
         }
         if (sd_main_sel_8007CDAE & 0x30) {
-            func_80015B70(5, 0x7F);
+            Sound_PlayEffect(5, 0x7F);
             return;
         }
         if ((sd_main_sel_8007CDAE & 0x1000) && sel > 0) {
             sel--;
-            func_80015B70(0, 0x7F);
+            Sound_PlayEffect(0, 0x7F);
         }
         if ((sd_main_sel_8007CDAE & 0x4000) && sel < 3) {
             sel++;
-            func_80015B70(0, 0x7F);
+            Sound_PlayEffect(0, 0x7F);
         }
     }
 }
@@ -1548,7 +1548,7 @@ void func_80066208(ShGsOT *ot) {
         D_80058ACC = func_8006717C(ot, D_80058ACC, text, pos);
         func_8005C7D4(ot);
         if (sd_main_sel_8007CDAE & 0x40) {
-            func_80015B70(4, 0x7F);
+            Sound_PlayEffect(4, 0x7F);
             if (++pos > 4) {
                 for (i = 0; i < 4 && text[i] == '?'; i++) {
                 }
@@ -1560,19 +1560,19 @@ void func_80066208(ShGsOT *ot) {
             }
         }
         if (sd_main_sel_8007CDAA & 0x8000) {
-            func_80015B70(1, 0x7F);
+            Sound_PlayEffect(1, 0x7F);
             if (--no[pos - 1] < 0) {
                 no[pos - 1] = 0x2E;
             }
         }
         if (sd_main_sel_8007CDAA & 0x2000) {
-            func_80015B70(1, 0x7F);
+            Sound_PlayEffect(1, 0x7F);
             if (++no[pos - 1] >= 0x2F) {
                 no[pos - 1] = 0;
             }
         }
         if (sd_main_sel_8007CDAE & 0x30) {
-            func_80015B70(5, 0x7F);
+            Sound_PlayEffect(5, 0x7F);
             if (--pos <= 0) {
                 return;
             }
@@ -1736,7 +1736,7 @@ void *func_80067878(ShGsOT *ot, void *p, s16 *state) {
 
     if (*state == 2 || *state == 5) {
         if (*state == 2 && func_80045300(&D_80082C48, &g_Setup->unk2C, 26) == 0
-            && func_80045300(&D_80082C68, &D_80057FB8, 4) == 0) {
+            && func_80045300(&D_80082C68, &g_CdVolume, 4) == 0) {
             *state = 0;
             return p;
         }
@@ -1859,7 +1859,7 @@ void *func_80067878(ShGsOT *ot, void *p, s16 *state) {
     }
     if (*state == 0 || *state == -1) {
         D_80082C48 = *(ModeSaved *)&g_Setup->unk2C;
-        *(u32 *)&D_80082C68 = *(u32 *)&D_80057FB8;
+        *(u32 *)&D_80082C68 = *(u32 *)&g_CdVolume;
     }
     return p;
 }
@@ -1886,7 +1886,7 @@ INCLUDE_ASM(OVL_ASM_DIR, func_80068140);
 
 #include "ovl/shared/s_mode_sel_800681B0.c"
 
-#include "ovl/shared/s_mode_sel_80068230.c"
+#include "ovl/shared/Movie_Play.c"
 
 #include "ovl/shared/s_mode_sel_800685A8.c"
 
@@ -2046,7 +2046,7 @@ s32 func_80068B2C(s32 closing, s32 course, s32 item, s32 *news) {
     st[2] = 0;
     st[4] = 0;
     if (closing == 1) {
-        func_80015B70(4, 0x80);
+        Sound_PlayEffect(4, 0x80);
         st[2] = 1;
         st[4] = 20;
     }
@@ -2084,15 +2084,15 @@ void *func_80068E34(u_long *ot, void *p, s32 hit, s32 *st, s32 x, s32 y) {
         if (hit & 0x830) {
             state = -1;
         } else if (hit & 0x40) {
-            func_80015B70(4, 0x80);
+            Sound_PlayEffect(4, 0x80);
             state = 2;
             timer = 20;
         } else if ((hit & 0x1000) && st[3] > 0) {
-            func_80015B70(1, 0x80);
+            Sound_PlayEffect(1, 0x80);
             st[5] = 0;
             st[3]--;
         } else if ((hit & 0x4000) && st[3] < 2) {
-            func_80015B70(1, 0x80);
+            Sound_PlayEffect(1, 0x80);
             st[5] = 0;
             st[3]++;
         } else {
@@ -2114,7 +2114,7 @@ void *func_80068E34(u_long *ot, void *p, s32 hit, s32 *st, s32 x, s32 y) {
             break;
         }
         if (hit & 0x70) {
-            func_80015B70(4, 0x80);
+            Sound_PlayEffect(4, 0x80);
             state = 1;
             timer = 20;
             slide = 0;
@@ -2130,7 +2130,7 @@ void *func_80068E34(u_long *ot, void *p, s32 hit, s32 *st, s32 x, s32 y) {
             course = st[0] + 1;
         }
         if (course >= 0) {
-            func_80015B70(5, 0x80);
+            Sound_PlayEffect(5, 0x80);
             slide = 30;
         }
     }
@@ -2247,7 +2247,7 @@ void *func_8006BAB4(u_long *ot, void *p, s32 hit, s32 *st, s32 x, s32 y) {
             course = st[0] + 1;
         }
         if (course >= 0) {
-            func_80015B70(5, 0x80);
+            Sound_PlayEffect(5, 0x80);
         }
     }
     p = _records_title(ot, p, &title, &font, D_80047DEC[st[0]], D_80047DEC[st[1]], st[5], x, y);

@@ -28,7 +28,7 @@
 #if defined(OVL_OMT) || defined(OVL_SBC1)
 #define SOUND_ON s_omt_8005F918
 #else
-#define SOUND_ON s_comb_80060728
+#define SOUND_ON RaceSound_Resume
 #endif
 #if defined(OVL_TM) || defined(OVL_SBC2)
 #define COUNTDOWN /* the riders stand at the start until it ends */
@@ -85,25 +85,25 @@ extern u8 *sd_comb_800A5B10[3];
 extern s32 GsGetActiveBuff();
 extern void ClearOTagR(u32 *ot, int n);
 extern void func_8002F750();
-extern void func_80015C8C();
-extern void func_80015D84();
-extern void func_80015F98();
-extern void func_80016860();
-extern void func_80017074();
-extern void func_8001728C();
-extern void func_8001742C();
+extern void Sound_PlayEffectOn();
+extern void Sound_SetVoiceVolume();
+extern void Sound_ClearPaused();
+extern void SoundQueue_AddEffect();
+extern void Music_Play();
+extern void Music_Stop();
+extern void Music_FadeOut();
 extern s32 func_8001BCB4();
 extern void func_8001E414();
 extern void *func_8001F1A0();
 extern s32 func_8001F378(void *ptr);
-extern void s_comb_8007E048();
-extern void s_comb_8007E174();
+extern void BoardSound_Start();
+extern void BoardSound_Stop();
 extern void s_omt_80071CD0();
 extern void s_comb_80060940();
 extern u32 s_comb_80075A68(void);
 extern s32 s_comb_80075AFC(u32 pad);
 extern void s_comb_80096D78();
-extern void s_comb_800606F0();
+extern void RaceSound_Pause();
 extern void SOUND_ON(void);
 extern void RELEASE_POSE();
 extern void END_POSE();
@@ -115,7 +115,7 @@ extern void s_comb_8009624C(s32 i, s32 on, u8 r, u8 g, u8 b);
 extern void s_comb_80095F24();
 extern s32 s_comb_80074750();
 extern void s_comb_80074230(void);
-extern void s_comb_80069D40();
+extern void Speaker_Say();
 extern s32 s_bp_8005F5BC();
 extern void s_comb_80076814();
 extern void s_comb_8005D774();
@@ -303,8 +303,8 @@ s32 s_bp_8005BCE0(s32 mode, s32 time) {
     late[0] = late[1] = 150;
     fade_at = time - 51;
     sd_omt_80099974 = mode;
-    func_80015C8C(0x5CE, 0x100000, 0x21, 0);
-    s_comb_8007E048(4, 0);
+    Sound_PlayEffectOn(0x5CE, 0x100000, 0x21, 0);
+    BoardSound_Start(4, 0);
     sd_comb_8009A398 = I32(r, RO(0xE10)) + *(s32 *)sd_comb_800A5AE0;
 #ifdef OVL_SBC2
     {
@@ -315,21 +315,21 @@ s32 s_bp_8005BCE0(s32 mode, s32 time) {
             sd_comb_8009A398 += more;
         }
         if (round >= I16(race, 0x2A) - 1) {
-            s_comb_80069D40(0x11);
+            Speaker_Say(0x11);
         } else if (round == 0 || round == 2 || round == 8) {
-            s_comb_80069D40(0xD);
+            Speaker_Say(0xD);
         } else if (round == 1 || round == 3 || round == 6) {
-            s_comb_80069D40(0xE);
+            Speaker_Say(0xE);
         } else if (round == 4 || round == 5) {
-            s_comb_80069D40(0xF);
+            Speaker_Say(0xF);
         } else {
-            s_comb_80069D40(0x10);
+            Speaker_Say(0x10);
         }
     }
 #elif defined(OVL_TM)
-    s_comb_80069D40(0);
+    Speaker_Say(0);
 #elif defined(ENDS_BY_ITSELF)
-    func_80017074(0xE, 2);
+    Music_Play(0xE, 2);
 #endif
 #ifdef OVL_SBC1
     func_8005F5C8(-1);
@@ -380,7 +380,7 @@ s32 s_bp_8005BCE0(s32 mode, s32 time) {
     playing = state != 3;
 #if !defined(COUNTDOWN) && !defined(ENDS_BY_ITSELF)
     if (race->pad16 >= 0) {
-        func_80017074(race->pad16, 2);
+        Music_Play(race->pad16, 2);
     }
 #endif
 
@@ -462,7 +462,7 @@ s32 s_bp_8005BCE0(s32 mode, s32 time) {
                 s32 v;
 
                 if (I32(r, RO(0xCBC)) == fade_at) {
-                    func_8001742C(4, 0xFF);
+                    Music_FadeOut(4, 0xFF);
                 }
                 v = sd_comb_800A5D90 + fade;
                 if (v >= 0x100) {
@@ -484,7 +484,7 @@ s32 s_bp_8005BCE0(s32 mode, s32 time) {
             resume = 0;
             choice = -1;
             who = -1;
-            s_comb_800606F0();
+            RaceSound_Pause();
         }
 #if defined(OVL_BP)
         if (hit & sd_comb_8009FF6C) {
@@ -511,8 +511,8 @@ s32 s_bp_8005BCE0(s32 mode, s32 time) {
                     who = -1;
                 }
                 if (state == 1 || state == 2) {
-                    func_80016860(0x16, 0x80);
-                    s_comb_800606F0();
+                    SoundQueue_AddEffect(0x16, 0x80);
+                    RaceSound_Pause();
                 }
             }
 #ifdef OVL_SBC2
@@ -555,9 +555,9 @@ s32 s_bp_8005BCE0(s32 mode, s32 time) {
                 I16(o, 0x768) = 0;
                 if (i == 0 && music == 0) {
                     /* off they go */
-                    func_8001728C();
+                    Music_Stop();
                     if (race->pad16 >= 0) {
-                        func_80017074(race->pad16, 2);
+                        Music_Play(race->pad16, 2);
                     }
                     music = -1;
                 }
@@ -635,7 +635,7 @@ s32 s_bp_8005BCE0(s32 mode, s32 time) {
                 slow = 150;
             }
             if (slow == 0) {
-                s_comb_80069D40(SAY_SLOW);
+                Speaker_Say(SAY_SLOW);
                 slow = 150;
             }
             if (sd_comb_8009FFB0 >= 0) {
@@ -653,7 +653,7 @@ s32 s_bp_8005BCE0(s32 mode, s32 time) {
                 if (left >= 0) {
                     I32(o, RO(0x808)) = left;
                     if (left / 1000 == 10 && last_left / 1000 != 10) {
-                        s_comb_80069D40(SAY_TEN);
+                        Speaker_Say(SAY_TEN);
                     }
                     late[i] = 30;
                 } else {
@@ -691,22 +691,22 @@ s32 s_bp_8005BCE0(s32 mode, s32 time) {
                     spot[2] = 0;
 #if defined(OVL_BP)
                     if (say != 4) {
-                        s_comb_80069D40(say);
+                        Speaker_Say(say);
                     }
 #elif defined(OVL_SBC2)
                     if (say != -1) {
-                        s_comb_80069D40(say);
+                        Speaker_Say(say);
                     }
 #elif defined(OVL_FREE)
                     if (say == 4 || say == 0xD) {
                         I32(r, 0x7D4) = 0;
                     }
-                    s_comb_80069D40(say);
+                    Speaker_Say(say);
 #else
                     if (say == -1) {
                         I32(r, 0x7D4) = 0;
                     }
-                    s_comb_80069D40(say);
+                    Speaker_Say(say);
 #endif
                 }
             }
@@ -727,7 +727,7 @@ s32 s_bp_8005BCE0(s32 mode, s32 time) {
             if (wind < 0) {
                 wind = 0;
             }
-            func_80015D84(0x100000, state == resume ? wind : 0);
+            Sound_SetVoiceVolume(0x100000, state == resume ? wind : 0);
             break;
         case 6:
         case 7:
@@ -761,7 +761,7 @@ s32 s_bp_8005BCE0(s32 mode, s32 time) {
             sd_bp_8009D664 = 5;
         }
         if (faded == 0 && resume == 0 && I32(r, RO(0x88C)) == -1) {
-            func_8001742C(0x20);
+            Music_FadeOut(0x20);
             faded = -1;
         }
 #endif
@@ -779,7 +779,7 @@ s32 s_bp_8005BCE0(s32 mode, s32 time) {
     if (sd_omt_80099974 == 6) {
         sd_bp_8009D664 = 8;
     }
-    func_8001742C(4);
+    Music_FadeOut(4);
     SpuSetKey(0, 0x1880FF);
     switch (sd_bp_8009D664) {
     case 5: /* finished */
@@ -817,7 +817,7 @@ s32 s_bp_8005BCE0(s32 mode, s32 time) {
     case 4: /* out of time */
     case 6:
     case 7: /* given up */
-        s_comb_8007E174(0);
+        BoardSound_Stop(0);
 #if defined(OVL_FREE)
         s_comb_80073F68(r, RIDER2, sd_bp_8009D664 == 6 ? -1 : sd_bp_8009D664 == 7 ? -2 : 0);
 #elif defined(OVL_SBC2)
@@ -844,7 +844,7 @@ s32 s_bp_8005BCE0(s32 mode, s32 time) {
     DrawSync(0);
     func_8001F378(sd_comb_800A4A20[0]);
     func_8001F378(sd_comb_800A4A20[1]);
-    func_8001728C();
+    Music_Stop();
     SpuSetKey(0, 0x7F0000);
 #ifdef OVL_FREE
     I16(sd_comb_800A5D5C, 0x20) = ghost;
@@ -882,8 +882,8 @@ s32 s_bp_8005BCE0(s32 mode, s32 time) {
 #else
     res = func_800615B0(D_800580A4, board_a, board_b);
 #endif
-    func_8001728C();
-    func_80015F98();
+    Music_Stop();
+    Sound_ClearPaused();
     SpuSetKey(0, 0x7F80FF);
     return (s16)res;
 }

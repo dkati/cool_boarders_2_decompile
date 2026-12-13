@@ -49,8 +49,8 @@ void s_comb_8005D774(s32 paused, s32 mode, s32 draw) {
         s_comb_8005DE24((ShWidget *)sd_comb_800A5D0C[0], 0, (RECT *)&sd_comb_800A4A14[2], 0, 0, 0);
     }
     DrawOTag((u_long *)(sd_comb_800A5D0C[0]->org + 0x7FF));
-    func_80016748();
-    func_80016AEC();
+    Speech_Update();
+    SoundQueue_Play();
 }
 #else
 INCLUDE_ASM(OVL_ASM_DIR, s_comb_8005D774);

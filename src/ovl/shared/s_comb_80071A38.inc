@@ -99,7 +99,7 @@ static s32 s_comb_80071A38_post(u8 *r, u8 *late, s32 *from, s32 *to, s32 *at, u3
             sd_comb_800A5D10 = 0;
         }
     } else if (a > far && sd_comb_800A5D5C->unk14 != 8 && (s8)late[0x491E] == 0) {
-        func_80016860(0x1F, late[0x491F]); /* close by */
+        SoundQueue_AddEffect(0x1F, late[0x491F]); /* close by */
     }
     return ret;
 }

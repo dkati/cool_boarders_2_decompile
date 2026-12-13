@@ -65,13 +65,13 @@ extern u16 D_80047D10;         /* save to the memory card without asking */
 extern u16 sd_main_sel_8007CDA6, sd_main_sel_8007CDA8, sd_main_sel_8007CDAA;
 extern u16 sd_main_sel_8007CDAC, sd_main_sel_8007CDAE, sd_main_sel_8007CDB0;
 extern u32 sd_main_sel_8007AE2C, sd_main_sel_8007AE34;
-extern void func_80015948();   /* sound: load */
-extern void func_80015C8C();   /* sound: play */
-extern void func_80015D84();   /* sound: volume */
-extern void func_80015E18();   /* sound: voice */
-extern void func_80017044();   /* music: find */
-extern void func_80017074();   /* music: play */
-extern void func_8001728C();   /* music: stop */
+extern void Sound_LoadFromMemory();   /* sound: load */
+extern void Sound_PlayEffectOn();   /* sound: play */
+extern void Sound_SetVoiceVolume();   /* sound: volume */
+extern void Sound_PlayPhraseOn();   /* sound: voice */
+extern void Music_SeekTune();   /* music: find */
+extern void Music_Play();   /* music: play */
+extern void Music_Stop();   /* music: stop */
 extern s32 func_80018808(void); /* save */
 extern s32 func_8001F378(void *ptr);
 extern void *func_8001F1A0();
@@ -145,7 +145,7 @@ s32 ovl_ending_entry(GameState *state) {
     u32 *pictures;
     s32 i, j;
 
-    func_80015948(state->unkC[4], 0x29, state->unkC[5], 0x2A);
+    Sound_LoadFromMemory(state->unkC[4], 0x29, state->unkC[5], 0x2A);
     func_8001F378((void *)state->unkC[4]);
     func_8001F378((void *)state->unkC[5]);
     func_8005B158(ot);
@@ -401,10 +401,10 @@ void func_8005B780(ShGsOT *ot, EndPiece *scene, EndRider *rider) {
     view.rz = 0;
     view.super = 0;
     GsSetRefView2(&view);
-    func_80017044(0x13);
+    Music_SeekTune(0x13);
     CdSync(0, 0);
     _camera(at, winner, -0x1C00, -0x380, -0xC00);
-    func_80015C8C(0x5CE, 0x100000, 0, 0); /* the crowd */
+    Sound_PlayEffectOn(0x5CE, 0x100000, 0, 0); /* the crowd */
 
     /* out of the white, past the podium */
     for (t = 0; !skip; t++) {
@@ -414,11 +414,11 @@ void func_8005B780(ShGsOT *ot, EndPiece *scene, EndRider *rider) {
         }
         func_8005AEDC(ot, 1);
         if (t == 0x37) {
-            func_80017074(0x13, 1);
+            Music_Play(0x13, 1);
         }
         if (t < 0x40) {
             vol = t * 16 / 30;
-            func_80015D84(0x100000, vol);
+            Sound_SetVoiceVolume(0x100000, vol);
         } else if (t < 0x108) {
             at[0] += 0x1C;
             at[2] += 2;
@@ -437,13 +437,13 @@ void func_8005B780(ShGsOT *ot, EndPiece *scene, EndRider *rider) {
         _award_scene(ot, scene, rider, &view, at, move, 1);
         func_8005AEDC(ot, 1);
         if (++t == 50) {
-            func_80015E18(0x10000, g_Setup->unk58 + 4);
+            Sound_PlayPhraseOn(0x10000, g_Setup->unk58 + 4);
         }
         if (t >= 61) {
             break;
         }
         vol = vol > 2 ? vol - 2 : 0;
-        func_80015D84(0x100000, vol);
+        Sound_SetVoiceVolume(0x100000, vol);
         skip = _skip();
     }
 
@@ -480,7 +480,7 @@ void func_8005B780(ShGsOT *ot, EndPiece *scene, EndRider *rider) {
         } else if (t == 10) {
             _camera(at, winner, 0, -0x300, -0x1400);
         } else if (t == 15) {
-            func_80015E18(0x10000, who);
+            Sound_PlayPhraseOn(0x10000, who);
         } else if (t == 25) {
             move[0] = move[1] = move[2] = 1;
         } else if (t >= 41) {
@@ -491,8 +491,8 @@ void func_8005B780(ShGsOT *ot, EndPiece *scene, EndRider *rider) {
 
     /* the points of all courses scroll up while the camera leaves */
     if (!skip) {
-        func_80015C8C(0x5CE, 0x100000, 1, 0x40);
-        func_80015E18(0x10000, who + 7);
+        Sound_PlayEffectOn(0x5CE, 0x100000, 1, 0x40);
+        Sound_PlayPhraseOn(0x10000, who + 7);
     }
     for (t = 0; !skip; t++) {
         buf = GsGetActiveBuff();
@@ -518,7 +518,7 @@ void func_8005B780(ShGsOT *ot, EndPiece *scene, EndRider *rider) {
             at[1] -= 5;
             at[2] -= 10;
         } else if (t < 921) {
-            func_80015D84(0x100000, 0x40 - (t - 400) / 2);
+            Sound_SetVoiceVolume(0x100000, 0x40 - (t - 400) / 2);
             at[2] -= 4;
             view.vr[1] -= 4 + (t - 400) / 10;
         } else {
@@ -526,8 +526,8 @@ void func_8005B780(ShGsOT *ot, EndPiece *scene, EndRider *rider) {
         }
         skip = _skip() || ((sd_main_sel_8007CDA6 & 0x100) && (sd_main_sel_8007CDA6 & 0x800));
     }
-    func_8001728C();
-    func_80015D84(0x100000, 0);
+    Music_Stop();
+    Sound_SetVoiceVolume(0x100000, 0);
     DrawSync(0);
 }
 #else
@@ -1068,8 +1068,8 @@ INCLUDE_ASM(OVL_ASM_DIR, func_8005FCF0);
 
 #include "ovl/shared/s_mode_sel_800681B0.c"
 
-extern s16 D_80057FB8; /* CD volume */
-#include "ovl/shared/s_mode_sel_80068230.c"
+extern s16 g_CdVolume; /* CD volume */
+#include "ovl/shared/Movie_Play.c"
 
 #include "ovl/shared/s_mode_sel_800685A8.c"
 

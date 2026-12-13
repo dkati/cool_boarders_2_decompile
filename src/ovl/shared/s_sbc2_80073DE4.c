@@ -1,9 +1,9 @@
 /* for: sbc2 tm */
 extern s16 sd_omt_8009BD3C;   /* palette order, 1 or 2 */
-extern void func_80016860();
+extern void SoundQueue_AddEffect();
 extern void s_comb_800809F4(s16 mode);
 extern void s_comb_80080938(s16 mode);
-extern void s_comb_80069D40();  /* start a tune */
+extern void Speaker_Say();  /* start a tune */
 extern void s_bp_80071D78(u8 *r, s32 pose, s32 a2, s32 from);
 
 #ifdef NON_MATCHING
@@ -27,11 +27,11 @@ s32 s_sbc2_80073DE4(u8 *r, s32 t, s32 hold) {
         if (t == 0x46) {
             *(s32 *)(r + 0x7C8) = 0;
             if (who <= 0) {
-                func_80016860(0x10, 0x80);
+                SoundQueue_AddEffect(0x10, 0x80);
 #ifdef OVL_TM
-                s_comb_80069D40(1);
+                Speaker_Say(1);
 #else
-                s_comb_80069D40(0);
+                Speaker_Say(0);
                 sd_omt_8009BD3C = (*(u16 *)(*(u8 **)(r + RO(0x4920)) + 0x58) & 1) ? 1 : 2;
                 s_comb_80080938(sd_omt_8009BD3C);
 #endif
@@ -44,11 +44,11 @@ s32 s_sbc2_80073DE4(u8 *r, s32 t, s32 hold) {
             s_comb_800966A8((SVECTOR *)(r + 0x1D8));
             s_bp_80061C88(r, 0);
             if (who <= 0) {
-                func_80016860(0x19, 0x80);
+                SoundQueue_AddEffect(0x19, 0x80);
 #ifdef OVL_TM
-                s_comb_80069D40(2);
+                Speaker_Say(2);
 #else
-                s_comb_80069D40(1);
+                Speaker_Say(1);
 #endif
             }
         }

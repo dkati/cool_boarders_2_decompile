@@ -9,11 +9,11 @@ typedef struct {
 extern s16 D_8004534C;
 extern u16 D_80047DC0;
 extern void func_80012868();
-extern void func_800166A4();
-extern void func_800166DC();
-extern int func_80016748();
-extern void func_80016804();
-extern int func_80016AEC();
+extern void Speech_Clear();
+extern void Speech_Say();
+extern int Speech_Update();
+extern void SoundQueue_Clear();
+extern int SoundQueue_Play();
 extern u32 func_8001B320();
 extern void *s_comb_800874E0();
 
@@ -43,8 +43,8 @@ s32 s_comb_800871EC(s32 mode, u8 *table, s32 *order, s32 who) {
     func_80012868(db, 0x4000);
     db[0].ot = ot0;
     db[1].ot = ot1;
-    func_80016804();
-    func_800166A4();
+    SoundQueue_Clear();
+    Speech_Clear();
     st.mode = mode;
     st.table = table;
     st.who = who;
@@ -67,7 +67,7 @@ s32 s_comb_800871EC(s32 mode, u8 *table, s32 *order, s32 who) {
         st.unk28 = 30;
         st.unk18 = 0x1000;
         score = *(s16 *)(table + who * 0xA8 + *(s32 *)(table + 4) * 2 + 0xE);
-        func_800166DC(score < 300 ? 0x10 : score < 600 ? 0xF : score < 800 ? 0xD : 0xE);
+        Speech_Say(score < 300 ? 0x10 : score < 600 ? 0xF : score < 800 ? 0xD : 0xE);
         break;
     case 1:
         st.unk24 = 90;
@@ -93,8 +93,8 @@ s32 s_comb_800871EC(s32 mode, u8 *table, s32 *order, s32 who) {
         d->cur = d->pk;
         ClearOTag(d->ot, 3);
         d->cur = s_comb_800874E0(d->ot, d->cur, pad, &st, order, 0, 0);
-        func_80016748();
-        func_80016AEC();
+        Speech_Update();
+        SoundQueue_Play();
         DrawSync(0);
         VSync(0);
         PutDispEnv(&d->disp);

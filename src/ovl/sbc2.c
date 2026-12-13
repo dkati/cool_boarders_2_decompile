@@ -108,8 +108,8 @@ INCLUDE_ASM(OVL_ASM_DIR, func_8005F26C);
 
 extern s16 D_8008E7F0; /* frames until the announcer may talk about places again */
 extern s32 s_comb_8007DBB8();
-extern s32 s_comb_80069CE0();
-extern void s_comb_80069D40();
+extern s32 Voices_AreSilent();
+extern void Speaker_Say();
 extern int rand();
 
 #ifdef NON_MATCHING
@@ -228,8 +228,8 @@ void s_bp_8005EA24(void) {
         (&D_80091027)[rank[i]] = i;
     }
     if (racer[0].delay < 0) {
-        if (s_comb_80069CE0(0x20000) == -1 && racer[0].place != before && D_8008E7F0 == 0) {
-            s_comb_80069D40(racer[0].place < before ? (rand() & 1 ? 0xB : 0xC) : (rand() & 1 ? 0x17 : 0x18));
+        if (Voices_AreSilent(0x20000) == -1 && racer[0].place != before && D_8008E7F0 == 0) {
+            Speaker_Say(racer[0].place < before ? (rand() & 1 ? 0xB : 0xC) : (rand() & 1 ? 0x17 : 0x18));
             D_8008E7F0 = 60;
         }
         if (D_8008E7F0 != 0) {
@@ -685,8 +685,8 @@ INCLUDE_ASM(OVL_ASM_DIR, func_800613D0);
 extern s16 D_8008D064[]; /* music of each rider */
 extern s16 D_8009B7D4[]; /* the first three of the championship */
 extern s32 sd_bp_8009D664; /* how the race ended */
-extern void s_comb_800658FC();
-extern void func_80015C8C();
+extern void RaceSound_LoadFiles();
+extern void Sound_PlayEffectOn();
 extern void SpuSetKey();
 extern void func_80081D98();
 extern s32 func_800820B8();
@@ -706,8 +706,8 @@ s32 func_800615B0(s32 need, s32 *places, s32 *points) {
     S8005FBB0 *t;
 
     if (sd_bp_8009D664 != 3) {
-        s_comb_800658FC(0x27, 0x28);
-        func_80015C8C(0xB9C, 0x800000, 2, 0xC0);
+        RaceSound_LoadFiles(0x27, 0x28);
+        Sound_PlayEffectOn(0xB9C, 0x800000, 2, 0xC0);
         func_80061130(sd_bp_8009D664);
         func_80081D98(places, points, sd_sbc1_80090BFC, me);
         res = func_800820B8(1, sd_sbc1_80090BFC, me, need, places, points);
@@ -717,12 +717,12 @@ s32 func_800615B0(s32 need, s32 *places, s32 *points) {
         }
         if (next != 0xC) {
             SpuSetKey(0, 0x800000);
-            s_comb_800658FC(0x27, 0x28);
+            RaceSound_LoadFiles(0x27, 0x28);
         }
     }
     if (res == 0) {
         next = 1;
-        s_comb_800658FC(0x1B, D_8008D064[me]);
+        RaceSound_LoadFiles(0x1B, D_8008D064[me]);
     } else if (res == 1) {
         next = 0xA;
     } else if (res == 3) {
@@ -761,9 +761,9 @@ INCLUDE_ASM(OVL_ASM_DIR, func_800615B0);
 
 #include "ovl/shared/s_sbc1_8005FBB0.c"
 
-#include "ovl/shared/s_comb_800606F0.c"
+#include "ovl/shared/RaceSound_Pause.c"
 
-#include "ovl/shared/s_comb_80060728.c"
+#include "ovl/shared/RaceSound_Resume.c"
 
 #include "ovl/shared/s_comb_8006076C.c"
 
@@ -849,7 +849,7 @@ INCLUDE_ASM(OVL_ASM_DIR, func_800615B0);
 
 #include "ovl/shared/s_sbc2_8006684C.c"
 
-#include "ovl/shared/s_comb_800658FC.c"
+#include "ovl/shared/RaceSound_LoadFiles.c"
 
 #include "ovl/shared/s_comb_80065968.c"
 
@@ -868,9 +868,9 @@ void s_comb_80065BA0(s32 demo) {
 
 #include "ovl/shared/s_comb_80069ACC.c"
 
-#include "ovl/shared/s_comb_80069CE0.c"
+#include "ovl/shared/Voices_AreSilent.c"
 
-#include "ovl/shared/s_comb_80069D40.c"
+#include "ovl/shared/Speaker_Say.c"
 
 INCLUDE_ASM("asm/ovl/sbc2/nonmatchings/sbc2", s_omt_80068C64);
 
@@ -1158,17 +1158,17 @@ void s_comb_8007891C(s32 demo) {
 
 #include "ovl/shared/s_comb_8007DE98.c"
 
-#include "ovl/shared/s_comb_8007E048.c"
+#include "ovl/shared/BoardSound_Start.c"
 
-#include "ovl/shared/s_comb_8007E174.c"
+#include "ovl/shared/BoardSound_Stop.c"
 
-#include "ovl/shared/s_comb_8007E198.c"
+#include "ovl/shared/BoardSound_Update.c"
 
-#include "ovl/shared/s_comb_8007E6D4.c"
+#include "ovl/shared/FadeSound_Start.c"
 
-#include "ovl/shared/s_comb_8007E728.c"
+#include "ovl/shared/FadeSound_Update.c"
 
-#include "ovl/shared/s_comb_8007E918.c"
+#include "ovl/shared/FadeSound_Stop.c"
 
 #include "ovl/shared/s_comb_8007E960.c"
 
@@ -1425,12 +1425,12 @@ typedef struct {
 extern s16 D_8004534C;   /* the display buffer to draw into */
 extern s32 D_80047D14;   /* save data changed */
 extern void func_80012868();
-extern void func_80015B70();
-extern void func_800166A4();
-extern void func_800166DC();
-extern void func_80016804();
-extern void func_80017074();
-extern void func_8001728C();
+extern void Sound_PlayEffect();
+extern void Speech_Clear();
+extern void Speech_Say();
+extern void SoundQueue_Clear();
+extern void Music_Play();
+extern void Music_Stop();
 extern u32 func_8001B320();
 void *func_8008244C(u32 *ot, void *p, s32 press, Results *r, RankList *places, RankList *points, s32 x, s32 y);
 
@@ -1446,7 +1446,7 @@ s32 func_800820B8(s32 state, S8005FBB0 *t, s32 me, s32 need, RankList *places, R
     s16 *open;
 
     if (need >= 0 && (need < place || place < 0)) {
-        func_80017074(0x11, 1);
+        Music_Play(0x11, 1);
         SpuSetKey(0, 0x800000);
     } else if (g_Setup->unk24 == 0 && g_Setup->unk28 == 0) {
         /* stages 3 and 6 of the championship open new courses */
@@ -1460,8 +1460,8 @@ s32 func_800820B8(s32 state, S8005FBB0 *t, s32 me, s32 need, RankList *places, R
             D_80047D14 = 1;
         }
     }
-    func_80016804();
-    func_800166A4();
+    SoundQueue_Clear();
+    Speech_Clear();
     r.state = state;
     r.t = t;
     r.me = me;
@@ -1473,9 +1473,9 @@ s32 func_800820B8(s32 state, S8005FBB0 *t, s32 me, s32 need, RankList *places, R
     if (state == RES_IN) {
         r.timer = r.len = 0x1E;
         if (place == 0) {
-            func_800166DC(0);
+            Speech_Say(0);
         }
-        func_800166DC(place < 0 ? 9 : place + 1);
+        Speech_Say(place < 0 ? 9 : place + 1);
     }
     func_80012868(db, 0x2000);
     pad = -1;
@@ -1489,8 +1489,8 @@ s32 func_800820B8(s32 state, S8005FBB0 *t, s32 me, s32 need, RankList *places, R
         d->next = d->packets;
         ClearOTag((u_long *)d->ot, 3);
         d->next = func_8008244C(d->ot, d->next, pad ^ (old & pad), &r, places, points, 0, 0);
-        func_80016748();
-        func_80016AEC();
+        Speech_Update();
+        SoundQueue_Play();
         DrawSync(0);
         VSync(0);
         PutDispEnv(&d->disp);
@@ -1504,7 +1504,7 @@ s32 func_800820B8(s32 state, S8005FBB0 *t, s32 me, s32 need, RankList *places, R
     D_8004534C = (draw + 1) % 2;
     func_8001F378(db[0].packets);
     func_8001F378(db[1].packets);
-    func_8001728C();
+    Music_Stop();
     return r.result;
 }
 #else
@@ -1591,14 +1591,14 @@ static s32 _results_next(Results *r, s32 press, RankList *places, s32 *timer, s3
     switch (r->state) {
     case RES_PLACES:
         if (ok) {
-            func_80015B70(1, 0x80);
+            Sound_PlayEffect(1, 0x80);
             next = RES_SORT;
             *timer = 0x37;
         }
         break;
     case RES_POINTS:
         if (ok) {
-            func_80015B70(1, 0x80);
+            Sound_PlayEffect(1, 0x80);
             if (r->t->unk0 < g_Setup->unk2A - 1) {
                 next = RES_MENU;
                 *timer = 0xF;
@@ -1623,8 +1623,8 @@ static s32 _results_next(Results *r, s32 press, RankList *places, s32 *timer, s3
             if (r->need < place || place < 0) {
                 next = RES_RETRY;
                 *timer = 0x1E;
-                func_800166DC(0xA);
-                func_800166DC(0xF);
+                Speech_Say(0xA);
+                Speech_Say(0xF);
             }
         }
         break;
@@ -1639,7 +1639,7 @@ static s32 _results_next(Results *r, s32 press, RankList *places, s32 *timer, s3
             next = RES_POINTS;
             *timer = 0;
             if (r->t->unk0 < g_Setup->unk2A - 1) {
-                func_800166DC(rand() % 4 + 0xB);
+                Speech_Say(rand() % 4 + 0xB);
             }
         }
         break;
@@ -1656,13 +1656,13 @@ static s32 _results_next(Results *r, s32 press, RankList *places, s32 *timer, s3
             break;
         }
         if ((press & 0x1000) && r->sel != 0) {
-            func_80015B70(0, 0x80);
+            Sound_PlayEffect(0, 0x80);
             r->sel = 0;
         } else if ((press & 0x4000) && r->sel == 0) {
-            func_80015B70(0, 0x80);
+            Sound_PlayEffect(0, 0x80);
             r->sel = 1;
         } else if (ok) {
-            func_80015B70(1, 0x80);
+            Sound_PlayEffect(1, 0x80);
             next = RES_RETRY_OUT;
             *timer = 0x1E;
             r->result = r->sel != 0 ? -1 : 3;
@@ -1673,13 +1673,13 @@ static s32 _results_next(Results *r, s32 press, RankList *places, s32 *timer, s3
             break;
         }
         if ((press & 0x1000) && r->sel != 0) {
-            func_80015B70(0, 0x80);
+            Sound_PlayEffect(0, 0x80);
             r->sel--;
         } else if ((press & 0x4000) && r->sel < r->save + 1) {
-            func_80015B70(0, 0x80);
+            Sound_PlayEffect(0, 0x80);
             r->sel++;
         } else if (ok) {
-            func_80015B70(1, 0x80);
+            Sound_PlayEffect(1, 0x80);
             if (r->sel == 2) {
                 next = RES_SAVING;
                 *timer = 2;
@@ -1827,7 +1827,7 @@ void *func_8008244C(u32 *ot, void *p, s32 press, Results *r, RankList *places, R
         if (t > 0) {
             gain = t / 4;
             if ((t & 3) == 0) {
-                func_80015B70(0, 0x50);
+                Sound_PlayEffect(0, 0x50);
             }
         }
         line = blink;

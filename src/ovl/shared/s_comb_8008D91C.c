@@ -1,5 +1,5 @@
 extern u16 D_80047DC0; /* frame counter */
-extern void func_80015B70();
+extern void Sound_PlayEffect();
 extern void *func_8001DE20();
 extern void *s_comb_8008DECC();
 
@@ -11,7 +11,7 @@ u32 *s_comb_8008D91C(u_long *ot, u32 *p, s32 a2, s32 *step, s32 hold, s32 a5) {
     s32 dx = 0, dy = 0, k;
 
     if (t == 0) {
-        func_80015B70(0xF, 0xC8);
+        Sound_PlayEffect(0xF, 0xC8);
     }
     if (t < 0) {
         return p;

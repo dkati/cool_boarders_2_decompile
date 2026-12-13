@@ -28,9 +28,9 @@ extern char sd_comb_80099B70[]; /* bonus screen file */
 extern s32 func_8001DA98();
 extern s32 func_8001DAD4();
 extern s32 func_8001E968(char *name, void **out, s32 high);
-extern void func_80015E18();
-extern void func_80017074();
-extern void func_8001728C();
+extern void Sound_PlayPhraseOn();
+extern void Music_Play();
+extern void Music_Stop();
 extern s32 s_comb_8008C264();
 extern void s_comb_8008C29C();
 extern s32 s_comb_8008CEDC();
@@ -142,8 +142,8 @@ s32 s_comb_8008BAC8(s32 who, u8 board, u8 kind, s32 v0, s32 v1, s32 v2, u32 *tim
         }
         func_8001E968(sd_comb_80099B5C, &file, 0);
         func_8001E968(sd_comb_80099B70, &bonus, 0);
-        func_80017074(0x12, 2);
-        func_80015E18(0x20000, 0x17);
+        Music_Play(0x12, 2);
+        Sound_PlayPhraseOn(0x20000, 0x17);
         e = &tbl[first][r.rank[first]];
         s_comb_8008C29C(file, e->name, first, who, &r);
         *(u32 *)sd_comb_800A5B08 = *(u32 *)e->name;
@@ -180,14 +180,14 @@ s32 s_comb_8008BAC8(s32 who, u8 board, u8 kind, s32 v0, s32 v1, s32 v2, u32 *tim
             D_80047D14 = 1;
         }
     } else {
-        func_80017074(0x12, 2);
+        Music_Play(0x12, 2);
         s_comb_80089504(0, who, 0, (s32)&r);
     }
     k = s_comb_8008CEDC(got, bonus, t, who, &r);
     if (bonus != NULL) {
         func_8001F378(bonus);
     }
-    func_8001728C();
+    Music_Stop();
     return k;
 }
 #else

@@ -1,8 +1,8 @@
 extern s32 sd_comb_800A4B98;
 extern s16 D_80092A3C[3];
 extern s16 D_8009BC0C;
-extern void func_800166A4(void);
-extern void func_800166DC();
+extern void Speech_Clear(void);
+extern void Speech_Say();
 
 #ifdef NON_MATCHING
 /* The first touch: stop the voice and say one of three things */
@@ -11,11 +11,11 @@ static void s_comb_80073254_first(u8 *r, u8 *late) {
 
     *(s32 *)(r + 0x930) = -1;
     *(s16 *)(r + 0x772) = 15;
-    func_800166A4();
+    Speech_Clear();
     SpuSetKey(0, 0x20000);
     k = rand() % 3;
     if (late[0x491E] == 0) {
-        func_800166DC(D_80092A3C[k]);
+        Speech_Say(D_80092A3C[k]);
     }
 }
 

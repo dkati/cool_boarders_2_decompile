@@ -494,7 +494,7 @@ static void put_data(u32 from, u32 size)
     LeaveCriticalSection(&lock);
 }
 
-void ovr_func_8003F6B8(CPU *c) /* SpuWrite(data, size) */
+void ovr_SpuWrite(CPU *c) /* (data, size) */
 {
     put_data(c->r[4], c->r[5]);
     c->r[2] = c->r[5];
@@ -509,8 +509,8 @@ void ovr_SpuWritePartly(CPU *c) /* the next one goes on from there */
 
 void ovr_SpuIsTransferCompleted(CPU *c) { c->r[2] = 1; }
 
-/* SpuInit: all voices begin with an endless silent sample, which noise voices keep playing */
-void ovr_func_8003F074(CPU *c)
+/* All voices begin with an endless silent sample, which noise voices keep playing */
+void ovr_SpuInit(CPU *c)
 {
     (void)c;
     EnterCriticalSection(&lock);

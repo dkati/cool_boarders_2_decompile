@@ -16,7 +16,7 @@ typedef struct {
     s32 pad;
     s32 dz;
 } S8005EDC4;
-extern s32 s_comb_8007E198();
+extern s32 BoardSound_Update();
 
 #ifdef NON_MATCHING
 /* Show the direction arrow towards the target (dx, dz) */
@@ -38,7 +38,7 @@ void s_comb_8005EDC4(S8005EDC4 *p, s32 a1) {
     if ((u32)(*p->unk6D8 - 3) < 2) {
         on = 0;
     }
-    s_comb_8007E198(a1, (s16)ang, on, b, c);
+    BoardSound_Update(a1, (s16)ang, on, b, c);
 }
 #else
 INCLUDE_ASM(OVL_ASM_DIR, s_comb_8005EDC4);

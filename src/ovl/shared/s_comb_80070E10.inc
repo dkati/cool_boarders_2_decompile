@@ -78,7 +78,7 @@ static s32 s_comb_80070E10_hit(u8 *r, s32 *from, s32 *to, s32 h) {
         case 0xA:
 #ifdef WH_SOUND
             if (num == 0 && r[WH_LATE + 0x491F] != 0) {
-                func_80016860(0xB, r[WH_LATE + 0x491F]);
+                SoundQueue_AddEffect(0xB, r[WH_LATE + 0x491F]);
             }
             break;
 #endif

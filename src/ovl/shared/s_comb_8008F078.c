@@ -23,9 +23,9 @@ extern int rand();
 extern int rsin(int a);
 extern int rcos(int a);
 extern void func_80012868();
-extern void func_80015B70();
-extern void func_80017074();
-extern void func_8001728C();
+extern void Sound_PlayEffect();
+extern void Music_Play();
+extern void Music_Stop();
 extern u32 s_comb_80075A68(void);
 extern s32 s_comb_80075AFC(u32 pad);
 extern void *func_80012950();
@@ -96,7 +96,7 @@ s32 s_comb_8008F078(RT_ARGS) {
             if (v >= 0) {
                 seen = 1;
                 if (v == 0) {
-                    func_80015B70(0x17, 0x80);
+                    Sound_PlayEffect(0x17, 0x80);
                     shake = 10;
                 }
                 if (v < 30) {
@@ -104,10 +104,10 @@ s32 s_comb_8008F078(RT_ARGS) {
                     scale = 0x1000 - (v * v - 225) * 0x30;
                 }
                 if (frame >= 45) {
-                    func_80015B70(0x18, 0x80);
+                    Sound_PlayEffect(0x18, 0x80);
                     next = 1;
                     shake = 14;
-                    func_80017074(0x12, 2);
+                    Music_Play(0x12, 2);
                 }
             } else {
                 scale = -1;
@@ -118,13 +118,13 @@ s32 s_comb_8008F078(RT_ARGS) {
             break;
         case 1:
             if (hit & 0x40) {
-                func_80015B70(0x12, 0x80);
+                Sound_PlayEffect(0x12, 0x80);
                 result = sel;
             } else if ((hit & 0x1000) && sel > 0) {
-                func_80015B70(0x11, 0x80);
+                Sound_PlayEffect(0x11, 0x80);
                 sel--;
             } else if ((hit & 0x4000) && sel < 2) {
-                func_80015B70(0x11, 0x80);
+                Sound_PlayEffect(0x11, 0x80);
                 sel++;
             }
             dy = 0;
@@ -228,7 +228,7 @@ s32 s_comb_8008F078(RT_ARGS) {
     func_8001F378(db[0].pk);
     func_8001F378(db[1].pk);
     D_8004534C = buf;
-    func_8001728C();
+    Music_Stop();
     return result;
 }
 #else

@@ -11,11 +11,11 @@ typedef struct {
 } S800739F0_V;
 extern void s_comb_80060940();
 extern void s_omt_80068C64();
-extern void s_comb_80069D84();
+extern void Rider_Cry();
 #ifdef OVL_BP
-#define FALL_SOUND(ch) s_comb_80069D84(0x1C, ch)
+#define FALL_SOUND(ch) Rider_Cry(0x1C, ch)
 #elif defined(OVL_HP)
-#define FALL_SOUND(ch) s_comb_80069D84(-9, ch)
+#define FALL_SOUND(ch) Rider_Cry(-9, ch)
 #elif defined(OVL_SBC2)
 #define FALL_SOUND(ch) s_omt_80068C64(0x26, ch)
 #else

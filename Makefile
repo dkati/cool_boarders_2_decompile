@@ -41,8 +41,10 @@ all: check
 
 split: split-main split-ovl
 
+# splat looks for functions only in src/game.c itself, so its parts are put in for that moment
 split-main:
-	$(PYTHON) -m splat split $(BASENAME).yaml
+	$(PYTHON) tools/game_parts.py join
+	$(PYTHON) -m splat split $(BASENAME).yaml; r=$$?; $(PYTHON) tools/game_parts.py restore; exit $$r
 
 split-ovl:
 	$(PYTHON) tools/use_shared.py --off
@@ -53,7 +55,7 @@ $(BUILD)/%.o: %.s
 	@mkdir -p $(dir $@)
 	$(AS) $(AS_FLAGS) -o $@ $<
 
-$(BUILD)/%.o: %.c $(wildcard include/*.h) $(wildcard src/ovl/*.h)
+$(BUILD)/%.o: %.c $(wildcard include/*.h) $(wildcard src/ovl/*.h) $(wildcard src/game/*.c)
 	@mkdir -p $(dir $@)
 	$(CPP) $(CPP_FLAGS) $< | $(CC1) $(CC1_FLAGS) | $(MASPSX) | $(AS) $(AS_FLAGS) -o $@
 

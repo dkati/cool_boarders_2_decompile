@@ -14,8 +14,8 @@ void s_bp_800623D4(ShRace *race, s32 state, s32 demo, s32 half) {
 #elif !defined(OVL_SBC1) && !defined(OVL_TM)
     s_comb_80081270(demo == 0 ? 0 : sd_comb_8009A4FC == -1 ? -1 : 1);
 #endif
-    func_800166A4();
-    func_80016804();
+    Speech_Clear();
+    SoundQueue_Clear();
 }
 #else
 INCLUDE_ASM(OVL_ASM_DIR, s_bp_800623D4);

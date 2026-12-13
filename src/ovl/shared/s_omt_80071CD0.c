@@ -20,8 +20,8 @@ extern s16 START_LIGHT;
 extern s32 sd_comb_800A5D3C;
 extern u32 s_comb_80075A68(void);
 extern s32 s_comb_80075AFC(u32 pad);
-extern void func_80016860();
-extern void s_comb_80069D40();  /* start a tune */
+extern void SoundQueue_AddEffect();
+extern void Speaker_Say();  /* start a tune */
 extern void START_POSE(u8 *r, s32 pose, s32 a2, s32 from);
 extern void s_comb_800809F4(s16 mode);
 extern void s_comb_800966A8(SVECTOR *r);
@@ -67,9 +67,9 @@ void s_omt_80071CD0(u8 *r, u8 *r2, s32 mode) {
             s_comb_8005D774(mode, mode, 0);
         }
 #endif
-        func_80016860(0x10, 0x80);
+        SoundQueue_AddEffect(0x10, 0x80);
 #ifdef START_VOICE
-        s_comb_80069D40(START_VOICE);
+        Speaker_Say(START_VOICE);
         *(s32 *)(r + 0x7C8) = 0;
 #endif
         for (i = 0; i < 30; i++) {
@@ -93,9 +93,9 @@ void s_omt_80071CD0(u8 *r, u8 *r2, s32 mode) {
             s_comb_8005B8D0();
             s_comb_8005D774(mode, mode, 0);
         }
-        func_80016860(0x19, 0x80);
+        SoundQueue_AddEffect(0x19, 0x80);
 #ifdef START_VOICE
-        s_comb_80069D40(START_VOICE + 1);
+        Speaker_Say(START_VOICE + 1);
 #endif
     }
     s_comb_800809F4(START_LIGHT);

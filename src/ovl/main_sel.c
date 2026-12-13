@@ -9,14 +9,14 @@ extern s32 D_8005AB5C;         /* link state: 1 leads, 2 follows, -1 broken */
 extern s16 D_8007AE3C;         /* who pressed the button: 0 pad 1, 1 pad 2 */
 extern u32 *D_8007CDA0;        /* the ghost: first word 0 = there is none */
 extern u32 *D_80058ACC;        /* next free primitive */
-extern void func_80015B70();   /* sound: effect */
-extern void func_80015C8C();   /* sound */
-extern void func_80015E18();   /* sound: voice */
-extern void func_80015FC8(void);
-extern void func_80016010();
-extern s16 func_80016220(void);
-extern void func_8001728C();   /* music: stop */
-extern void func_80017074();   /* music: play */
+extern void Sound_PlayEffect();   /* sound: effect */
+extern void Sound_PlayEffectOn();   /* sound */
+extern void Sound_PlayPhraseOn();   /* sound: voice */
+extern void Sound_PrepareLoad(void);
+extern void Sound_StartLoad();
+extern s16 Sound_IsLoading(void);
+extern void Music_Stop();   /* music: stop */
+extern void Music_Play();   /* music: play */
 extern s32 func_8001C67C(GameState *state, s32 arg1); /* load the next part */
 extern u8 func_8001BCB4(s32 timeout, u8 value);
 s16 func_8005B6C8(s16 item, s16 *ask);
@@ -68,12 +68,12 @@ s16 ovl_main_sel_entry(GameState *state) {
     u_long *org;
     s32 st[8];
 
-    func_80015FC8();
+    Sound_PrepareLoad();
     VSync(3);
-    func_80016010(g_Setup->mode == 0 ? 4 : 2, 3, -1);
-    while (func_80016220() != 0) {
+    Sound_StartLoad(g_Setup->mode == 0 ? 4 : 2, 3, -1);
+    while (Sound_IsLoading() != 0) {
     }
-    func_80017074(3, 2);
+    Music_Play(3, 2);
     s_main_sel_8005BA2C(ot);
     func_8006040C(boarders);
     func_80065BE8(courses);
@@ -131,7 +131,7 @@ s16 ovl_main_sel_entry(GameState *state) {
         func_8005BC48(ot);
         item = func_8005B6C8(item, &ask);
         if (last != (item & 0xF) && ask == 0) {
-            func_80015B70(0, 0x7F, 0);
+            Sound_PlayEffect(0, 0x7F, 0);
             last = item;
         }
         if (item & 0x4000) { /* back */
@@ -153,41 +153,41 @@ s16 ovl_main_sel_entry(GameState *state) {
                 continue;
             }
             if (item == 4) {
-                func_80015E18(0x20000, 2);
+                Sound_PlayPhraseOn(0x20000, 2);
                 break;
             }
             switch (item) {
             case 0:
-                func_80015B70(4, 0x7F, 0);
+                Sound_PlayEffect(4, 0x7F, 0);
                 func_8005FE6C(ot, D_8007AE3C);
                 break;
             case 1:
                 if (D_8005AB5C == 2) {
-                    func_80015B70(6, 0x7F, 0);
+                    Sound_PlayEffect(6, 0x7F, 0);
                 } else {
-                    func_80015B70(4, 0x7F, 0);
+                    Sound_PlayEffect(4, 0x7F, 0);
                     replay = func_80071110(ot);
                 }
                 break;
             case 2:
                 if (D_8005AB5C == 2) {
-                    func_80015B70(6, 0x7F, 0);
+                    Sound_PlayEffect(6, 0x7F, 0);
                 } else {
-                    func_80015B70(4, 0x7F, 0);
+                    Sound_PlayEffect(4, 0x7F, 0);
                     func_80064D54(ot);
                 }
                 break;
             case 3:
                 if (g_Setup->sel[D_8007AE3C].v[0] >= 5) {
-                    func_80015B70(6, 0x7F, 0);
+                    Sound_PlayEffect(6, 0x7F, 0);
                 } else {
-                    func_80015B70(4, 0x7F, 0);
+                    Sound_PlayEffect(4, 0x7F, 0);
                     func_8006A660(ot, D_8007AE3C);
                 }
                 break;
             case 5:
                 mode = g_Setup->mode;
-                func_80015B70(mode >= 2 && mode <= 4 ? 4 : 6, 0x7F, 0);
+                Sound_PlayEffect(mode >= 2 && mode <= 4 ? 4 : 6, 0x7F, 0);
                 func_80071A94(ot);
                 break;
             }
@@ -199,7 +199,7 @@ s16 ovl_main_sel_entry(GameState *state) {
 
     if (replay != 0) {
         DrawSync(0);
-        func_8001728C();
+        Music_Stop();
         if (keep == 0 && g_Setup->mode == 0 && g_Setup->unk14 != 0) {
             func_8001F378(saved);
         }
@@ -267,7 +267,7 @@ s16 ovl_main_sel_entry(GameState *state) {
         g_Setup->unk3A = signs;
     }
     DrawSync(0);
-    func_8001728C();
+    Music_Stop();
     if (keep == 0 && g_Setup->mode == 0 && g_Setup->unk14 != 0) {
         func_8001F378(saved);
     }
@@ -278,7 +278,7 @@ s16 ovl_main_sel_entry(GameState *state) {
         return 3;
     }
     if (g_Setup->mode == 0) {
-        func_80015C8C(0xDC9, 0x800000, 8, 0xC0);
+        Sound_PlayEffectOn(0xDC9, 0x800000, 8, 0xC0);
     }
     r = func_8001C67C(state, 0);
     return g_Setup->mode == 0 ? r : g_Setup->mode == 8 ? 3 : 6;
@@ -290,7 +290,7 @@ INCLUDE_ASM(OVL_ASM_DIR, ovl_main_sel_entry);
 extern u16 sd_main_sel_8007CDA6, sd_main_sel_8007CDA8;   /* held, ports 1 and 2 */
 extern u16 sd_main_sel_8007CDAE, sd_main_sel_8007CDB0;   /* new presses */
 extern s16 D_8007AE3C;         /* who pressed the button: 0 pad 1, 1 pad 2 */
-extern void func_80015B70();
+extern void Sound_PlayEffect();
 
 #ifdef NON_MATCHING
 /* The buttons of the menu before a race, two columns and three rows: 0 boarder,
@@ -310,23 +310,23 @@ s16 func_8005B6C8(s16 item, s16 *ask) {
     }
     if (g_Setup->mode != 4 && *ask != 0) {
         if (press & 0x40) {
-            func_80015B70(4, 0x7F, two);
+            Sound_PlayEffect(4, 0x7F, two);
             return i | 0x8000;
         }
         if (press & 0x30) {
-            func_80015B70(5, 0x7F, two);
+            Sound_PlayEffect(5, 0x7F, two);
             return i | 0x4000;
         }
         if (press & 0x8000) {
             if (*ask == 1) {
-                func_80015B70(0, 0x7F, two);
+                Sound_PlayEffect(0, 0x7F, two);
                 *ask = 2;
             }
             return i;
         }
         if (press & 0x2000) {
             if (*ask == 2) {
-                func_80015B70(0, 0x7F, two);
+                Sound_PlayEffect(0, 0x7F, two);
                 *ask = 1;
             }
             return i;
@@ -335,7 +335,7 @@ s16 func_8005B6C8(s16 item, s16 *ask) {
     }
     if (press & 0x30) {
         if (g_Setup->mode != 0) {
-            func_80015B70(5, 0x7F, two);
+            Sound_PlayEffect(5, 0x7F, two);
         }
         return i | 0x4000;
     }
@@ -347,7 +347,7 @@ s16 func_8005B6C8(s16 item, s16 *ask) {
     }
     if (press & 0x40) {
         if (two && (i == 0 || i == 3)) {
-            func_80015B70(4, 0x7F, two);
+            Sound_PlayEffect(4, 0x7F, two);
             D_8007AE3C = sd_main_sel_8007CDAE & 0x40 ? 0 : 1;
         }
         return i | 0x8000;
@@ -712,7 +712,7 @@ s16 func_8005D9B4(ShGsOT *ot, s16 *box, s16 back, s16 n, POLY_FT4 *q) {
         return 0;
     }
     if (back == 1 && n < 4) {
-        func_80015B70(7, 0x7F, 0);
+        Sound_PlayEffect(7, 0x7F, 0);
     }
     return 1;
 }
@@ -873,10 +873,10 @@ static void _quick_boarder(s16 player, s32 press) {
     s16 *who = &g_Setup->sel[player].v[0];
 
     if (press & 0x2000) {
-        func_80015B70(3, 0x7F, 0);
+        Sound_PlayEffect(3, 0x7F, 0);
         *who = func_80063AE8(*who, -1);
     } else if (press & 0x8000) {
-        func_80015B70(3, 0x7F, 0);
+        Sound_PlayEffect(3, 0x7F, 0);
         *who = func_80063AE8(*who, 1);
     }
 }
@@ -1250,21 +1250,21 @@ s16 func_80060C8C(ShGsOT *ot, s16 player) {
         }
         _use_pad(player);
         if (sd_main_sel_8007CDAE & 0x40) {
-            func_80015B70(4, 0x7F, 0);
+            Sound_PlayEffect(4, 0x7F, 0);
             chosen = 1;
             break;
         }
         if (sd_main_sel_8007CDAE & 0x30) {
-            func_80015B70(5, 0x7F, 0);
+            Sound_PlayEffect(5, 0x7F, 0);
             chosen = 0;
             break;
         }
         if (free) {
             if (sd_main_sel_8007CDAE & 0x8000) {
-                func_80015B70(3, 0x7F, 0);
+                Sound_PlayEffect(3, 0x7F, 0);
                 way = 1;
             } else if (sd_main_sel_8007CDAE & 0x2000) {
-                func_80015B70(3, 0x7F, 0);
+                Sound_PlayEffect(3, 0x7F, 0);
                 way = -1;
             }
         }
@@ -1360,21 +1360,21 @@ s16 func_800615F8(ShGsOT *ot, s16 player) {
         if (sd_main_sel_8007CDAE & 0x40) {
             if (g_Setup->mode == 3 && D_8007AF3C[0][0] == D_8007AF3C[1][0] && D_8007AF3C[0][1] == D_8007AF3C[1][1] &&
                 D_8007AF38[0] == D_8007AF38[1]) {
-                func_80015B70(6, 0x7F, 0); /* not the same for both */
+                Sound_PlayEffect(6, 0x7F, 0); /* not the same for both */
             } else {
-                func_80015B70(4, 0x7F, 0);
+                Sound_PlayEffect(4, 0x7F, 0);
                 chosen = 1;
                 break;
             }
         }
         if (sd_main_sel_8007CDAE & 0x30) {
-            func_80015B70(5, 0x7F, 0);
+            Sound_PlayEffect(5, 0x7F, 0);
             chosen = 0;
             break;
         }
         way = sd_main_sel_8007CDAE & 0x8000 ? 1 : sd_main_sel_8007CDAE & 0x2000 ? -1 : 0;
         if (way != 0) {
-            func_80015B70(3, 0x7F, 0);
+            Sound_PlayEffect(3, 0x7F, 0);
             w = &wear[suit ? 0 : row];
             *w += way;
             if (*w >= 3) {
@@ -1389,11 +1389,11 @@ s16 func_800615F8(ShGsOT *ot, s16 player) {
         } else if (!suit) {
             if (sd_main_sel_8007CDAE & 0x1000) {
                 if (row != 0) {
-                    func_80015B70(3, 0x7F, 0);
+                    Sound_PlayEffect(3, 0x7F, 0);
                     row = 0;
                 }
             } else if ((sd_main_sel_8007CDAE & 0x4000) && row == 0) {
-                func_80015B70(3, 0x7F, 0);
+                Sound_PlayEffect(3, 0x7F, 0);
                 row = 1;
             }
         }
@@ -1705,9 +1705,9 @@ void func_80063EA0(void) {
 INCLUDE_ASM(OVL_ASM_DIR, func_80063EA0);
 #endif
 
-extern s16 D_80057FBA;         /* volume of the music */
-extern void func_80015EC8();   /* sound: volume */
-extern void func_80015E18();   /* sound: voice */
+extern s16 g_PhraseVolume;         /* volume of the music */
+extern void Sound_SetVolumes();   /* sound: volume */
+extern void Sound_PlayPhraseOn();   /* sound: voice */
 void func_800647CC(s16 who, s16 k);
 
 #ifdef NON_MATCHING
@@ -1743,11 +1743,11 @@ void func_80063F6C(ShGsOT *ot, s16 player) {
         D_8007C038[1] += D_8007C038[1] & 0x7F ? 0x40 : 0x80;
     }
     func_800647CC(who, 1);
-    volume = D_80057FBA;
+    volume = g_PhraseVolume;
     if (volume != 0) {
-        func_80015EC8(-1, volume + 50 >= 0x100 ? 0xFF : volume + 50, -1);
+        Sound_SetVolumes(-1, volume + 50 >= 0x100 ? 0xFF : volume + 50, -1);
     }
-    func_80015E18(0x10000, who + 8);
+    Sound_PlayPhraseOn(0x10000, who + 8);
     /* until the movement is over and ten frames more */
     for (n = 0; n != 10;) {
         _chosen_frame(ot, player);
@@ -1756,7 +1756,7 @@ void func_80063F6C(ShGsOT *ot, s16 player) {
         }
         func_8005BC48(ot);
     }
-    func_80015EC8(-1, volume, -1);
+    Sound_SetVolumes(-1, volume, -1);
 }
 #else
 INCLUDE_ASM(OVL_ASM_DIR, func_80063F6C);
@@ -1997,37 +1997,37 @@ void func_80064D54(ShGsOT *ot) {
         D_80047DC0++;
         if (y == -0xF0) { /* the records are there */
             if ((race[2] == 0 && (sd_main_sel_8007CDAE & 0x830)) || air[2] == -1 || pipe[0] == -1) {
-                func_80015B70(5, 0x7F, 0);
+                Sound_PlayEffect(5, 0x7F, 0);
                 sd_main_sel_8007CDA4 = 2;
                 scroll = 1;
             }
             continue;
         }
         if (sd_main_sel_8007CDAE & 0x40) {
-            func_80015B70(4, 0x7F, 0);
+            Sound_PlayEffect(4, 0x7F, 0);
             chosen = 1;
             break;
         }
         if (sd_main_sel_8007CDAE & 0x30) {
-            func_80015B70(5, 0x7F, 0);
+            Sound_PlayEffect(5, 0x7F, 0);
             chosen = 0;
             break;
         }
         if (sd_main_sel_8007CDAE & 0x8000) {
             if (D_8007C1B0 != D_8007C1BC) {
-                func_80015B70(3, 0x7F, 0);
+                Sound_PlayEffect(3, 0x7F, 0);
                 way = 1;
                 fade = func_80069534(2);
             }
         } else if (sd_main_sel_8007CDAE & 0x2000) {
             if (D_8007C1B0 != D_8007C1BC + D_8007C1B8 - 1) {
-                func_80015B70(3, 0x7F, 0);
+                Sound_PlayEffect(3, 0x7F, 0);
                 way = -1;
                 fade = func_80069534(2);
             }
         } else if ((sd_main_sel_8007CDAE & 0x4000) && g_Setup->unk26 == 0 && mode != 0 && mode != 8) {
             scroll = -1;
-            func_80015B70(0, 0x7F, 0);
+            Sound_PlayEffect(0, 0x7F, 0);
             if (mode >= 2 && mode <= 4) {
                 race[0] = race[1] = D_8007C1B0;
                 race[2] = race[3] = race[4] = race[5] = race[6] = 0;
@@ -2570,7 +2570,7 @@ static void _quick_board(s16 player, s32 press) {
         return; /* he has his own */
     }
     if (press & 0x8000) {
-        func_80015B70(3, 0x7F, 0);
+        Sound_PlayEffect(3, 0x7F, 0);
         if (--k < 0) {
             k += n;
         }
@@ -2578,7 +2578,7 @@ static void _quick_board(s16 player, s32 press) {
             k--;
         }
     } else if (press & 0x2000) {
-        func_80015B70(3, 0x7F, 0);
+        Sound_PlayEffect(3, 0x7F, 0);
         if (++k >= n) {
             k -= n;
         }
@@ -2947,7 +2947,7 @@ s16 func_8006AF98(ShGsOT *ot, s16 player) {
         press = sd_main_sel_8007CDAE;
         k = *kind;
         if (press & 0x40) {
-            func_80015B70(4, 0x7F, 0);
+            Sound_PlayEffect(4, 0x7F, 0);
             if (*board == 23) {
                 *kind = g_Setup->unk4C + g_Setup->unk4A * 4;
             } else if ((k & 3) == 3) {
@@ -2959,13 +2959,13 @@ s16 func_8006AF98(ShGsOT *ot, s16 player) {
             break;
         }
         if (press & 0x30) {
-            func_80015B70(5, 0x7F, 0);
+            Sound_PlayEffect(5, 0x7F, 0);
             chosen = 0;
             break;
         }
         moved = 0;
         if (g_Setup->mode != 7 && (press & 0xA000)) {
-            func_80015B70(2, 0x7F, 0);
+            Sound_PlayEffect(2, 0x7F, 0);
             way = press & 0x2000 ? -1 : 1;
         } else if (press & 0x4000) {
             if (*board == 23) { /* from the own board to the first TYPE */
@@ -2987,7 +2987,7 @@ s16 func_8006AF98(ShGsOT *ot, s16 player) {
             }
         }
         if (moved) {
-            func_80015B70(1, 0x7F, 0);
+            Sound_PlayEffect(1, 0x7F, 0);
             value[0] = value[1] = value[2] = 0;
         }
     }
@@ -3151,17 +3151,17 @@ s16 func_8006CB9C(ShGsOT *ot, s16 player) {
         }
         _use_pad(player);
         if (sd_main_sel_8007CDAE & 0x40) {
-            func_80015B70(4, 0x7F, 0);
+            Sound_PlayEffect(4, 0x7F, 0);
             chosen = 1;
             break;
         }
         if (sd_main_sel_8007CDAE & 0x30) {
-            func_80015B70(5, 0x7F, 0);
+            Sound_PlayEffect(5, 0x7F, 0);
             chosen = 0;
             break;
         }
         if (*board < 18 && (sd_main_sel_8007CDAE & 0xA000)) {
-            func_80015B70(3, 0x7F, 0);
+            Sound_PlayEffect(3, 0x7F, 0);
             way = sd_main_sel_8007CDAE & 0x8000 ? 2 : 1;
         }
     }
@@ -3645,12 +3645,12 @@ void *func_800718B0(ShGsOT *ot, void *p, s16 state) {
         if (press & 0x2000) {
             if (g_Setup->unk16 < 10) {
                 g_Setup->unk16++;
-                func_80015B70(3, 0x7F, 0);
+                Sound_PlayEffect(3, 0x7F, 0);
             }
         } else if (press & 0x8000) {
             if (g_Setup->unk16 > 0) {
                 g_Setup->unk16--;
-                func_80015B70(3, 0x7F, 0);
+                Sound_PlayEffect(3, 0x7F, 0);
             }
         }
     }
@@ -3665,8 +3665,8 @@ void *func_800718B0(ShGsOT *ot, void *p, s16 state) {
 INCLUDE_ASM(OVL_ASM_DIR, func_800718B0);
 #endif
 
-extern void func_8001728C();       /* music: stop */
-extern void func_80017074();       /* music: play */
+extern void Music_Stop();       /* music: stop */
+extern void Music_Play();       /* music: play */
 
 #ifdef NON_MATCHING
 /* Choose the music: left and right, the first cross plays it, the second one (or
@@ -3681,7 +3681,7 @@ void func_80071A94(ShGsOT *ot) {
     if (mode < 2 || mode > 4) {
         return;
     }
-    func_8001728C();
+    Music_Stop();
     for (;;) {
         func_8005D734();
         p = func_8005BF24(ot, D_80058ACC, 13);
@@ -3695,33 +3695,33 @@ void func_80071A94(ShGsOT *ot) {
         func_8005BC48(ot);
         _use_both_pads();
         if (sd_main_sel_8007CDAE & 0x30) {
-            func_80015B70(5, 0x7F, 0);
+            Sound_PlayEffect(5, 0x7F, 0);
             *piece = old;
             break;
         }
         if (sd_main_sel_8007CDAE & 0x40) {
-            func_80015B70(4, 0x7F, 0);
+            Sound_PlayEffect(4, 0x7F, 0);
             if (heard || *piece == 10) {
                 break;
             }
             heard = 1;
-            func_80017074(*piece + 4, 2);
+            Music_Play(*piece + 4, 2);
         }
         if (sd_main_sel_8007CDAE & 0x8000) {
             if (*piece != 0) {
                 --*piece;
-                func_80015B70(3, 0x7F, 0);
+                Sound_PlayEffect(3, 0x7F, 0);
             }
             heard = 0;
         } else if (sd_main_sel_8007CDAE & 0x2000) {
             if (*piece != 10) {
                 ++*piece;
-                func_80015B70(3, 0x7F, 0);
+                Sound_PlayEffect(3, 0x7F, 0);
             }
             heard = 0;
         }
     }
-    func_80017074(3, 2);
+    Music_Play(3, 2);
 }
 #else
 INCLUDE_ASM(OVL_ASM_DIR, func_80071A94);
@@ -3885,20 +3885,20 @@ s16 func_800733FC(s16 state) {
     s16 *v;
 
     if (press & 0x30) {
-        func_80015B70(open ? 4 : 5, 0x7F, 0);
+        Sound_PlayEffect(open ? 4 : 5, 0x7F, 0);
         return open ? n : state & 0x400 ? n | 0x100 : -1;
     }
     if (press & 0x40) {
         if (!open) {
             if (_no_option(state)) {
-                func_80015B70(6, 0x7F, 0);
+                Sound_PlayEffect(6, 0x7F, 0);
                 return state;
             }
-            func_80015B70(4, 0x7F, 0);
+            Sound_PlayEffect(4, 0x7F, 0);
             return state | 0x100;
         }
         if (n != 2) {
-            func_80015B70(4, 0x7F, 0);
+            Sound_PlayEffect(4, 0x7F, 0);
             return n;
         }
         if (D_8007CD40 == 0 || D_8007CD40 == 1) {
@@ -3908,10 +3908,10 @@ s16 func_800733FC(s16 state) {
             return n;
         }
         if (*D_8007CDA0 == 0) {
-            func_80015B70(6, 0x7F, 0);
+            Sound_PlayEffect(6, 0x7F, 0);
             return n | 0x100;
         }
-        func_80015B70(4, 0x7F, 0);
+        Sound_PlayEffect(4, 0x7F, 0);
         return -2;
     }
     if (press & 0x5000) { /* up and down */
@@ -3919,16 +3919,16 @@ s16 func_800733FC(s16 state) {
 
         if (open) {
             if (n == 1 && (g_Setup->unk1C >= 2) != down) {
-                func_80015B70(3, 0x7F, 0);
+                Sound_PlayEffect(3, 0x7F, 0);
                 g_Setup->unk1C += down ? 2 : -2;
             }
         } else if (state & 0x400) {
             if (state & (down ? 0x1000 : 0x2000)) {
-                func_80015B70(3, 0x7F, 0);
+                Sound_PlayEffect(3, 0x7F, 0);
                 state = (state & 0xFFF) | (down ? 0x2000 : 0x1000);
             }
         } else if ((state >= 2) != down) {
-            func_80015B70(3, 0x7F, 0);
+            Sound_PlayEffect(3, 0x7F, 0);
             state += down ? 2 : -2;
         }
         return state;
@@ -3939,7 +3939,7 @@ s16 func_800733FC(s16 state) {
 
         if (!open) {
             if (!(state & 0x400) && (state & 1) != right) {
-                func_80015B70(3, 0x7F, 0);
+                Sound_PlayEffect(3, 0x7F, 0);
                 state += right ? 1 : -1;
             }
             return state;
@@ -3963,7 +3963,7 @@ s16 func_800733FC(s16 state) {
             break;
         }
         if (ok) {
-            func_80015B70(3, 0x7F, 0);
+            Sound_PlayEffect(3, 0x7F, 0);
             *v += right ? 1 : -1;
         }
     }
@@ -4024,24 +4024,24 @@ void func_80073980(ShGsOT *ot, s16 save) {
         text |= 0x400;
         second = !(text & 0x1000);
         if (sd_main_sel_8007CDAE & 0x30) {
-            func_80015B70(5, 0x7F, 0);
+            Sound_PlayEffect(5, 0x7F, 0);
             return;
         }
         if (sd_main_sel_8007CDAE & 0x40) {
             s32 there = D_8007CD44 & (second + 1);
 
             if (save == 0 && !there) {
-                func_80015B70(6, 0x7F, 0);
+                Sound_PlayEffect(6, 0x7F, 0);
             } else if (save == 0 || save == 1) {
-                func_80015B70(4, 0x7F, 0);
+                Sound_PlayEffect(4, 0x7F, 0);
                 slot = second;
                 state = save == 0 ? 3 : there ? 7 : 4;
             }
         } else if ((sd_main_sel_8007CDAE & 0x1000) && second) {
-            func_80015B70(3, 0x7F, 0);
+            Sound_PlayEffect(3, 0x7F, 0);
             text = (text & 0xFFF) | 0x1000;
         } else if (!(sd_main_sel_8007CDAE & 0x1000) && (sd_main_sel_8007CDAE & 0x4000) && !second) {
-            func_80015B70(3, 0x7F, 0);
+            Sound_PlayEffect(3, 0x7F, 0);
             text = (text & 0xFFF) | 0x2000;
         }
     } while (state != 1);

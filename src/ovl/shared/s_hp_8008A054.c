@@ -12,7 +12,7 @@ extern u16 D_80047DC0;
 extern void func_80012868();
 extern u32 func_8001B320(s32 port, u8 *info);
 extern s32 func_8001F378(void *ptr);
-extern void func_80015B70();
+extern void Sound_PlayEffect();
 extern void *func_8001DE20();
 extern void *s_hp_8008A470();
 #if defined(OVL_TM)
@@ -80,7 +80,7 @@ s32 s_hp_8008A054(s32 rank, s32 v, u8 *name0, u8 *name1) {
     func_80012868(db, 0x2000);
     db[0].ot = ot0;
     db[1].ot = ot1;
-    func_80015B70(0xF, 0xC8);
+    Sound_PlayEffect(0xF, 0xC8);
 #ifdef OVL_TM
     limit = grade == 0 ? 0xFF : 0xFF - (grade - 1) * 0xFF / 10;
 #endif
@@ -112,14 +112,14 @@ s32 s_hp_8008A054(s32 rank, s32 v, u8 *name0, u8 *name1) {
             dy = 0;
             k = 0;
             if (hit & 0x40) {
-                func_80015B70(0x12, 0x80);
+                Sound_PlayEffect(0x12, 0x80);
                 next = -1;
             } else if ((hit & 0x1000) && item > 0) {
-                func_80015B70(0x11, 0x80);
+                Sound_PlayEffect(0x11, 0x80);
                 item--;
                 k = 1;
             } else if ((hit & 0x4000) && item < LAST_ITEM) {
-                func_80015B70(0x11, 0x80);
+                Sound_PlayEffect(0x11, 0x80);
                 item++;
                 k = 1;
             }

@@ -26,12 +26,12 @@ extern s32 *sd_bp_8009FA40;         /* best split times of the course */
 extern ShRace *sd_comb_800A5D5C;
 extern ShBlock3BF4 *RACE_RUN;       /* the saved run to race against */
 extern s32 D_80047D14;              /* save data changed */
-extern s16 D_80047CF8[];            /* music of each course */
+extern s16 g_RandomTunes[];            /* music of each course */
 extern void SpuSetKey();
 extern s32 DrawSync();
 extern void func_8001BF08();
 extern void func_80012770();
-extern void func_80015C8C();
+extern void Sound_PlayEffectOn();
 extern s32 func_8001EC78();
 extern s32 func_8001C67C();
 extern s32 func_8001C208();
@@ -94,12 +94,12 @@ s32 RACE_ENTRY(GameState *state) {
         D_800570C8.unk16 = 14;
         break;
     case 1:
-        D_800570C8.unk16 = D_80047CF8[D_800570C8.unk14];
+        D_800570C8.unk16 = g_RandomTunes[D_800570C8.unk14];
         break;
     case 2:
     case 3:
     case 4: /* chosen in the menu, 10 = none */
-        D_800570C8.unk16 = keep != 10 ? D_80047CF8[keep] : 0;
+        D_800570C8.unk16 = keep != 10 ? g_RandomTunes[keep] : 0;
         break;
     case 7:
         D_800570C8.unk16 = 15;
@@ -113,7 +113,7 @@ s32 RACE_ENTRY(GameState *state) {
     }
 #ifdef OVL_FREE
     if (state->unkC[8] < 0) {
-        D_800570C8.unk16 = D_80047CF8[D_800570C8.unk14];
+        D_800570C8.unk16 = g_RandomTunes[D_800570C8.unk14];
     }
 #endif
     end = s_bp_80061FB0(state, demo);
@@ -137,7 +137,7 @@ s32 RACE_ENTRY(GameState *state) {
 #endif
     } else if (D_800570C8.mode == 0) {
         D_800570C8.mode = 1;
-        func_80015C8C(0xDC9, 0x800000, 12, 0xC0);
+        Sound_PlayEffectOn(0xDC9, 0x800000, 12, 0xC0);
         if (head != 0) { /* the original always does this, also without a block */
             func_8001EC78(head[3]);
             DrawSync(0);
@@ -147,7 +147,7 @@ s32 RACE_ENTRY(GameState *state) {
         s_comb_8005AEA4((u32 *)state);
         return func_8001C67C(state, 2);
     } else if (D_800570C8.mode == 1) {
-        func_80015C8C(0xDC9, 0x800000, 12, 0xC0);
+        Sound_PlayEffectOn(0xDC9, 0x800000, 12, 0xC0);
         D_800570C8.mode = 0;
         D_800570C8.stage++;
         if (end == 2) {

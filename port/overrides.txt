@@ -190,7 +190,7 @@ ResetCallback
 StopCallback
 PadStop
 
-# sound (sound.c); func_8003F074 = SpuInit, func_8003F6B8 = SpuWrite
+# sound (sound.c)
 SpuSetKey
 SpuSetVoiceAttr
 SpuSetKeyOnWithAttr
@@ -205,8 +205,8 @@ SpuSetTransferMode
 SpuSetNoiseVoice
 SpuSetNoiseClock
 SpuSetMute
-func_8003F074
-func_8003F6B8
+SpuInit
+SpuWrite
 
 # Functions inside an overlay are replaced with "overlay:function" lines
 # (replacements go in port/overlays_ovr.c as ovr_<overlay>_<function>).

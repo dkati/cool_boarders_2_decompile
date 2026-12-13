@@ -9,7 +9,7 @@ extern s16 D_8004534C;
 extern u16 D_80047DC0;
 extern void func_80012868();
 extern u32 func_8001B320(s32 port, u8 *info);
-extern void func_80015B70();
+extern void Sound_PlayEffect();
 extern void func_8002EE40();
 extern void *s_comb_80090094(u_long *ot, void *p, s32 a2, s32 kind, s32 t);
 
@@ -29,7 +29,7 @@ u32 s_comb_8008FE70(s32 kind, s32 a1) {
     s32 prev;
     s32 buf;
 
-    func_80015B70(0x12, 0x80);
+    Sound_PlayEffect(0x12, 0x80);
     func_80012868(db, 0x2000);
     db[0].ot = ot0;
     db[1].ot = ot1;

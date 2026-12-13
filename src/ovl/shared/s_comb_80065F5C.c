@@ -37,7 +37,7 @@
 #define DRAW_LEAN s_bp_80068770
 #endif
 #if OVL_RIDER == 0 || defined(OVL_BP) || defined(OVL_HP)
-#define SAY s_comb_80069D84
+#define SAY Rider_Cry
 #else
 #define SAY s_omt_80068C64
 #endif
@@ -107,13 +107,13 @@ extern s32 POINTS();
 extern s32 LEAN();
 extern void DRAW_LEAN();
 extern void SAY();
-extern void s_comb_80069D40(); /* start a tune */
+extern void Speaker_Say(); /* start a tune */
 extern void s_comb_8006A4F8();
 extern s16 s_comb_80065BA8();
 extern void s_comb_80065968();
 extern void s_comb_8006A874();
 extern void s_comb_80060BD8();
-extern void func_80016860();
+extern void SoundQueue_AddEffect();
 extern int rand();
 extern long SquareRoot0();
 extern s16 COMBOS[];            /* pairs of tricks that go together, 0 ends */
@@ -132,8 +132,8 @@ extern u16 D_8009A868;
 extern u8 D_8009A86C[], D_8009A87C[];
 extern void func_80069A4C();
 extern void func_8006A0B4();
-extern void func_80015B70();
-extern void func_800166DC();
+extern void Sound_PlayEffect();
+extern void Speech_Say();
 extern long SquareRoot12();
 #endif
 #ifdef OVL_TM
@@ -220,7 +220,7 @@ static void _rider_falls(u8 *r, s32 kind, s32 what) {
     }
     pad = I8(r, RO(0x491F));
     if (pad != 0) {
-        func_80016860(7, pad);
+        SoundQueue_AddEffect(7, pad);
     }
 }
 
@@ -335,7 +335,7 @@ static void _rider_jump(u8 *r, S80065F5C *w) {
                 JUMP(r, 0);
                 I16(r, 0x1C) = -1;
                 if (w->demo <= 0) {
-                    func_80016860(3, w->pad);
+                    SoundQueue_AddEffect(3, w->pad);
                 }
             }
             AIR = 2;
@@ -356,7 +356,7 @@ static void _rider_jump(u8 *r, S80065F5C *w) {
         AIR = 1;
         JUMPING = 0;
         if (w->demo <= 0) {
-            func_80016860(3, w->pad);
+            SoundQueue_AddEffect(3, w->pad);
         }
         break;
     }
@@ -471,13 +471,13 @@ static void _rider_scores(u8 *r, S80065F5C *w) {
     if (I16(t, 0x26) == -1 && HEARD) {
         func_80069A4C(t);
         if (I32(t, 0x14) >= 0x384) {
-            func_80015B70(0x1A, w->pad);
+            Sound_PlayEffect(0x1A, w->pad);
         }
     }
     func_8006A0B4(D_8009A86C, D_8009A87C);
     D_8009A868++;
     if (tune >= 0 && w->demo == 0) {
-        func_800166DC(tune);
+        Speech_Say(tune);
     }
 #else
 #ifdef OVL_TM
@@ -488,7 +488,7 @@ static void _rider_scores(u8 *r, S80065F5C *w) {
     }
 #endif
     if (tune >= 0 && HEARD) {
-        s_comb_80069D40(tune);
+        Speaker_Say(tune);
     }
 #endif
     I32(r, 0x7B0) = 0x5A;
@@ -596,7 +596,7 @@ static void _rider_lands(u8 *r, S80065F5C *w, s32 off, s32 way) {
         n = 0xFF;
     }
     if (w->demo <= 0 && w->pad != 0) {
-        func_80016860(I32(LIMITS, 0x4C), n);
+        SoundQueue_AddEffect(I32(LIMITS, 0x4C), n);
     }
 }
 
@@ -1230,16 +1230,16 @@ s32 s_comb_80065F5C(u8 *r, s32 pad, s32 scale) {
         switch (FALL_KIND) {
         case 0:
             SAY(VOICE_FALL, w->voice);
-            s_comb_80069D40(TUNE_FALL);
+            Speaker_Say(TUNE_FALL);
             break;
         case 1:
         case 2:
-            s_comb_80069D40(TUNE_DIVE);
+            Speaker_Say(TUNE_DIVE);
             break;
         case 3:
         case 4:
             SAY(VOICE_HIT, w->voice);
-            s_comb_80069D40(TUNE_HIT);
+            Speaker_Say(TUNE_HIT);
             break;
         }
     }

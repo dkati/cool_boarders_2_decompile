@@ -185,7 +185,7 @@ static int decode(u32 size)
     return 1;
 }
 
-/* ---- for the game (src/ovl/shared/s_mode_sel_80068230.c) ------------------ */
+/* ---- for the game (src/ovl/shared/Movie_Play.c) ------------------ */
 void port_movie_start(const u32 *file) /* place on the disc, size */
 {
     next_lba = cd_loc_to_lba((u32)(uintptr_t)file);

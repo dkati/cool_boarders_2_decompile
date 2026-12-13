@@ -1,5 +1,5 @@
 #ifdef NON_MATCHING
-extern s32 func_80016A24();
+extern s32 SoundQueue_AddPhrase();
 #if defined(OVL_VS)
 #define CRY_FIRST 0xF
 #define CRY_OTHER(who) ((who) == 5 ? 0x40 : 0x42)
@@ -15,7 +15,7 @@ extern s32 func_80016A24();
 #endif
 
 /* The rider `who` cries out; riders 5 and 6 have two cries of their own */
-void s_comb_80069D84(s32 id, s32 who) {
+void Rider_Cry(s32 id, s32 who) {
     if (id < 0) {
         return;
     }
@@ -27,10 +27,10 @@ void s_comb_80069D84(s32 id, s32 who) {
         id += who * 10;
     }
 #endif
-    func_80016A24(0x10000, id);
+    SoundQueue_AddPhrase(0x10000, id);
 }
 #undef CRY_FIRST
 #undef CRY_OTHER
 #else
-INCLUDE_ASM(OVL_ASM_DIR, s_comb_80069D84);
+INCLUDE_ASM(OVL_ASM_DIR, Rider_Cry);
 #endif

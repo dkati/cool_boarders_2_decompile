@@ -56,6 +56,9 @@ def return_types(src):
     types = {}
     pat = re.compile(r"^(?:static\s+)?([A-Za-z_][\w\s]*?\**)\s*\b(\w+)\s*\([^;]*\)\s*\{?\s*$")
     for line in open(src, encoding="utf-8", errors="replace"):
+        part = re.match(r'#include "((?:game|ovl/shared)/\w+\.c)"', line)
+        if part:
+            types.update(return_types("src/" + part.group(1)))
         m = pat.match(line.rstrip())
         if m and m.group(2) not in ("if", "while", "for", "switch", "return"):
             types[m.group(2)] = m.group(1).strip()

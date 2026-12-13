@@ -8,7 +8,7 @@ extern char *D_80047DC4[];            /* the titles */
 extern void *func_80012950();
 extern void *func_80012B6C();
 extern void *func_80012C30();
-extern void func_80015B70();
+extern void Sound_PlayEffect();
 extern void *s_comb_80089C40();
 extern void *s_comb_80089EB0();
 extern void *s_comb_8008A50C();
@@ -46,18 +46,18 @@ void *s_comb_800896C0(u_long *ot, void *p, s32 hit, s32 *st, s32 x, s32 y) {
         if (hit & 0x830) {
             state = -1;
         } else if (hit & 0x40) {
-            func_80015B70(MENU_SOUND, 0x80);
+            Sound_PlayEffect(MENU_SOUND, 0x80);
             state = 2;
             timer = 0x14;
         } else if (hit & 0x1000) {
             if (st[3] > 0) {
-                func_80015B70(MENU_MOVE, 0x80);
+                Sound_PlayEffect(MENU_MOVE, 0x80);
                 st[5] = 0;
                 st[3]--;
             }
         } else if (hit & 0x4000) {
             if (st[3] < 2) {
-                func_80015B70(MENU_MOVE, 0x80);
+                Sound_PlayEffect(MENU_MOVE, 0x80);
                 st[5] = 0;
                 st[3]++;
             }
@@ -75,7 +75,7 @@ void *s_comb_800896C0(u_long *ot, void *p, s32 hit, s32 *st, s32 x, s32 y) {
         break;
     case 3:
         if (hit & 0x70) {
-            func_80015B70(MENU_SOUND, 0x80);
+            Sound_PlayEffect(MENU_SOUND, 0x80);
             state = 1;
             timer = 0x14;
             delay = 0;

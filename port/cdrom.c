@@ -412,14 +412,14 @@ void rt_time_changed(void);
 
 #define SKIP_SPEED 40
 void gm_func_800140A0(void);       /* src/game.c: the file loader's callback; movies use others */
-void gm_func_80016354(void);       /* the same for sound data, read before each ride and menu */
+void gm_Sound_OnSector(void);       /* the same for sound data, read before each ride and menu */
 #define SOUND_WAITING 0x80050568u  /* not 0 until that is done */
 int skip_loading = 0;              /* cb2.ini, read by disc.c */
 static int load_frames, idle_frames = 1000;
 
 static int file_loading(void)
 {
-    return reading && (ready_cb == (u32)(uintptr_t)gm_func_800140A0 || ready_cb == (u32)(uintptr_t)gm_func_80016354);
+    return reading && (ready_cb == (u32)(uintptr_t)gm_func_800140A0 || ready_cb == (u32)(uintptr_t)gm_Sound_OnSector);
 }
 
 static int files_waiting(void) /* sound data, or files in the game's list (D_800502E8 in src/game.c) */

@@ -4,7 +4,7 @@ typedef struct {
     s32 step;
     s32 base;
 } S80073F68_P;
-extern void s_comb_80069D40();  /* start a tune */
+extern void Speaker_Say();  /* start a tune */
 extern void s_comb_8005B8D0();
 extern void s_comb_8005D774();
 extern u32 s_comb_80075A68(void);
@@ -73,7 +73,7 @@ void s_comb_80073F68(u8 *r, u8 *r2, s32 result) {
         W(r2, 0x7D0) = 11;
     }
     sd_comb_800A5D58 = 0;
-    s_comb_80069D40(tune);
+    Speaker_Say(tune);
     do {
         prev = pad;
         prev2 = pad2;

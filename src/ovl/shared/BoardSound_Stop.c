@@ -1,8 +1,8 @@
 #ifdef NON_MATCHING
 /* Stop it */
-void s_comb_8007E174(void) {
+void BoardSound_Stop(void) {
     SpuSetKey(0, 0x600000);
 }
 #else
-INCLUDE_ASM(OVL_ASM_DIR, s_comb_8007E174);
+INCLUDE_ASM(OVL_ASM_DIR, BoardSound_Stop);
 #endif

@@ -43,8 +43,8 @@ extern s32 D_800631F8;         /* colour */
 extern s32 D_800631FC;         /* first column on the screen */
 extern s32 D_80063200, D_80063204; /* first corner of a line or box, or -1 */
 extern u32 func_8001B320(s32 port, u8 *info);
-extern void func_80015948();   /* sound: load */
-extern void func_80015B70();   /* sound: play */
+extern void Sound_LoadFromMemory();   /* sound: load */
+extern void Sound_PlayEffect();   /* sound: play */
 extern void *func_8001F1A0();
 extern s32 func_8001F378(void *ptr);
 extern void func_80012868();
@@ -190,7 +190,7 @@ static void *_cell(u_long *ot, void *p, s32 x, s32 y, const BdCell *c, s32 shade
 #ifdef NON_MATCHING
 /* Returns the next part of the game */
 s32 ovl_bdedit_entry(GameState *state) {
-    func_80015948(state->unk8, 0x41, 0, -1);
+    Sound_LoadFromMemory(state->unk8, 0x41, 0, -1);
     func_8005AC10();
     /* a secret: leave the editor with these buttons held */
     if (D_80045370 != 0 && (func_8001B320(0, NULL) & 0x401F) == 0x401F) {
@@ -400,11 +400,11 @@ void func_8005AC10(void) {
         case 7:
             if (mode & 0x80) {
                 if (down & 0x40) {
-                    func_80015B70(1, 0x80);
+                    Sound_PlayEffect(1, 0x80);
                     mode = 7;
                     board.row = 0;
                 } else if (down & 0x20) {
-                    func_80015B70(3, 0x80);
+                    Sound_PlayEffect(3, 0x80);
                     mode = before;
                     text = NULL;
                     func_8005FF08();
@@ -423,10 +423,10 @@ void func_8005AC10(void) {
             break;
         case 8:
             if (down & 0x40) {
-                func_80015B70(1, 0x80);
+                Sound_PlayEffect(1, 0x80);
                 mode = -1;
             } else if (down & 0x20) {
-                func_80015B70(3, 0x80);
+                Sound_PlayEffect(3, 0x80);
                 mode = before;
             }
             break;
@@ -488,7 +488,7 @@ static s32 _shown(s32 *timer, s32 up) {
         --*timer;
     }
     if (up & 0x70) {
-        func_80015B70(3, 0x80);
+        Sound_PlayEffect(3, 0x80);
         *timer = 0;
     }
     return *timer == 0;
@@ -521,13 +521,13 @@ s32 func_8005B76C(s32 *state, char **text, s32 *timer, s32 up, u8 **img, u16 *cl
     case 0:
         if (up & 0x40) {
             *text = D_80062CC8;
-            func_80015B70(1, 0x80);
+            Sound_PlayEffect(1, 0x80);
             *state = 1;
             return 2;
         }
         if (up & 0x20) {
             *text = NULL;
-            func_80015B70(3, 0x80);
+            Sound_PlayEffect(3, 0x80);
             *state = -1;
         }
         break;
@@ -576,12 +576,12 @@ s32 func_8005B76C(s32 *state, char **text, s32 *timer, s32 up, u8 **img, u16 *cl
     case 6:
         if (up & 0x40) {
             *text = D_80062D48;
-            func_80015B70(1, 0x80);
+            Sound_PlayEffect(1, 0x80);
             *state = 7;
             return 2;
         }
         if (up & 0x20) {
-            func_80015B70(3, 0x80);
+            Sound_PlayEffect(3, 0x80);
             _show(state, text, timer, D_80062D5C, 120, 4);
         }
         break;
@@ -617,13 +617,13 @@ s32 func_8005BBAC(s32 *state, char **text, s32 *timer, s32 up, u8 **img, u16 *cl
     case 0:
         if (up & 0x40) {
             *text = D_80062DC4;
-            func_80015B70(1, 0x80);
+            Sound_PlayEffect(1, 0x80);
             *state = 2;
             return 2;
         }
         if (up & 0x20) {
             *text = NULL;
-            func_80015B70(3, 0x80);
+            Sound_PlayEffect(3, 0x80);
             *state = -1;
         }
         break;
@@ -921,10 +921,10 @@ void func_8005CD14(s32 mode, BdCursor *cur, s32 held, s32 down, s32 up, u8 **img
 
     if (!(held & 0xF000)) {
         if (up & 0x10) {
-            func_80015B70(2, 0x80);
+            Sound_PlayEffect(2, 0x80);
             func_8005D860(cur);
         } else if (up & 0x80) {
-            func_80015B70(2, 0x80);
+            Sound_PlayEffect(2, 0x80);
             func_8005E224(mode, cur);
         }
     }
@@ -1065,7 +1065,7 @@ INCLUDE_ASM(OVL_ASM_DIR, func_8005D200);
 /* The cursor is in the palette */
 void func_8005D764(BdCursor *cur, s32 held, s32 down, s32 up, BdColour *pal) {
     if (down & 0x400000) {
-        func_80015B70(7, 0x80);
+        Sound_PlayEffect(7, 0x80);
         D_800631F8 = (_py(cur) - 0x44) / 8 * 8 + (_px(cur) - 0x18) / 8;
         return;
     }
@@ -1073,10 +1073,10 @@ void func_8005D764(BdCursor *cur, s32 held, s32 down, s32 up, BdColour *pal) {
         return;
     }
     if ((up & 0x400040) == 0x40) {
-        func_80015B70(7, 0x80);
+        Sound_PlayEffect(7, 0x80);
         _back(cur);
     } else if (up & 0x10) {
-        func_80015B70(2, 0x80);
+        Sound_PlayEffect(2, 0x80);
         func_8005DB4C(cur, pal);
     }
 }
@@ -1149,11 +1149,11 @@ void func_8005DB84(BdCursor *cur, s32 held, s32 down, s32 up, BdColour *pal, u16
     if (held & 0x400000) {
         _set_part(pal, clut, (_px(cur) - 0x1A) / 20, (0xA7 - _py(cur)) * 0xFF / 31);
     } else if (!(held & 0xF000) && (up & 0x400040) == 0x40) {
-        func_80015B70(7, 0x80);
+        Sound_PlayEffect(7, 0x80);
         _back(cur);
     }
     if (!(held & 0xF000) && (up & 0x10)) {
-        func_80015B70(2, 0x80);
+        Sound_PlayEffect(2, 0x80);
         func_8005D860(cur);
     }
     if (!(held & 0x5000) && (down & 0xA000)) {
@@ -1165,7 +1165,7 @@ void func_8005DB84(BdCursor *cur, s32 held, s32 down, s32 up, BdColour *pal, u16
             n++;
         }
         if (n == _clamp(n, 2)) {
-            func_80015B70(0, 0x80);
+            Sound_PlayEffect(0, 0x80);
         }
         cur->x = (_clamp(n, 2) * 20 + 0x24) << 16;
     }
@@ -1215,19 +1215,19 @@ s32 func_8005E010(s32 mode, BdCursor *cur, s32 *flags, char **text, s32 *timer, 
         chosen = item;
         _back(cur);
     } else if ((up & 0x200020) == 0x20 && !(held & 0xF000)) {
-        func_80015B70(3, 0x80);
+        Sound_PlayEffect(3, 0x80);
         _back(cur);
     }
     if (chosen < 0 || chosen >= 9) {
         return mode;
     }
     if (chosen < 5) {
-        func_80015B70(7, 0x80);
+        Sound_PlayEffect(7, 0x80);
         func_8005FF08();
         *text = NULL;
         return chosen;
     }
-    func_80015B70(5, 0x80);
+    Sound_PlayEffect(5, 0x80);
     *text = question[chosen - 5];
     *timer = -1;
     *flags &= ~2;
@@ -1316,7 +1316,7 @@ s32 func_8005E284(BdCursor *cur, s32 area, BdColour *pal, u16 *clut) {
             if ((held & 0x5000) && _repeat()) {
                 n = (_py(cur) - 0x3F) / 15 - ((held & 0x1000) != 0) + ((held & 0x4000) != 0);
                 if (n == _clamp(n, 8)) {
-                    func_80015B70(0, 0x80);
+                    Sound_PlayEffect(0, 0x80);
                 }
                 _place(cur, 0x122, _clamp(n, 8) * 15 + 0x46);
             }
@@ -1883,7 +1883,7 @@ static s32 _pick(u8 **img, s32 x, s32 y, s32 *colour, u8 *mask) {
     if (!func_8005FE98(mask, x, y)) {
         return 0;
     }
-    func_80015B70(4, 0x80);
+    Sound_PlayEffect(4, 0x80);
     *colour = img[x >> 7][y * 0x80 + (x & 0x7F)];
     return 1;
 }
@@ -2383,11 +2383,11 @@ INCLUDE_ASM(OVL_ASM_DIR, func_80061FA0);
 /* Left and right change v; returns the new value */
 static s32 _choose(s32 v, s32 max, s32 down) {
     if ((down & 0x8000) && v > 0) {
-        func_80015B70(0, 0x80);
+        Sound_PlayEffect(0, 0x80);
         v--;
     }
     if ((down & 0x2000) && v < max) {
-        func_80015B70(0, 0x80);
+        Sound_PlayEffect(0, 0x80);
         v++;
     }
     return v;
@@ -2400,10 +2400,10 @@ void *func_8006207C(u_long *ot, void *p, s32 held, s32 down, s32 up, BdBoard *b,
                     u16 *clut) {
     b->done = 0;
     if ((down & 0x1000) && b->row > 0) {
-        func_80015B70(0, 0x80);
+        Sound_PlayEffect(0, 0x80);
         b->row--;
     } else if ((down & 0x4000) && b->row < 3) {
-        func_80015B70(0, 0x80);
+        Sound_PlayEffect(0, 0x80);
         b->row++;
     } else {
         switch (b->row) {
@@ -2418,7 +2418,7 @@ void *func_8006207C(u_long *ot, void *p, s32 held, s32 down, s32 up, BdBoard *b,
             break;
         default:
             if (up & 0x40) {
-                func_80015B70(1, 0x80);
+                Sound_PlayEffect(1, 0x80);
                 func_800628F4(b, img, pal, clut);
                 b->done = 1;
             }

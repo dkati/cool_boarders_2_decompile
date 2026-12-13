@@ -20,7 +20,7 @@ extern s32 sd_comb_80099B9C[8];   /* item codes [item][short list] */
 extern u8 sd_comb_800A5B08[];
 extern void func_80012868();
 extern u32 func_8001B320(s32 port, u8 *info);
-extern void func_80015B70();
+extern void Sound_PlayEffect();
 extern void SetDrawOffset();
 extern void s_comb_8006076C();
 extern void *func_80012950();
@@ -66,7 +66,7 @@ s32 s_comb_8008CEDC(s32 kind, s32 a1, s32 t, s32 course, s32 *a4) {
     func_80012868(db, 0x2000);
     db[0].ot = ot0;
     db[1].ot = ot1;
-    func_80015B70(0xF, 0xC8);
+    Sound_PlayEffect(0xF, 0xC8);
     full = D_800570F0 == 0;
     do {
         next = state;
@@ -96,7 +96,7 @@ s32 s_comb_8008CEDC(s32 kind, s32 a1, s32 t, s32 course, s32 *a4) {
             dx = 0;
             dy = 0;
             if (hit & 0x40) {
-                func_80015B70(0x12, 0x80);
+                Sound_PlayEffect(0x12, 0x80);
                 if (codes[item * 2 + full] == state) {
                     item = 0;
                     s_comb_8006076C(sd_comb_800A5B08);
@@ -106,10 +106,10 @@ s32 s_comb_8008CEDC(s32 kind, s32 a1, s32 t, s32 course, s32 *a4) {
                     next = -1;
                 }
             } else if ((hit & 0x1000) && item > 0) {
-                func_80015B70(0x11, 0x80);
+                Sound_PlayEffect(0x11, 0x80);
                 item--;
             } else if ((hit & 0x4000) && item < full + 2) {
-                func_80015B70(0x11, 0x80);
+                Sound_PlayEffect(0x11, 0x80);
                 item++;
             }
         }

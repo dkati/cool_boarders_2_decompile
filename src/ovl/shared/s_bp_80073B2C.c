@@ -8,7 +8,7 @@ extern void s_comb_80060940();
 extern void s_bp_80061E1C();
 extern void s_bp_80073CE4();
 extern void s_comb_8007A218();
-extern void s_comb_80069D40();
+extern void Speaker_Say();
 
 #ifdef OVL_BP
 #define START_SOUND 0xF
@@ -37,7 +37,7 @@ void s_bp_80073B2C(void *p, s32 pad, s32 k) {
             s_bp_80061E1C(p, 0);
         }
         if (quiet == 0 && snd != 0) {
-            s_comb_80069D40(START_SOUND);
+            Speaker_Say(START_SOUND);
         }
     } else {
         s_bp_80073CE4(p, pad);

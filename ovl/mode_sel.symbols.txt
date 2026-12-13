@@ -94,7 +94,7 @@ sd_main_sel_8007CDB0 = 0x80082C7C;
 // ---- end of twin names ----
 // ---- shared names (tools/align_shared.py) ----
 s_mode_sel_800681B0 = 0x800681B0; // type:func
-s_mode_sel_80068230 = 0x80068230; // type:func
+Movie_Play = 0x80068230; // type:func
 s_mode_sel_800685A8 = 0x800685A8; // type:func
 s_mode_sel_8006864C = 0x8006864C; // type:func
 s_mode_sel_80068708 = 0x80068708; // type:func

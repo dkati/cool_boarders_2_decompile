@@ -2,7 +2,7 @@
 #define W(o) (*(s32 *)(r + (o)))
 extern s32 sd_bp_8009D664;    /* state of the race */
 extern s32 D_8009A52C[];      /* times of the leader */
-extern void func_800166DC();
+extern void Speech_Say();
 extern int rand();
 
 #ifdef NON_MATCHING
@@ -33,12 +33,12 @@ s32 s_bp_8005F5BC(s32 left, s32 now) {
             if (i == 0) {
                 if (lap < 4) {
                     left += ((s32 *)sd_comb_800A5AE0)[lap - 1];
-                    func_800166DC(rand() & 1 ? 0x19 : 0x1A);
+                    Speech_Say(rand() & 1 ? 0x19 : 0x1A);
                     if (place == 1) {
-                        func_800166DC(rand() & 1 ? 0x1B : 0x1C);
+                        Speech_Say(rand() & 1 ? 0x1B : 0x1C);
                     }
                     if (place >= 7) {
-                        func_800166DC(rand() & 1 ? 0x1D : 0x1E);
+                        Speech_Say(rand() & 1 ? 0x1D : 0x1E);
                     }
                 } else {
                     sd_bp_8009D664 = 5; /* finished */

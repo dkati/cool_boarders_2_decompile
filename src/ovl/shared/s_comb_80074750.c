@@ -2,7 +2,7 @@ extern s32 sd_comb_800A4CA8; /* the chosen line */
 extern char sd_comb_800991F4[]; /* ">" */
 extern s16 sd_comb_8009A908; /* fading in */
 extern u16 sd_comb_8009A90A; /* level */
-extern void func_80016860();
+extern void SoundQueue_AddEffect();
 extern void s_comb_80095F24();
 extern void s_comb_80096D78();
 
@@ -31,7 +31,7 @@ s32 s_comb_80074750(ShWidget *w, char **lines, s32 n, s32 col, s32 row, s32 keys
     if (hit & 0x40) {
         ret = sd_comb_800A4CA8;
         if (w != NULL) {
-            func_80016860(0x12, 0x80);
+            SoundQueue_AddEffect(0x12, 0x80);
         }
     } else if (hit & 0x8B0) {
         ret = -2;
@@ -39,7 +39,7 @@ s32 s_comb_80074750(ShWidget *w, char **lines, s32 n, s32 col, s32 row, s32 keys
         ret = -1;
         if (hit & 0x1000) {
             if (w != NULL) {
-                func_80016860(0x11, 0x80);
+                SoundQueue_AddEffect(0x11, 0x80);
             }
             do {
                 if (--sd_comb_800A4CA8 < 0) {
@@ -49,7 +49,7 @@ s32 s_comb_80074750(ShWidget *w, char **lines, s32 n, s32 col, s32 row, s32 keys
         }
         if (hit & 0x4000) {
             if (w != NULL) {
-                func_80016860(0x11, 0x80);
+                SoundQueue_AddEffect(0x11, 0x80);
             }
             do {
                 if (++sd_comb_800A4CA8 == n) {

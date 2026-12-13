@@ -16,7 +16,7 @@ extern void *RANK_TABLE();
 extern void *func_80012950();
 extern void *func_80012B6C();
 #if defined(OVL_HP) || defined(OVL_TM)
-extern void func_80015B70();
+extern void Sound_PlayEffect();
 #endif
 
 #ifdef NON_MATCHING
@@ -28,7 +28,7 @@ void *s_hp_800884D0(u_long *ot, void *p, s32 keys, s32 *st, s32 x, s32 y) {
 
     if (keys != -1 && (keys & 0x870)) {
 #if defined(OVL_HP) || defined(OVL_TM)
-        func_80015B70(0x12, 0x80);
+        Sound_PlayEffect(0x12, 0x80);
 #endif
         state = -1;
     }

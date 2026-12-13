@@ -1,7 +1,7 @@
 /* for: main_sel omt */
 #ifdef OVL_OMT
 #define NAME_CLUT 0x733E
-extern void func_80015B70();
+extern void Sound_PlayEffect();
 #else
 #define NAME_CLUT 0x73FA
 #endif
@@ -26,7 +26,7 @@ void *s_omt_800860A0(u_long *ot, void *p, s32 keys, s32 *st, s32 x, s32 y) {
 
     if (keys != -1 && (keys & 0x870)) {
 #ifdef OVL_OMT
-        func_80015B70(0x12, 0x80);
+        Sound_PlayEffect(0x12, 0x80);
 #endif
         result = -1;
     }

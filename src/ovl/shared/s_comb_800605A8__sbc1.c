@@ -7,7 +7,7 @@ extern s32 D_8008E640[];    /* per rider */
 extern s32 s_comb_8006B920(u8 *t, char *s, s32 part);
 extern char *strcat();
 extern char *strcpy();
-extern void func_80017074();
+extern void Music_Play();
 extern void func_8005F5C8();
 extern void s_comb_80086EF8();
 extern void s_comb_80087080();
@@ -47,7 +47,7 @@ s32 s_comb_800605A8(u8 *r) {
     for (i = 0; i < 2; i++) {
         strcpy((char *)&t->e[who].s[run].unk0 + i * 0x22, name[i]);
     }
-    func_80017074(0x12, 2);
+    Music_Play(0x12, 2);
     t->e[who].unk2[run] = score;
     func_8005F5C8(0);
     s_comb_80086EF8(run == 0 ? 1 : 2, D_8008E620, t);

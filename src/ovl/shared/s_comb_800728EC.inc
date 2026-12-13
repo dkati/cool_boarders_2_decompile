@@ -95,7 +95,7 @@ static void s_comb_800728EC_hit(u8 *r, u8 *mid, u8 *late, SVECTOR *dir, SVECTOR 
     }
     if (HIT_WAIT == 0) {
         if (num == 0 && state != 3) {
-            func_80016860(snd, voice);
+            SoundQueue_AddEffect(snd, voice);
             HIT_WAIT = 15;
         }
         snd = -1;
@@ -163,7 +163,7 @@ static void s_comb_800728EC_hit(u8 *r, u8 *mid, u8 *late, SVECTOR *dir, SVECTOR 
     case 3:
         s_comb_800728EC_fall(r, mid, late, 1, side <= 0x400 ? 2 : 1);
         if (voice != 0) {
-            func_80016860(7, voice);
+            SoundQueue_AddEffect(7, voice);
         }
         yell = HIT_YELL;
         break;
@@ -171,7 +171,7 @@ static void s_comb_800728EC_hit(u8 *r, u8 *mid, u8 *late, SVECTOR *dir, SVECTOR 
     case 5:
         s_comb_800728EC_fall(r, mid, late, 2, what == 4 ? 3 : 4);
         if (voice != 0) {
-            func_80016860(8, voice);
+            SoundQueue_AddEffect(8, voice);
         }
         break;
     }
@@ -194,7 +194,7 @@ static void s_comb_800728EC_hit(u8 *r, u8 *mid, u8 *late, SVECTOR *dir, SVECTOR 
     z = *(s32 *)(late + 0x48F0) >> 6;
     *(s32 *)(late + 0x48F8) = SquareRoot12(x * x + z * z);
     if (snd >= 0 && HIT_WAIT == 0 && num == 0 && state != 3) {
-        func_80016860(snd, voice);
+        SoundQueue_AddEffect(snd, voice);
         HIT_WAIT = 15;
     }
     if (num <= 0) {

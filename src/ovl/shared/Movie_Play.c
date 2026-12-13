@@ -8,7 +8,7 @@ typedef struct {
 extern void port_movie_start(S80068230_F *file);
 extern u_long *port_movie_picture(s32 n);
 extern void port_movie_end(void); /* stops its sound */
-extern void func_80015EC8();
+extern void Sound_SetVolumes();
 
 
 /* The volume of both sides */
@@ -25,7 +25,7 @@ extern u32 func_8001B320();
 /* Play a movie (30 pictures a second) up to picture `frames`; start, cross, circle or triangle
    end it. The original streams it from the CD and decodes it with the PS1's MDEC chip
    (the functions below). The sound fades over the last 16 pictures. */
-void s_mode_sel_80068230(S80068230_F *file, s32 frames) {
+void Movie_Play(S80068230_F *file, s32 frames) {
     DISPENV disp;
     RECT r;
     u_long *picture;
@@ -33,7 +33,7 @@ void s_mode_sel_80068230(S80068230_F *file, s32 frames) {
     s32 page = 0;
 
     SetDispMask(0);
-    func_80015EC8(-1, -1, -1);
+    Sound_SetVolumes(-1, -1, -1);
     r.x = 0;
     r.y = 0;
     r.w = 0x1E0;
@@ -56,7 +56,7 @@ void s_mode_sel_80068230(S80068230_F *file, s32 frames) {
             VSync(0);
         } while (VSync(-1) - start < n * 2);
         if (frames - n < 16) {
-            _movie_volume(*(s16 *)&D_80057FB8 / 2 * (frames - n) / 16);
+            _movie_volume(*(s16 *)&g_CdVolume / 2 * (frames - n) / 16);
         }
         PutDispEnv(&disp);
         SetDispMask(1);
@@ -72,5 +72,5 @@ void s_mode_sel_80068230(S80068230_F *file, s32 frames) {
     DrawSync(0);
 }
 #else
-INCLUDE_ASM(OVL_ASM_DIR, s_mode_sel_80068230);
+INCLUDE_ASM(OVL_ASM_DIR, Movie_Play);
 #endif

@@ -6,8 +6,8 @@ typedef struct {
 } S8008EBB0_C;
 extern u16 D_80047DC0; /* frame counter */
 extern S8008EBB0_C sd_comb_80099D44;
-extern void func_80015B70();
-extern void func_80017074();
+extern void Sound_PlayEffect();
+extern void Music_Play();
 extern void *func_8001DE20();
 extern void *s_comb_8008EE7C();
 extern void *s_comb_8007BF24();
@@ -23,14 +23,14 @@ u32 *s_comb_8008EBB0(u_long *ot, u32 *p, s32 *step, s32 hold) {
     s32 done = 0;
 
     if (t == 0) {
-        func_80017074(0x11, 1);
+        Music_Play(0x11, 1);
     }
     if (t < 0) {
         return p;
     }
     t -= 0xD2;
     if (t == 0) {
-        func_80015B70(0xF, 0xC8);
+        Sound_PlayEffect(0xF, 0xC8);
     }
     if (t >= 0) {
         if (t < 9) {

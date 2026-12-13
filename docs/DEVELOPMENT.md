@@ -91,3 +91,11 @@ Inside WSL, from the repo root (tools need `third_party/m2c` and `third_party/as
    compares one function even when later code has moved.
 4. `~/.venvs/cb2/bin/python third_party/asm-differ/diff.py --format plain func_XXXXXXXX`
    shows original vs ours side by side.
+
+## Giving things real names
+
+Names like `func_80015E18` or `D_80057FBA` are addresses. Write lines `OLD NEW` into a file and run
+`python3 tools/rename.py names.txt`; it changes the C code, the symbol lists and the assembly at once.
+Then run `make` before `port/build.sh`, because the PC build takes the addresses from the matching build.
+Functions are named `Topic_Action`, variables `g_Name`. If it isn't clear what something does, it keeps
+its address name. `src/game/` holds the parts of `src/game.c` by topic, so far `sound.c`.

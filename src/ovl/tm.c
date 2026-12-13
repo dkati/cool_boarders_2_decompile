@@ -79,9 +79,9 @@ INCLUDE_ASM(OVL_ASM_DIR, ovl_tm_entry);
 
 #include "ovl/shared/s_sbc1_8005FBB0__bp.c"
 
-#include "ovl/shared/s_comb_800606F0.c"
+#include "ovl/shared/RaceSound_Pause.c"
 
-#include "ovl/shared/s_comb_80060728.c"
+#include "ovl/shared/RaceSound_Resume.c"
 
 #include "ovl/shared/s_comb_8006076C.c"
 
@@ -182,7 +182,7 @@ void s_comb_80065BA0(s32 demo) {
 
 #include "ovl/shared/s_sbc2_8006684C.c"
 
-#include "ovl/shared/s_comb_800658FC.c"
+#include "ovl/shared/RaceSound_LoadFiles.c"
 
 #include "ovl/shared/s_comb_80065968.c"
 
@@ -201,9 +201,9 @@ void s_comb_8007891C(s32 demo) {
 
 #include "ovl/shared/s_comb_80069ACC.c"
 
-#include "ovl/shared/s_comb_80069CE0.c"
+#include "ovl/shared/Voices_AreSilent.c"
 
-#include "ovl/shared/s_comb_80069D40.c"
+#include "ovl/shared/Speaker_Say.c"
 
 INCLUDE_ASM("asm/ovl/tm/nonmatchings/tm", s_omt_80068C64);
 
@@ -639,7 +639,7 @@ s32 func_8007452C(s16 ok, s16 pad) {
 INCLUDE_ASM(OVL_ASM_DIR, func_8007452C);
 #endif
 
-extern void func_80016860();
+extern void SoundQueue_AddEffect();
 
 #ifdef NON_MATCHING
 /* Count the trick, and show the next one (after a wrong one the buttons) */
@@ -648,14 +648,14 @@ void func_80074854(s32 ok, s32 pad) {
         D_8009CB44 = 0;
         D_8009CB3C = 0;
         D_8009CB48++;
-        func_80016860(0x1A, pad);
+        SoundQueue_AddEffect(0x1A, pad);
     } else {
         D_8009CB44 = -1;
         D_8009CB4C++;
         if (D_8009CB28 >= 19) {
             D_8009CB3C = 0;
         }
-        func_80016860(0x1B, pad);
+        SoundQueue_AddEffect(0x1B, pad);
     }
 }
 #else
@@ -720,7 +720,7 @@ void func_80074DF8(s32 *obj, ShGsOT *ot, s32 shift, u32 *scr, s32 deep, s32 cut,
 INCLUDE_ASM(OVL_ASM_DIR, func_80074DF8);
 #endif
 
-extern void s_comb_80069D40();
+extern void Speaker_Say();
 extern void func_80069738();
 extern void func_8005FCE8();
 s32 func_80075204(void);
@@ -753,11 +753,11 @@ void func_80074E80(u8 *r) {
                 *(s32 *)(r + 0x7D8) = 0;
                 *(s32 *)(r + 0x7DC) = 0;
                 if (*(s8 *)(r + 0x4916) <= 0) {
-                    s_comb_80069D40(8);
-                    func_80016860(0x1B, r[0x4917]);
+                    Speaker_Say(8);
+                    SoundQueue_AddEffect(0x1B, r[0x4917]);
                 }
                 func_8007452C(0, r[0x4917]);
-                s_comb_80069D40(8);
+                Speaker_Say(8);
                 func_80069738(r);
             }
         }
@@ -1080,17 +1080,17 @@ INCLUDE_ASM(OVL_ASM_DIR, func_800784D0);
 
 #include "ovl/shared/s_comb_8007DE98.c"
 
-#include "ovl/shared/s_comb_8007E048.c"
+#include "ovl/shared/BoardSound_Start.c"
 
-#include "ovl/shared/s_comb_8007E174.c"
+#include "ovl/shared/BoardSound_Stop.c"
 
-#include "ovl/shared/s_comb_8007E198.c"
+#include "ovl/shared/BoardSound_Update.c"
 
-#include "ovl/shared/s_comb_8007E6D4.c"
+#include "ovl/shared/FadeSound_Start.c"
 
-#include "ovl/shared/s_comb_8007E728.c"
+#include "ovl/shared/FadeSound_Update.c"
 
-#include "ovl/shared/s_comb_8007E918.c"
+#include "ovl/shared/FadeSound_Stop.c"
 
 #include "ovl/shared/s_comb_8007E960.c"
 
@@ -1354,9 +1354,9 @@ typedef struct {
 extern u8 D_80057F88[];        /* the best three */
 extern s32 D_80047D14;         /* something to save */
 extern char D_80093770[];      /* the file of the name entry */
-extern void func_80017074();
-extern void func_8001728C();
-extern void func_80015E18();
+extern void Music_Play();
+extern void Music_Stop();
+extern void Sound_PlayPhraseOn();
 extern s32 func_8001E968();
 extern s32 func_8001F378(void *ptr);
 extern void s_comb_8008C29C();
@@ -1388,12 +1388,12 @@ s32 func_80088FE0(s32 grade, s32 made, s32 missed, s32 time) {
             e->name[i] = '@';
         }
         func_8001E968(D_80093770, &pictures, 0);
-        func_80017074(0x12, 2);
-        func_80015E18(0x20000, 0x19);
+        Music_Play(0x12, 2);
+        Sound_PlayPhraseOn(0x20000, 0x19);
         s_comb_8008C29C(pictures, e, rank);
         func_8001F378(pictures);
     } else {
-        func_80017074(0x12, 2);
+        Music_Play(0x12, 2);
         s_hp_8008836C(-1);
     }
     if (grade == 0 && !(g_Setup->unk38 & 0x20)) { /* the best grade for the first time */
@@ -1401,7 +1401,7 @@ s32 func_80088FE0(s32 grade, s32 made, s32 missed, s32 time) {
         D_80047D14 = 1;
     }
     ret = s_hp_8008A054(rank, grade, made, missed, time);
-    func_8001728C();
+    Music_Stop();
     return ret;
 }
 #else

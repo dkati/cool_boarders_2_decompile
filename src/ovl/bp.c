@@ -81,9 +81,9 @@ INCLUDE_ASM(OVL_ASM_DIR, ovl_bp_entry);
 
 #include "ovl/shared/s_sbc1_8005FBB0__bp.c"
 
-#include "ovl/shared/s_comb_800606F0.c"
+#include "ovl/shared/RaceSound_Pause.c"
 
-#include "ovl/shared/s_comb_80060728.c"
+#include "ovl/shared/RaceSound_Resume.c"
 
 #include "ovl/shared/s_comb_8006076C.c"
 
@@ -165,9 +165,9 @@ INCLUDE_ASM(OVL_ASM_DIR, ovl_bp_entry);
 
 #include "ovl/shared/s_comb_80065604.c"
 
-INCLUDE_ASM("asm/ovl/bp/nonmatchings/bp", s_comb_800657DC);
+INCLUDE_ASM("asm/ovl/bp/nonmatchings/bp", RaceSound_Load);
 
-#include "ovl/shared/s_comb_800658FC.c"
+#include "ovl/shared/RaceSound_LoadFiles.c"
 
 #include "ovl/shared/s_comb_80065968.c"
 
@@ -186,11 +186,11 @@ void s_comb_80065BA0(s32 demo) {
 
 #include "ovl/shared/s_comb_80069ACC.c"
 
-#include "ovl/shared/s_comb_80069CE0.c"
+#include "ovl/shared/Voices_AreSilent.c"
 
-INCLUDE_ASM("asm/ovl/bp/nonmatchings/bp", s_comb_80069D40);
+INCLUDE_ASM("asm/ovl/bp/nonmatchings/bp", Speaker_Say);
 
-#include "ovl/shared/s_comb_80069D84.c"
+#include "ovl/shared/Rider_Cry.c"
 
 #include "ovl/shared/s_bp_80068BA0.c"
 
@@ -516,17 +516,17 @@ void s_comb_8007891C(s32 demo) {
 
 #include "ovl/shared/s_comb_8007DE98.c"
 
-#include "ovl/shared/s_comb_8007E048.c"
+#include "ovl/shared/BoardSound_Start.c"
 
-#include "ovl/shared/s_comb_8007E174.c"
+#include "ovl/shared/BoardSound_Stop.c"
 
-#include "ovl/shared/s_comb_8007E198.c"
+#include "ovl/shared/BoardSound_Update.c"
 
-#include "ovl/shared/s_comb_8007E6D4.c"
+#include "ovl/shared/FadeSound_Start.c"
 
-#include "ovl/shared/s_comb_8007E728.c"
+#include "ovl/shared/FadeSound_Update.c"
 
-#include "ovl/shared/s_comb_8007E918.c"
+#include "ovl/shared/FadeSound_Stop.c"
 
 #include "ovl/shared/s_comb_8007E960.c"
 
@@ -607,7 +607,7 @@ extern s32 D_8009F710;        /* frames, for the size of the sign */
 extern s32 D_8009F714;        /* its colour */
 extern s32 D_8009F718;        /* tricks of the combo after the first */
 extern s32 D_8009F71C;        /* frames to the next sound */
-extern void func_80015B70();
+extern void Sound_PlayEffect();
 extern int strlen();
 
 #ifdef NON_MATCHING
@@ -642,7 +642,7 @@ u32 *func_8008510C(u32 *ot, u32 *p, s16 x, s16 y, s16 bx, s16 by, s16 frame, s16
 
     for (i = 0; i < 10; i++) {
         if (frame == t.e[i].from && D_8009F704 == frame - 1) {
-            func_80015B70(0x14, 0x7F);
+            Sound_PlayEffect(0x14, 0x7F);
             break;
         }
     }
@@ -719,7 +719,7 @@ u32 *func_80085824(u32 *ot, u32 *p, s16 hold, s16 points, s16 fast, s16 fall, s1
                 D_8009F714++;
             }
             if (D_8009F71C >= 6) {
-                func_80015B70(0x13, 0x7F);
+                Sound_PlayEffect(0x13, 0x7F);
                 D_8009F71C = 0;
             }
             D_8009F71C++;

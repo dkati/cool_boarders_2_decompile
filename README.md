@@ -28,7 +28,7 @@ This repository contains **no game data**. You need your own copy of the game.
 
 ---
 
-- ❌ **1.** Real names for functions, variables and files, so that the code is readable
+- ❌ **1.** Real names for functions, variables and files, so that the code is readable (started: sound)
 - ❌ **2.** Independent of the PS1's memory layout, as a 64-bit program
 - ❌ **3.** Built with the latest GCC, with full optimization and all warnings on (after 2)
 - ❌ **4.** Better graphics with OpenGL or Direct3D: higher resolution, widescreen, texture filtering,

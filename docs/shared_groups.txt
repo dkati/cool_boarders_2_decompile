@@ -18,7 +18,7 @@ s_comb_8005EB18 80 bp comb free hp omt sbc1 sbc2 tm vs
 s_comb_8005EC58 75 bp comb free hp omt sbc1 sbc2 tm vs
 s_comb_8005FC1C 26 bp comb free hp omt sbc1 sbc2 tm vs
 s_comb_8006009C 19 bp comb free hp omt sbc1 sbc2 tm vs
-s_comb_800606F0 14 bp comb free hp omt sbc1 sbc2 tm vs
+RaceSound_Pause 14 bp comb free hp omt sbc1 sbc2 tm vs
 s_comb_800607B4 72 bp comb free hp omt sbc1 sbc2 tm vs
 s_comb_80060BD8 19 bp comb free hp omt sbc1 sbc2 tm vs
 s_comb_80061A64 19 bp comb free hp omt sbc1 sbc2 tm vs
@@ -32,12 +32,12 @@ s_comb_80064094 22 bp comb free hp omt sbc1 sbc2 tm vs
 s_comb_80064418 89 bp comb free hp omt sbc1 sbc2 tm vs
 s_comb_80065428 50 bp comb free hp omt sbc1 sbc2 tm vs
 s_comb_800654F0 69 bp comb free hp omt sbc1 sbc2 tm vs
-s_comb_800658FC 27 bp comb free hp omt sbc1 sbc2 tm vs
+RaceSound_LoadFiles 27 bp comb free hp omt sbc1 sbc2 tm vs
 s_comb_80065968 142 bp comb free hp omt sbc1 sbc2 tm vs
 s_comb_80065BA0 2 bp comb free hp omt sbc1 sbc2 tm vs
 s_comb_80065BA8 237 bp comb free hp omt sbc1 sbc2 tm vs
 s_comb_80069ACC 133 bp comb free hp omt sbc1 sbc2 tm vs
-s_comb_80069CE0 24 bp comb free hp omt sbc1 sbc2 tm vs
+Voices_AreSilent 24 bp comb free hp omt sbc1 sbc2 tm vs
 s_comb_8006A1A0 36 bp comb free hp omt sbc1 sbc2 tm vs
 s_comb_8006A4F8 146 bp comb free hp omt sbc1 sbc2 tm vs
 s_comb_8006A740 77 bp comb free hp omt sbc1 sbc2 tm vs
@@ -119,12 +119,12 @@ s_comb_8007DCE0 35 bp comb free hp omt sbc1 sbc2 tm vs
 s_comb_8007DD6C 38 bp comb free hp omt sbc1 sbc2 tm vs
 s_comb_8007DE04 37 bp comb free hp omt sbc1 sbc2 tm vs
 s_comb_8007DE98 108 bp comb free hp omt sbc1 sbc2 tm vs
-s_comb_8007E048 75 bp comb free hp omt sbc1 sbc2 tm vs
-s_comb_8007E174 9 bp comb free hp omt sbc1 sbc2 tm vs
-s_comb_8007E198 335 bp comb free hp omt sbc1 sbc2 tm vs
-s_comb_8007E6D4 21 bp comb free hp omt sbc1 sbc2 tm vs
-s_comb_8007E728 124 bp comb free hp omt sbc1 sbc2 tm vs
-s_comb_8007E918 18 bp comb free hp omt sbc1 sbc2 tm vs
+BoardSound_Start 75 bp comb free hp omt sbc1 sbc2 tm vs
+BoardSound_Stop 9 bp comb free hp omt sbc1 sbc2 tm vs
+BoardSound_Update 335 bp comb free hp omt sbc1 sbc2 tm vs
+FadeSound_Start 21 bp comb free hp omt sbc1 sbc2 tm vs
+FadeSound_Update 124 bp comb free hp omt sbc1 sbc2 tm vs
+FadeSound_Stop 18 bp comb free hp omt sbc1 sbc2 tm vs
 s_comb_8007E960 68 bp comb free hp omt sbc1 sbc2 tm vs
 s_comb_8007EA70 22 bp comb free hp omt sbc1 sbc2 tm vs
 s_comb_8007EAC8 411 bp comb free hp omt sbc1 sbc2 tm vs
@@ -198,7 +198,7 @@ s_comb_8005BBD8 125 bp comb free hp omt sbc1 sbc2 tm
 s_comb_8005E9E0 78 bp comb free hp omt sbc1 sbc2 tm
 s_comb_80060C24 124 bp comb free omt sbc1 sbc2 tm vs
 s_comb_80065604 118 bp comb free hp omt sbc1 tm vs
-s_comb_80069D40 17 comb free hp omt sbc1 sbc2 tm vs
+Speaker_Say 17 comb free hp omt sbc1 sbc2 tm vs
 s_comb_8006A230 22 bp comb free omt sbc1 sbc2 tm vs
 s_comb_8006A9EC 85 bp comb free hp omt sbc1 sbc2 tm
 s_comb_8006BB5C 22 bp comb free hp omt sbc1 tm vs
@@ -211,7 +211,7 @@ s_comb_8007891C 2 bp comb free omt sbc1 sbc2 tm vs
 s_comb_8007A648 352 bp comb free hp omt sbc1 sbc2 tm
 s_comb_8005DF88 84 bp comb free hp omt sbc1 vs
 s_comb_8005E0D8 435 bp comb free hp omt sbc1 tm
-s_comb_80060728 17 bp comb free hp sbc2 tm vs
+RaceSound_Resume 17 bp comb free hp sbc2 tm vs
 s_comb_8006AB40 21 bp comb free omt sbc1 sbc2 vs
 s_comb_8006B920 128 bp comb free omt sbc1 sbc2 vs
 s_comb_80075AFC 2 bp free hp omt sbc1 sbc2 tm
@@ -266,7 +266,7 @@ s_bp_80073CE4 109 bp omt sbc1 tm
 s_comb_8005D774 103 comb sbc1 sbc2 tm
 s_comb_8006076C 18 bp omt sbc1 tm
 s_comb_80060940 166 bp omt sbc1 tm
-s_comb_800657DC 72 comb hp sbc1 vs
+RaceSound_Load 72 comb hp sbc1 vs
 s_comb_80089504 111 bp comb free vs
 s_comb_800896C0 352 bp comb free vs
 s_comb_8008B418 123 bp comb free vs
@@ -362,8 +362,8 @@ s_comb_80062694 185 comb vs
 s_comb_80063460 173 comb vs
 s_comb_8006457C 258 comb vs
 s_comb_80065278 126 free vs
-s_comb_800657DC 99 bp free
-s_comb_80069D84 31 bp free
+RaceSound_Load 99 bp free
+Rider_Cry 31 bp free
 s_comb_8006AEEC 249 comb free
 s_comb_8006BC40 22 comb vs
 s_comb_800728EC 602 comb free
@@ -592,9 +592,9 @@ s_comb_80065F5C 3524 tm
 s_comb_80065F5C 3472 vs
 s_comb_8006963C 118 comb
 s_comb_8006963C 90 vs
-s_comb_80069D40 5 bp
-s_comb_80069D84 31 hp
-s_comb_80069D84 37 vs
+Speaker_Say 5 bp
+Rider_Cry 31 hp
+Rider_Cry 37 vs
 s_comb_8006A230 25 hp
 s_comb_8006A9EC 82 vs
 s_comb_8006AEEC 249 vs

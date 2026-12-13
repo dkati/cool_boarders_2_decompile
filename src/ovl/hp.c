@@ -83,9 +83,9 @@ INCLUDE_ASM(OVL_ASM_DIR, ovl_hp_entry);
 
 #include "ovl/shared/s_sbc1_8005FBB0__bp.c"
 
-#include "ovl/shared/s_comb_800606F0.c"
+#include "ovl/shared/RaceSound_Pause.c"
 
-#include "ovl/shared/s_comb_80060728.c"
+#include "ovl/shared/RaceSound_Resume.c"
 
 #include "ovl/shared/s_comb_8006076C.c"
 
@@ -167,9 +167,9 @@ INCLUDE_ASM(OVL_ASM_DIR, ovl_hp_entry);
 
 #include "ovl/shared/s_comb_80065604.c"
 
-#include "ovl/shared/s_comb_800657DC.c"
+#include "ovl/shared/RaceSound_Load.c"
 
-#include "ovl/shared/s_comb_800658FC.c"
+#include "ovl/shared/RaceSound_LoadFiles.c"
 
 #include "ovl/shared/s_comb_80065968.c"
 
@@ -216,11 +216,11 @@ INCLUDE_ASM(OVL_ASM_DIR, s_comb_8007891C);
 
 #include "ovl/shared/s_comb_80069ACC.c"
 
-#include "ovl/shared/s_comb_80069CE0.c"
+#include "ovl/shared/Voices_AreSilent.c"
 
-#include "ovl/shared/s_comb_80069D40.c"
+#include "ovl/shared/Speaker_Say.c"
 
-INCLUDE_ASM("asm/ovl/hp/nonmatchings/hp", s_comb_80069D84);
+INCLUDE_ASM("asm/ovl/hp/nonmatchings/hp", Rider_Cry);
 
 extern s32 D_8009399C[]; /* points of each grab (14) */
 extern u16 D_800939D0[]; /* points of the length, per 10%, then per 5% */
@@ -332,7 +332,7 @@ extern s16 D_80093B18[]; /* voices: spin, by the side and the flip */
 extern s16 D_80093B24[]; /* voices: number of flips */
 extern s16 D_80093B34[]; /* voices: grabs */
 extern s16 D_80093B50[]; /* voices: two cheers */
-extern void func_800166DC();
+extern void Speech_Say();
 extern int rand();
 
 #ifdef NON_MATCHING
@@ -344,18 +344,18 @@ void func_80069A4C(u8 *t) {
     s32 grab, n;
 
     if (spin > 0 || (flip < 0 ? -flip : flip) > 8) {
-        func_800166DC(D_80093B50[rand() % 2]);
+        Speech_Say(D_80093B50[rand() % 2]);
         return;
     }
     if (t[7] != 0) {
-        func_800166DC(0x1F);
+        Speech_Say(0x1F);
     }
     if (spin != 0) {
         n = spin < 0;
         if (flip != 0) {
             n += flip < 0 ? 4 : 2;
         }
-        func_800166DC(D_80093B18[n]);
+        Speech_Say(D_80093B18[n]);
     }
     if (flip != 0) {
         n = (flip < 0 ? -flip : flip) - 1;
@@ -363,17 +363,17 @@ void func_80069A4C(u8 *t) {
             n = 7;
         }
         if (n > 0) {
-            func_800166DC(D_80093B24[n]);
+            Speech_Say(D_80093B24[n]);
         }
     }
     grab = *(s16 *)(t + 0x1C);
     if (grab >= 0) {
-        func_800166DC(grab == 5 && t[2] != 0 ? 7 : D_80093B34[grab]);
+        Speech_Say(grab == 5 && t[2] != 0 ? 7 : D_80093B34[grab]);
     }
     grab = *(s16 *)(t + 0x1E);
     if (grab >= 0) {
-        func_800166DC(0x37); /* "to" */
-        func_800166DC(grab == 5 && t[2] != 0 ? 7 : D_80093B34[grab]);
+        Speech_Say(0x37); /* "to" */
+        Speech_Say(grab == 5 && t[2] != 0 ? 7 : D_80093B34[grab]);
     }
 }
 #else
@@ -832,17 +832,17 @@ void s_comb_80065BA0(s32 demo) {
 
 #include "ovl/shared/s_comb_8007DE98.c"
 
-#include "ovl/shared/s_comb_8007E048.c"
+#include "ovl/shared/BoardSound_Start.c"
 
-#include "ovl/shared/s_comb_8007E174.c"
+#include "ovl/shared/BoardSound_Stop.c"
 
-#include "ovl/shared/s_comb_8007E198.c"
+#include "ovl/shared/BoardSound_Update.c"
 
-#include "ovl/shared/s_comb_8007E6D4.c"
+#include "ovl/shared/FadeSound_Start.c"
 
-#include "ovl/shared/s_comb_8007E728.c"
+#include "ovl/shared/FadeSound_Update.c"
 
-#include "ovl/shared/s_comb_8007E918.c"
+#include "ovl/shared/FadeSound_Stop.c"
 
 #include "ovl/shared/s_comb_8007E960.c"
 
@@ -890,7 +890,7 @@ void s_comb_80065BA0(s32 demo) {
 
 extern s16 D_8009B548; /* frames since the marks began */
 extern s16 D_80099448; /* lines that had their sound */
-extern void func_80015B70();
+extern void Sound_PlayEffect();
 
 #ifdef NON_MATCHING
 #include "ovl/shared/panel_sprite.h"
@@ -919,11 +919,11 @@ u32 *func_800866C4(u32 *ot, u32 *p, s16 a, s16 b, s16 c, s16 d, s16 e, s16 total
         p = func_80086DD4(ot, p, total, x + 16, y + 92);
     }
     if (i != 0 && D_80099448 != i) {
-        func_80015B70(0x1B, 0x80);
+        Sound_PlayEffect(0x1B, 0x80);
         D_80099448 = i;
     }
     if (D_8009B548 == 120) {
-        func_80015B70(0x1B, 0x80);
+        Sound_PlayEffect(0x1B, 0x80);
     }
     p = _panel_page(ot, p, GetTPage(0, 0, 0x140, 0));
     D_8009B548++;

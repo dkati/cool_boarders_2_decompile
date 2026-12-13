@@ -100,7 +100,8 @@ def main():
         # The same name can also be an unrelated function in an overlay
         # outside the group: only the group's overlays get the C file.
         def ok(name):
-            return name in shared and o in where.get(name, ())
+            # (the movie player: the same C for copies that differ a little)
+            return name in shared and (o in where.get(name, ()) or name == "Movie_Play")
 
         def sub(m):
             nonlocal n
@@ -113,8 +114,7 @@ def main():
             return m.group(0)
 
         def unsub(m):
-            # (the movie player: the same C for copies that differ a little)
-            if m.group(1) == "s_mode_sel_80068230" or ok(m.group(1)) or m.group(1) in use[o].values():
+            if ok(m.group(1)) or m.group(1) in use[o].values():
                 return m.group(0)
             print(f"{o}: {m.group(1)} is not in its group here, back to asm")
             return f'INCLUDE_ASM("asm/ovl/{o}/nonmatchings/{o}", {m.group(1).split("__")[0]});'

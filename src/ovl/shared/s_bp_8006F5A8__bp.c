@@ -6,7 +6,7 @@ extern s32 s_bp_8006FF34();
 extern void s_comb_800728EC();
 extern void s_comb_80073254();
 extern s32 s_comb_80095588(s16 x, s16 z);
-extern void func_80016860();
+extern void SoundQueue_AddEffect();
 
 #ifdef NON_MATCHING
 #define WH_LATE -8

@@ -53,7 +53,7 @@ extern u8 D_80047D6C[];   /* the characters of the wheel */
 extern u8 D_800570F4[];   /* the last name used */
 extern void func_80012868();
 extern u32 func_8001B320(s32 port, u8 *info);
-extern void func_80015B70();
+extern void Sound_PlayEffect();
 extern void *func_80012950();
 extern void *func_80012B6C();
 extern void *func_8001DB10();
@@ -121,14 +121,14 @@ void s_comb_8008C29C(NE_ARGS) {
         }
         if (close < 0) {
             if (((pad & 0x2000) && hold < 2) || (hit & 0x2000)) {
-                func_80015B70(0x13, 0x80);
+                Sound_PlayEffect(0x13, 0x80);
                 turn = 0x10;
                 prev = cur;
                 cur = (cur + 1) % 48;
                 hold = hold != 0 ? 0xC : 0x18;
             }
             if (((pad & 0x8000) && hold < 2) || (hit & 0x8000)) {
-                func_80015B70(0x13, 0x80);
+                Sound_PlayEffect(0x13, 0x80);
                 turn = -0x10;
                 prev = cur;
                 cur = (cur + 47) % 48;
@@ -145,10 +145,10 @@ void s_comb_8008C29C(NE_ARGS) {
                     }
                 }
                 if (cur == 0x2F) {
-                    func_80015B70(0x16, 0x80);
+                    Sound_PlayEffect(0x16, 0x80);
                     glow = 0x20;
                 } else {
-                    func_80015B70(0x14, 0x80);
+                    Sound_PlayEffect(0x14, 0x80);
                 }
                 n++;
             }
@@ -156,7 +156,7 @@ void s_comb_8008C29C(NE_ARGS) {
             close = 1;
         }
         if ((hit & 0x30) && n > 0 && close < 0 && n < 4) {
-            func_80015B70(0x15, 0x80);
+            Sound_PlayEffect(0x15, 0x80);
             n--;
             close = -1;
             fly[n] = -1;
@@ -243,7 +243,7 @@ void s_comb_8008C29C(NE_ARGS) {
                     glow = 0x10;
                     if (i == 3) {
                         glow = 0x20;
-                        func_80015B70(0x16, 0x80);
+                        Sound_PlayEffect(0x16, 0x80);
                     }
                 }
             } else {

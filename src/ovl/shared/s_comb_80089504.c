@@ -10,7 +10,7 @@ extern s16 D_8004534C;
 extern u16 D_80047DC0;
 extern void func_80012868();
 extern u32 func_8001B320(s32 port, u8 *info);
-extern void func_80015B70();
+extern void Sound_PlayEffect();
 extern void *s_comb_800896C0();
 
 #ifdef OVL_MAIN_SEL
@@ -36,7 +36,7 @@ s32 s_comb_80089504(s32 open, s32 item, s32 a2, s32 a3) {
     db[0].ot = ot0;
     db[1].ot = ot1;
     if (open == 1) {
-        func_80015B70(MENU_SOUND, 0x80);
+        Sound_PlayEffect(MENU_SOUND, 0x80);
         st[2] = open;
         st[4] = 0x14;
     } else {

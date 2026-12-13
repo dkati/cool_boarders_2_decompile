@@ -284,8 +284,8 @@ typedef struct {
 extern s32 func_8001B320(s32 port, u8 *info); /* read pad */
 extern s32 func_8001E968(char *name, void **out, s32 high); /* load a file */
 extern s32 func_8001F378(void *ptr); /* heap free */
-extern void func_80015948(); /* sound: load a VAB */
-extern void func_80015E18(); /* sound: key on */
+extern void Sound_LoadFromMemory(); /* sound: load a VAB */
+extern void Sound_PlayPhraseOn(); /* sound: key on */
 extern char D_8005CBDC[]; /* "\\ETC\\PRESENTS.DAT" */
 extern char D_8005CBF0[]; /* "\\SOUND\\ETC\\UEP.VB;1" */
 s32 func_8005C2A4(Particle *p, s32 *kind, s32 n);
@@ -358,7 +358,7 @@ s32 func_8005B694(s32 skippable) {
     parts = func_8001F1A0(0x1400);
     dur = func_8005C2A4(parts, &kind, 320);
     func_8001E968(D_8005CBF0, &vb, 0);
-    func_80015948(0, -1, vb, 0);
+    Sound_LoadFromMemory(0, -1, vb, 0);
     SetDefDrawEnv(&draw, 0, 0, 640, 480);
     draw.r0 = draw.g0 = draw.b0 = 0;
     draw.isbg = 1;
@@ -397,7 +397,7 @@ s32 func_8005B694(s32 skippable) {
         prev = pad;
         end = dur / 16 + kind * 20 + 0x87;
         if (frame == end) {
-            func_80015E18(0x20000, 0);
+            Sound_PlayPhraseOn(0x20000, 0);
         }
         p = prims[buf];
         o = &ot[buf];

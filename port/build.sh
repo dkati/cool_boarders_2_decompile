@@ -31,6 +31,10 @@ if [ "${GAME_C:-1}" = 1 ]; then
         done
     done
 fi
+# the same for src/game.c and its parts
+for n in src/game/*.c; do
+    if [ "$n" -nt build/port/obj/game.o ]; then rm -f build/port/obj/game.o $G/game_glue.c; fi
+done
 OVL_C=$(ls src/ovl/*.c 2>/dev/null | sed 's|src/ovl/||; s|\.c$||')
 cp port/overrides.txt build/recomp/skip.txt.new
 if [ "${GAME_C:-1}" = 1 ]; then

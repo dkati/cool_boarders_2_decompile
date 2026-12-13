@@ -15,7 +15,7 @@
 #endif
 extern void s_comb_80060940();
 extern void BACK_TURN();
-extern void s_comb_80069D40();
+extern void Speaker_Say();
 extern void BACK_HERE();
 extern void s_comb_8007A218();
 
@@ -39,7 +39,7 @@ void s_comb_800756DC(u8 *r, s32 pad, s32 i) {
             BACK_TURN(r, 0);
         }
         if (num == 0 && voice != 0) {
-            s_comb_80069D40(BACK_VOICE);
+            Speaker_Say(BACK_VOICE);
         }
     } else {
         BACK_HERE(r, pad);

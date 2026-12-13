@@ -82,7 +82,7 @@ INCLUDE_ASM(OVL_ASM_DIR, ovl_free_entry);
 extern s32 sd_comb_8009A39C[]; /* time to beat per course */
 extern s32 func_8001DA98();
 extern s32 func_8001DAD4();
-extern void s_comb_80069D40(); /* start a tune */
+extern void Speaker_Say(); /* start a tune */
 
 #ifdef NON_MATCHING
 /* The tune at the finish of a free ride: one if the run gets into any of the
@@ -107,9 +107,9 @@ void func_8005FBF0(u8 *r) {
     }
     if (func_8001DA98(rec->table[0], time) < 0 && func_8001DAD4(rec->table[1], tricks) < 0 &&
         func_8001DAD4(rec->table[2], total) < 0) {
-        s_comb_80069D40(0x15);
+        Speaker_Say(0x15);
     } else {
-        s_comb_80069D40(0x16);
+        Speaker_Say(0x16);
     }
 }
 #else
@@ -120,9 +120,9 @@ INCLUDE_ASM(OVL_ASM_DIR, func_8005FBF0);
 
 #include "ovl/shared/s_sbc1_8005FBB0__bp.c"
 
-#include "ovl/shared/s_comb_800606F0.c"
+#include "ovl/shared/RaceSound_Pause.c"
 
-#include "ovl/shared/s_comb_80060728.c"
+#include "ovl/shared/RaceSound_Resume.c"
 
 #include "ovl/shared/s_comb_8006076C.c"
 
@@ -249,9 +249,9 @@ INCLUDE_ASM(OVL_ASM_DIR, func_800651EC);
 
 #include "ovl/shared/s_comb_80065604.c"
 
-INCLUDE_ASM("asm/ovl/free/nonmatchings/free", s_comb_800657DC);
+INCLUDE_ASM("asm/ovl/free/nonmatchings/free", RaceSound_Load);
 
-#include "ovl/shared/s_comb_800658FC.c"
+#include "ovl/shared/RaceSound_LoadFiles.c"
 
 #include "ovl/shared/s_comb_80065968.c"
 
@@ -270,11 +270,11 @@ void s_comb_80065BA0(s32 demo) {
 
 #include "ovl/shared/s_comb_80069ACC.c"
 
-#include "ovl/shared/s_comb_80069CE0.c"
+#include "ovl/shared/Voices_AreSilent.c"
 
-#include "ovl/shared/s_comb_80069D40.c"
+#include "ovl/shared/Speaker_Say.c"
 
-#include "ovl/shared/s_comb_80069D84.c"
+#include "ovl/shared/Rider_Cry.c"
 
 #include "ovl/shared/s_comb_80069E00.c"
 
@@ -553,17 +553,17 @@ void s_comb_8007891C(s32 demo) {
 
 #include "ovl/shared/s_comb_8007DE98.c"
 
-#include "ovl/shared/s_comb_8007E048.c"
+#include "ovl/shared/BoardSound_Start.c"
 
-#include "ovl/shared/s_comb_8007E174.c"
+#include "ovl/shared/BoardSound_Stop.c"
 
-#include "ovl/shared/s_comb_8007E198.c"
+#include "ovl/shared/BoardSound_Update.c"
 
-#include "ovl/shared/s_comb_8007E6D4.c"
+#include "ovl/shared/FadeSound_Start.c"
 
-#include "ovl/shared/s_comb_8007E728.c"
+#include "ovl/shared/FadeSound_Update.c"
 
-#include "ovl/shared/s_comb_8007E918.c"
+#include "ovl/shared/FadeSound_Stop.c"
 
 #include "ovl/shared/s_comb_8007E960.c"
 

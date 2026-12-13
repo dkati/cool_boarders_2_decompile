@@ -1,13 +1,13 @@
 extern s32 sd_comb_800A4B90; /* frames until the next hit sound */
 extern s32 sd_comb_800A4B98;
 extern s32 sd_comb_800A5D10;
-extern void s_comb_80069D84();
-extern void func_80016860();
+extern void Rider_Cry();
+extern void SoundQueue_AddEffect();
 
 #ifdef NON_MATCHING
 #define HIT_WAIT sd_comb_800A4B90
 #define HIT_YELL 0x23
-#define HIT_CRY s_comb_80069D84
+#define HIT_CRY Rider_Cry
 #define HIT_SOUND5 0x1D
 #define HIT_SOUND3 0xC
 #include "ovl/shared/s_comb_800728EC.inc"

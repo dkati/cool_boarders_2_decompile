@@ -10,9 +10,9 @@ extern s32 D_80047D14;         /* save data changed */
 extern s32 func_8001DAD4();
 extern s32 func_8001E968(char *name, void **out, s32 high);
 extern s32 func_8001F378(void *ptr);
-extern void func_80015E18();
-extern void func_80017074();
-extern void func_8001728C();
+extern void Sound_PlayPhraseOn();
+extern void Music_Play();
+extern void Music_Stop();
 extern void s_comb_8008C29C();
 extern s32 s_hp_8008A054();
 #ifdef OVL_HP
@@ -85,17 +85,17 @@ s32 s_comb_8008BAC8(s32 who, s32 board, s32 kind, u32 v, u8 *name0, u8 *name1) {
         e->board = board;
         e->kind = kind;
         func_8001E968(NAME_FILE, &file, 0);
-        func_80017074(0x12, 2);
+        Music_Play(0x12, 2);
 #ifdef OVL_HP
-        func_80015E18(0x20000, 0x3B);
+        Sound_PlayPhraseOn(0x20000, 0x3B);
         s_comb_8008C29C(file, e->name, rank);
 #else
-        func_80015E18(0x20000, 0x2E);
+        Sound_PlayPhraseOn(0x20000, 0x2E);
         s_comb_8008C29C(file, e->name, who, rank);
 #endif
         func_8001F378(file);
     } else {
-        func_80017074(0x12, 2);
+        Music_Play(0x12, 2);
 #ifdef OVL_HP
         s_hp_8008836C(-1);
 #else
@@ -111,7 +111,7 @@ s32 s_comb_8008BAC8(s32 who, s32 board, s32 kind, u32 v, u8 *name0, u8 *name1) {
 #else
     i = s_hp_8008A054(who, rank, v, name0, name1);
 #endif
-    func_8001728C();
+    Music_Stop();
     return i;
 }
 #else

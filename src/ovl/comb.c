@@ -87,9 +87,9 @@ INCLUDE_ASM("asm/ovl/comb/nonmatchings/comb", s_bp_8005BCE0);
 
 #include "ovl/shared/s_comb_80060660.c"
 
-#include "ovl/shared/s_comb_800606F0.c"
+#include "ovl/shared/RaceSound_Pause.c"
 
-#include "ovl/shared/s_comb_80060728.c"
+#include "ovl/shared/RaceSound_Resume.c"
 
 #include "ovl/shared/s_comb_8006076C.c"
 
@@ -171,9 +171,9 @@ INCLUDE_ASM("asm/ovl/comb/nonmatchings/comb", s_bp_8005BCE0);
 
 #include "ovl/shared/s_comb_80065604.c"
 
-#include "ovl/shared/s_comb_800657DC.c"
+#include "ovl/shared/RaceSound_Load.c"
 
-#include "ovl/shared/s_comb_800658FC.c"
+#include "ovl/shared/RaceSound_LoadFiles.c"
 
 #include "ovl/shared/s_comb_80065968.c"
 
@@ -194,11 +194,11 @@ void s_comb_80065BA0(s32 demo) {
 
 #include "ovl/shared/s_comb_80069ACC.c"
 
-#include "ovl/shared/s_comb_80069CE0.c"
+#include "ovl/shared/Voices_AreSilent.c"
 
-#include "ovl/shared/s_comb_80069D40.c"
+#include "ovl/shared/Speaker_Say.c"
 
-INCLUDE_ASM("asm/ovl/comb/nonmatchings/comb", s_comb_80069D84);
+INCLUDE_ASM("asm/ovl/comb/nonmatchings/comb", Rider_Cry);
 
 #include "ovl/shared/s_comb_80069E00.c"
 
@@ -481,17 +481,17 @@ void s_comb_8007891C(s32 demo) {
 
 #include "ovl/shared/s_comb_8007DE98.c"
 
-#include "ovl/shared/s_comb_8007E048.c"
+#include "ovl/shared/BoardSound_Start.c"
 
-#include "ovl/shared/s_comb_8007E174.c"
+#include "ovl/shared/BoardSound_Stop.c"
 
-#include "ovl/shared/s_comb_8007E198.c"
+#include "ovl/shared/BoardSound_Update.c"
 
-#include "ovl/shared/s_comb_8007E6D4.c"
+#include "ovl/shared/FadeSound_Start.c"
 
-#include "ovl/shared/s_comb_8007E728.c"
+#include "ovl/shared/FadeSound_Update.c"
 
-#include "ovl/shared/s_comb_8007E918.c"
+#include "ovl/shared/FadeSound_Stop.c"
 
 #include "ovl/shared/s_comb_8007E960.c"
 

@@ -25,8 +25,8 @@ extern s16 sd_comb_8009FF4A;         /* height of a line of trick names */
 extern u8 sd_comb_8009FF44[];
 extern u8 sd_comb_8009FF54[];
 extern u16 D_80047DC0; /* frame counter */
-extern void func_80015B70();
-extern void func_800166DC();
+extern void Sound_PlayEffect();
+extern void Speech_Say();
 extern void *func_80012950();
 extern void *func_80012B6C();
 extern void *func_80012C30();
@@ -108,7 +108,7 @@ void *s_comb_800874E0(u_long *ot, void *p, s32 pad, S800874E0 *st, s32 *order, s
     case 0:
     case 7:
         if (pad & 0x840) {
-            func_80015B70(5, 0x80);
+            Sound_PlayEffect(5, 0x80);
             if (st->mode == 0) {
                 mode = 5;
                 time = 30;
@@ -120,12 +120,12 @@ void *s_comb_800874E0(u_long *ot, void *p, s32 pad, S800874E0 *st, s32 *order, s
             }
         } else if (st->scroll_left < 3) {
             if ((pad & 0x1000) && st->top > 0) {
-                func_80015B70(1, 0x80);
+                Sound_PlayEffect(1, 0x80);
                 scroll = 12;
                 st->top--;
                 scroll_to = row_y[st->top];
             } else if ((pad & 0x4000) && st->top < last) {
-                func_80015B70(1, 0x80);
+                Sound_PlayEffect(1, 0x80);
                 scroll = 12;
                 st->top++;
                 scroll_to = row_y[st->top];
@@ -134,7 +134,7 @@ void *s_comb_800874E0(u_long *ot, void *p, s32 pad, S800874E0 *st, s32 *order, s
         break;
     case 10:
         if (pad & 0x840) {
-            func_80015B70(5, 0x80);
+            Sound_PlayEffect(5, 0x80);
             mode = 11;
             time = 30;
         }
@@ -151,7 +151,7 @@ void *s_comb_800874E0(u_long *ot, void *p, s32 pad, S800874E0 *st, s32 *order, s
         if (st->left == 0) {
             mode = st->mode == 4 ? 0 : 7;
             time = 0;
-            func_800166DC(order[st->who + 8] + 0x11); /* the speaker tells the place */
+            Speech_Say(order[st->who + 8] + 0x11); /* the speaker tells the place */
         }
         break;
     case 5:
@@ -172,11 +172,11 @@ void *s_comb_800874E0(u_long *ot, void *p, s32 pad, S800874E0 *st, s32 *order, s
             mode = 10;
             time = 0;
             if (order[st->who + 8] == 0) {
-                func_800166DC(0x19);
+                Speech_Say(0x19);
             } else if (order[st->who + 8] == 7) {
-                func_800166DC(0x1F);
+                Speech_Say(0x1F);
             }
-            func_800166DC(0x20);
+            Speech_Say(0x20);
         }
         break;
     case 1:

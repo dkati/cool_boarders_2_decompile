@@ -2,7 +2,7 @@ extern s32 sd_comb_800A4B90; /* frames until the next hit sound */
 extern s32 sd_comb_800A4B98;
 extern s32 sd_comb_800A5D10;
 extern void s_omt_80068C64();
-extern void func_80016860();
+extern void SoundQueue_AddEffect();
 
 #ifdef NON_MATCHING
 #define HIT_WAIT sd_comb_800A4B90

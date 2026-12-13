@@ -36,8 +36,8 @@ extern s32 D_8009FE70;
 #else
 extern s16 sd_omt_80092A78[]; /* three sounds of the crowd */
 extern ShRace *sd_comb_800A5D5C;
-extern void s_comb_80069D40();
-extern void func_80016860();
+extern void Speaker_Say();
+extern void SoundQueue_AddEffect();
 extern int rand();
 #endif
 #ifdef OVL_FREE
@@ -170,7 +170,7 @@ void LINES_CROSSED(u8 *r, s32 *from, s32 *to) {
 #endif
 #ifdef SAY_SCORE
                         if (rider == 0 && human != 0 && *(s32 *)(r + 0x738) == 0) {
-                            s_comb_80069D40(SAY_SCORE);
+                            Speaker_Say(SAY_SCORE);
                         }
 #endif
                     }
@@ -218,14 +218,14 @@ void LINES_CROSSED(u8 *r, s32 *from, s32 *to) {
                                 *(s16 *)(sd_comb_800A5B1C + 4) = -1;
                                 *(s16 *)(sd_comb_800A5B1C + 6) = -1;
 #endif
-                                s_comb_80069D40(SAY_CROWD);
+                                Speaker_Say(SAY_CROWD);
                             }
                         }
                     } else if (sd_comb_800A5D5C->unk14 == 8) {
                         snd = sd_omt_80092A78[rand() % 3];
                     }
                     if (snd >= 0) {
-                        func_80016860(snd, r[RO(0x491F)]);
+                        SoundQueue_AddEffect(snd, r[RO(0x491F)]);
                     }
                 }
                 break;
@@ -240,7 +240,7 @@ void LINES_CROSSED(u8 *r, s32 *from, s32 *to) {
                     SLineTalk *e = (SLineTalk *)sd_comb_800A4BA0 + sd_comb_800A4B9C;
 
                     if (e->unk0 < sd_comb_800A4B94 && sd_comb_800A4B98 != 0 && e->unk4 != 0) {
-                        s_comb_80069D40(e->unk2);
+                        Speaker_Say(e->unk2);
                     }
                     ((SLineTalk *)sd_comb_800A4BA0)[sd_comb_800A4B9C].unk4 = 0;
                     if (++sd_comb_800A4B9C >= 2) {

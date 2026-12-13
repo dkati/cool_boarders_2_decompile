@@ -28,7 +28,7 @@
 #if defined(OVL_SBC2) || defined(OVL_TM)
 #define RL_MUSIC s_sbc2_8006684C
 #else
-#define RL_MUSIC s_comb_800657DC
+#define RL_MUSIC RaceSound_Load
 #endif
 extern s32 D_80047D58;
 extern s32 RL_FLAG;

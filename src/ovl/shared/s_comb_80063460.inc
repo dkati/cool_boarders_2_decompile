@@ -43,8 +43,8 @@ extern u8 *RS_TMD; /* the flying object of courses 3 and 4 */
 extern s32 RS_LOADED; /* its model has been flipped already */
 extern void RS_START();
 extern void RS_CLEAR();
-extern void func_800166A4(void);
-extern void func_80016804(void);
+extern void Speech_Clear(void);
+extern void SoundQueue_Clear(void);
 extern void s_comb_8005AF30(s32 mode, s32 back, s16 halfpipe, s32 snow, s32 play);
 extern void s_comb_80070CC4(void);
 #ifdef OVL_FREE

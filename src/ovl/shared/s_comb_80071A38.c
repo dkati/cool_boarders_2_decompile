@@ -1,6 +1,6 @@
 extern s32 sd_comb_800A5D10;
 extern void s_comb_800728EC();
-extern void func_80016860();
+extern void SoundQueue_AddEffect();
 
 #ifdef NON_MATCHING
 #include "ovl/shared/s_comb_80071A38.inc"
