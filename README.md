@@ -15,6 +15,8 @@ This repository contains **no game data**. You need your own copy of the game.
 - ✅ Runs on Windows from your own disc image (`.cue` or `.bin`), no emulator needed
 - ✅ Single player is 100% playable
 - ✅ Effects, voices, music and movies with sound
+- 🟡 Fast forward: everything goes three times faster while you hold the touchpad button (PS4/PS5 controller), the right
+  stick's button (others) or Tab; `fast_forward` in `cb2.ini` sets how fast. Written, not played yet
 - ✅ Keyboard, PS4/PS5, Xbox and other Windows controllers, also plugged in while
   playing; the left stick works as the d-pad
 - 🟡 Two players on one PC with a split screen, also in widescreen: with two controllers, or one on the keyboard
@@ -62,7 +64,7 @@ New things:
 ### Keyboard
 
 Arrows = d-pad, Z = cross, X = circle, A = square, S = triangle, Enter = Start,
-Space = Select, Q/W = L1/R1, 1/2 = L2/R2, Esc = quit.
+Space = Select, Q/W = L1/R1, 1/2 = L2/R2, Esc = quit. Hold Tab = fast forward.
 F5 = modern or PS1 graphics, F6 = smooth textures, F7 = screen effect, F8 = widescreen, F9 = music, F11 = full screen. If a controller's buttons are mixed up,
 change their numbers in `controller.txt`.
 
@@ -109,6 +111,7 @@ with a text editor and restart the game.
 | `screen_effect` | `none` / `scanlines` / `crt` | `none` | `scanlines`: dark lines as on an old television; `crt`: also its bent glass and coloured dots. F7 changes it |
 | `widescreen` | `true` / `false` | `true` | For `modern`: in a window wider than 4:3 (or full screen), races show more of the course on the left and right, up to 16:9. F8 changes it |
 | `fullscreen` | `true` / `false` | `false` | F11 changes it |
+| `fast_forward` | `2` to `6` | `3` | How many times faster the game runs while you hold the touchpad button, the right stick's button or Tab |
 | `playlist` | `true` / `false` | `false` | `true`: races play your list of songs. This and the next two are in the music window (F9) |
 | `playlist_in_menus` | `true` / `false` | `false` | `true`: the main menus play it too |
 | `playlist_shuffle` | `true` / `false` | `false` | `true`: in a random order |

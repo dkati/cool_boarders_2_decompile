@@ -29,6 +29,8 @@ extern int rt_pad2;
 void (*rt_exit_hook)(void); /* set by tools/port/cover.c */
 static volatile unsigned frames;
 static int headless, fast;
+int opt_fast_forward = 1;      /* cb2.ini: how many times faster, less 2 */
+volatile int game_speed = 1;   /* fast forward while its button is held; also for sound.c */
 static volatile int standing; /* the window is being moved or the music window is open: no frames */
 static HWND wnd;
 extern int port_extra_width; /* libgte.c */
@@ -118,12 +120,15 @@ static LRESULT CALLBACK wndproc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
             next_choice(&opt_effect, 3);
         if (wp == VK_F8 && direct3d)
             next_choice(&opt_wide, 2);
-        if (wp == VK_F9)
+        if (wp == VK_F9) {
+            game_speed = 1;
             music_window_open(h);
+        }
         break;
     case WM_ENTERSIZEMOVE: /* Windows keeps the thread until the mouse button is up */
     case WM_ENTERMENULOOP:
         standing++;
+        game_speed = 1;
         break;
     case WM_EXITSIZEMOVE:
     case WM_EXITMENULOOP:
@@ -292,16 +297,19 @@ static void read_keys(void)
     const char *names[PAD_SLOTS];
     char title[100];
     u16 keys = 0, pads[PAD_SLOTS], of[2] = {0, 0};
-    int count = 0;
+    int count = 0, faster = 0;
 
-    read_controllers(pads, names);
+    read_controllers(pads, names, &faster);
     if (!wnd || GetForegroundWindow() != wnd) {
         memset(pads, 0, sizeof pads);
+        faster = 0;
     } else {
+        faster |= (GetAsyncKeyState(VK_TAB) & 0x8000) && !(GetAsyncKeyState(VK_MENU) & 0x8000);
         for (unsigned i = 0; i < sizeof map / sizeof map[0]; i++)
             if (GetAsyncKeyState(map[i].vk) & 0x8000)
                 keys |= 1u << map[i].bit;
     }
+    game_speed = faster ? opt_fast_forward + 2 : 1;
     if (keys & ~old_keys)
         used = "Keyboard";
     old_keys = keys;
@@ -350,6 +358,10 @@ void plat_frame(void)
     }
     frames++;
     int skipping = cd_skipping(); /* no pictures and no waiting until everything is loaded */
+    static int passed; /* fast forward: only the last of so many frames is shown and waits its 1/60 s */
+    int pass = ++passed < game_speed;
+    if (!pass)
+        passed = 0;
     gpu_display(pixels, &pic_w, &pic_h);
 
     /* CB2_PROBE=x,y,frame: log what draws on screen pixel x,y during that frame */
@@ -395,9 +407,9 @@ void plat_frame(void)
             RECT rc;
             GetClientRect(wnd, &rc);
             video_resize(rc.right, rc.bottom);
-            if (!skipping)
+            if (!skipping && !pass)
                 gpu_present(pixels, pic_w, pic_h);
-        } else if (!skipping) {
+        } else if (!skipping && !pass) {
             InvalidateRect(wnd, NULL, FALSE);
             UpdateWindow(wnd);
         }
@@ -409,7 +421,7 @@ void plat_frame(void)
     poke_script(frames);
     if (skipping) {
         QueryPerformanceCounter(&next);
-    } else if (!fast) { /* 60 frames a second */
+    } else if (!fast && !pass) { /* 60 frames a second */
         LARGE_INTEGER now;
         next.QuadPart += freq.QuadPart / 60;
         QueryPerformanceCounter(&now);

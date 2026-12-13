@@ -187,6 +187,7 @@ static const char *ini_value(char *line, const char *name)
 }
 
 extern int skip_loading; /* cdrom.c */
+extern int opt_fast_forward; /* platform.c */
 static int skip_intro, skip_uep_systems, skip_sony_presents, unlock_players, extra_clothes = 1;
 int port_extra_clothes(void) { return extra_clothes; }      /* for src/ovl/init.c and mode_sel.c */
 int port_unlock_players(void) { return unlock_players; }     /* for src/ovl/main_sel.c */
@@ -204,6 +205,7 @@ static struct { const char *name; int *value; const char *choices; int in_ini; }
     {"screen_effect", &opt_effect, "none,scanlines,crt", 0},
     {"widescreen", &opt_wide, YES_NO, 0},
     {"fullscreen", &opt_fullscreen, YES_NO, 0},
+    {"fast_forward", &opt_fast_forward, "2,3,4,5,6", 0},
     {"playlist", &opt_playlist, YES_NO, 0},
     {"playlist_in_menus", &opt_playlist_menus, YES_NO, 0},
     {"playlist_shuffle", &opt_playlist_mix, YES_NO, 0},

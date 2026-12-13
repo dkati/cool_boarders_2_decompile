@@ -198,3 +198,13 @@ Records (a best time, trick or total on a course, big air, half pipe):
 - [ ] A record made by a rival shows his or her own small face: right after the run, in the menu before a race and in the
   main menu; also after saving, closing the game and loading
 - [ ] Older records keep their faces, also when a new one moves them down; no other picture on those screens is spoiled
+
+## Fast forward (2026-12-13)
+
+- [ ] Holding the touchpad button (PS5, by cable and by Bluetooth), the right stick's button (Xbox) or Tab: menus, races and
+  movies go about three times faster, and at the normal speed again at once when let go
+- [ ] The sound goes faster and higher with it; the music goes on normally afterwards, also your own songs; in a movie
+  sound and picture stay together
+- [ ] The race clock runs faster too, so a record made with it is as hard or harder, not easier
+- [ ] Held while the window is moved or the music window is opened with F9: nothing stays fast
+- [ ] `fast_forward=6`: still that fast on this PC, also with two players

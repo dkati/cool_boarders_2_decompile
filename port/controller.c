@@ -78,6 +78,8 @@ static u16 read_xinput(DWORD i, int *found)
 /* ---- PlayStation 4 and 5 pads ---------------------------------------------- */
 #define SONY 0x054C
 #define SONYS 2 /* pads at once, a thread for each */
+#define TOUCHPAD 0x10000 /* pressed; no button of the PS1's */
+#define R3 (1 << 2) /* the PS1 game does not use it */
 static volatile LONG sony_buttons[SONYS], sony_on[SONYS]; /* on: 1 none, 4 PS4, 5 PS5 */
 static char sony_path[SONYS][1024]; /* which device each thread has */
 static CRITICAL_SECTION sony_lock;
@@ -105,6 +107,7 @@ int sony_parse(const u8 *r, int len, int ps5)
          (k[0] & 0x80 ? 1 << 12 : 0);
     b |= (k[1] & 1 ? 1 << 10 : 0) | (k[1] & 2 ? 1 << 11 : 0) | (k[1] & 4 ? 1 << 8 : 0) |
          (k[1] & 8 ? 1 << 9 : 0) | (k[1] & 0x10 ? 1 : 0) | (k[1] & 0x20 ? 1 << 3 : 0);
+    b |= k[2] & 2 ? TOUCHPAD : 0;
     return b | stick((s[0] - 128) * 100 / 128, (s[1] - 128) * 100 / 128);
 }
 
@@ -264,7 +267,7 @@ static u16 read_winmm(int slot, int *found, int show)
 
 /* The buttons of every controller. Each has a place of its own as long as it is connected:
    two PlayStation pads, four Xbox pads, two others. names[i] = NULL: there is none. */
-void read_controllers(u16 buttons[PAD_SLOTS], const char *names[PAD_SLOTS])
+void read_controllers(u16 buttons[PAD_SLOTS], const char *names[PAD_SLOTS], int *faster)
 {
     static int init, show;
     int found, xbox = 0, n = 0;
@@ -277,11 +280,14 @@ void read_controllers(u16 buttons[PAD_SLOTS], const char *names[PAD_SLOTS])
     }
     for (int i = 0; i < SONYS; i++, n++) {
         names[n] = sony_on[i] == 5 ? "PS5 controller" : sony_on[i] == 4 ? "PS4 controller" : NULL;
-        buttons[n] = names[n] ? (u16)sony_buttons[i] : 0;
+        LONG b = names[n] ? sony_buttons[i] : 0;
+        buttons[n] = (u16)b;
+        *faster |= (b & TOUCHPAD) != 0;
     }
     for (int i = 0; i < 4; i++, n++) {
         buttons[n] = read_xinput((DWORD)i, &found);
         names[n] = found ? "Xbox controller" : NULL;
+        *faster |= buttons[n] & R3;
         xbox |= found;
     }
     for (int i = 0; i < OTHERS; i++, n++) {
@@ -291,5 +297,6 @@ void read_controllers(u16 buttons[PAD_SLOTS], const char *names[PAD_SLOTS])
         if (!xbox)
             buttons[n] = read_winmm(i, &found, show);
         names[n] = found ? "controller" : NULL;
+        *faster |= buttons[n] & R3;
     }
 }

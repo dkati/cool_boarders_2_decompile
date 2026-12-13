@@ -401,7 +401,26 @@ static void mix(s16 *out, int count)
     LeaveCriticalSection(&lock);
 }
 
-enum { BUFFERS = 5, PART = 441 }; /* 5 x 10 ms */
+enum { BUFFERS = 5, PART = 441, FASTEST = 6 }; /* 5 x 10 ms */
+extern volatile int game_speed; /* platform.c: fast forward */
+
+/* Fast forward: the sound runs as much faster as the game, and so is higher. Several samples become one */
+static void mix_fast(s16 *out, int count)
+{
+    static s16 all[PART * 2 * FASTEST];
+    int n = game_speed;
+    n = n < 1 ? 1 : n > FASTEST ? FASTEST : n;
+    mix(n == 1 ? out : all, count * n);
+    if (n == 1)
+        return;
+    for (int i = 0; i < count * 2; i++) {
+        s32 sum = 0;
+        for (int k = 0; k < n; k++)
+            sum += all[(i / 2 * n + k) * 2 + i % 2];
+        out[i] = (s16)(sum / n);
+    }
+}
+
 static volatile int device; /* 1 = the thread below does the mixing */
 
 static DWORD WINAPI player(LPVOID arg)
@@ -427,7 +446,7 @@ static DWORD WINAPI player(LPVOID arg)
     for (int i = 0;; i = (i + 1) % BUFFERS) {
         while (!(head[i].dwFlags & WHDR_DONE))
             WaitForSingleObject(done, 100);
-        mix(data[i], PART);
+        mix_fast(data[i], PART);
         if (waveOutWrite(out, &head[i], sizeof head[i]) != MMSYSERR_NOERROR)
             break; /* unplugged */
     }
