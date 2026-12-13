@@ -1,5 +1,5 @@
-/* The window of the playlist (F9): tick the songs, put them in order, add music files, listen to them.
- * It has a thread of its own; the game waits until it is closed. */
+/* The page of the music in the workshop: tick the songs, put them in order, add music files, listen to them.
+ * Every change is kept at once, but a running game keeps the list it has read at its start. */
 #define UNICODE /* the macros of commctrl.h */
 #include <windows.h>
 #include <commctrl.h>
@@ -7,11 +7,12 @@
 #include <shellapi.h>
 #include <stdio.h>
 #include <stdlib.h>
-#include "music.h"
+#include "../port/music.h"
+#include "editor.h"
 
 void setting_changed(const int *value); /* settings.c */
 
-enum { LIST = 100, ADD, REMOVE, UP, DOWN, PLAY, DONE, RACES, MENUS, SHUFFLE, HINT, CHECK_PLAY = 1 };
+enum { LIST = 100, ADD, REMOVE, UP, DOWN, PLAY, RACES, MENUS, SHUFFLE, HINT, CHECK_PLAY = 1 };
 enum { PATHS = 65536 }; /* room for what is picked at once */
 
 static const struct { int id; const wchar_t *kind, *text; DWORD style; } items[] = {
@@ -24,20 +25,18 @@ static const struct { int id; const wchar_t *kind, *text; DWORD style; } items[]
     {RACES, L"BUTTON", L"Play this list in ra&ces", WS_TABSTOP | BS_AUTOCHECKBOX},
     {MENUS, L"BUTTON", L"Play it in the main &menus too", WS_TABSTOP | BS_AUTOCHECKBOX},
     {SHUFFLE, L"BUTTON", L"&Shuffle", WS_TABSTOP | BS_AUTOCHECKBOX},
-    {HINT, L"STATIC", L"Only ticked songs are played. You can also drop music files here.", SS_LEFT},
-    {DONE, L"BUTTON", L"Done", WS_TABSTOP | BS_DEFPUSHBUTTON},
+    {HINT, L"STATIC", L"", SS_LEFT},
 };
 enum { ITEMS = sizeof items / sizeof items[0] };
 
-static volatile HANDLE thread;
-static HWND win, list, owner;
-static HFONT font;
+static HWND win, list;
+static HFONT font, bold;
 static int dpi = 96;
 static Song songs[MAX_SONGS];
 static int count;
-static int changed, tried; /* the list; a song has been listened to */
+static int changed;        /* the list, and it is not kept yet */
+static int old_game;       /* it runs, with the list from before a change */
 static int filling;        /* the list is being filled: its messages are not the player's */
-static int page;           /* 1 = a page of the workshop, not a window of the game */
 
 static UINT(WINAPI *drag_query)(HDROP, UINT, LPWSTR, UINT);
 static void(WINAPI *drag_finish)(HDROP);
@@ -240,7 +239,6 @@ static void try_song(void)
         music_preview(NULL);
     } else if (i >= 0) {
         music_preview(&songs[i]);
-        tried = 1;
     }
     update_buttons();
 }
@@ -256,7 +254,6 @@ static void arrange(void)
     ListView_SetColumnWidth(list, 1, LVSCW_AUTOSIZE_USEHEADER);
     for (int id = ADD; id <= PLAY; id++, y += h + px(6))
         MoveWindow(item(id), x, y, w, h, TRUE);
-    MoveWindow(item(DONE), x, r.bottom - gap - h, w, h, TRUE);
     y = below + gap;
     MoveWindow(item(HINT), gap, y, r.right - 2 * gap, line, TRUE);
     for (int id = RACES; id <= SHUFFLE; id++)
@@ -282,17 +279,14 @@ static void keep(void)
         music_set_list(songs, count);
 }
 
-static void done(void)
+/* The game is open: a change only reaches it when it is started again */
+static void hint(void)
 {
-    KillTimer(win, CHECK_PLAY);
-    if (tried)
-        music_preview(NULL);
-    keep();
-    if (owner) { /* before this window goes, or another program would come to the front */
-        EnableWindow(owner, TRUE);
-        SetForegroundWindow(owner);
-    }
-    DestroyWindow(win);
+    if (!FindWindowA("cb2", NULL))
+        old_game = 0;
+    SendMessageW(item(HINT), WM_SETFONT, (WPARAM)(old_game ? bold : font), 0);
+    SetWindowTextW(item(HINT), old_game ? L"The game is running with the old music. Close it and start it again to hear the changes."
+                                        : L"Only ticked songs are played. You can also drop music files here. The game takes the list when it starts.");
 }
 
 static void show_options(void)
@@ -329,10 +323,7 @@ static void create(void)
     c.pszText = (wchar_t *)L"From";
     c.cx = px(200);
     ListView_InsertColumn(list, 1, &c);
-    ShowWindow(item(DONE), page ? SW_HIDE : SW_SHOW);
-    if (page)
-        SetWindowTextW(item(HINT), L"Only ticked songs are played. You can also drop music files here. The game takes the list "
-                                   L"when it starts; while you play, F9 shows it too.");
+    hint();
     show_all();
     arrange();
     SetTimer(win, CHECK_PLAY, 300, NULL); /* the song that is tried may end */
@@ -358,6 +349,8 @@ static LRESULT handle(HWND h, UINT msg, WPARAM wp, LPARAM lp)
         if (was != music_previewing())
             update_buttons();
         was = music_previewing();
+        if (old_game && !FindWindowA("cb2", NULL))
+            hint();
         return 0;
     }
     case WM_DROPFILES:
@@ -388,19 +381,7 @@ static LRESULT handle(HWND h, UINT msg, WPARAM wp, LPARAM lp)
         case UP: move_songs(-1); break;
         case DOWN: move_songs(1); break;
         case PLAY: try_song(); break;
-        case DONE:
-        case IDCANCEL: /* Esc */
-            if (!page)
-                done();
-            break;
         }
-        return 0;
-    case WM_CLOSE:
-        done();
-        return 0;
-    case WM_DESTROY:
-        if (!page)
-            PostQuitMessage(0);
         return 0;
     }
     return DefWindowProcW(h, msg, wp, lp);
@@ -409,28 +390,15 @@ static LRESULT handle(HWND h, UINT msg, WPARAM wp, LPARAM lp)
 static LRESULT CALLBACK wndproc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
 {
     LRESULT r = handle(h, msg, wp, lp);
-    if (page && !filling && (msg == WM_COMMAND || msg == WM_NOTIFY || msg == WM_DROPFILES)) {
+    if (!filling && (msg == WM_COMMAND || msg == WM_NOTIFY || msg == WM_DROPFILES)) {
         keep();
+        if (changed && FindWindowA("cb2", NULL)) {
+            old_game = 1;
+            hint();
+        }
         changed = 0;
     }
     return r;
-}
-
-/* Buttons as in other programs of today: shell32 has the note for Windows that asks for them */
-static void modern_look(void)
-{
-    static wchar_t path[MAX_PATH];
-    ACTCTXW a = {.cbSize = sizeof a, .dwFlags = ACTCTX_FLAG_RESOURCE_NAME_VALID};
-    ULONG_PTR cookie;
-    UINT n = GetSystemDirectoryW(path, MAX_PATH - 20);
-    if (!n || n > MAX_PATH - 20)
-        return;
-    wcscat(path, L"\\shell32.dll");
-    a.lpSource = path;
-    a.lpResourceName = MAKEINTRESOURCEW(124);
-    HANDLE h = CreateActCtxW(&a);
-    if (h != INVALID_HANDLE_VALUE)
-        ActivateActCtx(h, &cookie);
 }
 
 static void prepare(void)
@@ -455,102 +423,28 @@ static void prepare(void)
         ReleaseDC(NULL, dc);
         if (SystemParametersInfoW(SPI_GETNONCLIENTMETRICS, sizeof f, &f, 0))
             font = CreateFontIndirectW(&f.lfMessageFont);
+        f.lfMessageFont.lfWeight = FW_BOLD;
+        bold = CreateFontIndirectW(&f.lfMessageFont);
         c.hInstance = GetModuleHandleW(NULL);
         c.hCursor = LoadCursorW(NULL, (LPCWSTR)IDC_ARROW);
         c.hbrBackground = (HBRUSH)(COLOR_BTNFACE + 1);
         RegisterClassW(&c);
         ready = 1;
     }
-    changed = tried = 0;
     count = music_get_list(songs);
 }
 
-static DWORD WINAPI window_thread(LPVOID arg)
+HWND music_window(HWND parent)
 {
-    MSG m;
-    (void)arg;
-    HMODULE ole = LoadLibraryA("ole32.dll"); /* not linked, see disc.c */
-    HRESULT(WINAPI *co_init)(LPVOID, DWORD) = ole ? (void *)GetProcAddress(ole, "CoInitializeEx") : NULL;
-    void(WINAPI *co_end)(void) = ole ? (void *)GetProcAddress(ole, "CoUninitialize") : NULL;
-    HRESULT com = co_init ? co_init(NULL, COINIT_APARTMENTTHREADED) : -1; /* for the file dialog */
-    modern_look(); /* for this thread */
-    prepare();
-    RECT at = {0};
-    if (owner)
-        GetWindowRect(owner, &at);
-    int w = px(640), h = px(520), x = (at.left + at.right - w) / 2, y = (at.top + at.bottom - h) / 2;
-    CreateWindowExW(WS_EX_ACCEPTFILES | WS_EX_CONTROLPARENT, L"cb2_music", L"Cool Boarders 2 - music",
-                    WS_OVERLAPPEDWINDOW & ~(DWORD)WS_MINIMIZEBOX, owner ? x : CW_USEDEFAULT, y < 0 ? 0 : y, w, h, owner,
-                    NULL, GetModuleHandleW(NULL), NULL);
-    if (win) {
-        if (owner)
-            EnableWindow(owner, FALSE);
-        ShowWindow(win, SW_SHOW);
-        SetForegroundWindow(win);
-        SetFocus(list);
-        while (GetMessageW(&m, NULL, 0, 0) > 0)
-            if (!IsDialogMessageW(win, &m)) {
-                TranslateMessage(&m);
-                DispatchMessageW(&m);
-            }
-        win = NULL;
-    }
-    for (int i = 0; i < count; i++)
-        free(songs[i].path);
-    count = 0;
-    if (SUCCEEDED(com) && co_end)
-        co_end();
-    return 0;
-}
-
-void music_window_open(void *game)
-{
-    if (thread)
-        return;
-    owner = game;
-    thread = CreateThread(NULL, 0, window_thread, NULL, 0, NULL);
-}
-
-int music_window_wait(void)
-{
-    MSG m;
-    if (!thread)
-        return 0;
-    sound_hold(1);
-    while (MsgWaitForMultipleObjects(1, (const HANDLE *)&thread, FALSE, INFINITE, QS_ALLINPUT) == WAIT_OBJECT_0 + 1)
-        while (PeekMessageA(&m, NULL, 0, 0, PM_REMOVE)) {
-            TranslateMessage(&m);
-            DispatchMessageA(&m);
-        }
-    CloseHandle(thread);
-    thread = NULL;
-    if (changed || tried)
-        sound_list_changed();
-    sound_hold(0);
-    return 1;
-}
-
-/* ---- a page of the workshop (editor/) --------------------------------------------- */
-void *music_page_open(void *parent)
-{
-    page = 1;
     prepare();
     return CreateWindowExW(WS_EX_ACCEPTFILES | WS_EX_CONTROLPARENT, L"cb2_music", L"", WS_CHILD | WS_CLIPCHILDREN, 0, 0, 10, 10,
                            parent, NULL, GetModuleHandleW(NULL), NULL);
 }
 
-void music_page_show(int on)
+void music_page_show(int on) /* it is looked at, or not any more */
 {
-    if (!on) {
-        if (music_previewing())
-            music_preview(NULL);
-        return;
-    }
-    show_options();
-    if (music_reload()) { /* changed in the game */
-        for (int i = 0; i < count; i++)
-            free(songs[i].path);
-        count = music_get_list(songs);
-        show_all();
-    }
+    if (on)
+        show_options();
+    else if (music_previewing())
+        music_preview(NULL);
 }

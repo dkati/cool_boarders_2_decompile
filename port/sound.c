@@ -207,10 +207,8 @@ static int track_at(u32 lba)
 /* The playlist plays in place of a track. The game is told that the drive stays at one place in it
    (own_lba), so for the game the track never ends; a pause goes on from that place. */
 static int own_music;
-static u32 own_lba, asked_lba;
+static u32 own_lba;
 static u32 own_heard; /* samples */
-static int own_changed;
-static int hold;      /* the playlist's window is open */
 
 static void music_sample(s32 *left, s32 *right)
 {
@@ -244,15 +242,13 @@ void sound_music_play(u32 lba, double delay)
     int track = track_at(lba), own = music_takes(track);
     EnterCriticalSection(&lock);
     if (own) { /* a song that was only just begun goes on, at a race's second try for example */
-        int go_on = !own_changed && own_heard && (lba == own_lba || own_heard < 20 * RATE);
+        int go_on = own_heard && (lba == own_lba || own_heard < 20 * RATE);
         music_start(go_on);
         if (!go_on)
             own_heard = 0;
-        own_changed = 0;
         own_lba = tracks[track - 1].start + 200;
     }
     own_music = own;
-    asked_lba = lba;
     music_on = 1;
     music_lba = lba;
     music_pos = PER_SECTOR;
@@ -274,26 +270,6 @@ int sound_music_playing(u32 *lba) /* 0 = no, 1 = yes, 2 = the drive is still loo
     *lba = own_music ? own_lba : music_lba;
     LeaveCriticalSection(&lock);
     return state;
-}
-
-/* The window of the playlist is open: the game stands still and so do its sounds */
-void sound_hold(int on)
-{
-    EnterCriticalSection(&lock);
-    hold = on;
-    LeaveCriticalSection(&lock);
-}
-
-/* It has been closed, and the list is another one or songs have been tried: begin again */
-void sound_list_changed(void)
-{
-    EnterCriticalSection(&lock);
-    int on = music_on, was_own = own_music;
-    u32 lba = asked_lba;
-    own_changed = 1;
-    LeaveCriticalSection(&lock);
-    if (on && (was_own || music_takes(track_at(lba))))
-        sound_music_play(lba, 0);
 }
 
 void sound_cd_volume(s32 left, s32 right)
@@ -379,13 +355,6 @@ static void mix(s16 *out, int count, int speed)
     EnterCriticalSection(&lock);
     while (count--) {
         s32 music[2] = {0, 0}, sum[2] = {0, 0};
-        if (hold) { /* only the song that the player tries */
-            if (music_previewing())
-                music_next(&music[0], &music[1]);
-            *out++ = (s16)clamp16(music[0]);
-            *out++ = (s16)clamp16(music[1]);
-            continue;
-        }
         music_sample(&music[0], &music[1]);
         for (int n = 0; n < speed; n++) {
             s32 left = music[0], right = music[1];

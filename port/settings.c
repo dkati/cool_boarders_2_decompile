@@ -241,10 +241,7 @@ static void change_line(const int *value)
 
 void setting_changed(const int *value)
 {
-    static SRWLOCK lock = SRWLOCK_INIT; /* the playlist's window has a thread of its own */
-    AcquireSRWLockExclusive(&lock);
     change_line(value);
-    ReleaseSRWLockExclusive(&lock);
 }
 
 /* Add the settings that are not in the file, so that the player can see what can be set */

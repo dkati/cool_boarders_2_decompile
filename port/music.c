@@ -2,7 +2,8 @@
  * place of the music the game asks for. sound.c asks here when the game starts a piece of music.
  *
  * The files are read with Windows' own decoders (Media Foundation: MP3, M4A, WMA, FLAC, WAV), by a
- * thread that keeps two seconds ready. The list is in playlist.m3u8, one line for each song; `disc:4`
+ * thread that keeps two seconds ready. The game reads the list once, at its start; the workshop (editor/)
+ * changes it. It is in playlist.m3u8, one line for each song; `disc:4`
  * is a track of the disc, and a song that is not ticked has `#off ` before it. */
 #define COBJMACROS
 #define INITGUID
@@ -78,15 +79,6 @@ static void add(const wchar_t *path, int track, int on)
         songs[count++] = (Song){path ? _wcsdup(path) : NULL, track, on};
 }
 
-static FILETIME list_time; /* of the file when it was read or written here */
-
-static FILETIME file_time(void)
-{
-    WIN32_FILE_ATTRIBUTE_DATA d = {0};
-    GetFileAttributesExW(LIST, GetFileExInfoStandard, &d);
-    return d.ftLastWriteTime;
-}
-
 static void read_list(void)
 {
     char line[MAX_PATH_ * 3];
@@ -109,7 +101,6 @@ static void read_list(void)
     }
     if (f)
         fclose(f);
-    list_time = file_time();
     for (int i = 0; i < DISC_SONGS; i++) { /* the disc's are always in the list */
         int there = 0;
         for (int k = 0; k < count; k++)
@@ -134,23 +125,6 @@ static void write_list(void)
         fprintf(f, "%s%s\n", songs[i].on ? "" : "#off ", s);
     }
     fclose(f);
-    list_time = file_time();
-}
-
-/* Read the list again if another program has written it: the game and the workshop both can. 1 = it was */
-int music_reload(void)
-{
-    FILETIME now = file_time();
-    if (!CompareFileTime(&now, &list_time))
-        return 0;
-    EnterCriticalSection(&lock);
-    free_list(songs, count);
-    count = 0;
-    read_list();
-    place = -1;
-    make_order(-1);
-    LeaveCriticalSection(&lock);
-    return 1;
 }
 
 int music_get_list(Song *out)

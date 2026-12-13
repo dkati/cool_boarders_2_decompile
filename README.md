@@ -66,7 +66,7 @@ New things:
 
 Arrows = d-pad, Z = cross, X = circle, A = square, S = triangle, Enter = Start,
 Space = Select, Q/W = L1/R1, 1/2 = L2/R2, Esc = quit. Hold Tab = fast forward.
-F5 = modern or PS1 graphics, F6 = smooth textures, F7 = screen effect, F8 = widescreen, F9 = music, F11 = full screen. If a controller's buttons are mixed up,
+F5 = modern or PS1 graphics, F6 = smooth textures, F7 = screen effect, F8 = widescreen, F11 = full screen. If a controller's buttons are mixed up,
 change their numbers in `controller.txt`.
 
 ### Two players
@@ -81,13 +81,13 @@ controller. The window's title says who has what. Select puts the two views side
 
 - **Boards**: make [your own boards](#your-own-boards).
 - **Settings**: everything in [`cb2.ini`](#custom-settings-cb2ini) without a text editor, and your disc image.
-- **Music**: the list of [your own music](#your-own-music), the same as F9 in the game.
+- **Music**: the list of [your own music](#your-own-music). A running game keeps its old list: close it and start it again.
 
 Settings and music are kept at once; the game uses them the next time it starts. Ctrl+Tab goes to the next tab.
 
 ### Your own music
 
-Press F9 in the game (it waits while the window is open), or use the workshop's Music tab. "Add songs..." picks music files (MP3, M4A, WMA, FLAC,
+Choose it in the workshop's Music tab, before you start the game: the game takes the list when it starts. "Add songs..." picks music files (MP3, M4A, WMA, FLAC,
 WAV), or drop them on the window. The game's own songs are in the list too. Only ticked songs are played, in the list's
 order or shuffled, and they replace the music chosen in the game's menu as long as "Play this list in races" is ticked.
 Without that tick everything is as on the PS1. The short tunes at a finish, for records and in the ending always stay.
@@ -122,7 +122,7 @@ in the workshop's Settings tab or with a text editor, and restart the game.
 | `widescreen` | `true` / `false` | `true` | For `modern`: in a window wider than 4:3 (or full screen), races show more of the course on the left and right, up to 16:9. F8 changes it |
 | `fullscreen` | `true` / `false` | `false` | F11 changes it |
 | `fast_forward` | `2` to `6` | `3` | How many times faster the game runs while you hold the touchpad button, the right stick's button or Tab |
-| `playlist` | `true` / `false` | `false` | `true`: races play your list of songs. This and the next two are in the music window (F9) |
+| `playlist` | `true` / `false` | `false` | `true`: races play your list of songs. This and the next two are in the workshop's Music tab |
 | `playlist_in_menus` | `true` / `false` | `false` | `true`: the main menus play it too |
 | `playlist_shuffle` | `true` / `false` | `false` | `true`: in a random order |
 | `extra_clothes` | `true` / `false` | `true` | `true`: Cindy and Irin can also choose their extra suits, but not in competition. `false`: only after the cheat code |

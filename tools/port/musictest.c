@@ -1,5 +1,5 @@
-/* Test of the playlist (port/music.c, music_window.c) without the game: plays the files that are named, and
- * makes a picture of the window. See musictest.sh */
+/* Test of the playlist (port/music.c) without the game: plays the files that are named, and
+ * tries the list. The window is in boardtest.c. See musictest.sh */
 #include "runtime.h"
 #include <windows.h>
 #include <math.h>
@@ -22,8 +22,6 @@ int sound_read_track(int track, u32 sector, void *out) /* half a second: a sound
         p[i * 2] = p[i * 2 + 1] = (s16)(8000 * sin(((sector - 150) * 588 + i) * 6.283185307 * 100 * track / 44100));
     return 1;
 }
-void sound_hold(int on) { (void)on; }
-void sound_list_changed(void) {}
 
 /* how often a second it goes up through 0, from what is ready */
 static void hear(const char *what, double seconds)
@@ -55,41 +53,6 @@ static void hear(const char *what, double seconds)
     printf("%-34s %5.0f Hz, as loud as %d\n", what, ups / seconds, (int)top);
 }
 
-static void picture(HWND w, const char *path)
-{
-    RECT r;
-    GetWindowRect(w, &r);
-    int wide = r.right - r.left, high = r.bottom - r.top;
-    BITMAPINFO b = {{sizeof b.bmiHeader, wide, -high, 1, 32, BI_RGB, 0, 0, 0, 0, 0}, {{0}}};
-    void *bits;
-    HDC dc = CreateCompatibleDC(NULL);
-    HBITMAP m = CreateDIBSection(dc, &b, DIB_RGB_COLORS, &bits, NULL, 0);
-    SelectObject(dc, m);
-    PrintWindow(w, dc, 2);
-    GdiFlush();
-    BITMAPFILEHEADER h = {0x4D42, 54 + (DWORD)(wide * high * 4), 0, 0, 54};
-    FILE *f = fopen(path, "wb");
-    if (!f)
-        return;
-    fwrite(&h, 1, 14, f);
-    fwrite(&b.bmiHeader, 1, 40, f);
-    fwrite(bits, 4, (size_t)(wide * high), f);
-    fclose(f);
-}
-
-static DWORD WINAPI press(LPVOID arg) /* what a player would do in the window */
-{
-    HWND w = NULL;
-    (void)arg;
-    for (int i = 0; i < 100 && !(w = FindWindowA("cb2_music", NULL)); i++)
-        Sleep(50);
-    Sleep(700);
-    SendMessageA(GetDlgItem(w, 107), BM_CLICK, 0, 0); /* play this list in races */
-    picture(w, "window.bmp");
-    SendMessageA(GetDlgItem(w, 106), BM_CLICK, 0, 0); /* done */
-    return 0;
-}
-
 int main(int argc, char **argv)
 {
     static Song list[MAX_SONGS];
@@ -115,10 +78,6 @@ int main(int argc, char **argv)
     hear("track 4, over and over", 1.5);
     list[n - 1].on = 1;
     music_set_list(list, n);
-    opt_playlist = 0;
-    music_window_open(NULL);
-    CreateThread(NULL, 0, press, NULL, 0, NULL);
-    music_window_wait();
-    printf("after the window: in races %d, %d songs\n", opt_playlist, music_get_list(list));
+    printf("%d songs in the end\n", music_get_list(list));
     return 0;
 }

@@ -11,7 +11,7 @@ one. If the game stops, keep `crash_log.txt`. Delete a line here when it works.
 - [ ] Settings: change some, start the game: they are as chosen; F5 to F8 in the game show here when one comes back to the window
 - [ ] Music: add songs, listen to one of them and to one of the game's, then start the game: the list plays
 - [ ] Boards: everything as before, also the menu, Ctrl+Z and Ctrl+S, dropping a picture, and the question when a board is not saved
-- [ ] F9 in the game still works as before
+- [ ] Music changed while the game runs: the Music tab says to start it again; the game goes on with its old list
 
 ## Library functions with ordinary arguments, no PS1 system or hardware emulation (2026-12-13)
 
@@ -119,15 +119,15 @@ The menus and the race:
 
 ## Music window, extra clothes (2026-12-13)
 
-The reading of music files and the window were tried on their own, never in the game.
+The window is the workshop's Music tab now.
 
-- [ ] F9 opens the window, also in full screen, in a menu and in a race; the game stands still and goes on afterwards
+- [ ] F9 does nothing in the game any more
 - [ ] Add songs, drop files, order, ticks, Remove, Listen and Stop; everything is still there after a restart
 - [ ] In a race the list plays, one song after the other; the next race has the next song; shuffle
 - [ ] A second try soon after the start goes on with the same song
 - [ ] Pause and go on: the song goes on where it was; it fades out at the end of a race
 - [ ] Your songs and the game's are about as loud; the music volume in the options works for both
-- [ ] Without "Play this list in races" the music is the game's, as before, also when it is switched off during a race
+- [ ] Without "Play this list in races" the music is the game's, as before
 - [ ] In the menus (with that tick): the list plays there; trying a race's music in the menu plays that music
 - [ ] Moving the game's window for longer than 5 seconds does not end the game (it did before)
 - [ ] Cindy and Irin, clothes window: left and right go through three jackets and then three suits, and back to the first
@@ -216,5 +216,5 @@ Records (a best time, trick or total on a course, big air, half pipe):
 - [ ] The music stays as it is, the game's and your own songs, and begins and ends where it should; effects and voices go
   faster and higher; in a movie sound and picture stay together
 - [ ] The race clock runs faster too, so a record made with it is as hard or harder, not easier
-- [ ] Held while the window is moved or the music window is opened with F9: nothing stays fast
+- [ ] Held while the window is moved: nothing stays fast
 - [ ] `fast_forward=6`: still that fast on this PC, also with two players

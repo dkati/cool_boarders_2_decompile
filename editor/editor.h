@@ -1,7 +1,7 @@
 /* The workshop, a program of its own with a page for each part: boards (draw one for the game or make it
  * from a picture), settings (cb2.ini) and music (the playlist).
- * shell.c is the window with the tabs; window.c, settings_page.c, music_page.c and port/music_window.c are its
- * pages. The others have no windows and are tested by tools/port/boardtest.c. */
+ * shell.c is the window with the tabs; window.c, settings_page.c and music_window.c are its pages. All is tested
+ * by tools/port/boardtest.c. */
 #pragma once
 #include "../port/board_file.h"
 #include <stddef.h>
@@ -92,7 +92,9 @@ int board_may_go(void);                  /* asks about a board that is not saved
 HWND settings_page(HWND parent);
 void settings_page_show(void);           /* with what is in cb2.ini now */
 
-/* music_page.c: the sound for the page of port/music_window.c */
+/* music_window.c and, for its sound, music_page.c */
 HWND music_page(HWND parent);
+HWND music_window(HWND parent);
+void music_page_show(int on);
 void music_page_disc(void);              /* another disc image was chosen */
 #endif

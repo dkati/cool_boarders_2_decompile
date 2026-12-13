@@ -1,5 +1,5 @@
-/* The page of the music is the window that the game has too (port/music_window.c, port/music.c). Here is
- * what the game has otherwise in port/sound.c: the disc's tracks and the way to the loudspeakers */
+/* The sound for the page of the music (music_window.c): port/music.c reads the songs as in the game. Here is
+ * what the game has in port/sound.c: the disc's tracks and the way to the loudspeakers */
 #include "../port/music.h"
 #include <windows.h>
 #include <mmsystem.h>
@@ -15,8 +15,6 @@ static int count, opened; /* tracks; which one is open */
 static FILE *file;
 
 const OverlayInfo *rt_current_overlay(void) { return NULL; }
-void sound_hold(int on) { (void)on; }
-void sound_list_changed(void) {}
 int sound_has_track(int track) { return track > 1 && track <= count; }
 
 int sound_read_track(int track, u32 sector, void *out)
@@ -105,5 +103,5 @@ HWND music_page(HWND parent)
     music_page_disc();
     music_init();
     CreateThread(NULL, 0, player, NULL, 0, NULL);
-    return music_page_open(parent);
+    return music_window(parent);
 }

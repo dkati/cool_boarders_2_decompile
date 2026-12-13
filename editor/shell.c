@@ -16,8 +16,6 @@ static HFONT font;
 static int dpi = 96, now;
 static wchar_t board[MAX_PATH + 64];
 
-void music_page_show(int on); /* port/music_window.c */
-
 static int px(int n) { return MulDiv(n, dpi, 96); }
 
 static void title(void)

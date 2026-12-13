@@ -153,7 +153,7 @@ static void pages(HWND all)
     HWND list = GetDlgItem(music, 100);
     int songs = (int)SendMessageW(list, LVM_GETITEMCOUNT, 0, 0);
     CHECK(IsWindowVisible(music) && !IsWindowVisible(set) && songs == 16);
-    CHECK(!IsWindowVisible(GetDlgItem(music, 106)) && in_file("cb2.ini", "playlist=false") == 1);
+    CHECK(in_file("cb2.ini", "playlist=false") == 1);
     CHECK(GetFileAttributesW(L"playlist.m3u8") == INVALID_FILE_ATTRIBUTES); /* only looked at */
     static wchar_t here[MAX_PATH];
     if ((f = fopen("song.wav", "wb"))) { /* a second of a tone */
@@ -177,18 +177,27 @@ static void pages(HWND all)
     CHECK(in_file("cb2.ini", "playlist=true") == 1 && in_file("playlist.m3u8", "disc:4") == 1);
     pump(200);
     window_picture(all, "music.bmp");
-    SendMessageW(GetDlgItem(music, 109), BM_CLICK, 0, 0); /* shuffle */
+    SendMessageW(GetDlgItem(music, 108), BM_CLICK, 0, 0); /* shuffle */
     CHECK(in_file("cb2.ini", "playlist_shuffle=true") == 1);
-    Sleep(50);
-    if ((f = fopen("playlist.m3u8", "a"))) { /* the game has changed the list */
-        fputs("C:\\other.mp3\n", f);
-        fclose(f);
-    }
+    /* the game runs (a window like its own) and the list is changed: it has to be started again */
+    WNDCLASSA like = {.lpfnWndProc = DefWindowProcA, .lpszClassName = "cb2"};
+    RegisterClassA(&like);
+    HWND game = CreateWindowA("cb2", "", WS_POPUP, 0, 0, 10, 10, NULL, NULL, NULL, NULL);
+    GetWindowTextW(GetDlgItem(music, 109), text, 300);
+    CHECK(!wcsstr(text, L"Close it and start it again"));
+    SendMessageW(GetDlgItem(music, 108), BM_CLICK, 0, 0);
+    GetWindowTextW(GetDlgItem(music, 109), text, 300);
+    CHECK(wcsstr(text, L"Close it and start it again") != NULL);
+    window_picture(all, "restart.bmp");
+    DestroyWindow(game);
+    pump(500);
+    GetWindowTextW(GetDlgItem(music, 109), text, 300);
+    CHECK(!wcsstr(text, L"Close it and start it again"));
     workshop_page(BOARDS);
     CHECK(GetMenu(all) && !IsWindowVisible(music));
     workshop_page(MUSIC);
-    CHECK(SendMessageW(list, LVM_GETITEMCOUNT, 0, 0) == 18);
-    CHECK(in_file("cb2.ini", "playlist=true") == 1 && in_file("cb2.ini", "playlist_shuffle=true") == 1);
+    CHECK(SendMessageW(list, LVM_GETITEMCOUNT, 0, 0) == 17);
+    CHECK(in_file("cb2.ini", "playlist=true") == 1 && in_file("cb2.ini", "playlist_shuffle=false") == 1);
 
     /* the disc's music can be read, and only whole images are taken */
     static unsigned char raw[2352];
@@ -197,7 +206,7 @@ static void pages(HWND all)
     CHECK(disc_good(disc));
     settings_disc(disc);
     game_files();
-    CHECK(disc_file_count == 21 && in_file("cb2.ini", "playlist_shuffle=true") == 1);
+    CHECK(disc_file_count == 21 && in_file("cb2.ini", "playlist_shuffle=false") == 1);
 }
 
 static double difference(const Picture *a, const Picture *b) /* mean, 0 to 255, on the board */

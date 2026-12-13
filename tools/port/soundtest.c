@@ -7,7 +7,6 @@ volatile int game_speed = 1;
 int music_takes(int track) { (void)track; return 0; }
 void music_start(int go_on) { (void)go_on; }
 int music_next(s32 *l, s32 *r) { (void)l; (void)r; return 0; }
-int music_previewing(void) { return 0; }
 void music_init(void) {}
 u32 rt_watch;
 void rt_watch_hit(u32 a, u32 v) { (void)a; (void)v; }
