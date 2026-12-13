@@ -1,7 +1,7 @@
 /* The rider going from `from` to `to` against a post at `at`. kind: 0x39 =
    thick post, 0x3A = thin, 0x3B = tree, 0x3C = another rider (no bounce).
    Returns 0 = missed, -1 = brushed it, -2 = hit it full on. */
-static s32 Rider_HitPostCommon(u8 *r, u8 *late, s32 *from, s32 *to, s32 *at, u32 kind) {
+static s32 Rider_HitPostCommon(Rider *r, s32 *from, s32 *to, s32 *at, u32 kind) {
     s32 far, near, top, dist, len, a, b, qx, qz, d0, ang, side = -1, ret = 0;
     s32 course9 = g_Race->course == 9;
     SVECTOR dir, nrm;
@@ -98,8 +98,8 @@ static s32 Rider_HitPostCommon(u8 *r, u8 *late, s32 *from, s32 *to, s32 *at, u32
             Rider_Bounce(r, &dir, &nrm, kind);
             g_HitAngle = 0;
         }
-    } else if (a > far && g_Race->course != 8 && (s8)late[0x491E] == 0) {
-        SoundQueue_AddEffect(0x1F, late[0x491F]); /* close by */
+    } else if (a > far && g_Race->course != 8 && r->who == 0) {
+        SoundQueue_AddEffect(0x1F, r->sound); /* close by */
     }
     return ret;
 }

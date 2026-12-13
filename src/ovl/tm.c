@@ -223,15 +223,15 @@ void Race_ClearEvent(s32 demo) {
 
 #ifdef NON_MATCHING
 /* The list of tricks is full: go on with only the last one in it */
-void Trick_KeepLast(u8 *r) {
+void Trick_KeepLast(Rider *r) {
     typedef struct { s32 w[13]; } Trick;
-    s32 n = *(s16 *)(r + RIDER_TRICK_COUNT);
+    s32 n = r->trickCount;
     Trick *list;
 
-    if (n == *(s16 *)(r + RIDER_TRICK_MAX)) {
-        list = *(Trick **)(r + RIDER_TRICK_LIST);
+    if (n == r->trickMax) {
+        list = (Trick *)r->tricks;
         list[0] = list[n - 1];
-        *(s16 *)(r + RIDER_TRICK_COUNT) = 1;
+        r->trickCount = 1;
     }
 }
 #else
@@ -728,7 +728,7 @@ s32 Park_ChooseModel(void);
 /* The rider has come into the third part: take the first away, put a new one at the
    end, and move him back by one part. On the ground that also counts as a trick not
    done */
-void Park_MoveOn(u8 *r) {
+void Park_MoveOn(Rider *r) {
     ShTrick *t;
     s32 i, n;
 
@@ -738,33 +738,33 @@ void Park_MoveOn(u8 *r) {
         }
         g_ParkPartModel[3] = Park_ChooseModel();
         g_ParkPart = 1;
-        if (*(s16 *)(r + RIDER_AIR) != 0) {
-            *(s32 *)(r + RIDER_IN_JUMP) = -1;
+        if (r->now.air != 0) {
+            r->inJump = -1;
         } else {
-            n = *(s16 *)(r + RIDER_TRICK_COUNT);
-            if (n < *(s16 *)(r + RIDER_TRICK_MAX)) {
-                t = (ShTrick *)(*(u8 **)(r + RIDER_TRICK_LIST) + n * TRICK_SIZE);
-                *(s16 *)(r + RIDER_TRICK_COUNT) = n + 1;
+            n = r->trickCount;
+            if (n < r->trickMax) {
+                t = (ShTrick *)((u8 *)r->tricks + n * TRICK_SIZE);
+                r->trickCount = n + 1;
                 Trick_Clear(t);
-                t->fromX = *(s32 *)(r + RIDER_POS);
-                t->fromZ = *(s32 *)(r + 0x34);
+                t->fromX = r->now.pos[0];
+                t->fromZ = r->now.pos[2];
                 t->made = 0;
-                *(s32 *)(r + RIDER_JUMP_POINTS) = 0;
-                *(s32 *)(r + RIDER_JUMP_RESULT) = 0;
-                if (*(s8 *)(r + RIDER_WHO) <= 0) {
+                r->jumpPoints = 0;
+                r->jumpResult = 0;
+                if (r->who <= 0) {
                     Speaker_Say(8);
-                    SoundQueue_AddEffect(0x1B, r[RIDER_SOUND]);
+                    SoundQueue_AddEffect(0x1B, r->sound);
                 }
-                Park_NextTrick(0, r[RIDER_SOUND]);
+                Park_NextTrick(0, r->sound);
                 Speaker_Say(8);
                 Trick_KeepLast(r);
             }
         }
         for (i = 0; i < 3; i++) { /* the places on the ground */
-            *(s32 *)(r + RIDER_KEYS + i * 0x58 + 8) -= 0x4CD2;
-            *(s32 *)(r + RIDER_KEYS + i * 0x58 + 0xC) += 0x83D4;
+            (&r->now)[i].pos[1] -= 0x4CD2;
+            (&r->now)[i].pos[2] += 0x83D4;
         }
-        Park_MoveTrail(*(u8 **)(r + RIDER_CAMERA), -1);
+        Park_MoveTrail((u8 *)r->camera, -1);
     }
     Park_PlaceParts();
 }

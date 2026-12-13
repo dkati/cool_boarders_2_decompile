@@ -1,7 +1,4 @@
 /* for: bp comb free hp omt sbc1 sbc2 tm vs */
-#define I8(p, o) (*((u8 *)(p) + (o)))
-#define I16(p, o) (*(s16 *)((u8 *)(p) + (o)))
-#define I32(p, o) (*(s32 *)((u8 *)(p) + (o)))
 /* what differs between the overlays */
 #if OVL_RIDER == 0
 #define CHOOSE_TRICK Trick_ReadButtons
@@ -155,35 +152,35 @@ extern u16 g_Buttons[16];
 #define KEY_15 g_Buttons[15]
 
 /* parts of the rider */
-#define AIR I16(r, RIDER_AIR)        /* 0 = on the ground */
-#define WAS_AIR I16(r, RIDER_LAST_AIR)    /* the same, one frame ago */
-#define YAW I16(r, RIDER_YAW)
-#define JUMPING I16(r, RIDER_JUMPING)    /* 1 = crouching, 2 = ready, 3 and 4 = off, 5 = trick */
-#define ANIM (r + RIDER_FIGURE)
-#define FRAMES_LEFT I32(r, RIDER_FRAMES_LEFT) /* ANIM + 0x4DC, -1 = it is over */
-#define POSE I32(r, RIDER_POSE)
-#define FRAME I32(r, RIDER_FRAME)
-#define PLAY I32(r, RIDER_PLAY)
-#define LIMITS (r + RIDER_BOARD)
-#define FALL_KIND I32(r, RIDER_FALL_KIND)
-#define FALL_LEFT I32(r, RIDER_FALL)
-#define WOBBLE I16(r, RIDER_WOBBLE)    /* frames left before a dive, its sign the side */
-#define FLIP I32(r, RIDER_FLIP)
-#define SPIN I32(r, RIDER_SPIN)
-#define FLIP_LEFT I16(r, RIDER_FLIP_LEFT)
-#define SPIN_LEFT I16(r, RIDER_SPIN_LEFT)
-#define TRACK (r + RIDER_JUMP)   /* the jump being made */
-#define WAITING I32(r, RIDER_IN_JUMP)
-#define BOARD (*(u8 **)(r + RIDER_SKILLS))
-#define TRICK(slot, i) I16(r, RIDER_TRICKS + (slot) * 4 + (i) * 2)
-#define SECOND(slot) I16(r, RIDER_TRICK_PART + (slot) * 2)
-#define LET_GO I16(r, RIDER_LET_GO)
-#define JUST I16(r, RIDER_TRICK_NEW)
-#define SWITCH I16(r, RIDER_SWITCH) /* 0 or 0x2A: added to the pose */
-#define TILT I16(r, RIDER_TILT)
-#define SPEED I32(r, RIDER_SPEED)
-#define RAIL I16(r, RIDER_RAIL) /* 3 = sliding along something, 1 and 2 = turning off it */
-#define TURNING I16(r, RIDER_TURNING)
+#define AIR r->now.air        /* 0 = on the ground */
+#define WAS_AIR r->last.air    /* the same, one frame ago */
+#define YAW r->turn.vy
+#define JUMPING r->jumping    /* 1 = crouching, 2 = ready, 3 and 4 = off, 5 = trick */
+#define ANIM (&r->figure)
+#define FRAMES_LEFT r->figure.framesLeft /* ANIM + 0x4DC, -1 = it is over */
+#define POSE r->figure.pose
+#define FRAME r->figure.frame
+#define PLAY r->figure.play
+#define LIMITS (&r->speeds)
+#define FALL_KIND r->fallKind
+#define FALL_LEFT r->fall
+#define WOBBLE r->wobble    /* frames left before a dive, its sign the side */
+#define FLIP r->flip
+#define SPIN r->spin
+#define FLIP_LEFT r->flipLeft
+#define SPIN_LEFT r->spinLeft
+#define TRACK (&r->jump)   /* the jump being made */
+#define WAITING r->inJump
+#define BOARD (r->skills)
+#define TRICK(slot, i) r->grabs[slot][i]
+#define SECOND(slot) r->grabPart[slot]
+#define LET_GO r->letGo
+#define JUST r->grabNew
+#define SWITCH r->switched /* 0 or 0x2A: added to the pose */
+#define TILT r->tilt
+#define SPEED r->speed
+#define RAIL r->rail /* 3 = sliding along something, 1 and 2 = turning off it */
+#define TURNING r->turning
 #define WRAP(a) ((s32)((u32)(a) << 20) >> 20)
 /* heard: the rider of a person, and not in a replay */
 #define HEARD (w->demo == 0 && w->pad != 0)
@@ -207,35 +204,35 @@ typedef struct {
 } S80065F5C;
 
 /* The rider falls: kind 1 to 3 (RIDER_FALL), what 0 to 4 (RIDER_FALL_KIND). */
-static void _rider_falls(u8 *r, s32 kind, s32 what) {
+static void _rider_falls(Rider *r, s32 kind, s32 what) {
     s32 pad;
 
     if (FALL_LEFT == 0) {
         FALL_LEFT = kind;
         FALL_KIND = what;
-        I32(r, RIDER_FALL_SPEED) = SPEED;
-        if (I16(r, RIDER_COUNT_FALLS) != 0 && **(s16 **)(r + RIDER_CAMERA) != 3) {
-            I16(r, RIDER_FALLS)++;
+        r->fallSpeed = SPEED;
+        if (r->countFalls != 0 && r->camera->view != 3) {
+            r->record.falls++;
         }
     }
-    pad = I8(r, RIDER_SOUND);
+    pad = r->sound;
     if (pad != 0) {
         SoundQueue_AddEffect(7, pad);
     }
 }
 
 /* 35 % of the speed is left, along the direction of movement */
-static void _rider_slows(u8 *r, s32 way) {
+static void _rider_slows(Rider *r, s32 way) {
     YAW = way;
-    I32(r, RIDER_VELOCITY) = I32(r, RIDER_VELOCITY) * 0x23 / 100;
-    I32(r, RIDER_VELOCITY + 0x4) = I32(r, RIDER_VELOCITY + 0x4) * 0x23 / 100;
-    I32(r, RIDER_VELOCITY + 0x8) = I32(r, RIDER_VELOCITY + 0x8) * 0x23 / 100;
+    r->velocity[0] = r->velocity[0] * 0x23 / 100;
+    r->velocity[1] = r->velocity[1] * 0x23 / 100;
+    r->velocity[2] = r->velocity[2] * 0x23 / 100;
     SPEED = SPEED * 0x23 / 100;
 }
 
 /* How fast the rider can turn: less at speed. */
 static s32 _rider_turn_limit(u8 *lim, s32 speed) {
-    s32 slow = I32(lim, 0x28), fast = I32(lim, 0x24), least = I32(lim, 0x2C);
+    s32 slow = *(s32 *)((u8 *)lim + 0x28), fast = *(s32 *)((u8 *)lim + 0x24), least = *(s32 *)((u8 *)lim + 0x2C);
     s32 range;
 
     if (speed < slow) {
@@ -252,8 +249,8 @@ static s32 _rider_turn_limit(u8 *lim, s32 speed) {
 }
 
 /* Left and right: counts the frames held, returns the turn of this frame. */
-static s32 _rider_steer(u8 *r, S80065F5C *w, s32 *held, s32 rate, s32 edge) {
-    s32 way = I16(r, RIDER_SIDE_HELD);
+static s32 _rider_steer(Rider *r, S80065F5C *w, s32 *held, s32 rate, s32 edge) {
+    s32 way = r->sideHeld;
     s32 turn = 0, n, max;
 
     if (way >= 0 && (w->keys & KEY_RIGHT) && !(w->old & KEY_LEFT)) {
@@ -280,9 +277,9 @@ static s32 _rider_steer(u8 *r, S80065F5C *w, s32 *held, s32 rate, s32 edge) {
 }
 
 /* One button of a spin or flip being wound up before the jump. */
-static void _rider_wind(u8 *r, S80065F5C *w, s32 key, s32 *count, s32 step) {
+static void _rider_wind(Rider *r, S80065F5C *w, s32 key, s32 *count, s32 step) {
     if ((w->keys & key) && (w->old & key)) {
-        if (I32(LIMITS, 0x28) < w->speed) {
+        if (*(s32 *)((u8 *)LIMITS + 0x28) < w->speed) {
             *count += step;
         }
     } else if (*count * step > 0) {
@@ -291,38 +288,38 @@ static void _rider_wind(u8 *r, S80065F5C *w, s32 key, s32 *count, s32 step) {
 }
 
 /* Crouch, jump and leave the ground. */
-static void _rider_jump(u8 *r, S80065F5C *w) {
+static void _rider_jump(Rider *r, S80065F5C *w) {
 #ifdef OVL_HP
     s32 no_push = -1;
 #else
-    s32 no_push = -(I16(r, RIDER_ZONE) == 0x1E);
+    s32 no_push = -(r->zone == 0x1E);
 #endif
     s32 n;
 
     if (!(w->keys & KEY_EDGE) && (u32)(JUMPING - 1) >= 2) {
         if (AIR == 0) {
-            n = I32(r, RIDER_LEAN); /* leaning forward > 0, back < 0 */
+            n = r->lean; /* leaning forward > 0, back < 0 */
             if (w->keys & KEY_UP) {
-                I32(r, RIDER_LEAN) = n >= 0 ? n + 1 : 1;
+                r->lean = n >= 0 ? n + 1 : 1;
             } else if (w->keys & KEY_DOWN) {
-                I32(r, RIDER_LEAN) = n <= 0 ? n - 1 : -1;
+                r->lean = n <= 0 ? n - 1 : -1;
             } else {
-                I32(r, RIDER_LEAN) = 0;
+                r->lean = 0;
             }
         }
     } else {
-        I32(r, RIDER_LEAN) = 0;
+        r->lean = 0;
     }
-    if (JUMPING == 2 && I32(r, RIDER_CROUCHED) != 0 && !(w->keys & KEY_JUMP)) {
+    if (JUMPING == 2 && r->crouched != 0 && !(w->keys & KEY_JUMP)) {
         JUMPING = 3;
-        I16(r, 0x1C) = 0;
+        r->unk1C = 0;
     }
     switch (JUMPING) {
     case 2:
-        if (I32(r, RIDER_CROUCHED) == 0) {
+        if (r->crouched == 0) {
             JUMPING = 0;
         } else {
-            I32(r, RIDER_CROUCHED)++; /* the button is still held, see above */
+            r->crouched++; /* the button is still held, see above */
         }
         break;
     case 3:
@@ -331,9 +328,9 @@ static void _rider_jump(u8 *r, S80065F5C *w) {
                 PUSH(r, 0);
                 PUSH(r, 0);
             }
-            if (I16(r, 0x1C) == 0) {
+            if (r->unk1C == 0) {
                 JUMP(r, 0);
-                I16(r, 0x1C) = -1;
+                r->unk1C = -1;
                 if (w->demo <= 0) {
                     SoundQueue_AddEffect(3, w->pad);
                 }
@@ -363,7 +360,7 @@ static void _rider_jump(u8 *r, S80065F5C *w) {
 }
 
 /* Turning on the snow, spinning and flipping in the air. */
-static void _rider_turn(u8 *r, S80065F5C *w) {
+static void _rider_turn(Rider *r, S80065F5C *w) {
     s32 turn, n, v;
 
     if (w->keys & KEY_EDGE) {
@@ -380,7 +377,7 @@ static void _rider_turn(u8 *r, S80065F5C *w) {
         turn = _rider_steer(r, w, &w->turn_held, g_TurnStep, 0);
     }
     if (AIR == 0) {
-        n = I32(r, RIDER_LEAN_SIDE);
+        n = r->leanSide;
         if (SWITCH == 0) {
             n = -n;
         }
@@ -393,7 +390,7 @@ static void _rider_turn(u8 *r, S80065F5C *w) {
             }
             turn += (turn * n) >> 9;
         }
-        if (I32(r, RIDER_LEAN) < 0) {
+        if (r->lean < 0) {
             turn >>= 2;
         }
     } else if (SPIN != 0) {
@@ -405,15 +402,15 @@ static void _rider_turn(u8 *r, S80065F5C *w) {
         } else {
             n = -SquareRoot0(-n);
         }
-        n = n * I32(BOARD, 4) / 0x1000;
+        n = n * *(s32 *)((u8 *)BOARD + 4) / 0x1000;
         turn += (TILT != 0 ? n * 3 : n * 7) * 4;
         if (SPIN > 0 && turn < 0) {
             turn = 1;
         } else if (SPIN < 0 && turn > 0) {
             turn = -1;
         }
-        I32(r, RIDER_SPIN_ANGLE) += turn;
-        I32(r, RIDER_HALF_TURNS) = (I32(r, RIDER_SPIN_ANGLE) + 0x200) >> 11; /* half turns */
+        r->spinAngle += turn;
+        r->halfTurns = (r->spinAngle + 0x200) >> 11; /* half turns */
     }
     if (RAIL == 0) {
         YAW += turn;
@@ -425,52 +422,52 @@ static void _rider_turn(u8 *r, S80065F5C *w) {
             if (SWITCH != 0) {
                 n = -n;
             }
-            n = n * 12 * I32(BOARD, 4) / 0x1000;
-            v = I32(r, RIDER_FLIP_ANGLE);
+            n = n * 12 * *(s32 *)((u8 *)BOARD + 4) / 0x1000;
+            v = r->flipAngle;
             v = SWITCH != 0 ? v - n : v + n;
-            I32(r, RIDER_FLIP_ANGLE) = v;
-            I32(r, RIDER_FLIPS) = v >= 0 ? (v + 0x400) >> 12 : -((0x400 - v) >> 12); /* full flips */
+            r->flipAngle = v;
+            r->flips = v >= 0 ? (v + 0x400) >> 12 : -((0x400 - v) >> 12); /* full flips */
         }
         TILT += n;
     }
     TILT = WRAP(TILT);
     if (AIR == 0 && RAIL == 0) {
         if (w->keys & KEY_EDGE) {
-            EDGE(r, I32(LIMITS, 0x34), I32(LIMITS, 0x38));
+            EDGE(r, *(s32 *)((u8 *)LIMITS + 0x34), *(s32 *)((u8 *)LIMITS + 0x38));
         } else {
-            EDGE(r, I32(LIMITS, 0x2C), I32(LIMITS, 0x30));
+            EDGE(r, *(s32 *)((u8 *)LIMITS + 0x2C), *(s32 *)((u8 *)LIMITS + 0x30));
         }
     }
 }
 
 /* The jump is over: points, and the tricks go to the list of the run. */
-static void _rider_scores(u8 *r, S80065F5C *w) {
+static void _rider_scores(Rider *r, S80065F5C *w) {
     u8 *t = TRACK, *list;
     s32 tune = -1, n;
 
     if (FALL_LEFT != 0) {
-        I32(r, RIDER_JUMP_RESULT) = -1;
-    } else if (I8(t, TRICK_GRABS) != 0 || I16(t, TRICK_SPIN) != 0 || I16(t, TRICK_FLIP) != 0) {
-        n = I32(t, TRICK_TOTAL);
+        r->jumpResult = -1;
+    } else if (*((u8 *)t + TRICK_GRABS) != 0 || *(s16 *)((u8 *)t + TRICK_SPIN) != 0 || *(s16 *)((u8 *)t + TRICK_FLIP) != 0) {
+        n = *(s32 *)((u8 *)t + TRICK_TOTAL);
 #ifdef OVL_HP
         tune = n < 0x1F4 ? 0x23 : n < 0x258 ? 0x24 : n < 0x2BC ? 0x25 : n < 0x320 ? 0x26
              : n < 0x384 ? 0x27 : n < 0x3E8 ? 0x28 : 0x29;
 #elif defined(TUNE_POINTS)
         tune = TUNE_POINTS + (n < 0x258 ? 0 : n < 0x2BC ? 1 : n < 0x320 ? 2 : n < 0x384 ? 3 : 4);
 #endif
-        I32(r, RIDER_JUMP_RESULT) = 1;
+        r->jumpResult = 1;
     } else {
 #ifdef TUNE_POINTS
         tune = TUNE_POINTS + 5;
 #endif
-        I32(r, RIDER_JUMP_RESULT) = 0;
-        I32(t, TRICK_TOTAL) = 0;
-        I16(t, TRICK_MADE) = 0;
+        r->jumpResult = 0;
+        *(s32 *)((u8 *)t + TRICK_TOTAL) = 0;
+        *(s16 *)((u8 *)t + TRICK_MADE) = 0;
     }
 #ifdef OVL_HP
-    if (I16(t, TRICK_MADE) == -1 && HEARD) {
+    if (*(s16 *)((u8 *)t + TRICK_MADE) == -1 && HEARD) {
         Trick_SayName(t);
-        if (I32(t, TRICK_TOTAL) >= 0x384) {
+        if (*(s32 *)((u8 *)t + TRICK_TOTAL) >= 0x384) {
             Sound_PlayEffect(0x1A, w->pad);
         }
     }
@@ -491,18 +488,18 @@ static void _rider_scores(u8 *r, S80065F5C *w) {
         Speaker_Say(tune);
     }
 #endif
-    I32(r, 0x7B0) = 0x5A;
-    I16(r, 0x7B4) = -0x400;
-    n = I16(r, RIDER_TRICK_COUNT);
-    list = *(u8 **)(r + RIDER_TRICK_LIST);
-    if (n < I16(r, RIDER_TRICK_MAX) && list != 0) {
+    r->unk7B0 = 0x5A;
+    r->unk7B4 = -0x400;
+    n = r->trickCount;
+    list = (u8 *)r->tricks;
+    if (n < r->trickMax && list != 0) {
         if (w->demo >= 0) {
             ((S80065F5C_T *)list)[n] = *(S80065F5C_T *)t;
-            I16(r, RIDER_BONUS) += I32(t, TRICK_TOTAL);
+            r->bonus += *(s32 *)((u8 *)t + TRICK_TOTAL);
         }
-        I16(r, RIDER_TRICK_COUNT)++;
-        I32(r, RIDER_JUMP_POINTS) = 0;
-        I32(r, RIDER_TRICK_NAME) = 0;
+        r->trickCount++;
+        r->jumpPoints = 0;
+        r->trickName = 0;
 #ifdef OVL_TM
         Trick_KeepLast(r);
 #endif
@@ -512,7 +509,7 @@ static void _rider_scores(u8 *r, S80065F5C *w) {
 
 /* The first frame on the ground. off = direction of movement against the
    board, way = direction of movement. */
-static void _rider_lands(u8 *r, S80065F5C *w, s32 off, s32 way) {
+static void _rider_lands(Rider *r, S80065F5C *w, s32 off, s32 way) {
     s32 n, i, j;
 
 #ifdef OVL_HP
@@ -523,37 +520,37 @@ static void _rider_lands(u8 *r, S80065F5C *w, s32 off, s32 way) {
     if (n < 0) {
         n += 0x800;
     }
-    i = I32(r, RIDER_VELOCITY + 0x8);
-    i = i != 0 ? ratan2(I32(r, RIDER_VELOCITY + 0x4), -i) : 0x400;
-    I32(TRACK, TRICK_FROM_Z) = WRAP(n - i);
+    i = r->velocity[2];
+    i = i != 0 ? ratan2(r->velocity[1], -i) : 0x400;
+    *(s32 *)((u8 *)TRACK + TRICK_FROM_Z) = WRAP(n - i);
 #endif
     if (PLAY != 3 && (u32)(w->now - 0x17) < 0xD) { /* still holding a trick */
         YAW = way;
-        I32(r, RIDER_ARROW_LEFT) = 0x3C;
+        r->arrowLeft = 0x3C;
         if (w->fell == 0) {
             _rider_falls(r, 3, 0);
             w->fell = -1;
         }
     }
-    if (I16(r, RIDER_AIR_FRAMES) >= 0x1F && I32(LIMITS, 0x28) < SPEED) {
+    if (r->airFrames >= 0x1F && *(s32 *)((u8 *)LIMITS + 0x28) < SPEED) {
         n = off < 0 ? -off : off;
         if (n > 0x400) {
             n = 0x800 - n;
         }
-        if (n + I16(BOARD, 8) >= I32(LIMITS, 0x3C)) { /* too far across */
-            I32(r, RIDER_ARROW_LEFT) = 0x3C;
+        if (n + *(s16 *)((u8 *)BOARD + 8) >= *(s32 *)((u8 *)LIMITS + 0x3C)) { /* too far across */
+            r->arrowLeft = 0x3C;
             if (w->fell == 0) {
                 _rider_falls(r, 3, 0);
                 w->fell = -1;
             }
             _rider_slows(r, way);
         }
-        I16(r, RIDER_SOFT_LANDING) = 0;
+        r->softLanding = 0;
     } else {
-        I16(r, RIDER_SOFT_LANDING) = -1;
+        r->softLanding = -1;
     }
     if (WOBBLE != 0 || (u16)(TILT + 0x400) > 0x800) { /* upside down */
-        I32(r, RIDER_ARROW_LEFT) = 0x3C;
+        r->arrowLeft = 0x3C;
         if (w->fell == 0) {
             if (WOBBLE != 0) {
                 _rider_falls(r, 1, WOBBLE > 0 ? 2 : 1);
@@ -565,38 +562,38 @@ static void _rider_lands(u8 *r, S80065F5C *w, s32 off, s32 way) {
         _rider_slows(r, way);
     }
 #ifdef OVL_HP
-    I16(TRACK, TRICK_LIP) = g_PipeWall;
+    *(s16 *)((u8 *)TRACK + TRICK_LIP) = g_PipeWall;
 #endif
-    I32(TRACK, TRICK_TOTAL) = POINTS(r, TRACK);
+    *(s32 *)((u8 *)TRACK + TRICK_TOTAL) = POINTS(r, TRACK);
     if (WAITING != 0) {
         _rider_scores(r, w);
     }
-    I16(r, 0x7C2) = 0;
-    I32(r, RIDER_CROUCHED) = 0;
+    r->unk7C2 = 0;
+    r->crouched = 0;
     SPIN = 0;
     FLIP = 0;
     TILT = 0;
-    I32(r, RIDER_SPIN_ANGLE) = 0;
-    I32(r, RIDER_FLIP_ANGLE) = 0;
+    r->spinAngle = 0;
+    r->flipAngle = 0;
     JUMPING = 0;
     SPIN_LEFT = -1;
     FLIP_LEFT = -1;
     for (i = 0; i < 2; i++) {
         for (j = 0; j < 2; j++) {
-            I16(r, 0x77E + i * 0x18 + j * 0xC) = 0;
+            r->winds[i][j].unkA = 0;
         }
     }
-    I16(r, RIDER_SLIDING) = 0;
+    r->sliding = 0;
     if (WAS_AIR == 2) {
-        I32(*(u8 **)(r + RIDER_CAMERA), 0x190) = 0x1E;
+        *(s32 *)((u8 *)((u8 *)r->camera) + 0x190) = 0x1E;
     }
-    I16(r, RIDER_SNOW_NOW) = Board_SetSpeeds(LIMITS, I16(r, RIDER_SNOW));
-    n = I16(r, RIDER_AIR_FRAMES) * 4 + 0x30;
+    r->snowNow = Board_SetSpeeds(LIMITS, r->snow);
+    n = r->airFrames * 4 + 0x30;
     if (n > 0xFF) {
         n = 0xFF;
     }
     if (w->demo <= 0 && w->pad != 0) {
-        SoundQueue_AddEffect(I32(LIMITS, 0x4C), n);
+        SoundQueue_AddEffect(*(s32 *)((u8 *)LIMITS + 0x4C), n);
     }
 }
 
@@ -619,63 +616,63 @@ static s32 _rider_start_spin(s32 *count) {
 }
 
 /* The first frame in the air: an empty record of the jump. */
-static void _rider_takes_off(u8 *r, S80065F5C *w) {
+static void _rider_takes_off(Rider *r, S80065F5C *w) {
     u8 *t = TRACK;
     s32 spins = 0;
 
-    I16(r, 0x7B6) = 0x3C;
-    I16(r, 0x7B8) = 0x400;
-    I16(r, 0x7C4) = 0;
-    I32(r, RIDER_HALF_TURNS) = 0;
-    I32(r, RIDER_FLIPS) = 0;
-    I32(r, RIDER_TRICK_HELD) = 0;
-    if (I16(r, 0x77E) != 0 || I16(r, 0x78A) != 0) {
+    r->unk7B6 = 0x3C;
+    r->unk7B8 = 0x400;
+    r->unk7C4 = 0;
+    r->halfTurns = 0;
+    r->flips = 0;
+    r->trickHeld = 0;
+    if (r->winds[0][0].unkA != 0 || r->winds[0][1].unkA != 0) {
         SPIN_LEFT = _rider_start_spin(&SPIN);
         spins = -1;
     }
-    if (I16(r, 0x796) != 0 || I16(r, 0x7A2) != 0) {
+    if (r->winds[1][0].unkA != 0 || r->winds[1][1].unkA != 0) {
         FLIP_LEFT = _rider_start_spin(&FLIP);
         spins = -1;
     }
     PLAY = 1;
     if (TURNING == 0) {
         JUMPING = 3;
-        I16(r, 0x1C) = -1;
+        r->unk1C = -1;
     }
-    I8(t, TRICK_GRABS) = 0;
-    I8(t, TRICK_GRABS + 1) = 0;
-    I8(t, TRICK_HOLD) = 0;
-    I8(t, TRICK_LANDING) = 0;
-    I8(t, TRICK_BACKSIDE) = 0;
-    I8(t, TRICK_ALLEYOOP) = 0;
-    I8(t, TRICK_TO_FAKIE) = 0;
-    I16(t, TRICK_SPIN) = 0;
-    I16(t, TRICK_FLIP) = 0;
-    I16(t, TRICK_BOTH) = 0;
-    I16(t, TRICK_LENGTH) = 0;
-    I32(t, TRICK_TOTAL) = 0;
-    I16(t, TRICK_GRAB1) = -1;
-    I16(t, TRICK_GRAB2) = -1;
-    I16(t, TRICK_HALF_TURNS) = 0;
-    I16(t, TRICK_FLIPS) = 0;
-    I16(t, TRICK_LIP) = 0;
-    I16(t, TRICK_WOUND_UP) = spins;
-    I16(t, TRICK_MADE) = -1;
+    *((u8 *)t + TRICK_GRABS) = 0;
+    *((u8 *)t + TRICK_GRABS + 1) = 0;
+    *((u8 *)t + TRICK_HOLD) = 0;
+    *((u8 *)t + TRICK_LANDING) = 0;
+    *((u8 *)t + TRICK_BACKSIDE) = 0;
+    *((u8 *)t + TRICK_ALLEYOOP) = 0;
+    *((u8 *)t + TRICK_TO_FAKIE) = 0;
+    *(s16 *)((u8 *)t + TRICK_SPIN) = 0;
+    *(s16 *)((u8 *)t + TRICK_FLIP) = 0;
+    *(s16 *)((u8 *)t + TRICK_BOTH) = 0;
+    *(s16 *)((u8 *)t + TRICK_LENGTH) = 0;
+    *(s32 *)((u8 *)t + TRICK_TOTAL) = 0;
+    *(s16 *)((u8 *)t + TRICK_GRAB1) = -1;
+    *(s16 *)((u8 *)t + TRICK_GRAB2) = -1;
+    *(s16 *)((u8 *)t + TRICK_HALF_TURNS) = 0;
+    *(s16 *)((u8 *)t + TRICK_FLIPS) = 0;
+    *(s16 *)((u8 *)t + TRICK_LIP) = 0;
+    *(s16 *)((u8 *)t + TRICK_WOUND_UP) = spins;
+    *(s16 *)((u8 *)t + TRICK_MADE) = -1;
 #ifdef OVL_HP
-    I32(t, TRICK_TAKEOFF) = SquareRoot12((w->speed >> 6) * (w->speed >> 6)
-                                + (I32(r, RIDER_VELOCITY + 0x4) >> 6) * (I32(r, RIDER_VELOCITY + 0x4) >> 6));
-    I32(t, TRICK_FROM_X) = 0; /* height */
-    I32(t, TRICK_FROM_Z) = 0;
+    *(s32 *)((u8 *)t + TRICK_TAKEOFF) = SquareRoot12((w->speed >> 6) * (w->speed >> 6)
+                                + (r->velocity[1] >> 6) * (r->velocity[1] >> 6));
+    *(s32 *)((u8 *)t + TRICK_FROM_X) = 0; /* height */
+    *(s32 *)((u8 *)t + TRICK_FROM_Z) = 0;
 #else
-    I32(t, TRICK_TAKEOFF) = w->speed;
-    I32(t, TRICK_FROM_X) = I32(r, RIDER_POS);
-    I32(t, TRICK_FROM_Z) = I32(r, 0x34);
+    *(s32 *)((u8 *)t + TRICK_TAKEOFF) = w->speed;
+    *(s32 *)((u8 *)t + TRICK_FROM_X) = r->now.pos[0];
+    *(s32 *)((u8 *)t + TRICK_FROM_Z) = r->now.pos[2];
 #endif
-    I8(t, TRICK_FAKIE) = SWITCH != I32(r, RIDER_START_SWITCH) ? 0x28 : 0;
+    *((u8 *)t + TRICK_FAKIE) = SWITCH != r->startSwitched ? 0x28 : 0;
 }
 
 /* A fall: which pose, and the wound up spins are lost. */
-static void _rider_fall_pose(u8 *r, S80065F5C *w) {
+static void _rider_fall_pose(Rider *r, S80065F5C *w) {
     switch (FALL_KIND) {
     case 1:
         w->pose = 0xA;
@@ -709,21 +706,21 @@ static void _rider_fall_pose(u8 *r, S80065F5C *w) {
         }
         break;
     }
-    I32(r, RIDER_CROUCHED) = 0;
+    r->crouched = 0;
     SPIN = 0;
     FLIP = 0;
     WOBBLE = 0;
-    I16(r, RIDER_WOBBLE_FROM) = 0;
+    r->wobbleFrom = 0;
 }
 
 /* Losing balance: the other direction saves the rider, else it is a dive. */
-static void _rider_wobble(u8 *r, S80065F5C *w) {
+static void _rider_wobble(Rider *r, S80065F5C *w) {
     s32 n = WOBBLE;
     s32 right = n > 0;
 
     if (w->hit & (right ? KEY_LEFT : KEY_RIGHT)) {
         WOBBLE = 0;
-        I16(r, RIDER_WOBBLE_FROM) = 0;
+        r->wobbleFrom = 0;
         if (AIR != 0 && TRICK(w->slot, 0) != 0) {
             w->pose = 6;
             JUST = 0;
@@ -736,7 +733,7 @@ static void _rider_wobble(u8 *r, S80065F5C *w) {
         w->pose = right ? 0xD : 0xC;
         return;
     }
-    I32(r, RIDER_ARROW_LEFT) = 0x3C;
+    r->arrowLeft = 0x3C;
     w->pose = right ? 0xB : 0xA;
     if (w->fell == 0) {
         _rider_falls(r, 1, right ? 2 : 1);
@@ -756,7 +753,7 @@ static s32 _rider_combo(s32 first, s32 next) {
 }
 
 /* The pose of a spin or flip; returns 1 if there is one. */
-static s32 _rider_spin_pose(u8 *r, S80065F5C *w) {
+static s32 _rider_spin_pose(Rider *r, S80065F5C *w) {
     s32 any = 0;
 
     if (SPIN != 0 && SPIN_LEFT >= 0) {
@@ -771,7 +768,7 @@ static s32 _rider_spin_pose(u8 *r, S80065F5C *w) {
 }
 
 /* The pose in the air: spins, or up to two tricks of two parts each. */
-static void _rider_air_pose(u8 *r, S80065F5C *w) {
+static void _rider_air_pose(Rider *r, S80065F5C *w) {
     s32 slot = w->slot, part, combo = 0;
 
     if (TRICK(slot, 0) == 0) {
@@ -799,7 +796,7 @@ static void _rider_air_pose(u8 *r, S80065F5C *w) {
         }
         w->pose = FRAMES_LEFT;
         if (w->pose < 0) {
-            I32(r, RIDER_TRICK_HELD)++;
+            r->trickHeld++;
         }
         return;
     }
@@ -835,17 +832,17 @@ static void _rider_air_pose(u8 *r, S80065F5C *w) {
             }
         } else if (part == 0 && TRICK(slot, 1) != 0) {
             SECOND(slot) = 1;
-            I32(r, RIDER_TRICK_HELD) = 0;
+            r->trickHeld = 0;
         } else if (slot == 0 && TRICK(1, 0) != 0) {
             w->slot = slot = 1;
             SECOND(0) = 0;
-            I32(r, RIDER_TRICK_HELD) = 0;
+            r->trickHeld = 0;
         } else if (w->grab != TRICK(slot, part)) {
             LET_GO = 1;
         }
     }
     if (LET_GO == 0 && FRAMES_LEFT < 0) {
-        I32(r, RIDER_TRICK_HELD)++; /* frames it is held */
+        r->trickHeld++; /* frames it is held */
     }
     if (PLAY == 3 && w->now == 0x18 && FRAME == 4) {
         LET_GO = 2;
@@ -857,19 +854,19 @@ static void _rider_air_pose(u8 *r, S80065F5C *w) {
         w->pose = TRICK(slot, SECOND(slot));
     } else {
         w->pose = 6;
-        I16(r, 0x7C2) = 0;
+        r->unk7C2 = 0;
     }
 }
 
 /* The pose on the ground. */
-static void _rider_ground_pose(u8 *r, S80065F5C *w) {
+static void _rider_ground_pose(Rider *r, S80065F5C *w) {
     s32 lean;
 
     if (WAS_AIR != 0) {
         w->pose = 2;
         return;
     }
-    if (w->now != 2 || I16(r, RIDER_SOFT_LANDING) != 0) {
+    if (w->now != 2 || r->softLanding != 0) {
         if (w->turn_held != 0) {
             w->pose = w->turn_held > 0 ? 0x29 : 0x28;
             return;
@@ -887,7 +884,7 @@ static void _rider_ground_pose(u8 *r, S80065F5C *w) {
         w->pose = 3;
         return;
     }
-    lean = I32(r, RIDER_LEAN);
+    lean = r->lean;
     if (lean != 0) {
         w->pose = lean > 0 ? 0x2A : 0x2B;
         w->mode = 1;
@@ -923,8 +920,8 @@ static void _rider_ground_pose(u8 *r, S80065F5C *w) {
 }
 
 /* Turning off the rail one is sliding along, to the left or the right. */
-static void _rider_off_rail(u8 *r, S80065F5C *w) {
-    s32 side = I16(r, RIDER_RAIL_SIDE), off = 0, yaw;
+static void _rider_off_rail(Rider *r, S80065F5C *w) {
+    s32 side = r->railSide, off = 0, yaw;
 
     if (w->hit & KEY_TURN_L) {
         POSE = 1;
@@ -940,7 +937,7 @@ static void _rider_off_rail(u8 *r, S80065F5C *w) {
             w->to = 0;
             w->mode = 3;
             SWITCH = 0x2A;
-            Figure_Play(ANIM, 0x16, 1, I32(ANIM, 0x20C));
+            Figure_Play(ANIM, 0x16, 1, *(s32 *)((u8 *)ANIM + 0x20C));
             POSE = 0x16;
             TURNING = 4;
         }
@@ -960,14 +957,14 @@ static void _rider_off_rail(u8 *r, S80065F5C *w) {
             w->to = 0;
             w->mode = 3;
             SWITCH = 0;
-            Figure_Play(ANIM, 0x40, 1, I32(ANIM, 0x2B4));
+            Figure_Play(ANIM, 0x40, 1, *(s32 *)((u8 *)ANIM + 0x2B4));
             POSE = 0x40;
             TURNING = 3;
         }
         RAIL = 2;
     }
     if (off) {
-        yaw = I16(r, RIDER_RAIL_YAW);
+        yaw = r->railYaw;
         if ((side == 0) == (SWITCH == 0)) {
             yaw += 0x800;
         }
@@ -976,8 +973,8 @@ static void _rider_off_rail(u8 *r, S80065F5C *w) {
 }
 
 /* The pose while sliding along a rail. */
-static void _rider_rail_pose(u8 *r, S80065F5C *w) {
-    s32 side = I16(r, RIDER_RAIL_SIDE), tilt = I16(r, RIDER_RAIL_TILT);
+static void _rider_rail_pose(Rider *r, S80065F5C *w) {
+    s32 side = r->railSide, tilt = r->railTilt;
 
     if (side == 0) {
         SWITCH = tilt >= 0 ? 0x2A : 0;
@@ -986,12 +983,12 @@ static void _rider_rail_pose(u8 *r, S80065F5C *w) {
         SWITCH = tilt >= 0 ? 0 : 0x2A;
         w->pose = tilt >= 0 ? 0x58 : 0x59;
     }
-    if ((w->keys & (tilt >= 0 ? KEY_LEFT : KEY_RIGHT)) || I16(r, RIDER_RAIL_POSE) == 0) {
+    if ((w->keys & (tilt >= 0 ? KEY_LEFT : KEY_RIGHT)) || r->railPose == 0) {
         if ((PLAY == 3 && FRAMES_LEFT > 0) || (PLAY == 1 && FRAMES_LEFT < 0)) {
             w->mode = 3;
         } else {
             w->mode = 1;
-            I16(r, RIDER_RAIL_POSE) = -1;
+            r->railPose = -1;
         }
         if (w->pose != POSE) {
             FRAMES_LEFT = -1;
@@ -1010,45 +1007,45 @@ static s32 _rider_turn_pose(s32 pose) {
 
 /* One frame of a rider: jump, move, turn, land or take off, then choose the
    pose and play it. pad and scale go to the function that moves the rider. */
-s32 Rider_Move(u8 *r, s32 pad, s32 scale) {
+s32 Rider_Move(Rider *r, s32 pad, s32 scale) {
     S80065F5C state;
     S80065F5C *w = &state;
     s32 half, off, way, n, i, x, z;
     s32 roll, pitch;            /* how the rider leans */
     s32 show_roll, show_pitch;
-    s32 was_roll = I16(r, RIDER_ROLL);
+    s32 was_roll = r->turn.vx;
 #ifdef KEEP_LEAN
-    s32 was_pitch = I16(r, RIDER_PITCH);
+    s32 was_pitch = r->turn.vz;
 #endif
 
     w->fell = 0;
     w->mode = 1;
     w->to = 0;
     w->pose = 0x24;
-    w->slot = I16(r, RIDER_TRICK_NOW);
-    w->turn_held = I32(r, RIDER_TURN_HELD);
-    w->edge_held = I32(r, RIDER_EDGE_HELD);
-    w->demo = (s8)I8(r, RIDER_WHO);
-    w->pad = I8(r, RIDER_SOUND);
-    w->voice = I8(*(u8 **)(r + RIDER_START), 3);
+    w->slot = r->grabNow;
+    w->turn_held = r->speeds.turnHeld;
+    w->edge_held = r->speeds.edgeHeld;
+    w->demo = (s8)r->who;
+    w->pad = r->sound;
+    w->voice = *((u8 *)((u8 *)r->start) + 3);
     w->speed = SPEED;
-    w->keys = I32(r, RIDER_KEYS);
-    w->old = I32(r, RIDER_LAST);
+    w->keys = r->now.keys;
+    w->old = r->last.keys;
     w->hit = (w->keys ^ w->old) & w->keys;
 #ifdef KEEP_LEAN
-    if (AIR == 0 && I16(r, RIDER_SLIDE_WAIT) != 0 && --I16(r, RIDER_SLIDE_WAIT) == 0) {
+    if (AIR == 0 && r->slideWait != 0 && --r->slideWait == 0) {
         WAITING = 0;
-        I16(r, RIDER_SLIDING) = 0;
+        r->sliding = 0;
     }
 #endif
-    I32(r, 0x40) = 0;
-    I16(r, RIDER_GONE) = 0;
-    I16(r, RIDER_LAST_CHECKPOINT) = I16(r, RIDER_CHECKPOINT);
-    I16(r, RIDER_LAST_RAIL) = RAIL;
-    I32(r, RIDER_LAST_FALL) = FALL_LEFT;
-    I16(r, RIDER_ROLL) = 0;
-    I16(r, RIDER_PITCH) = 0;
-    World_SetTurn((SVECTOR *)(r + RIDER_ROLL));
+    r->now.slope = 0;
+    r->gone = 0;
+    r->lastCheckpoint = r->checkpoint;
+    r->lastRail = RAIL;
+    r->lastFall = FALL_LEFT;
+    r->turn.vx = 0;
+    r->turn.vz = 0;
+    World_SetTurn(&r->turn);
     w->now = POSE;
     if (w->now >= 0x2C) {
         w->now -= 0x2A;
@@ -1056,14 +1053,14 @@ s32 Rider_Move(u8 *r, s32 pad, s32 scale) {
     w->high = (w->now - 0x26) / 2;
     w->low = w->now - 0x26 - w->high * 2;
     w->grab = CHOOSE_TRICK(r);
-    I16(r, RIDER_FAKIE) = -(SWITCH != I32(r, RIDER_START_SWITCH));
+    r->fakie = -(SWITCH != r->startSwitched);
 
     _rider_jump(r, w);
     STEP_1(r);
-    half = I32(LIMITS, 0x40) != 0 ? -(I16(r, RIDER_FAKIE) != 0) : 0;
+    half = *(s32 *)((u8 *)LIMITS + 0x40) != 0 ? -(r->fakie != 0) : 0;
     MOVE(r, AIR, half, (w->keys ^ w->old) & KEY_JUMP, pad, scale);
     if (AIR == 0 && RAIL == 3) {
-        n = I16(r, RIDER_RAIL_TILT) * 0x1000 / 360;
+        n = r->railTilt * 0x1000 / 360;
         if ((n < 0 ? -n : n) >= 0x356) { /* too steep to slide along */
             STOP(r, 0);
             RAIL = 0;
@@ -1078,19 +1075,19 @@ s32 Rider_Move(u8 *r, s32 pad, s32 scale) {
         _rider_wind(r, w, KEY_UP, &FLIP, 1);
         _rider_wind(r, w, KEY_DOWN, &FLIP, -1);
     }
-    if (FALL_LEFT != 0 || (I16(r, RIDER_SOFT_LANDING) == 0 && w->now == 2) || JUMPING == 2 || TURNING != 0) {
+    if (FALL_LEFT != 0 || (r->softLanding == 0 && w->now == 2) || JUMPING == 2 || TURNING != 0) {
         w->turn_held = 0;
         w->edge_held = 0;
         if (AIR == 0) {
             if (w->keys & KEY_EDGE) {
-                n = EDGE(r, I32(LIMITS, 0x34), I32(LIMITS, 0x38));
+                n = EDGE(r, *(s32 *)((u8 *)LIMITS + 0x34), *(s32 *)((u8 *)LIMITS + 0x38));
             } else {
-                n = EDGE(r, I32(LIMITS, 0x2C), I32(LIMITS, 0x30));
+                n = EDGE(r, *(s32 *)((u8 *)LIMITS + 0x2C), *(s32 *)((u8 *)LIMITS + 0x30));
             }
             if ((SWITCH != 0) == (n != 0)) {
-                I16(r, RIDER_BACKWARDS)--;
+                r->backwards--;
             } else {
-                I16(r, RIDER_BACKWARDS) = 0xF;
+                r->backwards = 0xF;
             }
         }
     } else {
@@ -1098,7 +1095,7 @@ s32 Rider_Move(u8 *r, s32 pad, s32 scale) {
     }
 
     /* frames left or right is held */
-    n = I16(r, RIDER_SIDE_HELD);
+    n = r->sideHeld;
     if ((w->keys & KEY_LEFT) && n <= 0) {
         n--;
     } else if (w->keys & KEY_RIGHT) {
@@ -1106,16 +1103,16 @@ s32 Rider_Move(u8 *r, s32 pad, s32 scale) {
     } else if (n != 0) {
         n += n > 0 ? -1 : 1;
     }
-    i = I16(BOARD, 0xC);
+    i = *(s16 *)((u8 *)BOARD + 0xC);
     if (i < n) {
         n = i;
     } else if (n < -i) {
         n = -i;
     }
-    I16(r, RIDER_SIDE_HELD) = n;
+    r->sideHeld = n;
 
-    x = I32(r, RIDER_VELOCITY);
-    z = I32(r, RIDER_VELOCITY + 0x8);
+    x = r->velocity[0];
+    z = r->velocity[2];
     if (SWITCH == 0) {
         x = -x;
         z = -z;
@@ -1128,52 +1125,52 @@ s32 Rider_Move(u8 *r, s32 pad, s32 scale) {
         }
         if ((u32)(off + 0x400) > 0x800) { /* riding backwards */
             if (WAS_AIR == 0) {
-                I16(r, RIDER_BACKWARDS)--;
+                r->backwards--;
             } else if (FALL_KIND != 4) {
                 SWITCH = SWITCH == 0 ? 0x2A : 0;
                 way -= 0x800;
-                I16(r, RIDER_FAKIE) = ~I16(r, RIDER_FAKIE);
+                r->fakie = ~r->fakie;
             }
         } else {
-            I16(r, RIDER_BACKWARDS) = 0xF;
+            r->backwards = 0xF;
         }
-        if (I16(r, RIDER_BACKWARDS) <= 0 && I32(LIMITS, 0x28) / 2 < w->speed && PLAY != 3) {
+        if (r->backwards <= 0 && *(s32 *)((u8 *)LIMITS + 0x28) / 2 < w->speed && PLAY != 3) {
             SWITCH = SWITCH == 0 ? 0x2A : 0;
             PLAY = 1;
         }
         if (WAS_AIR != 0) {
             _rider_lands(r, w, off, way);
         }
-        if (I32(r, RIDER_OUTSIDE) != 0 && I32(r, 0x148) == 0) {
-            I16(r, RIDER_GONE) = -1;
+        if (r->outside != 0 && r->slide.slope == 0) {
+            r->gone = -1;
         }
         w->slot = 0;
-        I32(r, RIDER_TURNS_LEAVE) = 0;
-        I16(r, RIDER_AIR_FRAMES) = 0;
+        r->turnsLeave = 0;
+        r->airFrames = 0;
         LET_GO = 0;
         for (i = 0; i < 2; i++) {
             TRICK(i, 0) = 0;
             TRICK(i, 1) = 0;
             SECOND(i) = 0;
         }
-        I16(r, RIDER_TILT + 0x4) = YAW;
+        r->tiltYaw = YAW;
     } else {
         if (WAS_AIR == 0) {
             _rider_takes_off(r, w);
         }
 #ifdef OVL_HP
         else {
-            n = I32(r, 0x74) - I32(r, 0x30);
-            if (I32(TRACK, TRICK_FROM_X) < n) {
-                I32(TRACK, TRICK_FROM_X) = n;
+            n = r->now.height - r->now.pos[1];
+            if (*(s32 *)((u8 *)TRACK + TRICK_FROM_X) < n) {
+                *(s32 *)((u8 *)TRACK + TRICK_FROM_X) = n;
             }
         }
 #endif
         if (w->demo < 0 && WAITING != 0) {
-            if (I16(r, RIDER_TRICK_COUNT) < I16(r, RIDER_TRICK_MAX) && I32(r, RIDER_TRICK_LIST) != 0) {
-                I16(r, RIDER_TRICK_COUNT)++;
-                I32(r, RIDER_JUMP_POINTS) = 0;
-                I32(r, RIDER_TRICK_NAME) = 0;
+            if (r->trickCount < r->trickMax && *(s32 *)&r->tricks != 0) {
+                r->trickCount++;
+                r->jumpPoints = 0;
+                r->trickName = 0;
             }
             WAITING = 0;
         }
@@ -1184,16 +1181,16 @@ s32 Rider_Move(u8 *r, s32 pad, s32 scale) {
             SPIN_LEFT = -1;
             FLIP_LEFT = -1;
         }
-        I32(r, RIDER_TURNS_LEAVE) = -1;
+        r->turnsLeave = -1;
         if (RAIL == 0) {
-            I16(r, RIDER_AIR_FRAMES)++; /* frames in the air */
+            r->airFrames++; /* frames in the air */
         }
     }
     if (FALL_LEFT != 0 || WOBBLE != 0) {
         JUMPING = 0;
-        I32(r, RIDER_CROUCHED) = 0;
-        I32(r, RIDER_SPIN_ANGLE) = 0;
-        I32(r, RIDER_FLIP_ANGLE) = 0;
+        r->crouched = 0;
+        r->spinAngle = 0;
+        r->flipAngle = 0;
     }
 
     /* the next pose */
@@ -1226,7 +1223,7 @@ s32 Rider_Move(u8 *r, s32 pad, s32 scale) {
         }
         break;
     }
-    if (I32(r, RIDER_LAST_FALL) == 0 && FALL_LEFT != 0 && HEARD) { /* the fall starts now */
+    if (r->lastFall == 0 && FALL_LEFT != 0 && HEARD) { /* the fall starts now */
         switch (FALL_KIND) {
         case 0:
             SAY(VOICE_FALL, w->voice);
@@ -1269,7 +1266,7 @@ s32 Rider_Move(u8 *r, s32 pad, s32 scale) {
     if (w->pose == 6) {
         w->mode = 2;
     } else if (w->pose == 0x24) {
-        w->pose = 0x24 + (I32(LIMITS, 0x24) < w->speed);
+        w->pose = 0x24 + (*(s32 *)((u8 *)LIMITS + 0x24) < w->speed);
         w->mode = 2;
     }
     if ((u32)(w->pose - 0x26) >= 4 && (u32)(RAIL - 1) >= 2) {
@@ -1293,8 +1290,8 @@ s32 Rider_Move(u8 *r, s32 pad, s32 scale) {
     }
     show_roll = roll;
     show_pitch = pitch;
-    I16(r, RIDER_ROLL) = roll;
-    I16(r, RIDER_PITCH) = pitch;
+    r->turn.vx = roll;
+    r->turn.vz = pitch;
 #else
     show_roll = was_roll;
     show_pitch = 0;
@@ -1302,18 +1299,18 @@ s32 Rider_Move(u8 *r, s32 pad, s32 scale) {
         show_roll = roll;
         show_pitch = pitch;
         if (RAIL == 3) {
-            show_roll = I16(r, RIDER_RAIL_TILT) * 0x1000 / 360;
-            if (I16(r, RIDER_RAIL_SIDE) == 0) {
+            show_roll = r->railTilt * 0x1000 / 360;
+            if (r->railSide == 0) {
                 show_roll = -show_roll;
             }
         }
     }
-    I16(r, RIDER_ROLL) = (s16)show_roll / 2;
-    I16(r, RIDER_PITCH) = (s16)show_pitch / 2;
+    r->turn.vx = (s16)show_roll / 2;
+    r->turn.vz = (s16)show_pitch / 2;
 #endif
     DRAW_LEAN(r);
-    I16(r, RIDER_ROLL) = show_roll;
-    I16(r, RIDER_PITCH) = show_pitch;
+    r->turn.vx = show_roll;
+    r->turn.vz = show_pitch;
 
     /* the board is being turned round: is it done? */
     if (TURNING != 0 && _rider_turn_pose(w->pose)) {
@@ -1325,7 +1322,7 @@ s32 Rider_Move(u8 *r, s32 pad, s32 scale) {
                     YAW = WRAP(YAW + 0x800);
                 }
                 if (AIR != 0) {
-                    I16(r, RIDER_TILT + 0x4) = YAW;
+                    r->tiltYaw = YAW;
                 }
             }
             TURNING = 0;
@@ -1339,8 +1336,8 @@ s32 Rider_Move(u8 *r, s32 pad, s32 scale) {
             }
             RAIL = 3;
             TURNING = 0;
-            I16(r, RIDER_RAIL_POSE) = 0;
-            YAW = WRAP(I16(r, RIDER_RAIL_YAW) + n);
+            r->railPose = 0;
+            YAW = WRAP(r->railYaw + n);
         }
     } else {
         TURNING = 0;
@@ -1355,7 +1352,7 @@ s32 Rider_Move(u8 *r, s32 pad, s32 scale) {
     case 1:
         if (FRAMES_LEFT == -1) {
             JUMPING = 2;
-            I32(r, RIDER_CROUCHED) = 1;
+            r->crouched = 1;
         } else if ((w->old ^ w->keys) & w->old & KEY_JUMP) {
             JUMPING = 4;
         }
@@ -1383,40 +1380,37 @@ s32 Rider_Move(u8 *r, s32 pad, s32 scale) {
         sd_comb_800A5D40 = 0;
         sd_comb_800A5DA0 = 0;
     }
-    I32(r, 0x20) = roll;
-    I32(r, RIDER_LEAN_SIDE) = pitch;
-    Camera_AddPoint(*(s16 **)(r + RIDER_CAMERA), r + RIDER_POS);
-    I16(r, RIDER_TRICK_NOW) = w->slot;
-    I32(r, RIDER_TURN_HELD) = w->turn_held;
-    I32(r, RIDER_EDGE_HELD) = w->edge_held;
-    if (I16(r, RIDER_POST_WAIT) != 0) {
-        I16(r, RIDER_POST_WAIT)--;
+    r->roll = roll;
+    r->leanSide = pitch;
+    Camera_AddPoint((s16 *)r->camera, r->now.pos);
+    r->grabNow = w->slot;
+    r->speeds.turnHeld = w->turn_held;
+    r->speeds.edgeHeld = w->edge_held;
+    if (r->postWait != 0) {
+        r->postWait--;
     }
 #if !defined(OVL_HP) && !defined(OVL_VS)
-    SnowSpray_Add(*(u8 **)(r + RIDER_SPRAY), I32(r, RIDER_POS) - I32(r, RIDER_LAST_POS), I32(r, 0x30) - I32(r, 0x88),
-                    I32(r, 0x34) - I32(r, 0x8C), AIR <= 0 || AIR >= 3);
+    SnowSpray_Add((u8 *)r->spray, r->now.pos[0] - r->last.pos[0], r->now.pos[1] - r->last.pos[1],
+                    r->now.pos[2] - r->last.pos[2], AIR <= 0 || AIR >= 3);
 #endif
-    I32(r, RIDER_FRAMES)++;
+    (r->frames)++;
 #ifdef OVL_TM
-    I32(r, RIDER_TIME)++;
+    (r->time)++;
 #else
-    n = I32(r, RIDER_TIME);
+    n = r->time;
     if (n < 0x1D4C) { /* the recording of the buttons */
-        I32(r, RIDER_TIME) = n + 1;
-        I16(r, RIDER_RECORD_KEYS + n * 2) = w->keys;
+        r->time = n + 1;
+        *(s16 *)&r->record.keys[n] = w->keys;
     }
 #endif
     /* buttons, place and so on of the last two frames */
-    *(S80065F5C_H *)(r + RIDER_LAST2) = *(S80065F5C_H *)(r + RIDER_LAST);
-    *(S80065F5C_H *)(r + RIDER_LAST) = *(S80065F5C_H *)(r + RIDER_KEYS);
+    r->last2 = r->last;
+    r->last = r->now;
     return 0;
 }
 #else
 INCLUDE_ASM(OVL_ASM_DIR, Rider_Move);
 #endif
-#undef I8
-#undef I16
-#undef I32
 #undef CHOOSE_TRICK
 #undef PUSH
 #undef JUMP

@@ -93,7 +93,7 @@ static void _contest_jump(s32 i) {
 
     name[0] = (char *)&t->e[i].s[t->run].line1;
     name[1] = (char *)&t->e[i].s[t->run].line2;
-    t->e[i].score[t->run] = Contest_MakeJump(t->e[i].score[0], i, name, g_Riders[0] + 0x888);
+    t->e[i].score[t->run] = Contest_MakeJump(t->e[i].score[0], i, name, g_Riders[0]->commands);
 }
 
 /* The computer riders' jumps in the contest. when == -1, before the player's

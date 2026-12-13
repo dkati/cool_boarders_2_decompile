@@ -53,16 +53,15 @@ extern void FADE(ShWidget *w, u8 v);
 extern void POSE_STEP();
 extern void VIEW_TURN();
 extern void VIEW_MOVE();
-#define W(p, o) (*(s32 *)((p) + (o)))
 
 #ifdef NON_MATCHING
 /* After the race: the riders pose while the camera goes round, with a
-   tune. Some overlays wait for the panel (W(r, RIDER_END_SIGN) = -2), the others
+   tune. Some overlays wait for the panel (r->endSign = -2), the others
    three seconds or a button, and then go dark. */
-void Rider_PoseAtEnd(u8 *r, u8 *r2) {
+void Rider_PoseAtEnd(Rider *r, Rider *r2) {
     S80073F68_P pose[RIDERS];
     S80073F68_P *p;
-    u8 *o;
+    Rider *o;
     s32 i;
     u32 pad;
     s32 other;
@@ -71,11 +70,11 @@ void Rider_PoseAtEnd(u8 *r, u8 *r2) {
     s32 time = 0;
 #endif
 
-    *(s16 *)(r + RIDER_TILT) = 0;
-    *(s16 *)(r + RIDER_COUNT_FALLS) = 0;
+    r->tilt = 0;
+    r->countFalls = 0;
     if (r2 != NULL) {
-        *(s16 *)(r2 + RIDER_TILT) = 0;
-        *(s16 *)(r2 + RIDER_COUNT_FALLS) = 0;
+        r2->tilt = 0;
+        r2->countFalls = 0;
     }
     for (i = 0; i < RIDERS; i++) {
         pose[i].anim[0] = 0x5E;
@@ -84,7 +83,7 @@ void Rider_PoseAtEnd(u8 *r, u8 *r2) {
         pose[i].which = 0;
         pose[i].step = 1;
     }
-    W(r, RIDER_END_SIGN) = 0;
+    r->endSign = 0;
     g_EndDarkness = 0;
     Speaker_Say(TUNE);
 #ifdef TIMED_POSE
@@ -97,22 +96,22 @@ void Rider_PoseAtEnd(u8 *r, u8 *r2) {
         Race_StartFrame();
         pad = RacePads_Read();
         other = RacePads_Swap(pad);
-        W(r, RIDER_KEYS) = pad;
+        r->now.keys = pad;
         if (r2 != NULL) {
-            W(r2, RIDER_KEYS) = other;
+            r2->now.keys = other;
         }
         FADE((ShWidget *)g_DrawTable[0], g_EndDarkness);
         for (i = 0; i < RIDERS; i++) {
             p = &pose[i];
             o = g_Riders[i];
-            if (W(o, RIDER_POSE) == p->anim[0] + p->base && W(o, RIDER_FRAMES_LEFT) == -1) {
+            if (o->figure.pose == p->anim[0] + p->base && o->figure.framesLeft == -1) {
                 p->which = 1;
                 p->step = 2;
             }
             POSE_STEP(o, p->anim[p->which] + pose[0].base, p->step, 0);
         }
         VIEW_TURN(2, TURN_BY);
-        VIEW_MOVE(r, *(s32 *)(r + RIDER_MOVED));
+        VIEW_MOVE(r, r->moved);
         Race_DrawFrame(5, 5, -1);
 #ifdef TIMED_POSE
         if (((pad ^ prev) & pad & g_Buttons[15]) != 0 && time < 180) {
@@ -126,13 +125,12 @@ void Rider_PoseAtEnd(u8 *r, u8 *r2) {
         }
     }
 #else
-    } while (W(r, RIDER_END_SIGN) != -2);
+    } while (r->endSign != -2);
 #endif
 }
 #else
 INCLUDE_ASM(OVL_ASM_DIR, Rider_PoseAtEnd);
 #endif
-#undef W
 #undef FADE
 #undef POSE_STEP
 #undef VIEW_TURN

@@ -31,30 +31,30 @@ typedef struct { u8 b[0x58]; } S8006B29C_B;
    steered (state 3) with left/right, the height follows the rail and the
    next point is taken at each point; at the end or when the height is
    lost the grind ends. Otherwise the normal ground step runs. */
-void Rider_Grind2(u8 *r) {
-    s32 speed = *(s32 *)(r + RIDER_SPEED);
-    s32 st = *(s16 *)(r + RIDER_RAIL);
-    u32 air = *(u32 *)(r + RIDER_FALL);
-    s16 dive = *(s16 *)(r + RIDER_WOBBLE);
-    s32 head = ratan2(*(s32 *)(r + RIDER_VELOCITY), *(s32 *)(r + RIDER_VELOCITY + 0x8));
-    u32 pad = *(u32 *)(r + RIDER_KEYS);
-    u32 old = *(u32 *)(r + RIDER_LAST);
-    u8 *a = r + RIDER_KEYS;
-    u8 *b = r + 0x130;
-    u8 *prev = r + RIDER_LAST;
+void Rider_Grind2(Rider *r) {
+    s32 speed = r->speed;
+    s32 st = r->rail;
+    u32 air = (u32)r->fall;
+    s16 dive = r->wobble;
+    s32 head = ratan2(r->velocity[0], r->velocity[2]);
+    u32 pad = (u32)r->now.keys;
+    u32 old = (u32)r->last.keys;
+    u8 *a = &r->now;
+    u8 *b = &r->slide;
+    u8 *prev = &r->last;
     s32 *p0 = NULL, *p1 = NULL;
     s32 *rail;
     s32 ang = 0, side = 0, d, e, i, k, sec, h, s;
     u32 hit;
 
     Walls_ClearSeenPosts();
-    *(u16 *)(r + RIDER_HIT) = 0;
+    *(u16 *)&r->hit = 0;
     if (st == 0) {
-        if (*(s32 *)(r + 0xD0) != -2 || *(s16 *)(r + RIDER_LAST_AIR) != 0 || air != 0 || dive != 0 ||
+        if (r->last.unk50 != -2 || r->last.air != 0 || air != 0 || dive != 0 ||
             g_RailCount <= 0) {
             goto off;
         }
-        sec = *(s16 *)(r + RIDER_LAST_PIECE);
+        sec = r->last.piece;
         for (i = 0; i < g_RailCount; i++) {
             rail = (s32 *)g_Rails[i];
             if (sec < rail[0] || rail[g_RailLengths[i] * 5 - 5] < sec) {
@@ -62,16 +62,16 @@ void Rider_Grind2(u8 *r) {
             }
             k = Rail_FindPart(r, rail, prev + 4, i, sec);
             if (k >= 0) {
-                *(s8 *)(r + RIDER_RAIL_TABLE) = i;
-                *(s8 *)(r + RIDER_RAIL_PART) = k;
+                r->railTable = i;
+                r->railPart = k;
                 break;
             }
         }
         if (i >= g_RailCount) {
             goto off;
         }
-        rail = (s32 *)g_Rails[*(s8 *)(r + RIDER_RAIL_TABLE)];
-        p0 = rail + *(s8 *)(r + RIDER_RAIL_PART) * 5 + 1;
+        rail = (s32 *)g_Rails[r->railTable];
+        p0 = rail + r->railPart * 5 + 1;
         p1 = p0 + 5;
         ang = ratan2(p1[0] - p0[0], p1[2] - p0[2]);
         d = ((ang - head) << 20) >> 20;
@@ -79,23 +79,23 @@ void Rider_Grind2(u8 *r) {
         if ((d < 0 ? -d : d) >= 0x156) {
             goto off;
         }
-        e = ((ang - *(s16 *)(r + RIDER_YAW)) << 20) >> 20;
+        e = ((ang - r->turn.vy) << 20) >> 20;
         if (e < 0) {
             e = -e;
         }
         if ((e < 0x401 ? e : 0x800 - e) >= 0x155) {
             st = Rail_PointBeside(p0, p1, prev + 4, a + 4);
-        } else if (*(s16 *)(r + RIDER_TURNING) == 0) {
+        } else if (r->turning == 0) {
             hit = (pad ^ old) & pad;
             if ((hit & g_Buttons[13]) || (hit & g_Buttons[11])) {
                 st = Rail_PointBeside(p0, p1, prev + 4, a + 4);
                 if (st == 3) {
                     if (hit & g_Buttons[13]) {
                         st = 1;
-                        *(s16 *)(r + RIDER_TURNING) = 1;
+                        r->turning = 1;
                     } else {
                         st = 2;
-                        *(s16 *)(r + RIDER_TURNING) = 2;
+                        r->turning = 2;
                     }
                 }
             }
@@ -103,11 +103,11 @@ void Rider_Grind2(u8 *r) {
         if (st == 0) {
             goto off;
         }
-        *(s16 *)(r + RIDER_RAIL_POSE) = 0;
-        *(s16 *)(r + RIDER_RAIL_TILT) = side;
+        r->railPose = 0;
+        r->railTilt = side;
     } else {
-        rail = (s32 *)g_Rails[*(s8 *)(r + RIDER_RAIL_TABLE)];
-        p0 = rail + *(s8 *)(r + RIDER_RAIL_PART) * 5 + 1;
+        rail = (s32 *)g_Rails[r->railTable];
+        p0 = rail + r->railPart * 5 + 1;
         p1 = p0 + 5;
         ang = ratan2(p1[0] - p0[0], p1[2] - p0[2]);
     }
@@ -125,7 +125,7 @@ void Rider_Grind2(u8 *r) {
     *(s32 *)(b + 0x54) = 0;
     *(s32 *)(b + 0x50) = 0;
     if (st == 3) {
-        s = *(s16 *)(r + RIDER_RAIL_TILT);
+        s = r->railTilt;
         k = s / 32;
         if (s != 0) {
             k += s < 0 ? -2 : 2;
@@ -147,27 +147,27 @@ void Rider_Grind2(u8 *r) {
                 k = 1;
             }
         }
-        *(s16 *)(r + RIDER_RAIL_TILT) = s + k;
+        r->railTilt = s + k;
     }
-    *(s16 *)(r + RIDER_RAIL_YAW) = ang;
+    r->railYaw = ang;
     k = Rail_Slide(p0, p1, a + 4, a + 4, speed);
-    *(s32 *)(r + RIDER_SPEED) = speed;
-    *(s32 *)(r + RIDER_VELOCITY) = (speed >> 6) * (rsin(k) >> 6);
-    *(s32 *)(r + RIDER_VELOCITY + 0x8) = (speed >> 6) * (rcos(k) >> 6);
+    r->speed = speed;
+    r->velocity[0] = (speed >> 6) * (rsin(k) >> 6);
+    r->velocity[2] = (speed >> 6) * (rcos(k) >> 6);
     Ground_Find(a + 4, *(s16 *)(a + 0x14), a, 0);
     if (*(s16 *)(a + 0x14) >= 0) {
         h = Ground_Find(a + 4, *(s16 *)(a + 0x14), b, 1);
         if (*(s16 *)(b + 0x14) >= 0) {
             if (*(s16 *)(a + 0x16) != 0) {
-                *(s32 *)(r + RIDER_VELOCITY + 0x4) += *(s32 *)(r + RIDER_PUSH + 0x4) / 30;
-                *(s32 *)(a + 8) += (*(s32 *)(r + RIDER_VELOCITY + 0x4) >> 4) / 30;
+                r->velocity[1] += r->push[1] / 30;
+                *(s32 *)(a + 8) += (r->velocity[1] >> 4) / 30;
                 if (*(s32 *)(a + 8) >= h) {
                     *(s16 *)(a + 0x16) = 0;
                 }
             }
             if (*(s16 *)(a + 0x16) == 0) {
                 *(s32 *)(a + 8) = h;
-                *(s32 *)(r + RIDER_VELOCITY + 0x4) = 0;
+                r->velocity[1] = 0;
             }
             *(s32 *)(a + 0x50) = -2;
             *(s32 *)(b + 0x18) = -1;
@@ -186,7 +186,7 @@ void Rider_Grind2(u8 *r) {
                 }
             }
             *(s32 *)(a + 0x50) = 0;
-            *(s32 *)(r + RIDER_VELOCITY + 0x4) = 0;
+            r->velocity[1] = 0;
         }
         *(s32 *)(b + 8) = *(s32 *)(a + 8);
         *(s16 *)(b + 0x16) = *(s16 *)(a + 0x16);
@@ -198,8 +198,8 @@ void Rider_Grind2(u8 *r) {
     }
     if (*(s32 *)(a + 4) == p1[0] && *(s32 *)(a + 0xC) == p1[2]) {
         if (*(s16 *)(a + 0x16) == 0 &&
-            *(s8 *)(r + RIDER_RAIL_PART) < g_RailLengths[*(s8 *)(r + RIDER_RAIL_TABLE)] - 2) {
-            (*(s8 *)(r + RIDER_RAIL_PART))++;
+            r->railPart < g_RailLengths[r->railTable] - 2) {
+            r->railPart++;
         } else {
             st = 0;
         }
@@ -207,40 +207,40 @@ void Rider_Grind2(u8 *r) {
         if (st == 3) { /* a grind begun with a button (1, 2) goes on */
             st = 0;
         }
-        e = ((ang - *(s16 *)(r + RIDER_YAW)) << 20) >> 20;
+        e = ((ang - r->turn.vy) << 20) >> 20;
         if (e < 0) {
             e = -e;
-            *(s16 *)(r + RIDER_RAIL_SIDE) = 0;
+            r->railSide = 0;
         } else {
-            *(s16 *)(r + RIDER_RAIL_SIDE) = -1;
+            r->railSide = -1;
         }
         if ((e < 0x401 ? e : 0x800 - e) >= 0x155) {
             st = 3;
-            *(s16 *)(r + RIDER_YAW) = ((ang + (*(s16 *)(r + RIDER_RAIL_SIDE) == 0 ? 0x400 : -0x400)) << 20) >> 20;
+            r->turn.vy = ((ang + (r->railSide == 0 ? 0x400 : -0x400)) << 20) >> 20;
         }
     }
-    *(s32 *)(r + RIDER_PUSH) = 0;
-    *(s32 *)(r + RIDER_PUSH + 0x4) = 0;
-    *(s32 *)(r + RIDER_PUSH + 0x8) = 0;
+    r->push[0] = 0;
+    r->push[1] = 0;
+    r->push[2] = 0;
     goto done;
 off:
-    Rider_MoveOnGround2(r, *(s32 *)(r + RIDER_LEAN));
+    Rider_MoveOnGround2(r, r->lean);
 done:
-    *(u16 *)(r + RIDER_LAST_HIT) = *(u16 *)(r + RIDER_HIT);
-    *(u16 *)(r + 0x3C) = *(u16 *)(a + 0x14);
-    *(u8 **)r = (g_CoursePieces + *(s16 *)(a + 0x14) * 0x38);
-    *(u16 *)(r + 0x14) = *(u16 *)(*(u8 **)r + 0xC);
-    *(u16 *)(r + 0x16) = *(u16 *)(*(u8 **)r + 0xE);
-    *(u16 *)(r + 0x18) = *(u16 *)(*(u8 **)r + 0x10);
-    *(s32 *)(r + 0x4) = *(s32 *)(*(u8 **)r + 0x0);
-    *(s32 *)(r + 0x8) = *(s32 *)(*(u8 **)r + 0x4);
-    *(s32 *)(r + 0xC) = *(s32 *)(*(u8 **)r + 0x8);
+    *(u16 *)&r->lastHit = *(u16 *)&r->hit;
+    *(u16 *)&r->now.piece = *(u16 *)(a + 0x14);
+    r->piece = (g_CoursePieces + *(s16 *)(a + 0x14) * 0x38);
+    *(u16 *)&r->pieceTurn[0] = *(u16 *)(r->piece + 0xC);
+    *(u16 *)&r->pieceTurn[1] = *(u16 *)(r->piece + 0xE);
+    *(u16 *)&r->pieceTurn[2] = *(u16 *)(r->piece + 0x10);
+    r->piecePos[0] = *(s32 *)r->piece;
+    r->piecePos[1] = *(s32 *)(r->piece + 4);
+    r->piecePos[2] = *(s32 *)(r->piece + 8);
     if (*(s32 *)(a + 0x50) == 0) {
         st = 0;
-        *(s16 *)(r + RIDER_RAIL_YAW) = 0;
-        *(s16 *)(r + RIDER_RAIL_TILT) = 0;
+        r->railYaw = 0;
+        r->railTilt = 0;
     }
-    *(s16 *)(r + RIDER_RAIL) = st;
+    r->rail = st;
     *(u32 *)a = pad;
 }
 #else

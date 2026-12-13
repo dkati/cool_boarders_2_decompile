@@ -91,16 +91,16 @@ extern u8 *g_PlacePace;       /* s16 per place: % by which the others slow down 
 extern u8 *g_Forks;       /* the places where the course forks: triangle, next, other way (s16) */
 extern s32 g_ForkCount;       /* how many */
 extern s32 g_RaceClock; /* frames since the start */
-extern u8 *g_Riders[RIDERS];
+extern Rider *g_Riders[RIDERS];
 extern u8 *g_CoursePieces;
 extern ShContest *g_Contest; /* the championship */
 #define RACERS ((Racer *)g_Racers)
-#define RECORD(r) (*(Racer **)((r) + RIDER_START))
+#define RECORD(r) ((Racer *)(r)->start)
 
 #ifdef NON_MATCHING
 /* The player's place in the race, 1 to 8 */
 s32 Racers_PlayersPlace(void) {
-    return *(s16 *)(g_Riders[0] + 0x4924);
+    return g_Riders[0]->place;
 }
 #else
 INCLUDE_ASM(OVL_ASM_DIR, Racers_PlayersPlace);
@@ -220,7 +220,7 @@ void Race_SetPlaces2(void) {
         racer[i].place = rank[i];
         for (k = 0; k < 3; k++) {
             if (RECORD(g_Riders[k]) == &racer[i]) {
-                *(s16 *)(g_Riders[k] + 0x4924) = rank[i];
+                g_Riders[k]->place = rank[i];
             }
         }
     }
@@ -275,15 +275,15 @@ static s32 _racer_next(s32 tri, s32 path) {
    copied (unless alone == -1: then everybody moves in the short form). */
 void Racers_Move(s32 paused, s32 alone) {
     Racer *racer = RACERS;
-    u8 *me = g_Riders[0];
-    s32 place = *(s16 *)(me + 0x4924);
-    s32 tri = *(s16 *)(me + 0x3C);
+    Rider *me = g_Riders[0];
+    s32 place = me->place;
+    s32 tri = me->now.piece;
     s32 help = ((s16 *)g_PlacePace)[place - 1];
     s32 full[4];
     s32 i, k, n, add, count;
     u32 total;
     Racer *w;
-    u8 *r;
+    Rider *r;
 
     /* the pace; riders ahead or behind wait for the player or leave him */
     for (i = 0; i < 8; i++) {
@@ -303,14 +303,14 @@ void Racers_Move(s32 paused, s32 alone) {
         for (k = 0; k < 3; k++) {
             r = g_Riders[k];
             w = RECORD(r);
-            w->tri = *(s16 *)(r + 0x3C);
+            w->tri = r->now.piece;
             w->count = w->pace / 2;
-            w->place = *(s16 *)(r + RIDER_PLACE);
+            w->place = r->place;
             full[k] = w->who;
             if ((w->time == 0 || (w->tri >= w->end && w->time < 0)) && (racer[0].time < 0 || k == 0)) {
                 w->time = g_RaceClock;
-                if (k == 0 && *(s16 *)(r + RIDER_CHECKPOINT) == 3) {
-                    *(s16 *)(r + RIDER_CHECKPOINT) = 4;
+                if (k == 0 && r->checkpoint == 3) {
+                    r->checkpoint = 4;
                 }
             }
         }
@@ -383,7 +383,7 @@ void Racers_Move(s32 paused, s32 alone) {
 INCLUDE_ASM(OVL_ASM_DIR, Racers_Move);
 #endif
 
-extern void Rider_Restart2(u8 *r, u8 *rec, s32 reset, s32 from);
+extern void Rider_Restart2(Rider *r, u8 *rec, s32 reset, s32 from);
 
 #ifdef NON_MATCHING
 /* Before the start: give the two other full riders to the neighbours of the
@@ -491,7 +491,7 @@ static s32 _racer_worse(s32 me, s32 p, s32 best) {
 
 /* Let full rider r be the nearest rider who is still in the race and is not a
    or b (nothing calls this) */
-void Racers_TakeNearestUnused(u8 *r, s32 a, s32 b) {
+void Racers_TakeNearestUnused(Rider *r, s32 a, s32 b) {
     Racer *racer = RACERS;
     s32 me = RECORD(g_Riders[0])->place;
     s32 best = -1, far = 0x40, place = 8;
@@ -521,7 +521,7 @@ INCLUDE_ASM(OVL_ASM_DIR, Racers_TakeNearestUnused);
 /* Let full rider r be the nearest rider who is still in the race and is not a
    or b. One ahead of the player is put a triangle further. done: r finished;
    then the distance is counted from the player's triangle. */
-void Racers_TakeNearest(u8 *r, s32 a, s32 b, s32 done) {
+void Racers_TakeNearest(Rider *r, s32 a, s32 b, s32 done) {
     Racer *racer = RACERS;
     s32 me = RECORD(g_Riders[0])->place;
     s32 tri = RECORD(g_Riders[0])->tri;
@@ -556,7 +556,7 @@ void Racers_TakeNearest(u8 *r, s32 a, s32 b, s32 done) {
         if (me < w->place) {
             w->tri = _racer_next(w->tri, w->path);
         }
-        if ((u32)(**(u16 **)(r + RIDER_CAMERA) - 3) >= 2) {
+        if ((u32)(*(u16 *)r->camera - 3) >= 2) {
             Rider_Restart2(r, (u8 *)w, -1, -1);
         }
     }
@@ -573,7 +573,7 @@ extern s32 Racer_Time();
 void Racers_Finish(s32 state) {
     Racer *racer = RACERS;
     s32 place = racer[0].place;
-    s32 time = *(s32 *)(g_Riders[0] + 0xE24);
+    s32 time = g_Riders[0]->record.splits[3];
     s32 i;
 
     do {

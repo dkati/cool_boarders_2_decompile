@@ -64,33 +64,31 @@ extern s32 g_PlaceNeeded;
 extern void *SixScores_Draw();
 extern void Trick_LosePoints();
 #endif
-#define H(p, o) (*(s16 *)((p) + (o)))
-#define W(p, o) (*(s32 *)((p) + (o)))
 
 #ifdef NON_MATCHING
 /* Half of his speed is gone */
-static void _finish_slow(u8 *r) {
-    W(r, RIDER_VELOCITY) /= 2;
-    W(r, RIDER_VELOCITY + 8) /= 2;
+static void _finish_slow(Rider *r) {
+    r->velocity[0] /= 2;
+    r->velocity[2] /= 2;
 }
 
 /* One frame of riding on after the finish. *left counts the frames on the
    ground; the first `*wait` frames he only rolls. Returns the buttons used. */
-static u32 _finish_ride(u8 *r, u8 *r2, s32 *left, s32 *wait) {
+static u32 _finish_ride(Rider *r, Rider *r2, s32 *left, s32 *wait) {
     u32 keys;
 
     if (*wait != 0) {
         --*wait;
         keys = 0;
-    } else if (H(r, RIDER_AIR) == 0) {
+    } else if (r->now.air == 0) {
         --*left;
         keys = g_Buttons[2] | g_Buttons[6];
     } else {
         keys = g_Buttons[6];
     }
-    W(r, RIDER_KEYS) = keys;
+    r->now.keys = keys;
     if (r2 != NULL) {
-        W(r2, RIDER_KEYS) = keys;
+        r2->now.keys = keys;
     }
     Rider_Move(r, 0, 0);
     if (r2 != NULL) {
@@ -101,7 +99,7 @@ static u32 _finish_ride(u8 *r, u8 *r2, s32 *left, s32 *wait) {
 
 #ifdef STAGES
 /* He rides on until he has been on the ground for 30 frames */
-static u32 _finish_stop(u8 *r, u8 *r2) {
+static u32 _finish_stop(Rider *r, u8 *r2) {
     s32 left = 30;
     s32 wait = 0;
     u32 keys;
@@ -111,7 +109,7 @@ static u32 _finish_stop(u8 *r, u8 *r2) {
         RacePads_Swap(RacePads_Read());
         keys = _finish_ride(r, r2, &left, &wait);
         SPEEDS(2);
-        BOARD_SOUND(r, W(r, RIDER_MOVED));
+        BOARD_SOUND(r, r->moved);
         Race_DrawFrame(5, 5, -1);
     } while (left != 0);
     BoardSound_Stop(0);
@@ -149,9 +147,9 @@ static s32 _finish_pose(FinishPose *pose) {
 
     for (i = 0; i < RIDERS; i++) {
         FinishPose *p = &pose[i];
-        u8 *o = g_Riders[i];
+        Rider *o = g_Riders[i];
 
-        if (W(o, RIDER_POSE) == p->anim[0] && W(o, RIDER_FRAMES_LEFT) == -1) {
+        if (o->figure.pose == p->anim[0] && o->figure.framesLeft == -1) {
             p->which = 1;
             p->step = 2;
             ended = -1;
@@ -180,16 +178,16 @@ static u8 _finish_darker(u8 v, s32 most) {
 #if defined(OVL_BP)
 /* After the finish of the board park: he rides on and stops, then the menu.
    Returns 0 = again, 1 or 2 = leave (TextMenu_Run's lines 5, 4 and 3). */
-s32 Rider_PoseAtFinish(u8 *r, u8 *r2) {
+s32 Rider_PoseAtFinish(Rider *r, u8 *r2) {
     s32 result = 1;
     s32 choice = 2;
     u32 pad, before;
 
-    H(r, RIDER_COUNT_FALLS) = 0;
-    W(r, RIDER_BIG_WORD) = 0;
-    W(r, RIDER_BIG_WORD_KIND) = 0;
-    W(r, RIDER_CROUCHED) = 0;
-    H(r, RIDER_JUMPING) = 0;
+    r->countFalls = 0;
+    r->bigWord = 0;
+    r->bigWordKind = 0;
+    r->crouched = 0;
+    r->jumping = 0;
     _finish_slow(r);
     pad = _finish_stop(r, r2);
 
@@ -245,7 +243,7 @@ s32 Rider_PoseAtFinish(u8 *r, u8 *r2) {
 #elif defined(OVL_HP) || defined(OVL_TM)
 /* After the finish in the half pipe and the trick park: he rides on and
    stops, the marks (or the grade) come, and he poses as they deserve */
-s32 Rider_PoseAtFinish(u8 *r, u8 *r2) {
+s32 Rider_PoseAtFinish(Rider *r, u8 *r2) {
     FinishPose pose[RIDERS];
     s32 volume = 0x80;
     s32 cry = -1;
@@ -256,20 +254,20 @@ s32 Rider_PoseAtFinish(u8 *r, u8 *r2) {
     s32 total = -1;
     s32 hold = -1; /* 0 = all marks are there */
 
-    W(r, RIDER_BIG_WORD) = 0;
-    W(r, RIDER_BIG_WORD_KIND) = 0;
+    r->bigWord = 0;
+    r->bigWordKind = 0;
     Speaker_Say(0x2A);
 #else
     s32 grade = Park_GetGrade(); /* 0 = the best */
 #endif
 
-    H(r, RIDER_COUNT_FALLS) = 0;
-    W(r, RIDER_CROUCHED) = 0;
-    H(r, RIDER_JUMPING) = 0;
-    r[RIDER_SOUND] = 0;
+    r->countFalls = 0;
+    r->crouched = 0;
+    r->jumping = 0;
+    r->sound = 0;
     _finish_slow(r);
     pad = _finish_stop(r, r2);
-    W(r, RIDER_TIME_LEFT) = -1;
+    r->timeLeft = -1;
 
 #ifdef OVL_HP
     time = 120;
@@ -306,8 +304,8 @@ s32 Rider_PoseAtFinish(u8 *r, u8 *r2) {
     }
 #else
     Speaker_Say(0xE);
-    W(r, 0x7F4) = 0; /* the panel with the grade */
-    W(r, 0x7F8) = grade;
+    r->parkEndSign = 0; /* the panel with the grade */
+    r->parkEndItem = grade;
     time = 75;
     do {
         Race_StartFrame();
@@ -382,7 +380,7 @@ s32 Rider_PoseAtFinish(u8 *r, u8 *r2) {
 #else
 /* After the finish of a race: he rides on, stops, and the riders pose as
    their places (or his points) deserve, for three seconds or until START */
-s32 Rider_PoseAtFinish(u8 *r, u8 *r2) {
+s32 Rider_PoseAtFinish(Rider *r, u8 *r2) {
     FinishPose pose[RIDERS];
     s32 left = 30;
     s32 wait = 0;
@@ -393,16 +391,16 @@ s32 Rider_PoseAtFinish(u8 *r, u8 *r2) {
     u32 pad = 0;
     u32 before;
 #if defined(OVL_OMT) || defined(OVL_SBC1)
-    ShTrick *trick = *(ShTrick **)(r + RIDER_TRICK_LIST);
+    ShTrick *trick = r->tricks;
     u8 *t = (u8 *)trick;
-    s32 total = W(t, TRICK_TOTAL);
+    s32 total = *(s32 *)(t + TRICK_TOTAL);
     s32 score[6];
     s32 shown = -1; /* frames of the score panel */
 
-    H(r, RIDER_COUNT_FALLS) = 0;
-    W(r, RIDER_BIG_WORD) = 0;
-    W(r, RIDER_BIG_WORD_KIND) = 0;
-    if (H(t, TRICK_MADE) == -1 && H(r, RIDER_TRICK_COUNT) != 0) {
+    r->countFalls = 0;
+    r->bigWord = 0;
+    r->bigWordKind = 0;
+    if (*(s16 *)(t + TRICK_MADE) == -1 && r->trickCount != 0) {
         _finish_set_pose(&pose[0], 0x5A);
         cry = rand() & 1 ? 0x21 : 0x22;
     } else {
@@ -413,7 +411,7 @@ s32 Rider_PoseAtFinish(u8 *r, u8 *r2) {
     score[0] = score[1] = score[2] = score[3] = score[4] = score[5] = 0;
     if (total != 0) {
         score[0] = t[TRICK_SPEED];
-        score[1] = H(t, TRICK_SPIN) + H(t, TRICK_FLIP) + t[TRICK_BACKSIDE] + H(t, TRICK_BOTH);
+        score[1] = *(s16 *)(t + TRICK_SPIN) + *(s16 *)(t + TRICK_FLIP) + t[TRICK_BACKSIDE] + *(s16 *)(t + TRICK_BOTH);
         score[2] = t[TRICK_FAKIE];
         score[3] = t[TRICK_GRABS] + t[TRICK_GRABS + 1] + t[TRICK_HOLD];
         score[4] = *(u16 *)(t + TRICK_LENGTH);
@@ -421,7 +419,7 @@ s32 Rider_PoseAtFinish(u8 *r, u8 *r2) {
     }
     _finish_slow(r);
     Sound_PlayEffectOn(0x5CE, 0x100000, effect, volume);
-    if (g_Race->course == 12 && H(r, RIDER_TRICK_COUNT) != 0) {
+    if (g_Race->course == 12 && r->trickCount != 0) {
         wait = 30;
     }
 #else
@@ -431,13 +429,13 @@ s32 Rider_PoseAtFinish(u8 *r, u8 *r2) {
 #endif
 
     for (i = 0; i < RIDERS; i++) {
-        u8 *o = g_Riders[i];
-        s32 place = H(*(u8 **)(o + RIDER_START), 0x58);
+        Rider *o = g_Riders[i];
+        s32 place = *(s16 *)(((u8 *)o->start) + 0x58);
 
-        H(o, RIDER_COUNT_FALLS) = 0;
-        W(o, RIDER_BIG_WORD) = 0;
+        o->countFalls = 0;
+        o->bigWord = 0;
 #ifdef OVL_SBC2
-        W(o, RIDER_BIG_WORD_KIND) = 0;
+        o->bigWordKind = 0;
         if (place == 1 || place <= last) {
             _finish_set_pose(&pose[i], place == 1 ? 0x5A : 0x5C);
             if (i == 0) {
@@ -453,13 +451,13 @@ s32 Rider_PoseAtFinish(u8 *r, u8 *r2) {
 #else
         if (place == 1) {
             _finish_set_pose(&pose[i], 0x5A);
-            W(o, RIDER_BIG_WORD_KIND) = 1;
+            o->bigWordKind = 1;
             if (i == 0) {
                 cry = rand() & 1 ? 0x1A : 0x1B;
             }
         } else {
             _finish_set_pose(&pose[i], 0x5E);
-            W(o, RIDER_BIG_WORD_KIND) = 10;
+            o->bigWordKind = 10;
             if (i == 0) {
                 cry = rand() & 1 ? -2 : -3; /* he says nothing */
                 if (place != 2) {
@@ -470,7 +468,7 @@ s32 Rider_PoseAtFinish(u8 *r, u8 *r2) {
 #endif
         _finish_slow(o);
     }
-    W(r, RIDER_BIG_WORD_KIND) = 0;
+    r->bigWordKind = 0;
     Sound_PlayEffectOn(0x5CE, 0x100000, effect, volume);
 #ifdef OVL_SBC2
     Speaker_Say(0xA);
@@ -478,8 +476,8 @@ s32 Rider_PoseAtFinish(u8 *r, u8 *r2) {
     Speaker_Say(0x13);
 #endif
 #endif
-    W(r, RIDER_CROUCHED) = 0;
-    H(r, RIDER_JUMPING) = 0;
+    r->crouched = 0;
+    r->jumping = 0;
     g_ScreenDarkness = 0;
 
     for (;; time++) {
@@ -491,7 +489,7 @@ s32 Rider_PoseAtFinish(u8 *r, u8 *r2) {
         if (left != 0) {
             pad = _finish_ride(r, r2, &left, &wait);
 #ifdef OVL_SBC2
-            W(g_Riders[2], RIDER_KEYS) = 0;
+            g_Riders[2]->now.keys = 0;
             Rider_Move(g_Riders[2], 0, 0);
 #endif
             if (left == 0) {
@@ -507,7 +505,7 @@ s32 Rider_PoseAtFinish(u8 *r, u8 *r2) {
         g_NextPrim = SixScores_Draw(g_DrawTable[0]->org + 3, g_NextPrim, score, &shown);
 #endif
         SPEEDS(2);
-        BOARD_SOUND(r, W(r, RIDER_MOVED));
+        BOARD_SOUND(r, r->moved);
         Race_DrawFrame(5, 5, -1);
         if (((pad ^ before) & pad & g_Buttons[15]) != 0 && time < 180) {
             time = 180;
@@ -529,7 +527,7 @@ s32 Rider_PoseAtFinish(u8 *r, u8 *r2) {
 #if defined(OVL_OMT) || defined(OVL_SBC1)
     if (total == 0) {
         Trick_LosePoints(trick);
-        W(t, TRICK_TOTAL) = 0;
+        *(s32 *)(t + TRICK_TOTAL) = 0;
     }
 #endif
 #if defined(OVL_SBC1) || defined(OVL_SBC2)
@@ -542,8 +540,6 @@ s32 Rider_PoseAtFinish(u8 *r, u8 *r2) {
 #else
 INCLUDE_ASM(OVL_ASM_DIR, Rider_PoseAtFinish);
 #endif
-#undef H
-#undef W
 #undef POSE
 #undef SPEEDS
 #undef BOARD_SOUND

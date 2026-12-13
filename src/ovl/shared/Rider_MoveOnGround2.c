@@ -57,31 +57,31 @@ static s32 Rider_CrossesWall2(u8 *r, u8 *q, u8 *nq, s32 idx, s32 gnd) {
    course, too steep or through a wall, then work the speed out again from
    the distance really covered. `fast` > 0 lets the rider follow bigger
    drops before he counts as in the air. Returns -1 if he moved, else 0.
-   Ground records (0x58 bytes): r+RIDER_KEYS new, r+RIDER_LAST old, r+0x130 special.
+   Ground records (0x58 bytes): now = new, last = old, slide = special.
    TM has no walls; there the course goes on with the next part. */
-s32 Rider_MoveOnGround2(u8 *r, s32 fast) {
-    u8 *nq = r + RIDER_KEYS;
-    u8 *q = r + RIDER_LAST;
-    u8 *sq = r + 0x130;
+s32 Rider_MoveOnGround2(Rider *r, s32 fast) {
+    u8 *nq = &r->now;
+    u8 *q = &r->last;
+    u8 *sq = &r->slide;
     S8006BCA0_V push, vel, v, op, np;
     S8006BCA0_SV d, e, dir, nrm;
     s32 oldgnd, keep, state, gnd, drop, lim, flag, ok;
     s32 dot, len, l0, l1, n;
     u8 *t;
 
-    push = *(S8006BCA0_V *)(r + RIDER_PUSH);
-    vel = *(S8006BCA0_V *)(r + RIDER_VELOCITY);
-    op = *(S8006BCA0_V *)(r + RIDER_LAST_POS);
+    push = *(S8006BCA0_V *)r->push;
+    vel = *(S8006BCA0_V *)r->velocity;
+    op = *(S8006BCA0_V *)r->last.pos;
     flag = 0;
     ok = 0;
-    oldgnd = *(s32 *)(r + 0xCC);
-    keep = *(s32 *)(r + RIDER_KEYS);
-    state = *(s16 *)(r + RIDER_AIR);
-    *(s32 *)(r + RIDER_PUSH) = 0;
-    *(s32 *)(r + RIDER_PUSH + 0x4) = 0;
-    *(s32 *)(r + RIDER_PUSH + 0x8) = 0;
-    if (*(s32 *)(r + 0x98) == 0) {
-        oldgnd = Ground_Height(&op, *(s16 *)(r + RIDER_LAST_PIECE), q, 0);
+    oldgnd = r->last.height;
+    keep = r->now.keys;
+    state = r->now.air;
+    r->push[0] = 0;
+    r->push[1] = 0;
+    r->push[2] = 0;
+    if (r->last.slope == 0) {
+        oldgnd = Ground_Height(&op, r->last.piece, q, 0);
     }
     vel.x += push.x / 30;
     vel.y += push.y / 30;
@@ -95,9 +95,9 @@ s32 Rider_MoveOnGround2(u8 *r, s32 fast) {
     np.y = op.y + d.y;
     np.z = op.z + d.z;
     np.w = op.w;
-    gnd = Ground_Find(&np, *(s16 *)(r + RIDER_LAST_PIECE), nq, 0);
+    gnd = Ground_Find(&np, r->last.piece, nq, 0);
     if (*(s16 *)(nq + 0x14) < 0) { /* off the course */
-        Rider_HitCourseEdge(r, &op, &np, *(s16 *)(r + RIDER_LAST_PIECE), 0);
+        Rider_HitCourseEdge(r, &op, &np, r->last.piece, 0);
         *(S8006BCA0_B *)nq = *(S8006BCA0_B *)q;
         goto end;
     }
@@ -127,8 +127,8 @@ s32 Rider_MoveOnGround2(u8 *r, s32 fast) {
                 nrm.y = 0;
                 nrm.z = *(s32 *)(q + 0x3C);
                 Rider_Bounce(r, &dir, &nrm, 2);
-                if (*(s32 *)(r + RIDER_OUTSIDE) == -1) {
-                    *(s16 *)(r + RIDER_GONE) = -1;
+                if (r->outside == -1) {
+                    r->gone = -1;
                 }
             }
         }
@@ -196,10 +196,10 @@ s32 Rider_MoveOnGround2(u8 *r, s32 fast) {
         v.z = 0;
     }
     ok = -1;
-    *(s32 *)(r + RIDER_VELOCITY) = v.x;
-    *(s32 *)(r + RIDER_VELOCITY + 0x4) = v.y;
-    *(s32 *)(r + RIDER_SPEED) = l1;
-    *(s32 *)(r + RIDER_VELOCITY + 0x8) = v.z;
+    r->velocity[0] = v.x;
+    r->velocity[1] = v.y;
+    r->speed = l1;
+    r->velocity[2] = v.z;
     *(s32 *)(nq + 8) = np.y;
 #ifdef OVL_TM
     if (*(s16 *)(q + 0x14) == 7 && *(s16 *)(nq + 0x14) == 0) { /* into the next part */
@@ -209,14 +209,14 @@ s32 Rider_MoveOnGround2(u8 *r, s32 fast) {
 #else
     WALK_REC(r, q + 4, nq + 4);
     if (*(s16 *)(q + 0x14) != *(s16 *)(nq + 0x14)) { /* another triangle */
-        *(u8 **)r = g_CoursePieces + *(s16 *)(nq + 0x14) * 0x38;
-        t = *(u8 **)r;
-        *(s16 *)(r + 0x14) = *(s16 *)(t + 0xC);
-        *(s16 *)(r + 0x16) = *(s16 *)(t + 0xE);
-        *(s16 *)(r + 0x18) = *(s16 *)(t + 0x10);
-        *(s32 *)(r + 4) = *(s32 *)t;
-        *(s32 *)(r + 8) = *(s32 *)(t + 4);
-        *(s32 *)(r + 0xC) = *(s32 *)(t + 8);
+        r->piece = g_CoursePieces + *(s16 *)(nq + 0x14) * 0x38;
+        t = r->piece;
+        r->pieceTurn[0] = *(s16 *)(t + 0xC);
+        r->pieceTurn[1] = *(s16 *)(t + 0xE);
+        r->pieceTurn[2] = *(s16 *)(t + 0x10);
+        r->piecePos[0] = *(s32 *)t;
+        r->piecePos[1] = *(s32 *)(t + 4);
+        r->piecePos[2] = *(s32 *)(t + 8);
         WALK_REC(r, q + 4, nq + 4);
     }
 #endif

@@ -20,50 +20,50 @@ extern void Camera_LookAt();
 /* One frame of a rider that fell: keep moving and turning, run the
    camera, count RIDER_OUT_LEFT down (fading out over the last 30 frames), and at
    0 put the rider back at the respawn spot for its triangle */
-void Rider_OffCourse2(u8 *r, s32 pad) {
-    s32 vx = *(s32 *)(r + RIDER_VELOCITY) >> 6;
-    s32 vz = *(s32 *)(r + RIDER_VELOCITY + 8) >> 6;
-    s8 hold = r[RIDER_WHO];
-    u8 *cam = *(u8 **)(r + RIDER_CAMERA);
-    s32 keys = *(s32 *)(r + RIDER_KEYS) ^ *(s32 *)(r + RIDER_LAST);
-    s32 *pos = (s32 *)(r + RIDER_POS);
-    s32 *prev = (s32 *)(r + RIDER_LAST_POS);
+void Rider_OffCourse2(Rider *r, s32 pad) {
+    s32 vx = r->velocity[0] >> 6;
+    s32 vz = r->velocity[2] >> 6;
+    s8 hold = (u8)r->who;
+    u8 *cam = (u8 *)r->camera;
+    s32 keys = r->now.keys ^ r->last.keys;
+    s32 *pos = r->now.pos;
+    s32 *prev = r->last.pos;
     s32 t, v, i, n, flag, ang;
     s16 *e;
     s16 *spots = (s16 *)g_RespawnSpots; /* respawn spots: key, tri, slot, angle, x, z */
     u8 *rec;
 
-    *(s32 *)(r + RIDER_VELOCITY + 0x10) = SquareRoot12(vx * vx + vz * vz);
+    r->speed = SquareRoot12(vx * vx + vz * vz);
     Rider_AddGravity2(r);
-    Rider_LimitSpeed2(r, *(s16 *)(r + RIDER_LAST_AIR), -1, keys & (g_Buttons[5] << (pad * 16)), 0, 0);
+    Rider_LimitSpeed2(r, r->last.air, -1, keys & (g_Buttons[5] << (pad * 16)), 0, 0);
     Rider_Grind2(r);
-    v = *(s16 *)(r + RIDER_SWITCH) + 7;
-    *(s32 *)(r + RIDER_POSE) = v;
-    Figure_Play(r + RIDER_FIGURE, v, 2, 0);
+    v = r->switched + 7;
+    r->figure.pose = v;
+    Figure_Play(&r->figure, v, 2, 0);
     switch (*(s16 *)(cam + 2)) {
     case 1:
-        Camera_SetOffsetCopy(r, r + RIDER_GONE_POS);
+        Camera_SetOffsetCopy(r, r->gonePos);
         break;
     case 5:
-        Camera_LookAt(r, r + RIDER_GONE_POS);
+        Camera_LookAt(r, r->gonePos);
         break;
     default:
-        Camera_SetOffset(r, r + RIDER_GONE_POS);
+        Camera_SetOffset(r, r->gonePos);
         break;
     }
     if (*(s32 **)(cam + 0x28) != NULL) { /* empty in view 5; the PS1 wrote to address 0 */
         **(s32 **)(cam + 0x28) = 0;
     }
-    t = --*(s32 *)(r + RIDER_OUT_LEFT);
-    if (t < 30 && hold <= 0 && (s8)r[RIDER_WHO] <= 0) {
+    t = --r->outLeft;
+    if (t < 30 && hold <= 0 && (s8)(u8)r->who <= 0) {
         v = ((40 - t) << 8) / 40;
-        r[RIDER_DARK] = v < 0x100 ? v : 0xFF;
+        r->dark = v < 0x100 ? v : 0xFF;
     }
-    if (*(s32 *)(r + RIDER_OUT_LEFT) == 0) {
-        Rider_ClearState2(r, *(s16 *)(r + RIDER_SWITCH));
+    if (r->outLeft == 0) {
+        Rider_ClearState2(r, r->switched);
         Camera_SetView(r, 4);
         for (i = 0; spots[i * 6] >= 0; i++) {
-            if (*(s32 *)(r + RIDER_GONE_PIECE) == spots[i * 6]) {
+            if (r->gonePiece == spots[i * 6]) {
                 break;
             }
         }
@@ -71,57 +71,57 @@ void Rider_OffCourse2(u8 *r, s32 pad) {
         if (e[0] >= 0) {
             n = e[1];
             if (n < 0) {
-                n = (s16)*(s32 *)(r + RIDER_GONE_PIECE);
+                n = (s16)r->gonePiece;
             }
             Rider_PutOnGround(r, n, e[4], 0, e[5]);
             ang = e[3];
-            if (*(s16 *)(r + RIDER_SWITCH) != 0) {
+            if (r->switched != 0) {
                 ang += 0x800;
             }
-            *(s16 *)(r + RIDER_YAW) = ang;
-            *(s16 *)(r + RIDER_SNOW) = (s8)e[2];
+            r->turn.vy = ang;
+            r->snow = (s8)e[2];
         } else {
-            Rider_PutOnGround(r, *(s32 *)(r + RIDER_GONE_PIECE), 0, 0, 0);
+            Rider_PutOnGround(r, r->gonePiece, 0, 0, 0);
         }
-        *(s32 *)(r + RIDER_FRAME) = -1;
-        *(s32 *)(r + RIDER_POSE) = *(s16 *)(r + RIDER_SWITCH) + 0x24;
-        ang = *(s16 *)(r + RIDER_YAW);
+        r->figure.frame = -1;
+        r->figure.pose = r->switched + 0x24;
+        ang = r->turn.vy;
         v = (catan(0x800) * 3600) >> 12;
-        if (*(s16 *)(r + RIDER_SWITCH) != 0) {
+        if (r->switched != 0) {
             ang += 0x800;
         }
         Camera_Clear((void *)cam, v, ang, pos[0], pos[1], pos[2]);
         for (n = 0; n < 4; n++) {
             Camera_FollowFar2(r, 0, 0);
         }
-        *(s16 *)(r + RIDER_LAST_AIR) = 0;
-        if (*(s32 *)(r + RIDER_TRICK_LIST + 0x3C) != 0) {
-            s16 k = *(s16 *)(r + RIDER_TRICK_LIST + 0x3A);
-            *(s32 *)(r + RIDER_TRICK_LIST + 0x3C) = 0;
-            rec = *(u8 **)(r + RIDER_TRICK_LIST);
-            if (k < *(s16 *)(r + RIDER_TRICK_LIST + 0x38) && rec != NULL) {
-                *(s32 *)(rec + k * TRICK_SIZE + 0x28) = *(s32 *)(r + RIDER_TRICK_LIST + 0x2C);
-                *(s32 *)(rec + *(s16 *)(r + RIDER_TRICK_LIST + 0x3A) * TRICK_SIZE + 0x2C) = *(s32 *)(r + RIDER_TRICK_LIST + 0x30);
-                (*(s16 *)(r + RIDER_TRICK_LIST + 0x3A))++;
+        r->last.air = 0;
+        if (r->inJump != 0) {
+            s16 k = r->trickCount;
+            r->inJump = 0;
+            rec = (u8 *)r->tricks;
+            if (k < r->trickMax && rec != NULL) {
+                *(s32 *)(rec + k * TRICK_SIZE + 0x28) = r->jump.fromX;
+                *(s32 *)(rec + r->trickCount * TRICK_SIZE + 0x2C) = r->jump.fromZ;
+                r->trickCount++;
             }
         }
         Rider_PutBack2(r, pad, i);
-        SnowSpray_Clear(*(void **)(r + RIDER_SPRAY));
+        SnowSpray_Clear(r->spray);
     }
-    if (*(s16 *)(r + RIDER_AIR) == 0 || *(s16 *)(r + RIDER_AIR) < 0) {
+    if (r->now.air == 0 || r->now.air < 0) {
         flag = 1;
     } else {
-        flag = *(s16 *)(r + RIDER_AIR) >= 3;
+        flag = r->now.air >= 3;
     }
-    SnowSpray_Add(*(void **)(r + RIDER_SPRAY), pos[0] - prev[0], pos[1] - prev[1], pos[2] - prev[2], flag);
-    n = *(s32 *)(r + RIDER_TIME);
+    SnowSpray_Add(r->spray, pos[0] - prev[0], pos[1] - prev[1], pos[2] - prev[2], flag);
+    n = r->time;
     if (n < 7500) {
-        *(s32 *)(r + RIDER_TIME) = n + 1;
-        *(s16 *)(r + RIDER_RECORD_KEYS + n * 2) = *(s32 *)(r + RIDER_KEYS);
+        r->time = n + 1;
+        *(s16 *)&r->record.keys[n] = r->now.keys;
     }
     for (i = 0; i < 2; i++) {
-        s32 *d = (s32 *)(r + RIDER_LAST2 - i * 0x58);
-        s32 *s = (s32 *)(r + RIDER_LAST - i * 0x58);
+        s32 *d = (s32 *)(&r->last2 - i);
+        s32 *s = (s32 *)(&r->last - i);
         for (n = 0; n < 10; n++) {
             d[n] = s[n];
         }

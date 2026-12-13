@@ -1,5 +1,4 @@
 /* for: bp hp omt sbc1 sbc2 tm */
-#define W(o) (*(s32 *)(r + (o)))
 extern s32 g_GravityFast2; /* downhill pull, fast */
 extern s32 g_GravitySlow2; /* downhill pull, slow */
 extern s32 g_GravityAir2; /* pull while landing */
@@ -10,9 +9,9 @@ extern void Ground_NearestPoint();
    frame) that, on the ground, is replaced by the step to the ground found
    below the moved position; on the board edge it is cut to 3/10 sideways.
    Added to the speed at RIDER_PUSH. */
-void Rider_AddGravity2(u8 *r) {
-    s32 edge = W(RIDER_LEAN);
-    s16 air = *(s16 *)(r + RIDER_LAST_AIR);
+void Rider_AddGravity2(Rider *r) {
+    s32 edge = r->lean;
+    s16 air = r->last.air;
     s32 st[0x58 / 4], mv[0x58 / 4], g[4];
     s32 d[3];
     s32 i;
@@ -22,14 +21,14 @@ void Rider_AddGravity2(u8 *r) {
         d[2] = 0;
         d[1] = g_GravityAir2;
     } else {
-        d[1] = W(RIDER_VELOCITY + 0x4) > 0xA000 ? g_GravityFast2 : g_GravitySlow2;
+        d[1] = r->velocity[1] > 0xA000 ? g_GravityFast2 : g_GravitySlow2;
         d[2] = 0;
     }
     for (i = 0; i < 3; i++) {
         d[i] = (d[i] << 4) / 14400;
     }
     if (air == 0) {
-        s32 *src = (s32 *)(r + (W(0x148) == 0 ? 0x80 : 0x130));
+        s32 *src = (s32 *)(r->slide.slope == 0 ? &r->last : &r->slide);
         for (i = 0; i < 0x58 / 4; i++) {
             st[i] = src[i];
         }
@@ -53,11 +52,10 @@ void Rider_AddGravity2(u8 *r) {
         d[0] = d[0] * 3 / 10;
         d[2] = d[2] * 3 / 10;
     }
-    W(RIDER_PUSH) += d[0];
-    W(RIDER_PUSH + 4) += d[1];
-    W(RIDER_PUSH + 8) += d[2];
+    r->push[0] += d[0];
+    r->push[1] += d[1];
+    r->push[2] += d[2];
 }
-#undef W
 #else
 INCLUDE_ASM(OVL_ASM_DIR, Rider_AddGravity2);
 #endif

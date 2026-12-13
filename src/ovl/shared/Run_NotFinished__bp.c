@@ -14,7 +14,7 @@ extern s32 RetiredMenu_Run();
 #ifdef OVL_TM
 s32 Run_NotFinished(s32 time) {
 #else
-s32 Run_NotFinished(u8 *r) {
+s32 Run_NotFinished(Rider *r) {
 #endif
     s32 v;
 
@@ -26,9 +26,9 @@ s32 Run_NotFinished(u8 *r) {
     return v == 2 ? 1 : v == 0 ? 2 : 0;
 #else
 #if defined(OVL_BP)
-    v = RetiredMenu_Run(*(s16 *)(r + RIDER_PLACE));
+    v = RetiredMenu_Run(r->place);
 #else
-    *(s16 *)(r + RIDER_FINISH) = *(s32 *)(r + RIDER_TIME);
+    r->record.finish = r->time;
 #ifdef OVL_FREE
     v = RetiredMenu_Run(0);
 #else

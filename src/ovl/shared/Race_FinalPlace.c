@@ -1,11 +1,9 @@
-#define H(r, o) (*(s16 *)((r) + (o)))
-#define W(r, o) (*(s32 *)((r) + (o)))
 extern s32 g_ScoreKind;
 
 #ifdef NON_MATCHING
 /* In a two-rider race at the finish (state 3 or 4), work out the place
    (1 or 2) of rider p from the two riders' totals (state 4: final score) */
-s16 Race_FinalPlace(u8 *p) {
+s16 Race_FinalPlace(Rider *p) {
     s32 tot[2];
     s32 sc[2];
     s16 course = g_Race->course;
@@ -16,22 +14,22 @@ s16 Race_FinalPlace(u8 *p) {
     s16 v;
     s16 a;
     s16 b;
-    u8 *r;
+    Rider *r;
 
     if (g_ScoreKind < 5 && g_ScoreKind >= 3) {
         for (i = 0; i < 2; i++) {
             r = g_Riders[i];
-            k = H(r, RIDER_CHECKPOINT);
+            k = r->checkpoint;
             if (k >= 4) {
                 k = 3;
             }
-            n = H(r, RIDER_TRICK_COUNT);
+            n = r->trickCount;
             tot[i] = 0;
             for (j = 0; j < n; j++) {
-                tot[i] += W(*(u8 **)(r + RIDER_TRICK_LIST) + j * TRICK_SIZE, TRICK_TOTAL);
+                tot[i] += *(s32 *)(((u8 *)r->tricks + j * TRICK_SIZE) + TRICK_TOTAL);
             }
             if (g_ScoreKind == 4) {
-                sc[i] = Race_TotalPoints(course, tot[i], W(r, RIDER_SPLITS + k * 4) - W(r, RIDER_SPLITS), H(r, RIDER_FALLS));
+                sc[i] = Race_TotalPoints(course, tot[i], r->record.splits[k] - r->record.splits[0], r->record.falls);
             } else {
                 sc[i] = tot[i];
             }
@@ -50,15 +48,13 @@ s16 Race_FinalPlace(u8 *p) {
         if (p == g_Riders[0]) {
             v = a;
         }
-        H(p, RIDER_PLACE) = v;
-        H(*(u8 **)(p + RIDER_START), 0x58) = v;
+        p->place = v;
+        *(s16 *)(((u8 *)p->start) + 0x58) = v;
     } else {
-        v = H(p, RIDER_PLACE);
+        v = p->place;
     }
     return v;
 }
-#undef H
-#undef W
 #else
 INCLUDE_ASM(OVL_ASM_DIR, Race_FinalPlace);
 #endif

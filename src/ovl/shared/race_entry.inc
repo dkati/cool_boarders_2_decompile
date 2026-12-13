@@ -24,7 +24,7 @@ extern s16 *RACE_NAMES;
 extern RACE_CHAMP *g_Contest; /* the championship */
 extern s32 *g_BestSplits;         /* best split times of the course */
 extern ShRace *g_Race;
-extern ShBlock3BF4 *RACE_RUN;       /* the saved run to race against */
+extern RunRecord *RACE_RUN;       /* the saved run to race against */
 extern s32 g_SaveNeeded;              /* save data changed */
 extern s16 g_RandomTunes[];            /* music of each course */
 extern void SpuSetKey();
@@ -79,7 +79,7 @@ s32 RACE_ENTRY(GameState *state) {
         state->unk8 = 0;
     }
     Screen_SetSize(320, 240);
-    RACE_RUN = FROM32(ShBlock3BF4 *, state->unk4);
+    RACE_RUN = FROM32(RunRecord *, state->unk4);
 #ifdef OVL_FREE
     if (state->unkC[8] == 1 || state->unkC[8] < 0) {
         demo = state->unkC[8];

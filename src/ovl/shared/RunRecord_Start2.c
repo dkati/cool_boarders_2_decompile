@@ -1,7 +1,4 @@
 /* for: bp hp omt sbc1 sbc2 tm */
-#define H(o) (*(s16 *)(r + (o)))
-#define W(o) (*(s32 *)(r + (o)))
-#define B(o) (*(s8 *)(r + (o)))
 extern void bzero();
 extern void Trick_Clear();
 
@@ -10,29 +7,29 @@ extern void Trick_Clear();
    course and mode, set up its tracks and the live one, the running sums
    of the per-part times, and take a saved record (e.g. the ghost) when it
    is for this course and mode */
-void RunRecord_Start2(u8 *r, u16 *start, u8 *saved) {
-    u8 *rec = r + RIDER_RECORD;
+void RunRecord_Start2(Rider *r, u16 *start, u8 *saved) {
+    u8 *rec = &r->record;
     s16 mode = g_Race->course;
     s32 *part = (s32 *)g_SectionTimes;
     s32 i, j;
 
-    W(RIDER_FRAMES) = 0;
-    W(RIDER_TIME) = 0;
+    r->frames = 0;
+    r->time = 0;
     bzero(rec, REC_SIZE);
-    W(RIDER_RECORD) = 0;
-    B(RIDER_RECORD + 0x8) = g_Mirrored;
-    B(RIDER_RECORD + 0x9) = mode;
-    H(RIDER_RECORD + 0xA) = start[0];
-    H(RIDER_FINISH) = 0;
-    H(RIDER_RECORD_END) = 0;
-    H(RIDER_FALLS) = 0;
-    W(RIDER_RECORD + 0x4) = 0;
-    H(RIDER_RECORD + 0xC) = start[1];
+    r->record.active = 0;
+    r->record.mirror = g_Mirrored;
+    *(s8 *)&r->record.course = mode;
+    r->record.rider = start[0];
+    r->record.finish = 0;
+    r->record.frames = 0;
+    r->record.falls = 0;
+    r->record.rule = 0;
+    r->record.boardType = start[1];
     for (i = 0; i < REC_TRACKS; i++) {
         Trick_Clear(rec + 0x14 + i * TRICK_SIZE);
     }
-    Trick_Clear(r + RIDER_JUMP);
-    *(u8 **)(r + RIDER_TRICK_LIST) = rec + 0x14;
+    Trick_Clear(&r->jump);
+    r->tricks = rec + 0x14;
 #ifdef PORT
     /* Some modes have no part table (NULL). The PS1 then reads RAM address 0,
        the mirror of 0x80000000, where the PC port keeps PS1 RAM too. */
@@ -48,12 +45,9 @@ void RunRecord_Start2(u8 *r, u16 *start, u8 *saved) {
     }
     if (saved != NULL && *(s32 *)saved != 0 && saved[9] == g_Race->course
         && (s8)saved[8] == g_Mirrored) {
-        *(ShBlock3BF4 *)rec = *(ShBlock3BF4 *)saved;
+        *(RunRecord *)rec = *(RunRecord *)saved;
     }
 }
-#undef H
-#undef W
-#undef B
 #else
 INCLUDE_ASM(OVL_ASM_DIR, RunRecord_Start2);
 #endif

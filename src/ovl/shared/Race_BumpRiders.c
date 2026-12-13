@@ -1,5 +1,5 @@
 /* for: comb free sbc2 vs */
-extern u8 *g_Riders[RIDERS];
+extern Rider *g_Riders[RIDERS];
 extern s32 g_HitAngle;
 #if OVL_RIDER == 0
 #define RIDER_POST Rider_HitPost
@@ -16,9 +16,9 @@ extern void Rider_Bounce();
 void Race_BumpRiders(void) {
     s32 pair[RIDERS];
     s16 va[4], vb[4];
-    s32 thick = *(s32 *)(g_Riders[0] + RIDER_WIDTH);
+    s32 thick = g_Riders[0]->width;
     s32 i, j, dy, a, f;
-    u8 *ri, *rj;
+    Rider *ri, *rj;
 
     for (i = RIDERS - 1; i >= 0; i--) {
         pair[i] = -1;
@@ -30,11 +30,11 @@ void Race_BumpRiders(void) {
                 continue;
             }
             rj = g_Riders[j];
-            dy = *(s32 *)(ri + 0x88) - *(s32 *)(rj + 0x88);
+            dy = ri->last.pos[1] - rj->last.pos[1];
             if (dy < 0) {
                 dy = -dy;
             }
-            if (dy < thick && RIDER_POST(ri, ri + 0xDC, ri + 0x84, rj + 0x84, 0x3C) != 0) {
+            if (dy < thick && RIDER_POST(ri, ri->last2.pos, ri->last.pos, rj->last.pos, 0x3C) != 0) {
                 pair[i] = j;
                 pair[j] = i;
                 break;
@@ -46,16 +46,16 @@ void Race_BumpRiders(void) {
             continue;
         }
         ri = g_Riders[i];
-        if (*(s16 *)(*(u8 **)(ri + RIDER_START) + 0x64) >= 0) {
+        if (*(s16 *)((u8 *)ri->start + 0x64) >= 0) {
             continue;
         }
         rj = g_Riders[pair[i]];
-        va[0] = *(s32 *)(ri + 0x84) - *(s32 *)(ri + 0xDC);
-        va[1] = *(s32 *)(ri + 0x88) - *(s32 *)(ri + 0xE0);
-        va[2] = *(s32 *)(ri + 0x8C) - *(s32 *)(ri + 0xE4);
-        vb[0] = *(s32 *)(rj + 0x84) - *(s32 *)(rj + 0xDC);
-        vb[1] = *(s32 *)(rj + 0x88) - *(s32 *)(rj + 0xE0);
-        vb[2] = *(s32 *)(rj + 0x8C) - *(s32 *)(rj + 0xE4);
+        va[0] = ri->last.pos[0] - ri->last2.pos[0];
+        va[1] = ri->last.pos[1] - ri->last2.pos[1];
+        va[2] = ri->last.pos[2] - ri->last2.pos[2];
+        vb[0] = rj->last.pos[0] - rj->last2.pos[0];
+        vb[1] = rj->last.pos[1] - rj->last2.pos[1];
+        vb[2] = rj->last.pos[2] - rj->last2.pos[2];
         a = ((ratan2(va[0], va[2]) - ratan2(vb[0], vb[2])) << 20) >> 20;
         if (a > 0) {
             vb[0] = -vb[0];
@@ -68,7 +68,7 @@ void Race_BumpRiders(void) {
         if (a > 0x400) {
             a = 0x800 - a;
         }
-        f = a * 3 * 30 / 1024 + *(s16 *)(*(u8 **)(ri + RIDER_SKILLS) + 0xA);
+        f = a * 3 * 30 / 1024 + *(s16 *)(ri->skills + 0xA);
         if (f < 0) {
             f = 0;
         }
@@ -78,11 +78,11 @@ void Race_BumpRiders(void) {
         g_HitAngle = f;
         Rider_Bounce(ri, va, vb, 0x46);
         g_HitAngle = 0;
-        a = ratan2((s16)*(s32 *)(ri + RIDER_VELOCITY), (s16)*(s32 *)(ri + RIDER_VELOCITY + 8));
-        if (*(s16 *)(ri + RIDER_SWITCH) == 0) {
+        a = ratan2((s16)ri->velocity[0], (s16)ri->velocity[2]);
+        if (ri->switched == 0) {
             a = (s16)(((a - 0x800) << 20) >> 20);
         }
-        *(s16 *)(ri + 0x1DA) = a;
+        ri->turn.vy = a;
     }
 }
 #else

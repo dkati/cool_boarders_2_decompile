@@ -51,7 +51,7 @@ extern void Walls_Init(void);
 extern s32 File_Load();
 extern s32 Heap_Free(void *ptr);
 extern char *g_DemoFile;             /* the file of the demo */
-extern ShBlock3BF4 *g_GhostRun;  /* the saved run to race against */
+extern RunRecord *g_GhostRun;  /* the saved run to race against */
 #endif
 #ifdef OVL_TM
 extern void Park_Start();
@@ -85,7 +85,7 @@ static void Race_StartCommon(ShRace *race, s32 state, s32 demo, s32 half) {
     case 8:
     case 9:
         for (i = 0; i < RIDERS; i++) {
-            u8 *r = (u8 *)g_Riders[i];
+            Rider *r = (u8 *)g_Riders[i];
 
             #ifdef OVL_FREE
             if (i != 0) {
@@ -94,7 +94,7 @@ static void Race_StartCommon(ShRace *race, s32 state, s32 demo, s32 half) {
             }
 #endif
             RS_START(r, (u8 *)race + i * 10, 0);
-            memcpy(r + RIDER_RECORD, i == 0 ? "USER" : "CPU ", 4);
+            memcpy(&r->record, i == 0 ? "USER" : "CPU ", 4);
         }
         /* fallthrough */
     case 6:
@@ -104,14 +104,14 @@ static void Race_StartCommon(ShRace *race, s32 state, s32 demo, s32 half) {
 #ifdef OVL_FREE
     /* watching: the first rider shows the recorded run */
     if (state == 7) {
-        *(ShBlock3BF4 *)((u8 *)g_Riders[0] + RIDER_RECORD) =
-            *(ShBlock3BF4 *)((u8 *)g_Riders[1] + RIDER_RECORD);
+        g_Riders[0]->record =
+            g_Riders[1]->record;
         play = 0;
     } else if (state == 8) {
-        ShBlock3BF4 *run;
+        RunRecord *run;
 
         File_Load(g_DemoFile, &run, 0);
-        *(ShBlock3BF4 *)((u8 *)g_Riders[0] + RIDER_RECORD) = *run;
+        g_Riders[0]->record = *run;
         Heap_Free(run);
         play = 0;
     }

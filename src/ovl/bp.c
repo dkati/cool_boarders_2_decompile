@@ -275,21 +275,21 @@ INCLUDE_ASM(OVL_ASM_DIR, TrickPanel_Update);
 #ifdef NON_MATCHING
 /* The points of the combo: new points of the rider (at 0x860, taken once) and
    500 for a landing at high speed; stopped by a fall */
-void Combo_Update(ShWidget *w, u8 *r, s16 hold) {
+void Combo_Update(ShWidget *w, Rider *r, s16 hold) {
     s32 points, fast, fall;
 
-    if (*(s32 *)(r + 0xD0) == 0) {
+    if (r->last.unk50 == 0) {
         g_ComboSpeedNeeded = 0;
     }
-    points = *(s32 *)(r + RIDER_JUMP + TRICK_TOTAL);
-    if (g_InComboZone == -1 && *(s16 *)(r + RIDER_LAST_AIR) == 0 && *(s16 *)(r + 0xEE) != 0 &&
-        *(s32 *)(r + 0x148) == -1 && *(s32 *)(r + RIDER_SPEED) >= g_ComboSpeedNeeded) {
+    points = r->jump.total;
+    if (g_InComboZone == -1 && r->last.air == 0 && r->last2.air != 0 &&
+        r->slide.slope == -1 && r->speed >= g_ComboSpeedNeeded) {
         points += 500;
         g_ComboSpeedNeeded = 0xE610;
     }
-    *(s32 *)(r + RIDER_JUMP + TRICK_TOTAL) = 0;
-    fast = *(s32 *)(r + RIDER_SPEED) > 0xE610 && *(s16 *)(r + RIDER_RAIL) == 3 ? -1 : 0;
-    fall = *(s32 *)(r + RIDER_LAST_FALL) == 0 && *(s32 *)(r + RIDER_FALL) != 0 ? -1 : 0;
+    r->jump.total = 0;
+    fast = r->speed > 0xE610 && r->rail == 3 ? -1 : 0;
+    fall = r->lastFall == 0 && r->fall != 0 ? -1 : 0;
     g_NextPrim = Combo_Draw((u32 *)(w->unk4 + 0xC), g_NextPrim, hold, (s16)points, fast, fall, 250, 200);
 }
 #else

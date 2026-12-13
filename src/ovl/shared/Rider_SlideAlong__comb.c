@@ -5,7 +5,7 @@ extern s32 g_WallsMissed;
 #include "ovl/shared/Rider_SlideAlong.inc"
 
 void Rider_SlideAlong(u8 *r, SVECTOR *dir, SVECTOR *nrm, s32 kind) {
-    Rider_SlideAlongCommon(r, r, dir, nrm);
+    Rider_SlideAlongCommon(r, dir, nrm);
 }
 #else
 INCLUDE_ASM(OVL_ASM_DIR, Rider_SlideAlong);

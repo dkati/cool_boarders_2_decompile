@@ -22,16 +22,16 @@ extern void SnowSpray_Add();
 #ifdef NON_MATCHING
 /* Put the rider back on the course: at respawn spot i, or (i < 0 or no such
    spot) where he is */
-void Rider_PutBack(u8 *r, s32 pad, s32 i) {
-    s8 num = *(s8 *)(r + RIDER_WHO);
-    u8 voice = r[RIDER_SOUND];
+void Rider_PutBack(Rider *r, s32 pad, s32 i) {
+    s8 num = r->who;
+    u8 voice = r->sound;
     s32 t;
 
     if (i >= 0 && g_RespawnSpots->p[i].unk0 >= 0) {
         Camera_SetView(r, 0);
-        *(s16 *)(r + RIDER_ROLL) = 0;
-        *(s16 *)(r + RIDER_PITCH) = 0;
-        World_SetTurn((SVECTOR *)(r + RIDER_ROLL));
+        r->turn.vx = 0;
+        r->turn.vz = 0;
+        World_SetTurn(&r->turn);
         if (((s8 *)&g_RespawnSpots->p[i])[5] != 0) {
             BACK_TURN(r, 0);
             BACK_TURN(r, 0);
@@ -44,21 +44,21 @@ void Rider_PutBack(u8 *r, s32 pad, s32 i) {
     } else {
         BACK_HERE(r, pad);
     }
-    *(s32 *)(r + RIDER_OUTSIDE) = 0;
+    r->outside = 0;
     if (num <= 0) {
-        r[RIDER_DARK] = 0;
+        r->dark = 0;
     }
 #if !defined(OVL_HP) && !defined(OVL_VS)
-    SnowSpray_Add(*(void **)(r + RIDER_SPRAY), 0, 0, 0, 1);
+    SnowSpray_Add(r->spray, 0, 0, 0, 1);
 #endif
-    t = *(s32 *)(r + RIDER_TIME);
+    t = r->time;
     if (t < 7500) {
-        *(s32 *)(r + RIDER_TIME) = t + 1;
-        *(s16 *)(r + RIDER_RECORD_KEYS + t * 2) = *(s32 *)(r + RIDER_KEYS);
+        r->time = t + 1;
+        *(s16 *)&r->record.keys[t] = r->now.keys;
     }
     /* the last two positions */
-    memcpy(r + RIDER_LAST2, r + RIDER_LAST, 0x58);
-    memcpy(r + RIDER_LAST, r + RIDER_KEYS, 0x58);
+    memcpy(&r->last2, &r->last, 0x58);
+    memcpy(&r->last, &r->now, 0x58);
 }
 #else
 INCLUDE_ASM(OVL_ASM_DIR, Rider_PutBack);

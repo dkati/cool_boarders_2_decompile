@@ -66,13 +66,13 @@ extern s32 g_SaveNeeded;
 #define SAY_CROWD 0x21
 #endif
 
-void LINES_CROSSED(u8 *r, s32 *from, s32 *to) {
-    s32 rider = *(s8 *)(r + RIDER_WHO);
-    s32 human = r[RIDER_SOUND];
-    u8 *cell = *(u8 **)r;
+void LINES_CROSSED(Rider *r, s32 *from, s32 *to) {
+    s32 rider = r->who;
+    s32 human = r->sound;
+    u8 *cell = r->piece;
     s32 count = *(u16 *)(cell + 0x16);
     u16 *ids = *(u16 **)(cell + 0x1C);
-    SLinesUsed *used = (SLinesUsed *)(r + RIDER_LINES_USED);
+    SLinesUsed *used = (SLinesUsed *)r->linesUsed;
     s32 a[4], b[4], at[4];
     s32 i, k, side, kind, id;
 
@@ -109,31 +109,31 @@ void LINES_CROSSED(u8 *r, s32 *from, s32 *to) {
             switch (kind) {
 #if defined(OVL_COMB) || defined(OVL_FREE) || defined(OVL_VS) || defined(OVL_TM) || defined(OVL_SBC2)
             case 0x31:
-                if (*(s16 *)(r + RIDER_CHECKPOINT) == 1) {
-                    (*(s16 *)(r + RIDER_CHECKPOINT))++;
+                if (r->checkpoint == 1) {
+                    r->checkpoint++;
                 }
                 break;
             case 0x32:
-                if (*(s16 *)(r + RIDER_CHECKPOINT) == 2) {
-                    (*(s16 *)(r + RIDER_CHECKPOINT))++;
+                if (r->checkpoint == 2) {
+                    r->checkpoint++;
                 }
                 break;
 #endif
             case 0x34:
-                if (*(s16 *)(r + RIDER_CHECKPOINT) == 3) {
-                    (*(s16 *)(r + RIDER_CHECKPOINT))++;
+                if (r->checkpoint == 3) {
+                    r->checkpoint++;
                 }
 #if defined(OVL_SBC2)
                 {
-                    u8 *run = *(u8 **)(r + RIDER_START);
+                    u8 *run = (u8 *)r->start;
 
                     if (*(s16 *)(run + 0x66) < 0) {
                         *(s16 *)(run + 0x66) = 0;
                     }
                 }
 #elif defined(OVL_BP) || defined(OVL_HP) || defined(OVL_OMT) || defined(OVL_SBC1)
-                if (*(s8 *)(r + RIDER_WHO) >= 0) {
-                    *(s16 *)(*(u8 **)(r + RIDER_START) + 0x66) = 0;
+                if (r->who >= 0) {
+                    *(s16 *)((u8 *)r->start + 0x66) = 0;
                 }
 #endif
                 break;
@@ -149,27 +149,27 @@ void LINES_CROSSED(u8 *r, s32 *from, s32 *to) {
                 if (k != used->n) {
                     break;
                 }
-                if (*(s32 *)(r + RIDER_IN_JUMP) == 0 && *(s16 *)(r + RIDER_TRICK_COUNT) < *(s16 *)(r + RIDER_TRICK_MAX)) {
+                if (r->inJump == 0 && r->trickCount < r->trickMax) {
 #ifdef OVL_BP
-                    if (*(s16 *)(r + RIDER_AIR) != 0) {
+                    if (r->now.air != 0) {
 #else
-                    if (*(s16 *)(r + RIDER_AIR) != 0 && *(s32 *)(r + RIDER_FALL) == 0) {
+                    if (r->now.air != 0 && r->fall == 0) {
 #endif
-                        *(s32 *)(r + RIDER_IN_JUMP) = -1;
+                        r->inJump = -1;
                     } else {
-                        s32 at34 = *(s16 *)(r + RIDER_TRICK_COUNT) * TRICK_SIZE;
+                        s32 at34 = r->trickCount * TRICK_SIZE;
 
-                        (*(s16 *)(r + RIDER_TRICK_COUNT))++;
-                        Trick_Clear(*(u8 **)(r + RIDER_TRICK_LIST) + at34);
-                        *(s32 *)(*(u8 **)(r + RIDER_TRICK_LIST) + at34 + TRICK_FROM_X) = from[0];
-                        *(s32 *)(*(u8 **)(r + RIDER_TRICK_LIST) + at34 + TRICK_FROM_Z) = from[2];
-                        *(s16 *)(*(u8 **)(r + RIDER_TRICK_LIST) + at34 + TRICK_MADE) = 0;
+                        r->trickCount++;
+                        Trick_Clear((u8 *)r->tricks + at34);
+                        *(s32 *)((u8 *)r->tricks + at34 + TRICK_FROM_X) = from[0];
+                        *(s32 *)((u8 *)r->tricks + at34 + TRICK_FROM_Z) = from[2];
+                        *(s16 *)((u8 *)r->tricks + at34 + TRICK_MADE) = 0;
 #if !defined(OVL_BP) && !defined(OVL_SBC2)
-                        *(s32 *)(r + RIDER_JUMP_POINTS) = 0;
-                        *(s32 *)(r + RIDER_JUMP_RESULT) = 0;
+                        r->jumpPoints = 0;
+                        r->jumpResult = 0;
 #endif
 #ifdef SAY_SCORE
-                        if (rider == 0 && human != 0 && *(s32 *)(r + RIDER_FALL) == 0) {
+                        if (rider == 0 && human != 0 && r->fall == 0) {
                             Speaker_Say(SAY_SCORE);
                         }
 #endif
@@ -181,7 +181,7 @@ void LINES_CROSSED(u8 *r, s32 *from, s32 *to) {
                 }
                 break;
             case 0x29:
-                *(s16 *)(r + RIDER_SNOW) = 2;
+                r->snow = 2;
                 break;
 #ifdef OVL_BP
             case 0x35:
@@ -192,10 +192,10 @@ void LINES_CROSSED(u8 *r, s32 *from, s32 *to) {
                 break;
 #else
             case 0x2A:
-                *(s16 *)(r + RIDER_SNOW) = 1;
+                r->snow = 1;
                 break;
             case 0x2B:
-                *(s16 *)(r + RIDER_SNOW) = 3;
+                r->snow = 3;
                 break;
             case 0x37:
                 if (rider <= 0) {
@@ -225,7 +225,7 @@ void LINES_CROSSED(u8 *r, s32 *from, s32 *to) {
                         snd = g_CrowdSounds[rand() % 3];
                     }
                     if (snd >= 0) {
-                        SoundQueue_AddEffect(snd, r[RIDER_SOUND]);
+                        SoundQueue_AddEffect(snd, r->sound);
                     }
                 }
                 break;
@@ -250,10 +250,10 @@ void LINES_CROSSED(u8 *r, s32 *from, s32 *to) {
                 break;
 #endif
             case 0x19: case 0x1A: case 0x1B: case 0x1C: case 0x1D: case 0x1E: case 0x1F:
-                *(s16 *)(r + RIDER_ZONE) = kind;
+                r->zone = kind;
                 break;
             case 0x21: case 0x22: case 0x23: case 0x24:
-                *(s16 *)(r + RIDER_ZONE2) = kind;
+                r->zone2 = kind;
                 break;
             }
         } else if (side == -2) {
@@ -267,22 +267,22 @@ void LINES_CROSSED(u8 *r, s32 *from, s32 *to) {
 #ifndef OVL_BP
             case 0x2A: case 0x2B:
 #endif
-                *(s16 *)(r + RIDER_SNOW) = 0;
+                r->snow = 0;
                 break;
             case 0x19: case 0x1A: case 0x1B: case 0x1C: case 0x1D: case 0x1E: case 0x1F:
-                *(s16 *)(r + RIDER_ZONE) = g_StartZone;
+                r->zone = g_StartZone;
                 break;
             case 0x21: case 0x24:
 #ifndef OVL_BP
             case 0x22: case 0x23:
 #endif
-                *(s16 *)(r + RIDER_ZONE2) = g_StartZone2;
+                r->zone2 = g_StartZone2;
                 break;
             }
         }
     }
-    if (*(s16 *)(r + RIDER_AIR) == 0) {
-        *(s16 *)(r + RIDER_SNOW_NOW) = Board_SetSpeeds(r + RIDER_BOARD, *(s16 *)(r + RIDER_SNOW));
+    if (r->now.air == 0) {
+        r->snowNow = Board_SetSpeeds(&r->speeds, r->snow);
     }
     if (g_HitSoundWait != 0 && rider <= 0) {
         g_HitSoundWait--;

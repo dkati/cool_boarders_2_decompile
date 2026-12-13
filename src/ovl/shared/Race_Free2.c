@@ -10,7 +10,7 @@ void Race_Free2(void) {
     s32 i;
 
     for (i = 0; i < 1; i++) {
-        SnowSpray_Free(*(void **)(g_Riders[i] + RIDER_SPRAY));
+        SnowSpray_Free(g_Riders[i]->spray);
         Heap_Free(g_Cameras2[i]);
         Heap_Free(g_Riders[i]);
     }

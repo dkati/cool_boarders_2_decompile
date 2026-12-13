@@ -2,9 +2,6 @@
 #if defined(OVL_OMT) || defined(OVL_SBC1)
 #define FEW_PANELS /* only the last trick and the score */
 #endif
-#define H(o) (*(s16 *)(r + (o)))
-#define W(o) (*(s32 *)(r + (o)))
-#define Q(o) (*(s32 *)(q + (o)))
 extern s32 Hud_DrawFakieSign();
 #ifndef FEW_PANELS
 extern void Hud_DrawTurns();
@@ -15,13 +12,10 @@ extern void Hud_DrawCheckpoint();
 
 /* Where the counters of the panel are (as in COMB), and the score panel */
 #if defined(OVL_COMB) || defined(OVL_FREE)
-#define QO(o) (o)
 #define SCORE Hud_DrawScore
 #elif defined(OVL_SBC2)
-#define QO(o) ((o) + 8)
 #define SCORE Hud_DrawScore2
 #else
-#define QO(o) ((o) - 8)
 #ifdef FEW_PANELS
 #define SCORE Hud_DrawScore
 #elif defined(OVL_BP)
@@ -73,84 +67,83 @@ extern void Hud_DrawPlace();
    behind and the score. `paused` != mode: they stand still; mode 3 is a
    replay. */
 void Hud_Draw(u8 *ot, void *p, s32 paused, s32 mode) {
-    u8 *r = p;
-    u8 *q = r + RIDER_START_SIGN;
+    Rider *r = p;
     s32 on = -(paused != mode);
-    s32 last = H(RIDER_TRICK_COUNT) - 1;
-    s32 course = **(s16 **)(r + RIDER_CAMERA);
-    s32 k = *(u16 *)(r + RIDER_BONUS);
+    s32 last = r->trickCount - 1;
+    s32 course = r->camera->view;
+    s32 k = *(u16 *)&r->bonus;
     s32 n, dir;
 
     if (last < 0) {
         last = 0;
     }
     if (course == 1 || g_Race->mode == 6) {
-        H(0x7BA) = Hud_DrawFakieSign(ot, H(RIDER_FAKIE), H(0x7BA), 0, 0);
+        r->fakieSign = Hud_DrawFakieSign(ot, r->fakie, r->fakieSign, 0, 0);
     } else {
-        H(0x7BA) = 0xC8;
+        r->fakieSign = 0xC8;
     }
 #if !defined(OVL_BP) && !defined(FEW_PANELS)
-    Hud_DrawCheckpoint(ot, 2, q + 0x1C, on, Q(0x20));
+    Hud_DrawCheckpoint(ot, 2, &r->gap, on, r->gapTime);
 #endif
 #ifdef LAP_PANEL
-    LAP_PANEL(ot, Q(8), q + 4, on, H(RIDER_PLACE));
+    LAP_PANEL(ot, r->bigWordKind, &r->bigWord, on, r->place);
 #endif
 #if defined(OVL_COMB) || defined(OVL_FREE) || defined(OVL_HP) || defined(OVL_SBC2)
-    Hud_DrawFalls(ot, q + QO(0x3C), on, H(RIDER_FALLS));
+    Hud_DrawFalls(ot, &r->fallsSign, on, r->record.falls);
 #endif
 #if defined(OVL_COMB) || defined(OVL_FREE) || defined(OVL_HP)
-    Hud_DrawCourseSign(ot, q + 0xC, on);
+    Hud_DrawCourseSign(ot, &r->sign, on);
 #endif
 #if !defined(OVL_BP) && !defined(OVL_SBC2)
     if (g_ShowTrickNames != 0) {
-        Hud_DrawTrickName(ot, *(u8 **)(r + RIDER_TRICK_LIST) + last * TRICK_SIZE, q + QO(0x4C), on, 0x78);
+        Hud_DrawTrickName(ot, (u8 *)r->tricks + last * TRICK_SIZE, &r->trickName, on, 0x78);
     }
 #endif
     if (mode == 3) {
         return;
     }
 #ifndef FEW_PANELS
-    n = W(RIDER_HALF_TURNS) * 180;
+    n = r->halfTurns * 180;
     if (n != 0) {
-        Hud_DrawTurns(ot, q + QO(0x44), on, n < 0 ? -n : n, Q(QO(0x48)));
+        Hud_DrawTurns(ot, &r->turnsSign, on, n < 0 ? -n : n, r->turnsLeave);
     }
 #endif
 #ifdef ARROW
     if (mode != 4) {
         dir = 0;
-        if (course != 3 && course != 5 && paused != 5 && H(0x3C) >= 5) {
-            if (W(RIDER_SPEED) < W(RIDER_FAST)) {
+        if (course != 3 && course != 5 && paused != 5 && r->now.piece >= 5) {
+            if (r->speed < r->speeds.fast) {
                 dir = -1;
-            } else if (Q(QO(0x54)) != 0) {
+            } else if (r->arrowLeft != 0) {
                 dir = -1;
                 if (on == 0) {
-                    Q(QO(0x54))--;
+                    r->arrowLeft--;
                 }
             }
         }
-        Q(QO(0x58)) = ARROW(ot, q + QO(0x50), on, r, *(u8 **)(q + QO(0x5C)), Q(QO(0x58)), dir, 3);
+        r->arrowDir = ARROW(ot, &r->arrowGrow, on, r, r->arrow, r->arrowDir, dir, 3);
     }
 #endif
 #if defined(OVL_COMB)
     if (g_ScoreKind == 4) {
-        k = H(RIDER_FALLS);
+        k = r->record.falls;
     }
-    SCORE(ot, r + RIDER_SPLITS, H(RIDER_CHECKPOINT), *(u8 **)(r + RIDER_TRICK_LIST), H(RIDER_TRICK_COUNT), 0, 0, g_ScoreKind, k);
-    if (g_ScoreKind == 1 && Q(0x10) >= 0) {
-        Q(0x10) = -1;
+    SCORE(ot, r->record.splits, r->checkpoint, (u8 *)r->tricks, r->trickCount, 0, 0, g_ScoreKind, k);
+    if (g_ScoreKind == 1 && r->jumpPoints >= 0) {
+        r->jumpPoints = -1;
     }
 #elif defined(OVL_TM)
-    SCORE(ot, r + RIDER_SPLITS, H(RIDER_CHECKPOINT), *(u8 **)(r + RIDER_TRICK_LIST), H(RIDER_TRICK_COUNT), 0, -8, 5, k);
+    SCORE(ot, r->record.splits, r->checkpoint, (u8 *)r->tricks, r->trickCount, 0, -8, 5, k);
 #elif defined(OVL_FREE) || defined(OVL_SBC2)
-    SCORE(ot, r + RIDER_SPLITS, H(RIDER_CHECKPOINT), *(u8 **)(r + RIDER_TRICK_LIST), H(RIDER_TRICK_COUNT), 0, 0, 0, k);
+    SCORE(ot, r->record.splits, r->checkpoint, (u8 *)r->tricks, r->trickCount, 0, 0, 0, k);
 #else
-    SCORE(ot, r + RIDER_SPLITS, H(RIDER_CHECKPOINT), *(u8 **)(r + RIDER_TRICK_LIST), H(RIDER_TRICK_COUNT), 0, 0, -1, k);
+    SCORE(ot, r->record.splits, r->checkpoint, (u8 *)r->tricks, r->trickCount, 0, 0, -1, k);
 #endif
 #if defined(OVL_COMB) || defined(OVL_FREE)
-    Hud_DrawJumpPoints(ot, *(u8 **)(r + RIDER_TRICK_LIST) + last * TRICK_SIZE, q + 0x10, Q(0x14), on, 0);
+    Hud_DrawJumpPoints(ot, (u8 *)r->tricks + last * TRICK_SIZE, &r->jumpPoints, r->jumpResult, on, 0);
 #endif
 #ifdef OVL_COMB
-    Hud_DrawPlace(ot, H(RIDER_PLACE), 1, 0, 0);
+    Hud_DrawPlace(ot, r->place, 1, 0, 0);
 #endif
 #ifdef OVL_SBC2
     Hud_DrawPlace(ot, Racers_PlayersPlace(), g_PlaceNeeded + 1, 0, 0);
@@ -159,8 +152,6 @@ void Hud_Draw(u8 *ot, void *p, s32 paused, s32 mode) {
 #else
 INCLUDE_ASM(OVL_ASM_DIR, Hud_Draw);
 #endif
-#undef H
-#undef W
 #undef Q
 #undef QO
 #undef SCORE

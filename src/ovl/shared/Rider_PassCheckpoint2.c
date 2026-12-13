@@ -1,6 +1,4 @@
 /* for: bp free hp omt sbc1 tm */
-#define H(o) (*(s16 *)(r + (o)))
-#define W(o) (*(s32 *)(r + (o)))
 extern s32 g_RaceEnd;    /* state of the race */
 extern s32 g_LeaderSplits2[];  /* times of the leader */
 extern s32 *g_BestSplits;   /* best split times */
@@ -11,34 +9,34 @@ extern s32 *g_BestSplits;   /* best split times */
    left */
 s32 Rider_PassCheckpoint2(s32 left, s32 now) {
     s32 i, lap, prev;
-    u8 *r;
+    Rider *r;
 
     for (i = 0; i < RIDERS; i++) {
         r = g_Riders[i];
-        lap = H(RIDER_CHECKPOINT);
-        prev = H(RIDER_LAST_CHECKPOINT);
+        lap = r->checkpoint;
+        prev = r->lastCheckpoint;
         if (lap < 4) {
-            W(RIDER_SPLITS + prev * 4) = now;
-            if (H(RIDER_PLACE) == 1) {
+            r->record.splits[prev] = now;
+            if (r->place == 1) {
                 g_LeaderSplits2[prev] = now;
             }
         }
         if (lap >= 2 && prev < lap) {
             if (lap < 4) {
-                W(RIDER_CHECKPOINT_SIGN) = 0;
-                W(RIDER_GAP) = 0;
-                W(RIDER_GAP_TIME) = now - W(RIDER_SPLITS + lap * 4 - 8) - g_BestSplits[lap - 2];
+                r->checkpointSign = 0;
+                r->gap = 0;
+                r->gapTime = now - r->record.splits[lap - 2] - g_BestSplits[lap - 2];
             }
             if (i == 0) {
                 if (lap < 4) {
-                    W(RIDER_SPLITS + lap * 4) = now;
+                    r->record.splits[lap] = now;
                     left += ((s32 *)g_SectionTimes)[lap - 1];
                 } else {
                     g_RaceEnd = 5; /* finished */
                 }
             }
-        } else if (W(RIDER_GAP) == 0) {
-            W(RIDER_GAP) = -1;
+        } else if (r->gap == 0) {
+            r->gap = -1;
         }
     }
     return left;
@@ -46,5 +44,3 @@ s32 Rider_PassCheckpoint2(s32 left, s32 now) {
 #else
 INCLUDE_ASM(OVL_ASM_DIR, Rider_PassCheckpoint2);
 #endif
-#undef H
-#undef W

@@ -1,5 +1,4 @@
 /* for: free hp omt */
-#define W(o) (*(s32 *)(r + (o)))
 #ifdef OVL_HP
 #define TRICKS 0x31
 extern s32 Judges_TotalMarks();
@@ -20,13 +19,13 @@ extern s32 Run_EnterRecords();
    and its name, put the run into the records and show the menu after it;
    1 = again, 2 = the first choice, 0 = leave. Only FREE passes the total
    and the split times on. */
-s32 Run_Finished(u8 *r) {
-    u8 *trick = *(u8 **)(r + RIDER_TRICK_LIST);
+s32 Run_Finished(Rider *r) {
+    u8 *trick = (u8 *)r->tricks;
     char name[2][0x40];
     s32 split[3];
     u32 best = 0, sum = 0;
     s32 which = 0;
-    s32 time = W(RIDER_SPLITS + 0xC);
+    s32 time = r->record.splits[3];
     s32 total, i, v;
 
     for (i = 0; i < TRICKS; i++) {
@@ -42,13 +41,13 @@ s32 Run_Finished(u8 *r) {
         Trick_GetName(trick + which * TRICK_SIZE, name[i], i);
     }
     total = sum + 2500 + (g_GoalTimes[g_Race->course] - time) / 20;
-    if (*(s16 *)(r + RIDER_FALLS) != 0) {
-        total -= *(s16 *)(r + RIDER_FALLS) * 10; /* falls */
+    if (r->record.falls != 0) {
+        total -= r->record.falls * 10; /* falls */
     } else {
         total += 500;
     }
     for (i = 0; i < 3; i++) {
-        split[i] = W(RIDER_SPLITS + 0x4 + i * 4) - W(RIDER_SPLITS + i * 4);
+        split[i] = r->record.splits[i + 1] - r->record.splits[i];
     }
 #if defined(OVL_FREE)
     if (total < 0) {
@@ -67,5 +66,4 @@ s32 Run_Finished(u8 *r) {
 #else
 INCLUDE_ASM(OVL_ASM_DIR, Run_Finished);
 #endif
-#undef W
 #undef TRICKS

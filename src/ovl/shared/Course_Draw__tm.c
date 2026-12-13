@@ -14,13 +14,13 @@ extern void GsSetLightMatrix();
 #ifdef NON_MATCHING
 /* TM: draw the course, 8 pieces per part, from two pieces behind piece idx
    on. Pieces before the part are those of the part before it. */
-void Course_Draw(u8 *r, u8 *ot, s32 *cam, s32 a3, s32 idx) {
+void Course_Draw(Rider *r, u8 *ot, s32 *cam, s32 a3, s32 idx) {
     struct {
         s16 piece, model;
     } list[26];
     s32 i, k, part, piece, near, other;
 
-    Park_ShowTrick(ot, *(s16 *)(r + RIDER_SWITCH) != 0);
+    Park_ShowTrick(ot, r->switched != 0);
     Hud_DrawRightInRow(ot, g_ParkRightInRow);
     /* the original leaves out the last two (the last is the picture not to
        repeat in kind 3, so it compared with whatever was in the register) */

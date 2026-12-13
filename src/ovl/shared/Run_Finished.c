@@ -10,7 +10,7 @@ s32 Run_Finished(void) {
     s32 *q = &g_MatchRule;
     s32 f = g_Race->mode != 3;
 
-    if (*(s16 *)(g_Riders[0] + 0x491C) == *(s16 *)(g_Riders[1] + 0x491C)) {
+    if (g_Riders[0]->place == g_Riders[1]->place) {
         g_MatchWinner = -1;
     }
     r = MatchPanel_Menu(g_Race->course, q, f);

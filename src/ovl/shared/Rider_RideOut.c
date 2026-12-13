@@ -10,41 +10,41 @@ extern void SnowSpray_Add();
 /* One frame of a rider past the finish: ride on until standing (t counts the
    frames without speed), from t = 0x1E stand in the stance pose. Keeps the
    pads for the replay and the last positions. Returns the new t. */
-s32 Rider_RideOut(u8 *r, s32 t) {
-    s32 *pos = (s32 *)(r + RIDER_POS);
-    s32 *old = (s32 *)(r + RIDER_LAST_POS);
-    s32 stood = *(s16 *)(r + RIDER_LAST_AIR);
+s32 Rider_RideOut(Rider *r, s32 t) {
+    s32 *pos = r->now.pos;
+    s32 *old = r->last.pos;
+    s32 stood = r->last.air;
     s32 keys = g_Buttons[2] | g_Buttons[6];
-    s32 pose = *(s16 *)(r + RIDER_SWITCH) + 0x24;
+    s32 pose = r->switched + 0x24;
     s32 i, n;
 
-    *(s32 *)(r + RIDER_KEYS) = keys;
+    r->now.keys = keys;
     if (t < 0x1E) {
         if (t == 0) {
             t = 1;
-            *(s32 *)(r + RIDER_VELOCITY) /= 2;
-            *(s32 *)(r + RIDER_VELOCITY + 0x8) /= 2;
+            r->velocity[0] /= 2;
+            r->velocity[2] /= 2;
         }
         Rider_Move(r, 0, 0);
         if (stood == 0) {
             t++;
         }
     } else {
-        Figure_Play(r + RIDER_FIGURE, pose, 2, 0);
-        *(s32 *)(r + RIDER_POSE) = pose;
+        Figure_Play(&r->figure, pose, 2, 0);
+        r->figure.pose = pose;
     }
 #ifndef OVL_VS
-    n = *(s16 *)(r + RIDER_AIR);
-    SnowSpray_Add(*(void **)(r + RIDER_SPRAY), pos[0] - old[0], pos[1] - old[1], pos[2] - old[2], n <= 0 || n >= 3);
+    n = r->now.air;
+    SnowSpray_Add(r->spray, pos[0] - old[0], pos[1] - old[1], pos[2] - old[2], n <= 0 || n >= 3);
 #endif
-    n = *(s32 *)(r + RIDER_TIME);
-    ++*(s32 *)(r + RIDER_FRAMES);
+    n = r->time;
+    ++r->frames;
     if (n < 0x1D4C) {
-        *(s32 *)(r + RIDER_TIME) = n + 1;
-        *(s16 *)(r + RIDER_RECORD_KEYS + n * 2) = keys;
+        r->time = n + 1;
+        *(s16 *)&r->record.keys[n] = keys;
     }
     for (i = 1; i >= 0; i--) {
-        *(S8006963C *)(r + RIDER_LAST + i * 0x58) = *(S8006963C *)(r + RIDER_KEYS + i * 0x58);
+        (&r->last)[i] = (&r->now)[i];
     }
     return t;
 }

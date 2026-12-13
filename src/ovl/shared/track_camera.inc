@@ -1,7 +1,5 @@
 /* The cameras beside the course: TrackCamera_Move (comb free hp vs) and
    TrackCamera_Move2 (bp omt tm) are the same function; CAMERA is its name. */
-#define I16(p, o) (*(s16 *)((u8 *)(p) + (o)))
-#define I32(p, o) (*(s32 *)((u8 *)(p) + (o)))
 #if OVL_RIDER == 0
 #define SAVED_X g_TrackCameraX
 #define SAVED_Y g_TrackCameraY
@@ -48,18 +46,18 @@ extern int rcos(int a);
 extern int rsin(int a);
 
 /* the rider */
-#define PX I32(r, RIDER_LAST_POS)
-#define PY I32(r, 0x88)
-#define PZ I32(r, 0x8C)
+#define PX r->last.pos[0]
+#define PY r->last.pos[1]
+#define PZ r->last.pos[2]
 /* the camera, seen from the rider: the eye and the point looked at */
-#define EX I32(cam, 0xC)
-#define EY I32(cam, 0x10)
-#define EZ I32(cam, 0x14)
+#define EX *(s32 *)((u8 *)cam + 0xC)
+#define EY *(s32 *)((u8 *)cam + 0x10)
+#define EZ *(s32 *)((u8 *)cam + 0x14)
 #define EYE(x, y, z) (EX = (x), EY = (y), EZ = (z))
-#define LOOK(x, y, z) (I32(cam, 0x18) = (x), I32(cam, 0x1C) = (y), I32(cam, 0x20) = (z))
-#define ROLL I32(cam, 0x24)
+#define LOOK(x, y, z) (*(s32 *)((u8 *)cam + 0x18) = (x), *(s32 *)((u8 *)cam + 0x1C) = (y), *(s32 *)((u8 *)cam + 0x20) = (z))
+#define ROLL *(s32 *)((u8 *)cam + 0x24)
 #define AT(x, y, z) EYE((x) - PX, (y) - PY, (z) - PZ)   /* a fixed place */
-#define PIECE(n) (I32(cam, 0x120) = I32(cam, 0x1A4) = (n))
+#define PIECE(n) (*(s32 *)((u8 *)cam + 0x120) = *(s32 *)((u8 *)cam + 0x1A4) = (n))
 #define SAVE() (SAVED_X = EX + PX, SAVED_Y = EY + PY, SAVED_Z = EZ + PZ)
 #define STAY() AT(SAVED_X, SAVED_Y, SAVED_Z)
 /* n steps of 1 / div on the way from a place to the rider */
@@ -82,14 +80,14 @@ extern int rsin(int a);
 /* One frame of the cameras beside the course. The rider's piece of the course
    picks the camera, its `move` and `look` say what it does. Returns the number
    of the camera + 1, or the number of cameras if none films this piece. */
-s32 CAMERA(u8 *r) {
-    u8 *cam = *(u8 **)(r + RIDER_CAMERA);
-    s16 yaw = I16(r, RIDER_YAW);
-    s32 piece = I16(r, RIDER_LAST_PIECE);
-    s32 ground = I32(r, 0xCC);  /* height of the course here */
-    s32 speed = I32(r, RIDER_SPEED);
-    u8 *list = *(u8 **)(r + RIDER_TRICK_LIST);
-    s32 seed = list != 0 ? I32(list, 0x14) : 0;
+s32 CAMERA(Rider *r) {
+    u8 *cam = (u8 *)r->camera;
+    s16 yaw = r->turn.vy;
+    s32 piece = r->last.piece;
+    s32 ground = r->last.height;  /* height of the course here */
+    s32 speed = r->speed;
+    u8 *list = (u8 *)r->tricks;
+    s32 seed = list != 0 ? *(s32 *)((u8 *)list + 0x14) : 0;
     TrackCamera *c = FROM32(TrackCamera *, g_TrackCameraList);
     s32 i, n, k;
 
@@ -185,12 +183,12 @@ s32 CAMERA(u8 *r) {
             KIND = seed % 4;
             N = 0;
         }
-        if (I32(r, 0xDC) < -0xBB7 && PX >= -0xBB7) {
+        if (r->last2.pos[0] < -0xBB7 && PX >= -0xBB7) {
             N = 0;
             SIDE = 1;
             KIND = TIME % 5;
         }
-        if (I32(r, 0xDC) >= 0xBB8 && PX < 0xBB8) {
+        if (r->last2.pos[0] >= 0xBB8 && PX < 0xBB8) {
             N = 0;
             SIDE = -1;
             KIND = TIME % 5;
@@ -247,7 +245,7 @@ s32 CAMERA(u8 *r) {
                 SAVED_PIECE = piece;
                 N = 0;
                 PIECE(piece + 3);
-            } else if (n >= 0x3E9 && PY < I32(r, 0xE0)) { /* still going up */
+            } else if (n >= 0x3E9 && PY < r->last2.pos[1]) { /* still going up */
                 EYE(SIDE * (N * 100) - PX, N * 0x28 + 0x3E8, N * 0xC8 - 0x1770);
                 UP_TO(0x29);
                 SAVED_PIECE = piece;
@@ -596,17 +594,17 @@ s32 CAMERA(u8 *r) {
         case 35:
             n = MIRROR * 0x3A98 < PX;
             if (!n) {
-                I32(cam, 0x1C) = -0x1C2;
+                *(s32 *)((u8 *)cam + 0x1C) = -0x1C2;
             }
             break;
         case 36:
             n = MIRROR * 0x48DA < PX;
-            I32(cam, 0x1C) = -0x1C2;
+            *(s32 *)((u8 *)cam + 0x1C) = -0x1C2;
             break;
         case 37:
             n = MIRROR * 0x50D2 < PX;
             if (!n) {
-                I32(cam, 0x1C) = -0x1C2;
+                *(s32 *)((u8 *)cam + 0x1C) = -0x1C2;
             }
             break;
         }
@@ -633,7 +631,7 @@ s32 CAMERA(u8 *r) {
     case 0xC1: /* swings round the rider, then goes to a place */
         if (piece < 0x9A) {
             n = MUL(yaw, rcos(TIME * 0xC));
-            if (I16(r, RIDER_SWITCH) != 0) {
+            if (r->switched != 0) {
                 n += 0x7FF;
             }
             EYE(MIRROR * 0xBB8 + MUL(c->x, rsin(n)), Y - 0x96, MUL(c->x, rcos(n)) + 0x64);
@@ -659,10 +657,10 @@ s32 CAMERA(u8 *r) {
         if (N < TY) {
             N++;
         } else {
-            I32(cam, 0x18) = 0;
+            *(s32 *)((u8 *)cam + 0x18) = 0;
         }
-        I32(cam, 0x1C) = -0x96;
-        I32(cam, 0x20) = 0;
+        *(s32 *)((u8 *)cam + 0x1C) = -0x96;
+        *(s32 *)((u8 *)cam + 0x20) = 0;
         break;
     case 0xC4: /* back and forth between two places, in 45 steps */
     case 0xC5:
@@ -838,10 +836,10 @@ s32 CAMERA(u8 *r) {
              SHAKE(c->tz, rsin(TIME * 0x20)));
         break;
     }
-    I32(cam, 0x1A8) = PX + EX;
-    I32(cam, 0x1AC) = PY + EY;
-    I32(cam, 0x1B0) = PZ + EZ;
-    I32(cam, 0x28) = 0;
+    *(s32 *)((u8 *)cam + 0x1A8) = PX + EX;
+    *(s32 *)((u8 *)cam + 0x1AC) = PY + EY;
+    *(s32 *)((u8 *)cam + 0x1B0) = PZ + EZ;
+    *(s32 *)((u8 *)cam + 0x28) = 0;
     TIME++;
     return i + 1;
 }
@@ -870,8 +868,6 @@ s32 CAMERA(u8 *r) {
 #undef TX
 #undef TY
 #undef TZ
-#undef I16
-#undef I32
 #undef SAVED_X
 #undef SAVED_Y
 #undef SAVED_Z

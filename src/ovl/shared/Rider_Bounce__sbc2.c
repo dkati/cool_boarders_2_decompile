@@ -13,7 +13,7 @@ extern void SoundQueue_AddEffect();
 #include "ovl/shared/Rider_Bounce.inc"
 
 void Rider_Bounce(u8 *r, SVECTOR *dir, SVECTOR *nrm, s32 kind) {
-    Rider_BounceCommon(r, r + 8, r + 8, dir, nrm, kind);
+    Rider_BounceCommon(r, dir, nrm, kind);
 }
 #else
 INCLUDE_ASM(OVL_ASM_DIR, Rider_Bounce);

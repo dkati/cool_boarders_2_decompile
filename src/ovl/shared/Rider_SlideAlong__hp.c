@@ -6,24 +6,24 @@ extern void Speech_Say();
 
 #ifdef NON_MATCHING
 /* The first touch: stop the voice and say one of three things */
-static void Rider_SlideBegins(u8 *r, u8 *late) {
+static void Rider_SlideBegins(Rider *r) {
     s32 k;
 
-    *(s32 *)(r + RIDER_IN_JUMP) = -1;
-    *(s16 *)(r + RIDER_SLIDE_WAIT) = 15;
+    r->inJump = -1;
+    r->slideWait = 15;
     Speech_Clear();
     SpuSetKey(0, 0x20000);
     k = rand() % 3;
-    if (late[0x491E] == 0) {
+    if (r->who == 0) {
         Speech_Say(g_PipeSlideTalks[k]);
     }
 }
 
-#define SLIDE_FIRST Rider_SlideBegins(r, late);
+#define SLIDE_FIRST Rider_SlideBegins(r);
 #include "ovl/shared/Rider_SlideAlong.inc"
 
 void Rider_SlideAlong(u8 *r, SVECTOR *dir, SVECTOR *nrm, s32 kind) {
-    Rider_SlideAlongCommon(r, r + 0x960, dir, nrm);
+    Rider_SlideAlongCommon(r, dir, nrm);
     g_PipeWall = kind != 0x4C;
 }
 #else

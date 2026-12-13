@@ -1,6 +1,4 @@
 /* for: bp free hp omt sbc1 sbc2 tm */
-#define I16(p, o) (*(s16 *)((u8 *)(p) + (o)))
-#define I32(p, o) (*(s32 *)((u8 *)(p) + (o)))
 /* what differs between the overlays */
 #if defined(OVL_FREE) || defined(OVL_HP)
 #define OFF_COURSE Rider_OffCourse
@@ -81,7 +79,7 @@ extern s16 *g_CourseTalk; /* 10 spots: cross section, voice, still to say */
 extern s16 g_WindPieces[][2];
 extern s32 g_RaceClock;  /* screen refreshes since the last frame */
 extern s32 g_LinkState;
-extern u8 *g_Riders[RIDERS];
+extern Rider *g_Riders[RIDERS];
 extern s32 GsGetActiveBuff();
 extern void ClearOTagR(u32 *ot, int n);
 extern void GsSetWorkBase();
@@ -133,7 +131,7 @@ extern void Contest_Clear(void);
 extern s32 Run_NotFinished();
 #endif
 #if defined(OVL_HP) || defined(OVL_FREE) || defined(OVL_OMT) || defined(OVL_SBC1)
-extern s32 Run_Finished(u8 *r);
+extern s32 Run_Finished(Rider *r);
 #endif
 #ifdef OVL_FREE
 extern void Run_PlayTune();
@@ -199,35 +197,37 @@ static void _race_darken(s32 v) {
 /* How close rider i is to each of the others: for each one 3 = same cross
    section, 7 = one ahead, 30 = neither; the count starts when one is close */
 static void _race_distances(void) {
+#if OVL_RIDER == 0 || OVL_RIDER == 2
     s32 i, j, k, near, node, other;
-    u8 *e;
+    RiderNear *e;
 
     for (i = 0; i < RIDERS; i++) {
-        node = I16(g_Riders[i], 0x94);
+        node = g_Riders[i]->last.piece;
         for (j = 0; j < RIDERS; j++) {
             if (i == j) {
                 continue;
             }
             k = i < j ? j - 1 : j;
-            e = g_Riders[i] + 0x7FC + k * 8;
-            other = I16(g_Riders[j], 0x94);
+            e = &g_Riders[i]->near[k];
+            other = g_Riders[j]->last.piece;
             near = node == other ? 3 : node == other + 1 ? 7 : 30;
             if (near < 30) {
-                I16(e, 6) = j;
+                e->who = j;
             }
-            I16(e, 4) = near;
+            e->distance = near;
             if (near >= 30) {
-                I32(e, 0) = -1;
-            } else if (I32(e, 0) < 0) {
-                I32(e, 0) = 0;
+                e->frames = -1;
+            } else if (e->frames < 0) {
+                e->frames = 0;
             }
         }
     }
+#endif
 }
 
 /* Move and draw rider i for this frame */
-static void _race_rider(u8 *r, s32 i) {
-    s16 *view = *(s16 **)(r + RIDER_CAMERA);
+static void _race_rider(Rider *r, s32 i) {
+    s16 *view = (s16 *)r->camera;
     s32 saved = 0;
     s32 pose;
 
@@ -235,13 +235,13 @@ static void _race_rider(u8 *r, s32 i) {
         saved = g_StartR1Switch;
         g_StartR1Switch = 0;
     }
-    pose = I16(r, RIDER_COUNT_FALLS);
+    pose = r->countFalls;
     if (view[0] == 3) {
-        I16(r, RIDER_COUNT_FALLS) = 0;
+        r->countFalls = 0;
         OFF_COURSE(r, 0);
         view[3] = -1;
-    } else if (view[0] == 4 && *(s8 *)(r + RIDER_WHO) <= 0) {
-        I16(r, RIDER_COUNT_FALLS) = 0;
+    } else if (view[0] == 4 && r->who <= 0) {
+        r->countFalls = 0;
         PUT_BACK(r, 0, -1);
     } else {
         if (view[3] != 0) {
@@ -250,17 +250,17 @@ static void _race_rider(u8 *r, s32 i) {
         }
         view[1] = view[0];
         Rider_Move(r, 0, 0);
-        if (I16(r, RIDER_GONE) != 0) {
-            LEAVE_COURSE(r, 0x3C, r + RIDER_POS);
+        if (r->gone != 0) {
+            LEAVE_COURSE(r, 0x3C, r->now.pos);
         }
     }
     if (i != 0) {
         g_StartR1Switch = saved;
     }
-    I16(r, RIDER_COUNT_FALLS) = pose;
+    r->countFalls = pose;
     /* keep the angles within -0x800..0x7FF */
-    I16(r, RIDER_YAW) = (s32)((u32)I16(r, RIDER_YAW) << 20) >> 20;
-    I16(r, RIDER_TILT) = (s32)((u32)I16(r, RIDER_TILT) << 20) >> 20;
+    r->turn.vy = (s32)((u32)r->turn.vy << 20) >> 20;
+    r->tilt = (s32)((u32)r->tilt << 20) >> 20;
 }
 
 /* The main loop of a race. mode: 2 = the race itself, 6 = replay, 7, 8 and 9
@@ -269,7 +269,7 @@ static void _race_rider(u8 *r, s32 i) {
    state: 0 = racing, 1 = pause without the menu, 2 = pause menu, 3 =
    watching. */
 s32 Race_Loop(s32 mode, s32 time) {
-    u8 *r = g_Riders[0];
+    Rider *r = g_Riders[0];
     ShRace *race = g_Race;
     s16 late[2];           /* frames left to run once the time is up */
     s32 state, resume;     /* resume: the state a pause goes back to */
@@ -292,7 +292,7 @@ s32 Race_Loop(s32 mode, s32 time) {
     s16 faded = 0;
 #endif
 #ifdef OVL_FREE
-    s16 ghost = -(I16(race, 0x20) != 0);
+    s16 ghost = -(*(s16 *)((u8 *)race + 0x20) != 0);
 #endif
 #ifdef OVL_SBC2
     s32 board_a[16], board_b[16];
@@ -303,16 +303,16 @@ s32 Race_Loop(s32 mode, s32 time) {
     g_RaceStage = mode;
     Sound_PlayEffectOn(0x5CE, 0x100000, 0x21, 0);
     BoardSound_Start(4, 0);
-    g_TimeLimit = I32(r, RIDER_SPLITS) + *(s32 *)g_SectionTimes;
+    g_TimeLimit = r->record.splits[0] + *(s32 *)g_SectionTimes;
 #ifdef OVL_SBC2
     {
-        u32 more = I32((u8 *)g_Contest + race->rider * 0xA8, 0x9C);
+        u32 more = *(s32 *)((u8 *)((u8 *)g_Contest + race->rider * 0xA8) + 0x9C);
         s32 round = *(s16 *)g_Contest;
 
         if (g_TimeLimit < ~more) {
             g_TimeLimit += more;
         }
-        if (round >= I16(race, 0x2A) - 1) {
+        if (round >= *(s16 *)((u8 *)race + 0x2A) - 1) {
             Speaker_Say(0x11);
         } else if (round == 0 || round == 2 || round == 8) {
             Speaker_Say(0xD);
@@ -347,11 +347,11 @@ s32 Race_Loop(s32 mode, s32 time) {
         Race_ShowStart(r, RIDER2, 4);
 #endif
         for (i = 0; i < RIDERS; i++) {
-            u8 *o = g_Riders[i];
+            Rider *o = g_Riders[i];
 
             /* past the start: first time limit */
-            I16(o, RIDER_CHECKPOINT)++;
-            I32(o + I16(o, RIDER_CHECKPOINT) * 4, RIDER_SPLITS) = 0;
+            o->checkpoint++;
+            o->record.splits[o->checkpoint] = 0;
         }
     } else {
 #ifdef OVL_FREE
@@ -370,7 +370,7 @@ s32 Race_Loop(s32 mode, s32 time) {
     }
     for (i = 0; i < RIDERS; i++) {
         for (j = 2; j >= 0; j--) {
-            I32(g_Riders[i] + j * 0x58, 0x28) = 0;
+            (&g_Riders[i]->now)[j].keys = 0;
         }
     }
     resume = state;
@@ -392,32 +392,32 @@ s32 Race_Loop(s32 mode, s32 time) {
         hit2 = (pad2 ^ old_pad2) & pad2;
 
         for (i = 0; i < RIDERS; i++) {
-            u8 *o = g_Riders[i];
-            s32 recorded = *(u16 *)(o + I32(o, RIDER_TIME) * 2 + RIDER_RECORD_KEYS);
+            Rider *o = g_Riders[i];
+            s32 recorded = o->record.keys[o->time];
 
             if (g_RaceStage >= 6 && g_RaceStage < 9) {
-                I32(o, 0x28) = recorded;
+                o->now.keys = recorded;
             } else if (i == 0) {
-                I32(o, 0x28) = pad;
+                o->now.keys = pad;
             } else {
 #ifdef OVL_SBC2
                 /* the computer presses the buttons */
-                s32 back = I32(o, RIDER_START_SWITCH);
-                s32 ang = I16(o, 0x1DA);
-                s32 rank = (*(u8 **)(o + RIDER_START))[3];
+                s32 back = o->startSwitched;
+                s32 ang = o->turn.vy;
+                s32 rank = ((u8 *)o->start)[3];
                 s32 good = -(g_RacerSkills[rank] / 4 >= 2);
 
                 if (back != 0) {
                     ang = (s32)((u32)(ang + 0x800) << 20) >> 20;
                 }
-                if (I32(o, 0x71C) == 0 && good == 0 && I16(o, RIDER_SWITCH) != back) {
+                if (o->speeds.bothWays == 0 && good == 0 && o->switched != back) {
                     ang = (s32)((u32)(ang + 0x800) << 20) >> 20;
                 }
-                I32(o, 0x28) = Computer_PressButtons(rank, I16(o, 0x94), I32(o, 0x84), I32(o, 0x8C), I16(o, RIDER_SNOW_NOW), ang,
-                                               I32(o, RIDER_SPEED), I32(o, RIDER_TOP_SPEED), I16(o, 0x3E), good, I16(o, RIDER_WOBBLE),
+                o->now.keys = Computer_PressButtons(rank, o->last.piece, o->last.pos[0], o->last.pos[2], o->snowNow, ang,
+                                               o->speed, o->speeds.topSpeed, o->now.air, good, o->wobble,
                                                *(s16 *)&g_Mirrored);
 #else
-                I32(o, 0x28) = I32(o, RIDER_RECORD) != 0 ? recorded : pad;
+                o->now.keys = o->record.active != 0 ? recorded : pad;
 #endif
             }
         }
@@ -425,8 +425,8 @@ s32 Race_Loop(s32 mode, s32 time) {
         if (g_ScreenDarkness != 0) {
             _race_darken(g_ScreenDarkness);
         }
-        if (r[RIDER_DARK] != 0) {
-            _race_darken(r[RIDER_DARK]);
+        if (r->dark != 0) {
+            _race_darken(r->dark);
         }
 
         if (g_RaceStage == 2) {
@@ -449,17 +449,17 @@ s32 Race_Loop(s32 mode, s32 time) {
                 }
             }
             if (skip) {
-                s32 end = I16(r, RIDER_FINISH);
+                s32 end = r->record.finish;
 
-                fade_at = I32(r, RIDER_TIME);
+                fade_at = r->time;
                 if (end < fade_at + 0xFF / fade && end != fade_at) {
                     fade = 0xFF / (end - fade_at);
                 }
             }
-            if (I32(r, RIDER_TIME) >= fade_at) {
+            if (r->time >= fade_at) {
                 s32 v;
 
-                if (I32(r, RIDER_TIME) == fade_at) {
+                if (r->time == fade_at) {
                     Music_FadeOut(4, 0xFF);
                 }
                 v = g_ScreenDarkness + fade;
@@ -475,7 +475,7 @@ s32 Race_Loop(s32 mode, s32 time) {
 
         if (g_PadUnplugged != 0 && state == 0 && *(s16 *)g_Camera != 3
 #ifdef COUNTDOWN
-            && I16(*(u8 **)(r + RIDER_START), 0x64) < 0
+            && *(s16 *)((u8 *)((u8 *)r->start) + 0x64) < 0
 #endif
         ) {
             state = 2;
@@ -500,7 +500,7 @@ s32 Race_Loop(s32 mode, s32 time) {
             if (playing && *(s16 *)g_Camera != 3) {
                 if ((hit & 0x800)
 #ifdef COUNTDOWN
-                    && I16(r, RIDER_WAITING) == 0
+                    && r->waiting == 0
 #endif
                 ) {
                     resume = state;
@@ -514,33 +514,33 @@ s32 Race_Loop(s32 mode, s32 time) {
                 }
             }
 #ifdef OVL_SBC2
-            if (I16(*(u8 **)(r + RIDER_START), 0x64) < 0) {
+            if (*(s16 *)((u8 *)((u8 *)r->start) + 0x64) < 0) {
                 Race_BumpRiders();
             }
 #endif
             for (i = 0; i < RIDERS; i++) {
-                u8 *o = g_Riders[i];
+                Rider *o = g_Riders[i];
 #ifdef COUNTDOWN
-                u8 *rec = *(u8 **)(o + RIDER_START);
-                s32 count = I16(rec, 0x64);
+                u8 *rec = (u8 *)o->start;
+                s32 count = *(s16 *)((u8 *)rec + 0x64);
 
                 if (count >= 0) {
-                    s32 t = I16(o, RIDER_PUSH_OFF);
+                    s32 t = o->pushOff;
 
                     if (i != 0) {
                         g_StartR1Switch = 0;
                     }
                     if (count > 60) {
-                        I16(o, RIDER_PUSH_OFF) = Rider_PushOff(o, t, -1);
+                        o->pushOff = Rider_PushOff(o, t, -1);
                     } else {
                         if (count == 60) {
-                            Rider_PutAtStart(o, race->course, I16(rec, 0x58) % 2 != 0 ? -1 : 1);
-                            SnowSpray_Clear(*(void **)((u8 *)(o) + RIDER_SPRAY));
+                            Rider_PutAtStart(o, race->course, *(s16 *)((u8 *)rec + 0x58) % 2 != 0 ? -1 : 1);
+                            SnowSpray_Clear(o->spray);
                             t = -2;
                         }
-                        I16(o, RIDER_PUSH_OFF) = Rider_PushOff(o, t, 0);
-                        if (I16(o, RIDER_PUSH_OFF) == 0) {
-                            I16(o, RIDER_WAITING) = 0;
+                        o->pushOff = Rider_PushOff(o, t, 0);
+                        if (o->pushOff == 0) {
+                            o->waiting = 0;
                         }
                     }
 #ifdef OVL_TM
@@ -550,7 +550,7 @@ s32 Race_Loop(s32 mode, s32 time) {
 #endif
                     continue;
                 }
-                I16(o, RIDER_WAITING) = 0;
+                o->waiting = 0;
                 if (i == 0 && music == 0) {
                     /* off they go */
                     Music_Stop();
@@ -616,7 +616,7 @@ s32 Race_Loop(s32 mode, s32 time) {
         }
 
         DRAW_PANEL(g_RaceStage);
-        BOARD_SOUND(r, I32(r, RIDER_MOVED));
+        BOARD_SOUND(r, r->moved);
         SET_PLACES();
         _race_distances();
 #ifdef OVL_SBC2
@@ -625,8 +625,8 @@ s32 Race_Loop(s32 mode, s32 time) {
 
         switch (g_RaceStage) {
         case 2:
-            if (I32(r, RIDER_SPEED) * 36 / 10 * 17 / 11 < I32(r, RIDER_TOP_SPEED) >> 1) {
-                if (state == resume && I16(*(u8 **)(r + RIDER_START), 0x64) <= 0) {
+            if (r->speed * 36 / 10 * 17 / 11 < r->speeds.topSpeed >> 1) {
+                if (state == resume && *(s16 *)((u8 *)((u8 *)r->start) + 0x64) <= 0) {
                     slow--;
                 }
             } else {
@@ -640,16 +640,16 @@ s32 Race_Loop(s32 mode, s32 time) {
                 g_TimeLimit = Rider_PassCheckpoint2(g_TimeLimit, g_RaceClock * 33);
             }
             for (i = 0; i < 1; i++) {
-                u8 *o = g_Riders[i];
-                s32 n = I16(o, RIDER_CHECKPOINT);
+                Rider *o = g_Riders[i];
+                s32 n = o->checkpoint;
                 s32 left;
 
                 if (n <= 0) {
                     continue;
                 }
-                left = g_TimeLimit - I32(o + (n < 4 ? n : 3) * 4, RIDER_SPLITS);
+                left = g_TimeLimit - o->record.splits[n < 4 ? n : 3];
                 if (left >= 0) {
-                    I32(o, RIDER_TIME_LEFT) = left;
+                    o->timeLeft = left;
                     if (left / 1000 == 10 && last_left / 1000 != 10) {
                         Speaker_Say(SAY_TEN);
                     }
@@ -659,12 +659,12 @@ s32 Race_Loop(s32 mode, s32 time) {
                     g_RaceEnd = 5;
 #endif
                     if (state == resume) {
-                        u16 how = **(u16 **)(o + RIDER_CAMERA);
+                        u16 how = *(u16 *)o->camera;
 
                         if (how != 3 && how != 4) {
                             if (late[i] > 0) {
-                                I32(o, RIDER_VELOCITY) /= 2;
-                                I32(o, RIDER_VELOCITY + 0x8) /= 2;
+                                o->velocity[0] /= 2;
+                                o->velocity[2] /= 2;
                             } else {
                                 g_RaceEnd = 4;
                             }
@@ -674,7 +674,7 @@ s32 Race_Loop(s32 mode, s32 time) {
                         }
                         late[i]--;
                     }
-                    I32(o, RIDER_TIME_LEFT) = 0;
+                    o->timeLeft = 0;
                 }
                 if (i == 0) {
                     last_left = left;
@@ -684,7 +684,7 @@ s32 Race_Loop(s32 mode, s32 time) {
                 s16 *spot = &g_CourseTalk[i * 3];
                 s16 say;
 
-                if (spot[2] != 0 && I16(r, RIDER_LAST_PIECE) == spot[0] && I16(r, 0xEC) != I16(r, RIDER_LAST_PIECE)) {
+                if (spot[2] != 0 && r->last.piece == spot[0] && r->last2.piece != r->last.piece) {
                     say = spot[1];
                     spot[2] = 0;
 #if defined(OVL_BP)
@@ -697,12 +697,12 @@ s32 Race_Loop(s32 mode, s32 time) {
                     }
 #elif defined(OVL_FREE)
                     if (say == 4 || say == 0xD) {
-                        I32(r, RIDER_SIGN) = 0;
+                        r->sign = 0;
                     }
                     Speaker_Say(say);
 #else
                     if (say == -1) {
-                        I32(r, RIDER_SIGN) = 0;
+                        r->sign = 0;
                     }
                     Speaker_Say(say);
 #endif
@@ -710,7 +710,7 @@ s32 Race_Loop(s32 mode, s32 time) {
             }
             /* a background sound along part of two courses */
             if (race->course == 2 || race->course == 9) {
-                s32 at = I16(r, 0x3C);
+                s32 at = r->now.piece;
                 s16 *part = g_WindPieces[race->course];
 
                 if (at >= part[0] && at <= part[1]) {
@@ -730,17 +730,17 @@ s32 Race_Loop(s32 mode, s32 time) {
         case 6:
         case 7:
         case 9:
-            if (I32(r, RIDER_TIME) >= time) {
+            if (r->time >= time) {
                 g_RaceEnd = 3;
             }
             break;
         case 8:
-            if (I32(r, RIDER_TIME) >= time) {
+            if (r->time >= time) {
                 g_RaceEnd = 3;
             }
             Font_SetColorMode(g_BigTextFont, 0, 0x40, 0x40, 0x80);
             Font_SetColorMode(g_BigTextFont, 0, 0x80, 0x80, 0x80);
-            if (I32(r, RIDER_TIME) & 0x30) {
+            if (r->time & 0x30) {
                 Font_SetColorMode(g_BigTextFont, 0, 0x40, 0x40, 0x80);
                 Hud_DrawDemoPicture(g_DrawTable[0]);
                 Text_DrawInGrid(g_DrawTable[0]->org + 3, g_BigTextFont, g_PauseHintText, -1, 0xE, 0);
@@ -755,16 +755,16 @@ s32 Race_Loop(s32 mode, s32 time) {
         Race_DrawFrame(state, resume, -1);
 #endif
 #ifdef ENDS_BY_ITSELF
-        if (resume == 0 && I32(r, RIDER_JUMP_POINTS) >= 0) {
+        if (resume == 0 && r->jumpPoints >= 0) {
             g_RaceEnd = 5;
         }
-        if (faded == 0 && resume == 0 && I32(r, RIDER_IN_JUMP) == -1) {
+        if (faded == 0 && resume == 0 && r->inJump == -1) {
             Music_FadeOut(0x20);
             faded = -1;
         }
 #endif
 #if defined(OVL_BP) || defined(OVL_HP) || defined(ENDS_BY_ITSELF)
-        if (I16(*(u8 **)(r + RIDER_START), 0x66) == 0) {
+        if (*(s16 *)((u8 *)((u8 *)r->start) + 0x66) == 0) {
             g_RaceEnd = 5;
         }
 #endif
@@ -781,33 +781,33 @@ s32 Race_Loop(s32 mode, s32 time) {
     SpuSetKey(0, 0x1880FF);
     switch (g_RaceEnd) {
     case 5: /* finished */
-        I16(r, RIDER_FINISH) = I32(r, RIDER_TIME);
+        r->record.finish = r->time;
 #if defined(OVL_FREE)
         {
             s32 place = 1;
 
             for (i = 1; i < RIDERS; i++) {
-                if (I16(g_Riders[i], RIDER_CHECKPOINT) >= 4) {
+                if (g_Riders[i]->checkpoint >= 4) {
                     place++;
                 }
             }
-            I16(r, RIDER_PLACE) = place;
+            r->place = place;
         }
 #elif defined(OVL_SBC2)
         {
-            u8 *rec = *(u8 **)(r + RIDER_START);
-            s32 mine = I16(rec, 0x66);
+            u8 *rec = (u8 *)r->start;
+            s32 mine = *(s16 *)((u8 *)rec + 0x66);
             s32 place = 1;
 
             for (i = 1; i < 8; i++) {
-                s32 t = I16(g_RacerTimes, i * 0x1288);
+                s32 t = *(s16 *)((u8 *)g_RacerTimes + i * 0x1288);
 
                 if (t > 0 && t < mine) {
                     place++;
                 }
             }
-            I16(r, RIDER_PLACE) = place;
-            I16(rec, 0x58) = place;
+            r->place = place;
+            *(s16 *)((u8 *)rec + 0x58) = place;
         }
 #endif
         res = Rider_PoseAtFinish(r, RIDER2);
@@ -837,7 +837,7 @@ s32 Race_Loop(s32 mode, s32 time) {
         break;
     }
     if (g_RaceStage == 2) {
-        Trick_Clear(*(u8 **)(r + RIDER_TRICK_LIST) + I16(r, RIDER_TRICK_COUNT) * TRICK_SIZE);
+        Trick_Clear((u8 *)r->tricks + r->trickCount * TRICK_SIZE);
     }
     DrawSync(0);
     Heap_Free(g_PacketBuffers[0]);
@@ -845,11 +845,11 @@ s32 Race_Loop(s32 mode, s32 time) {
     Music_Stop();
     SpuSetKey(0, 0x7F0000);
 #ifdef OVL_FREE
-    I16(g_Race, 0x20) = ghost;
+    *(s16 *)((u8 *)g_Race + 0x20) = ghost;
 #endif
     if (g_RaceEnd == 5) {
         for (i = 0; i < RIDERS; i++) {
-            I16(g_Riders[i], RIDER_RECORD_END) = I32(g_Riders[i], RIDER_TIME);
+            g_Riders[i]->record.frames = g_Riders[i]->time;
         }
     }
     res = (s16)res;
@@ -875,7 +875,7 @@ s32 Race_Loop(s32 mode, s32 time) {
     }
 #elif defined(OVL_TM)
     if (res != 0 && g_RaceEnd != 1) {
-        res = Run_NotFinished(I32(r, RIDER_SPLITS + 0x4) - I32(r, RIDER_SPLITS));
+        res = Run_NotFinished(r->record.splits[1] - r->record.splits[0]);
     }
 #else
     res = Champ_AfterRace(g_PlaceNeeded, board_a, board_b);
@@ -888,8 +888,6 @@ s32 Race_Loop(s32 mode, s32 time) {
 #else
 INCLUDE_ASM(OVL_ASM_DIR, Race_Loop);
 #endif
-#undef I16
-#undef I32
 #undef OFF_COURSE
 #undef PUT_BACK
 #undef LEAVE_COURSE

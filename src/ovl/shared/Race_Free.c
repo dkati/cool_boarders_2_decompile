@@ -22,7 +22,7 @@ void Race_Free(void) {
     s32 i;
 
     for (i = 0; i < RIDERS; i++) {
-        SnowSpray_Free(*(void **)(g_Riders[i] + RIDER_SPRAY));
+        SnowSpray_Free(g_Riders[i]->spray);
         Heap_Free(RACE_BLOCKS[i]);
         Heap_Free(g_Riders[i]);
     }

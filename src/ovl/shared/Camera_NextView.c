@@ -1,9 +1,9 @@
 /* for: comb free sbc2 vs */
 #ifdef NON_MATCHING
 /* Go on to the next view of the rider's camera */
-void Camera_NextView(u8 *r) {
-    u8 *c = *(u8 **)(r + RIDER_CAMERA);
-    s32 dir = *(s16 *)(r + RIDER_YAW);
+void Camera_NextView(Rider *r) {
+    u8 *c = (u8 *)r->camera;
+    s32 dir = r->turn.vy;
 
     switch (*(s16 *)c) {
     case 0:
@@ -18,7 +18,7 @@ void Camera_NextView(u8 *r) {
         *(s16 *)c = 0;
         break;
     }
-    if (*(s16 *)(r + RIDER_SWITCH) != 0) {
+    if (r->switched != 0) {
         dir += 0x800; /* riding backwards */
     }
     *(s32 *)(c + 0x118) = dir;

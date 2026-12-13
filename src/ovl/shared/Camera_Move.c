@@ -31,21 +31,21 @@ extern s32 CAM_5();
    cam 8 counts the 4 frames in which the view turns round. hold != 0 keeps the
    picture's roll. Returns what CAM_5 returns, else -1 (0 while the
    start camera runs). */
-s32 Camera_Move(u8 *r, s32 hold) {
-    u8 *cam = *(u8 **)(r + RIDER_CAMERA);
-    s32 turn = *(s16 *)(r + RIDER_WOBBLE_FROM);
-    s32 turn0 = *(s16 *)(r + RIDER_WOBBLE);
+s32 Camera_Move(Rider *r, s32 hold) {
+    u8 *cam = (u8 *)r->camera;
+    s32 turn = r->wobbleFrom;
+    s32 turn0 = r->wobble;
     s32 view = *(s16 *)cam;
     s32 ret = 0;
     s32 roll, n, pose, vx, vz, d;
     MATRIX *m;
-    s16 *ang = (s16 *)(r + RIDER_TILT);
+    s16 *ang = &r->tilt;
     s16 keep;
 #if OVL_RIDER == 0 || OVL_RIDER == 2
     u16 tilt0, tilt1;
 #endif
 
-    if (*(s16 *)(*(u8 **)(r + RIDER_START) + 0x64) >= 0) {
+    if (*(s16 *)((u8 *)r->start + 0x64) >= 0) {
         roll = 0;
         CAM_START(r);
     } else {
@@ -64,7 +64,7 @@ s32 Camera_Move(u8 *r, s32 hold) {
             }
             *(s16 *)(cam + 8) = n;
         }
-        pose = *(s32 *)(r + RIDER_POSE);
+        pose = r->figure.pose;
         if (pose >= 0x2C) {
             pose -= 0x2A;
         }
@@ -83,12 +83,12 @@ s32 Camera_Move(u8 *r, s32 hold) {
             m->t[1] = -1000;
             *(s32 *)(cam + 0x7C) = 0;
             *(s32 *)(cam + 0x34) = 0;
-            *(s32 *)(cam + 0x1A4) = *(s16 *)(r + 0x3C);
+            *(s32 *)(cam + 0x1A4) = r->now.piece;
             *(s32 *)(cam + 0x190) = 0;
             break;
         case 1:
             if (pose == 7) {
-                ang[1] += *(s16 *)(r + RIDER_SWITCH) == 0 ? 0xAA : -0xAA;
+                ang[1] += r->switched == 0 ? 0xAA : -0xAA;
             } else if (pose == 8) {
                 ang[1] = ang[0] + ang[1] - ((ang[0] + ang[1]) >> 2);
             } else {
@@ -96,25 +96,25 @@ s32 Camera_Move(u8 *r, s32 hold) {
             }
             keep = ang[0];
 #if OVL_RIDER == 0 || OVL_RIDER == 2
-            tilt0 = *(u16 *)(r + RIDER_ROLL);
-            tilt1 = *(u16 *)(r + RIDER_PITCH);
-            *(u16 *)(r + RIDER_ROLL) = 0;
-            *(u16 *)(r + RIDER_PITCH) = 0;
+            tilt0 = *(u16 *)&r->turn.vx;
+            tilt1 = *(u16 *)&r->turn.vz;
+            *(u16 *)&r->turn.vx = 0;
+            *(u16 *)&r->turn.vz = 0;
 #endif
             ang[1] = ang[1] << 20 >> 20;
             ang[0] = ang[1];
 #if OVL_RIDER == 0 || OVL_RIDER == 2
-            World_SetTurn((SVECTOR *)(r + RIDER_ROLL));
-            *(u16 *)(r + RIDER_ROLL) = tilt0;
-            *(u16 *)(r + RIDER_PITCH) = tilt1;
+            World_SetTurn(&r->turn);
+            *(u16 *)&r->turn.vx = tilt0;
+            *(u16 *)&r->turn.vz = tilt1;
 #endif
             *(s32 *)(cam + 0x190) = CAM_CLOSE(r, *(s32 *)(cam + 0x190), hold);
             ang[0] = keep;
             break;
         case 0:
         case 6:
-            vx = *(s32 *)(r + RIDER_VELOCITY) >> 6;
-            vz = *(s32 *)(r + RIDER_VELOCITY + 0x8) >> 6;
+            vx = r->velocity[0] >> 6;
+            vz = r->velocity[2] >> 6;
             d = SquareRoot12(vx * vx + vz * vz) * 36 / 10;
             CAM_FAR(r, d * 17 / 11, hold);
             *(s32 *)(cam + 0x190) = 0;
@@ -126,8 +126,8 @@ s32 Camera_Move(u8 *r, s32 hold) {
         if (hold == 0 && *(s16 *)cam != 5) {
             roll = 0;
             if (*(s16 *)cam == 1) {
-                roll = *(s32 *)(r + RIDER_LEAN_SIDE);
-                if (*(s16 *)(r + RIDER_SWITCH) == 0) {
+                roll = r->leanSide;
+                if (r->switched == 0) {
                     roll = -roll;
                 }
                 roll = roll * 3 * 0x78;

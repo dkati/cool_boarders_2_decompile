@@ -4,17 +4,17 @@
 #else
 #define RUN_AGAIN RunRecord_Save2
 #endif
-extern u8 *g_Riders[RIDERS];
+extern Rider *g_Riders[RIDERS];
 extern s32 RUN_AGAIN();
 
 #ifdef NON_MATCHING
 /* Give the player's rider its name / id (4 letters) and start it again */
 void Rider_SetName(u8 *id) {
-    u8 *r = g_Riders[0];
+    Rider *r = g_Riders[0];
     s32 i;
 
     for (i = 0; i < 4; i++) {
-        r[RIDER_RECORD + i] = id[i];
+        ((u8 *)&r->record)[i] = id[i];
     }
     RUN_AGAIN(r);
 }

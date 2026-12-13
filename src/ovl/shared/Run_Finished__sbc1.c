@@ -17,11 +17,11 @@ extern s32 Contest_ShowResults();
 /* End of a run of the contest: write the rider's score and trick into the
    table, rank the riders and show the results. Returns 2 after the first
    run (a second follows), 1 after the second, when points are given. */
-s32 Run_Finished(u8 *r) {
+s32 Run_Finished(Rider *r) {
     ShContest *t = g_Contest;
     s32 who = g_Race->rider;
     s32 run = t->run;
-    u8 *trick = *(u8 **)(r + RIDER_TRICK_LIST);
+    u8 *trick = (u8 *)r->tricks;
     s32 score = *(s32 *)(trick + 0x14);
     char name[2][0x40];
     s32 len[2];

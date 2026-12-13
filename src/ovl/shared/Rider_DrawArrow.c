@@ -24,8 +24,8 @@ extern MATRIX *ScaleMatrix();
    two steps ahead of the rider's (turning at most 0x5B a frame from prev),
    grow it in over 12 frames (*grow counts up while dir == -1, down
    otherwise; hold freezes it), draw obj. Returns the new angle. */
-s32 Rider_DrawArrow(u_long *ot, s32 *grow, s32 hold, u8 *r, u8 *obj, s32 prev, s32 dir, s32 shift) {
-    u8 *cam = *(u8 **)(r + RIDER_CAMERA);
+s32 Rider_DrawArrow(u_long *ot, s32 *grow, s32 hold, Rider *r, u8 *obj, s32 prev, s32 dir, s32 shift) {
+    u8 *cam = (u8 *)r->camera;
     s16 mode = *(s16 *)(cam + 0);
     s16 mode_was = *(s16 *)(cam + 2);
     s32 view[8];
@@ -50,10 +50,10 @@ s32 Rider_DrawArrow(u_long *ot, s32 *grow, s32 hold, u8 *r, u8 *obj, s32 prev, s
 #endif
     GsSetProjection(400);
     GsSetRefView2(view);
-    n = *(s16 *)(r + RIDER_LAST_PIECE);
+    n = r->last.piece;
     for (i = 0; i < 3; i++) {
-        if (n < *(s16 *)(r + 0x14 + i * 2)) {
-            n = *(s16 *)(r + 0x14 + i * 2);
+        if (n < r->pieceTurn[i]) {
+            n = r->pieceTurn[i];
         }
     }
     for (k = 0; k < 2; k++) {
@@ -65,12 +65,12 @@ s32 Rider_DrawArrow(u_long *ot, s32 *grow, s32 hold, u8 *r, u8 *obj, s32 prev, s
         }
     }
     t = (s16 *)(g_CoursePieces + n * 0x38);
-    a = ratan2(*(s32 *)(r + RIDER_LAST_POS) - ((s32 *)t)[0], *(s32 *)(r + 0x8C) - ((s32 *)t)[2]) - *(s16 *)(cam + 0x2E);
+    a = ratan2(r->last.pos[0] - ((s32 *)t)[0], r->last.pos[2] - ((s32 *)t)[2]) - *(s16 *)(cam + 0x2E);
     if (mode == 1 || mode == 5) {
-        if (*(s16 *)(r + RIDER_SWITCH) == 0) {
-            a = a - *(s16 *)(r + RIDER_YAW);
+        if (r->switched == 0) {
+            a = a - r->turn.vy;
         } else {
-            a = a + 0x800 - *(s16 *)(r + RIDER_YAW);
+            a = a + 0x800 - r->turn.vy;
         }
     }
     a = (-a << 20) >> 20;

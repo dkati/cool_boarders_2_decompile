@@ -9,7 +9,7 @@ extern SkyColours SKY_COLOURS[];
 extern s32 g_RefreshesPerFrame; /* screen refreshes per frame */
 extern s16 g_ScreenLayout[10];
 extern s16 g_BackCourse;
-extern u8 *g_Riders[RIDERS];
+extern Rider *g_Riders[RIDERS];
 extern void Hud_DrawSigns();
 extern s32 Rider_DrawView();
 extern void Scenery_ScrollStrip();
@@ -33,7 +33,7 @@ void Race_DrawFrame(s32 paused, s32 mode, s32 draw) {
     }
 #endif
 #ifdef SLOW_REPLAY
-    if (mode == 3 && *(s16 *)(g_Riders[0] + 0x96) == 0) {
+    if (mode == 3 && g_Riders[0]->last.air == 0) {
         g_RefreshesPerFrame = 2;
     }
 #endif

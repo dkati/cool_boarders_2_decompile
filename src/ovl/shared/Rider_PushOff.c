@@ -4,14 +4,14 @@ extern void SoundQueue_AddEffect();
 extern void StartLights_ShowGo(s16 mode);
 extern void StartLights_ShowReady(s16 mode);
 extern void Speaker_Say();  /* start a tune */
-extern void Rider_SetPose2(u8 *r, s32 pose, s32 a2, s32 from);
+extern void Rider_SetPose2(Rider *r, s32 pose, s32 a2, s32 from);
 
 #ifdef NON_MATCHING
 /* One frame of the pose before a run; t counts down (-1 starts at 0x82, -2 at
    0x46). Poses 0x60, 0x61, 0x62 and the stance; player 1 gets the sounds.
    With hold, t stops at 0x47. Returns the new t. */
-s32 Rider_PushOff(u8 *r, s32 t, s32 hold) {
-    s8 who = r[RIDER_WHO];
+s32 Rider_PushOff(Rider *r, s32 t, s32 hold) {
+    s8 who = (u8)r->who;
 
     if (t == -1) {
         t = 0x82;
@@ -25,14 +25,14 @@ s32 Rider_PushOff(u8 *r, s32 t, s32 hold) {
         }
     } else if (t >= 0x29) {
         if (t == 0x46) {
-            *(s32 *)(r + RIDER_START_SIGN) = 0;
+            r->startSign = 0;
             if (who <= 0) {
                 SoundQueue_AddEffect(0x10, 0x80);
 #ifdef OVL_TM
                 Speaker_Say(1);
 #else
                 Speaker_Say(0);
-                g_StartLightLane2 = (*(u16 *)(*(u8 **)(r + RIDER_START) + 0x58) & 1) ? 1 : 2;
+                g_StartLightLane2 = (*(u16 *)((u8 *)r->start + 0x58) & 1) ? 1 : 2;
                 StartLights_ShowReady(g_StartLightLane2);
 #endif
             }
@@ -41,7 +41,7 @@ s32 Rider_PushOff(u8 *r, s32 t, s32 hold) {
     } else if (t < 0x1F) {
         if (t == 0x1E) {
             StartLights_ShowGo(g_StartLightLane2);
-            World_SetTurn((SVECTOR *)(r + RIDER_ROLL));
+            World_SetTurn(&r->turn);
             Rider_Push2(r, 0);
             if (who <= 0) {
                 SoundQueue_AddEffect(0x19, 0x80);
@@ -52,7 +52,7 @@ s32 Rider_PushOff(u8 *r, s32 t, s32 hold) {
 #endif
             }
         }
-        Rider_SetPose2(r, t < 0xB ? *(s16 *)(r + RIDER_SWITCH) + 0x24 : 0x62, 1, -1);
+        Rider_SetPose2(r, t < 0xB ? r->switched + 0x24 : 0x62, 1, -1);
     }
     return t - 1;
 }

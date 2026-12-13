@@ -10,7 +10,7 @@ typedef struct { s16 x, y, z, w; } S8006F13C_SV;
    hit counts), 1 = things on the course (the first one). Pushes the rider
    along the wall, depending on the wall type (RIDER_ZONE / RIDER_ZONE2, left there
    by Wall_FindEdge), and returns that type, 0 for no hit. */
-s32 Rider_HitCourseEdge(u8 *r, s32 *a, s32 *b, s32 idx, s32 kind) {
+s32 Rider_HitCourseEdge(Rider *r, s32 *a, s32 *b, s32 idx, s32 kind) {
     s32 tri[4];
     S8006F13C_SV from[2]; /* a and b, relative to the triangle's corner */
     S8006F13C_SV w0[4], w1[4], move, wall;
@@ -40,7 +40,7 @@ s32 Rider_HitCourseEdge(u8 *r, s32 *a, s32 *b, s32 idx, s32 kind) {
                 best = d;
                 hit = i;
             }
-            type = *(s16 *)(r + RIDER_ZONE);
+            type = r->zone;
         } else if (kind == 1) {
             list = *(s32 **)(t + 0x2C);
             if (list != NULL && list[2] != 0) {
@@ -49,7 +49,7 @@ s32 Rider_HitCourseEdge(u8 *r, s32 *a, s32 *b, s32 idx, s32 kind) {
                     best = d;
                     hit = i;
                 }
-                type = *(s16 *)(r + RIDER_ZONE2);
+                type = r->zone2;
             }
         }
     }

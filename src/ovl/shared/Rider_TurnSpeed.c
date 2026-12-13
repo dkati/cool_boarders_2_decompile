@@ -1,13 +1,12 @@
-#define W(o) (*(s32 *)((u8 *)p + (o)))
 
 #ifdef NON_MATCHING
 /* Turn the rider's speed towards the way he faces, by at most maxturn;
    the speed drops with the angle (more if div is small). -1 if facing
    forwards (within 90 degrees). */
-s32 Rider_TurnSpeed(void *p, s32 maxturn, s32 div) {
-    s32 vx = W(RIDER_VELOCITY);
-    s32 vz = W(RIDER_VELOCITY + 0x8);
-    u16 dir = *(u16 *)((u8 *)p + 0x1DA);
+s32 Rider_TurnSpeed(Rider *p, s32 maxturn, s32 div) {
+    s32 vx = p->velocity[0];
+    s32 vz = p->velocity[2];
+    u16 dir = *(u16 *)&p->turn.vy;
     s32 sp = SquareRoot12((vx >> 6) * (vx >> 6) + (vz >> 6) * (vz >> 6));
     s32 a = ratan2(-vx, -vz);
     s32 d = ((a - (s16)dir) << 20) >> 20;
@@ -38,11 +37,10 @@ s32 Rider_TurnSpeed(void *p, s32 maxturn, s32 div) {
     } else {
         ang = (((s16)dir - 0x800) << 20) >> 20;
     }
-    W(RIDER_VELOCITY) = -(sp * rsin(ang)) >> 12;
-    W(RIDER_VELOCITY + 0x8) = -(sp * rcos(ang)) >> 12;
+    p->velocity[0] = -(sp * rsin(ang)) >> 12;
+    p->velocity[2] = -(sp * rcos(ang)) >> 12;
     return -(ad < 0x400);
 }
-#undef W
 #else
 INCLUDE_ASM(OVL_ASM_DIR, Rider_TurnSpeed);
 #endif

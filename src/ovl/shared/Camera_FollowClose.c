@@ -9,8 +9,8 @@ extern long catan();
    the landing bump (returns the frames left). Yaw follows the rider's
    heading by at most 0xAA a frame (at once in the air). hold != 0 keeps
    the angles. Then the camera matrix is built with the rider's tilt. */
-s32 Camera_FollowClose(u8 *r, s32 bounce, s32 hold) {
-    u8 *cam = *(u8 **)(r + RIDER_CAMERA);
+s32 Camera_FollowClose(Rider *r, s32 bounce, s32 hold) {
+    u8 *cam = (u8 *)r->camera;
     s16 pitch = *(s16 *)(cam + 0x114);
     s32 yaw = *(s32 *)(cam + 0x118);
     s16 *h = *(s16 **)(cam + 0x110);
@@ -25,16 +25,16 @@ s32 Camera_FollowClose(u8 *r, s32 bounce, s32 hold) {
         if (i < 4) {
             pt += i * 6;
         }
-        v.vx = *(s32 *)(r + RIDER_POS) - pt[0];
-        v.vy = *(s32 *)(r + 0x30) - pt[1];
-        v.vz = *(s32 *)(r + 0x34) - pt[2];
+        v.vx = r->now.pos[0] - pt[0];
+        v.vy = r->now.pos[1] - pt[1];
+        v.vz = r->now.pos[2] - pt[2];
         World_TurnBackLong(&v, &v);
         dist = Vector_Length((s16)v.vx, (s16)v.vz);
         if (v.vz > 0) {
             dist = -dist;
         }
         a = dist != 0 ? catan((v.vy << 12) / dist) : 0;
-        if (*(s16 *)(r + RIDER_SWITCH) != 0) {
+        if (r->switched != 0) {
             a = -a;
         }
         tg = (a * 3600) >> 12;
@@ -145,9 +145,9 @@ s32 Camera_FollowClose(u8 *r, s32 bounce, s32 hold) {
         if (pitch < -800) {
             pitch = -800;
         }
-        head = *(s16 *)(r + RIDER_SWITCH) == 0 ? *(s16 *)(r + RIDER_YAW) : *(s16 *)(r + RIDER_YAW) - 0x800;
+        head = r->switched == 0 ? r->turn.vy : r->turn.vy - 0x800;
         d = ((head - yaw) << 20) >> 20;
-        if ((*(s16 *)(r + RIDER_AIR) != 0 && *(s32 *)(r + RIDER_SPIN) != 0) || (u32)(d + 0xA9) < 0x153) {
+        if ((r->now.air != 0 && r->spin != 0) || (u32)(d + 0xA9) < 0x153) {
             yaw = head;
         } else if (d > 0) {
             yaw += 0xAA;
@@ -158,20 +158,20 @@ s32 Camera_FollowClose(u8 *r, s32 bounce, s32 hold) {
     }
     *m = g_IdentityMatrix;
     px = (pitch << 16) / 57600;
-    tilt = *(s16 *)(r + RIDER_SWITCH) == 0 ? *(s16 *)(r + RIDER_TILT) : -*(s16 *)(r + RIDER_TILT);
+    tilt = r->switched == 0 ? r->tilt : -r->tilt;
     *(s16 *)(cam + 0x2C) = px + tilt;
     *(s16 *)(cam + 0x2E) = 0;
     *(s16 *)(cam + 0x30) = 0;
     RotMatrixX(px, m);
-    RotMatrixY(yaw - *(s16 *)(r + RIDER_TILT + 4), m);
-    RotMatrixX(*(s16 *)(r + RIDER_TILT), m);
-    RotMatrixY(*(s16 *)(r + RIDER_TILT + 4), m);
+    RotMatrixY(yaw - r->tiltYaw, m);
+    RotMatrixX(r->tilt, m);
+    RotMatrixY(r->tiltYaw, m);
     *(s32 *)(cam + 0x7C) = 0;
     *(s32 *)(cam + 0x34) = 0;
     *(s16 *)(cam + 0x114) = pitch;
     *(s32 *)(cam + 0x118) = yaw;
     m->t[1] = -*(s16 *)(cam + 0x84) - *(s32 *)(cam + 0x10);
-    *(s32 *)(cam + 0x1A4) = *(s16 *)(r + 0x3C);
+    *(s32 *)(cam + 0x1A4) = r->now.piece;
     return bounce;
 }
 #else

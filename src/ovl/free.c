@@ -89,11 +89,11 @@ extern void Speaker_Say(); /* start a tune */
    course's three lists (time, trick points, total points), another if not.
    The total is the trick points plus 2500, 1 for each 20 units of time under
    the time to beat, and 500 without a fall or -10 for each. */
-void Run_PlayTune(u8 *r) {
+void Run_PlayTune(Rider *r) {
     CourseRecords *rec = &g_SetupBlock.courseRec[g_Race->course];
-    u8 *track = *(u8 **)(r + RIDER_TRICK_LIST);
-    s32 time = *(s32 *)(r + RIDER_SPLITS + 0xC);
-    s32 falls = *(s16 *)(r + RIDER_FALLS);
+    u8 *track = (u8 *)r->tricks;
+    s32 time = r->record.splits[3];
+    s32 falls = r->record.falls;
     s32 tricks = 0;
     s32 total, i;
 

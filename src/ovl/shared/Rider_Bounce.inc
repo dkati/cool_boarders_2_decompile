@@ -8,41 +8,39 @@ static const s16 s_WallHardness[5][3] = {
 };
 
 /* A fall begins (how: the kind of fall) */
-static void Rider_FallFromWall(u8 *r, u8 *mid, u8 *late, s32 len, s32 how) {
-    if (*(s32 *)(r + RIDER_FALL) == 0) {
-        *(s32 *)(r + RIDER_FALL) = len;
-        *(s32 *)(r + RIDER_FALL_KIND) = how;
-        *(s32 *)(late + 0x48FC) = *(s32 *)(late + 0x48F8);
-        if (*(s16 *)(late + 0x4918) != 0 && **(s16 **)(r + RIDER_CAMERA) != 3) {
-            ++*(u16 *)(mid + 0xCD6); /* falls in this race */
+static void Rider_FallFromWall(Rider *r, s32 len, s32 how) {
+    if (r->fall == 0) {
+        r->fall = len;
+        r->fallKind = how;
+        r->fallSpeed = r->speed;
+        if (r->countFalls != 0 && r->camera->view != 3) {
+            ++*(u16 *)&r->record.falls; /* falls in this race */
         }
     }
 }
 
 /* Bounce off a wall: the rider going in direction dir hits one that runs
    along nrm. Turns and slows the rider, and, by speed, angle and kind of
-   wall, makes it stagger or fall. mid and late = r plus how far this
-   overlay's middle and late fields are moved. */
-static void Rider_BounceCommon(u8 *r, u8 *mid, u8 *late, SVECTOR *dir, SVECTOR *nrm, s32 kind) {
-    s16 state = **(s16 **)(r + RIDER_CAMERA);
-    u8 voice = late[0x491F];
-    s32 num = (s8)late[0x491E];
-    u8 *in = r + RIDER_FALL_KIND;
+   wall, makes it stagger or fall. */
+static void Rider_BounceCommon(Rider *r, SVECTOR *dir, SVECTOR *nrm, s32 kind) {
+    s16 state = r->camera->view;
+    u8 voice = r->sound;
+    s32 num = (s8)(u8)r->who;
     s32 back, fast, wall, ang, side, out, x, z, kmh, deg, adeg, type, snd, yell = -1;
     s32 i, what, score, col, keep, turn, v;
 
-    if (*(s16 *)(mid + 0xC54) == 0) {
+    if (r->switched == 0) {
         ang = ratan2(-dir->vx, -dir->vz);
     } else {
         ang = ratan2(dir->vx, dir->vz);
     }
-    ang = ((ang - *(s16 *)(r + RIDER_YAW)) << 20) >> 20;
+    ang = ((ang - r->turn.vy) << 20) >> 20;
     back = ang < -0x400 || ang > 0x400;
     fast = SquareRoot0(dir->vx * dir->vx + dir->vz * dir->vz) * 480;
     wall = ratan2(nrm->vx, nrm->vz);
     ang = ratan2(dir->vx, dir->vz);
-    x = *(s32 *)(late + 0x48E8) >> 6;
-    z = *(s32 *)(late + 0x48F0) >> 6;
+    x = r->velocity[0] >> 6;
+    z = r->velocity[2] >> 6;
     v = SquareRoot12(x * x + z * z);
     ang = ((ang - wall) << 20) >> 20;
     out = wall - ang;
@@ -132,36 +130,36 @@ static void Rider_BounceCommon(u8 *r, u8 *mid, u8 *late, SVECTOR *dir, SVECTOR *
     }
     /* turn: slow and shallow hits leave the rider's direction alone */
     if (deg < (col == 2 ? 45 : 60)) {
-        turn = col == 0 ? *(s16 *)(r + RIDER_YAW) : out;
+        turn = col == 0 ? r->turn.vy : out;
     } else {
-        *(s16 *)(in + 0x2C) = 90;
+        r->backwards = 90;
         turn = out - 0x800;
         col = 2;
     }
     if (col != 0) {
-        if (*(s16 *)(mid + 0xC54) == 0) {
+        if (r->switched == 0) {
             turn -= 0x800;
         }
         if (back) {
             turn -= 0x800;
         }
     }
-    if (*(s16 *)(in + 0x3A) == 0) {
-        *(s16 *)(r + RIDER_YAW) = (turn << 20) >> 20;
+    if (r->lastHit == 0) {
+        r->turn.vy = (turn << 20) >> 20;
     }
     switch (what) {
     case 1:
-        *(s16 *)(in + 0xE) = side <= 0x400 ? 30 : -30;
-        *(s16 *)(in + 0xC) = *(s16 *)(in + 0xE);
+        r->wobbleFrom = side <= 0x400 ? 30 : -30;
+        r->wobble = r->wobbleFrom;
         yell = HIT_YELL;
         break;
     case 2:
-        *(s16 *)(in + 0xE) = side <= 0x400 ? 15 : -15;
-        *(s16 *)(in + 0xC) = *(s16 *)(in + 0xE);
+        r->wobbleFrom = side <= 0x400 ? 15 : -15;
+        r->wobble = r->wobbleFrom;
         yell = HIT_YELL;
         break;
     case 3:
-        Rider_FallFromWall(r, mid, late, 1, side <= 0x400 ? 2 : 1);
+        Rider_FallFromWall(r, 1, side <= 0x400 ? 2 : 1);
         if (voice != 0) {
             SoundQueue_AddEffect(7, voice);
         }
@@ -169,30 +167,30 @@ static void Rider_BounceCommon(u8 *r, u8 *mid, u8 *late, SVECTOR *dir, SVECTOR *
         break;
     case 4:
     case 5:
-        Rider_FallFromWall(r, mid, late, 2, what == 4 ? 3 : 4);
+        Rider_FallFromWall(r, 2, what == 4 ? 3 : 4);
         if (voice != 0) {
             SoundQueue_AddEffect(8, voice);
         }
         break;
     }
     if (num == 0 && voice != 0 && state != 3 && yell >= 0) {
-        HIT_CRY(yell, (*(u8 **)(late + 0x4920))[3]);
+        HIT_CRY(yell, ((u8 *)r->start)[3]);
     }
-    *(s32 *)(in + 0x14) = 0;
-    *(s32 *)(in + 0x10) = 0;
-    if (*(s16 *)(in + 0x3A) == 0) {
-        *(s32 *)(in + 0x20) = 0;
+    r->spin = 0;
+    r->flip = 0;
+    if (r->lastHit == 0) {
+        r->crouched = 0;
     }
     v = v * keep / 10000;
     if (v < 0x3983) {
         v = 0x3983;
     }
     v >>= 6;
-    *(s32 *)(late + 0x48E8) = v * (rsin(out) >> 6);
-    *(s32 *)(late + 0x48F0) = v * (rcos(out) >> 6);
-    x = *(s32 *)(late + 0x48E8) >> 6;
-    z = *(s32 *)(late + 0x48F0) >> 6;
-    *(s32 *)(late + 0x48F8) = SquareRoot12(x * x + z * z);
+    r->velocity[0] = v * (rsin(out) >> 6);
+    r->velocity[2] = v * (rcos(out) >> 6);
+    x = r->velocity[0] >> 6;
+    z = r->velocity[2] >> 6;
+    r->speed = SquareRoot12(x * x + z * z);
     if (snd >= 0 && HIT_WAIT == 0 && num == 0 && state != 3) {
         SoundQueue_AddEffect(snd, voice);
         HIT_WAIT = 15;
@@ -200,5 +198,5 @@ static void Rider_BounceCommon(u8 *r, u8 *mid, u8 *late, SVECTOR *dir, SVECTOR *
     if (num <= 0) {
         g_WallsMissed = 0;
     }
-    *(s16 *)(in + 0x3C) = -1;
+    r->hit = -1;
 }

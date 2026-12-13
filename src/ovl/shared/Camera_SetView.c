@@ -28,9 +28,9 @@ extern s32 g_OneView; /* 1: the screen is not split */
 /* Set the rider's camera to view 0-6: 0 and 4 behind him, 1 from the front
    (or his eyes), 5 standing still where he was. Only the player's rider sets
    the projection. */
-void Camera_SetView(u8 *r, u32 view) {
-    S80060940 *c = *(S80060940 **)(r + RIDER_CAMERA);
-    s32 player = *(s8 *)(r + RIDER_WHO) <= 0;
+void Camera_SetView(Rider *r, u32 view) {
+    S80060940 *c = (S80060940 *)r->camera;
+    s32 player = r->who <= 0;
 
     if (view > 6) {
         return;
@@ -48,9 +48,9 @@ void Camera_SetView(u8 *r, u32 view) {
     c->turn = 0;
     c->super = c->base;
     if (view == 5) {
-        c->from[0] = *(s32 *)(r + 4);
-        c->from[1] = (*(s32 *)(r + 8) + *(s32 *)(r + 0x30)) >> 1;
-        c->from[2] = *(s32 *)(r + 0xC);
+        c->from[0] = r->piecePos[0];
+        c->from[1] = (r->piecePos[1] + r->now.pos[1]) >> 1;
+        c->from[2] = r->piecePos[2];
         c->super = NULL;
     }
     if (player) {

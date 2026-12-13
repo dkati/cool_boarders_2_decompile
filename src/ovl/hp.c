@@ -234,7 +234,7 @@ extern s32 Trick_AddUp();
 /* Points of a jump for the judges, into v: landing angle, the grab of each of
    the two hands (the second counts 1.5x), height, speed against the top
    speed, spin and flip. Then this jump's record and the sum. */
-s32 Trick_CountPoints2(u8 *r, u8 *v) {
+s32 Trick_CountPoints2(Rider *r, u8 *v) {
     s32 d, i, k, s, pct, n;
 
     d = *(s32 *)(v + TRICK_FROM_Z);
@@ -246,14 +246,14 @@ s32 Trick_CountPoints2(u8 *r, u8 *v) {
     }
     v[TRICK_LANDING] = g_PipeLandingPoints[d >> 7];
     for (i = 0; i < 2; i++) {
-        s = *(s16 *)(r + RIDER_TRICKS + 0x2 + i * 4);
+        s = r->grabs[i][1];
         if (s == 0) {
-            s = *(s16 *)(r + RIDER_TRICKS + i * 4);
+            s = r->grabs[i][0];
         }
         *(s16 *)(v + TRICK_GRAB1 + i * 2) = -1;
         if (s >= 0) {
             for (k = 0; k < 13; k++) {
-                if (s == *(s16 *)(r + RIDER_COMMANDS + 0x6 + k * 0x48)) {
+                if (s == r->commands[k].trick) {
                     *(s16 *)(v + TRICK_GRAB1 + i * 2) = k;
                     break;
                 }
@@ -262,9 +262,9 @@ s32 Trick_CountPoints2(u8 *r, u8 *v) {
             v[TRICK_GRABS + i] = i != 0 ? s + s / 2 : s;
         }
     }
-    v[TRICK_HOLD] = v[TRICK_GRABS] != 0 ? *(s32 *)(r + RIDER_TRICK_HELD) + 20 : 0;
+    v[TRICK_HOLD] = v[TRICK_GRABS] != 0 ? r->trickHeld + 20 : 0;
     *(s16 *)(v + TRICK_LENGTH) = *(u32 *)(v + TRICK_FROM_X) >> 8;
-    pct = *(s32 *)(v + TRICK_TAKEOFF) * 100 / *(s32 *)(r + RIDER_BOARD + 0x20);
+    pct = *(s32 *)(v + TRICK_TAKEOFF) * 100 / r->speeds.topSpeed;
     if (pct < 50) {
         k = pct / 10;
     } else {
@@ -274,7 +274,7 @@ s32 Trick_CountPoints2(u8 *r, u8 *v) {
         k = (pct - 50) / 5 + 5;
     }
     v[TRICK_SPEED] = g_PipeSpeedPoints[k];
-    s = *(s32 *)(r + RIDER_HALF_TURNS); /* half turns; the first one is free */
+    s = r->halfTurns; /* half turns; the first one is free */
     *(s16 *)(v + TRICK_HALF_TURNS) = s;
     if (s != 0) {
         s = s < 0 ? s + 1 : s - 1;
@@ -289,24 +289,24 @@ s32 Trick_CountPoints2(u8 *r, u8 *v) {
     }
     /* backwards into the jump or out of it, by the wall */
     if (*(s16 *)(v + TRICK_LIP) == 0) {
-        v[TRICK_BACKSIDE] = *(s32 *)(r + RIDER_START_SWITCH) == 0 ? 30 : 0;
+        v[TRICK_BACKSIDE] = r->startSwitched == 0 ? 30 : 0;
         v[TRICK_ALLEYOOP] = s < 0 ? 30 : 0;
     } else {
-        v[TRICK_BACKSIDE] = *(s32 *)(r + RIDER_START_SWITCH) != 0 ? 30 : 0;
+        v[TRICK_BACKSIDE] = r->startSwitched != 0 ? 30 : 0;
         v[TRICK_ALLEYOOP] = s > 0 ? 30 : 0;
     }
-    s = *(s32 *)(r + RIDER_FLIPS);
+    s = r->flips;
     *(s16 *)(v + TRICK_FLIPS) = s;
     *(s16 *)(v + TRICK_FLIP) = (s >= 0 ? s : -s) * 25 * 16;
-    if (*(s32 *)(r + RIDER_HALF_TURNS) != 0 && *(s32 *)(r + RIDER_FLIPS) != 0) {
+    if (r->halfTurns != 0 && r->flips != 0) {
         *(s16 *)(v + TRICK_BOTH) = *(s16 *)(v + TRICK_WOUND_UP) != 0 ? 100 : 50;
     }
-    if (v[TRICK_FAKIE] == 0 && *(s16 *)(v + TRICK_SPIN) == 0 && *(s16 *)(r + RIDER_SWITCH) != 0) {
+    if (v[TRICK_FAKIE] == 0 && *(s16 *)(v + TRICK_SPIN) == 0 && r->switched != 0) {
         v[TRICK_TO_FAKIE] = 40;
     }
-    Judges_RecordJump(v, g_JudgedJump, *(u8 **)(r + RIDER_TRICK_LIST) + (*(s16 *)(r + RIDER_TRICK_COUNT) - 1) * TRICK_SIZE);
-    Judges_RecordLanding(v, g_JudgedJump, *(s32 *)(r + RIDER_FALL) == 0 ? -1 : 0);
-    if (*(s32 *)(r + RIDER_FALL) != 0) {
+    Judges_RecordJump(v, g_JudgedJump, (u8 *)r->tricks + (r->trickCount - 1) * TRICK_SIZE);
+    Judges_RecordLanding(v, g_JudgedJump, r->fall == 0 ? -1 : 0);
+    if (r->fall != 0) {
         Trick_LosePoints(v);
     }
     return Trick_AddUp(v);

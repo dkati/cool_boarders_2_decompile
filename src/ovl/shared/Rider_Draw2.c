@@ -2,7 +2,6 @@
 #if !defined(OVL_SBC1) && !defined(OVL_SBC2)
 #define VIEW_SCALED /* SBC1 and SBC2 draw one size only */
 #endif
-#define W(o) (*(s32 *)(r + (o)))
 extern s32 g_DepthShift;      /* ordering-table shift */
 extern s32 g_RiderSizes2[];        /* model scale per size */
 extern void Rider_RefreshParts2();
@@ -17,10 +16,10 @@ extern MATRIX *ScaleMatrix();
 /* Draw the rider model: scale its root matrix for the size, sort each body
    part (back to front unless RIDER_SWITCH is set), then the board and the
    rest one ordering-table step nearer; the root matrix is put back */
-void Rider_Draw2(ShGsOT *ot, u8 *r, s32 size) {
-    s32 n = W(RIDER_FIGURE + 4);
-    u8 *parts = *(u8 **)(r + RIDER_FIGURE);
-    s16 fwd = *(s16 *)(r + RIDER_SWITCH);
+void Rider_Draw2(ShGsOT *ot, Rider *r, s32 size) {
+    s32 n = r->figure.list.count;
+    u8 *parts = r->figure.list.items;
+    s16 fwd = r->switched;
     MATRIX ls, lw;
 #ifdef VIEW_SCALED
     MATRIX save;
@@ -32,13 +31,13 @@ void Rider_Draw2(ShGsOT *ot, u8 *r, s32 size) {
 
     shift = g_DepthShift + 3;
 #ifdef VIEW_SCALED
-    save = *(MATRIX *)(r + RIDER_MATRIX);
+    save = r->coord.coord;
     memset(&s, 0, sizeof(s));
     s.vx = g_RiderSizes2[size];
     s.vy = g_RiderSizes2[size];
     s.vz = g_RiderSizes2[size];
     s2 = s;
-    ScaleMatrix((MATRIX *)(r + RIDER_MATRIX), &s2);
+    ScaleMatrix(&r->coord.coord, &s2);
 #endif
     Rider_RefreshParts2(r);
     for (i = 0; i < n; i++) {
@@ -53,16 +52,15 @@ void Rider_Draw2(ShGsOT *ot, u8 *r, s32 size) {
             GsSortObject3(o, ot, shift);
         }
     }
-    GsGetLs(r + RIDER_COORD, &ls);
+    GsGetLs(&r->coord, &ls);
     GsSetLsMatrix(&ls);
     ot->org += 4;
     Shadow_Draw(ot, r, shift);
     ot->org -= 4;
 #ifdef VIEW_SCALED
-    *(MATRIX *)(r + RIDER_MATRIX) = save;
+    r->coord.coord = save;
 #endif
 }
-#undef W
 #else
 INCLUDE_ASM(OVL_ASM_DIR, Rider_Draw2);
 #endif

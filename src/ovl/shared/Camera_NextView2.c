@@ -3,10 +3,10 @@
 #ifdef NON_MATCHING
 /* Go on to the next view of the camera at RIDER_CAMERA (as Camera_NextView does),
    turned round when the rider goes backwards */
-void Camera_NextView2(u8 *r) {
-    s16 *cam = *(s16 **)(r + RIDER_CAMERA);
+void Camera_NextView2(Rider *r) {
+    s16 *cam = (s16 *)r->camera;
     s32 view = cam[0];
-    s32 turn = *(s16 *)(r + RIDER_YAW);
+    s32 turn = r->turn.vy;
 
     switch (view) {
     case 0:
@@ -22,7 +22,7 @@ void Camera_NextView2(u8 *r) {
         break;
     }
     cam[0] = view;
-    if (*(s16 *)(r + RIDER_SWITCH) != 0) {
+    if (r->switched != 0) {
         turn += 0x800;
     }
     *(s32 *)((u8 *)cam + 0x118) = turn;

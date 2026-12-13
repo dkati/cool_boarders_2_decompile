@@ -147,16 +147,6 @@ extern void *g_DigitSprites;
 extern void *g_DigitModes;
 extern void *g_DigitSizes;
 
-/* The run record of a rider, saved and restored as a whole: 0x14 bytes of
-   head, REC_TRACKS tracks of 0x34 bytes, the sums (REC_SUMS) and the times.
-   HP has room for far more tracks, so its record is 0x44B0 bytes. */
-#define REC_TRACKS BY_RIDER(6, 6, 6, 0x31)
-#define REC_SUMS (0x14 + REC_TRACKS * 0x34)
-#define REC_SIZE (REC_SUMS + 0x3AA8)
-typedef struct {
-    s32 w[REC_SIZE / 4];
-} ShBlock3BF4;
-
 /* An ordering table header (really a GsOT: unk4 is its first entry, so
    unk4 + 0xC is entry 3 and unk4 + 0x1FFC the last of 0x800) */
 typedef struct {
@@ -214,24 +204,30 @@ typedef struct {
     s32 count;
 } S8009797C;
 
+/* The list of the parts of a figure (Parts_Find and friends) */
+typedef struct {
+    void *items;
+    s32 count, max;
+} PartList;
+
 /* An animated figure (Figure_Init sets it up) */
 typedef struct {
     u8 pad0[0x1C];
     s32 unk1C;
 } S80065428_E;
 typedef struct {
-    u8 pad0[0xC];
+    PartList list;
     u8 *model;
     void *items, *data; /* 0x10, Parts_Init */
     u8 *params;
     void **lists[101];  /* 0x1C, the animations */
-    s32 *unk1B0;
+    s32 *partNumbers;
     s32 count[101];     /* 0x1B4 */
     s32 start[101];     /* 0x348 */
-    s32 unk4DC, unk4E0, unk4E4, unk4E8;
-    s16 unk4EC;
+    s32 framesLeft, pose, frame, play;
+    s16 rootTurned;
     s16 pad4EE;
-    S80065428_E *unk4F0;
+    S80065428_E *root;
 } S80065428;
 
 /* A jump with its tricks and points (the places are TRICK_... in rider.h) */
@@ -252,6 +248,8 @@ typedef struct {
     s16 lip;
     s16 pad32;
 } ShTrick; /* 0x34 */
+
+#include "ovl/rider_types.h"
 
 #if defined(OVL_SBC1) || defined(OVL_SBC2)
 /* The contest (big air: two runs each, with the name of the trick in two lines)
@@ -347,7 +345,7 @@ extern s32 g_RaceFlags;
 
 /* The riders (1, 2 or 3). Their structure is
    laid out differently in BP, so files cast it to their own type. */
-extern u8 *g_Riders[RIDERS];
+extern Rider *g_Riders[RIDERS];
 
 /* Colours of each course: what the screen is cleared with, then the sky's. The two-player race
    has a table that starts at the sky's colour. */

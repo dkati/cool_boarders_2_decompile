@@ -35,7 +35,7 @@ extern void DrawTable_Init();
 extern ShContest *g_Contest;
 extern s16 g_ChampBoards[];     /* boards: [second half of the game][course][rider] */
 extern u8 g_Racers[];      /* the 8 riders' records of 0x1288 bytes */
-extern u8 *g_Riders[RIDERS];
+extern Rider *g_Riders[RIDERS];
 extern s32 g_HardMode2;
 extern u8 *g_PlacePace;
 extern u8 g_PlacePaceEasy[], g_PlacePaceHard[];
@@ -47,8 +47,8 @@ extern s32 D_8009A4E8;
 extern u8 g_ChampContinueText[], g_ChampExitText[], g_ChampRetireText[];
 extern s32 g_LeaderTimes[];     /* times of the leader */
 extern void Rider_FillStart2();
-extern void Rider_Init(u8 *r, u8 *cam, s32 back, s16 a3, s32 side, s32 b5);
-extern void Rider_Restart2(u8 *r, u8 *rec, s32 reset, s32 from);
+extern void Rider_Init(Rider *r, u8 *cam, s32 back, s16 a3, s32 side, s32 b5);
+extern void Rider_Restart2(Rider *r, u8 *rec, s32 reset, s32 from);
 extern void Race_SetPlaces2(void);
 extern void *g_DrawTableMemory2[1][2];
 extern void *g_Cameras2[3];
@@ -105,7 +105,7 @@ void Race_SetUp(s32 mode, s32 back, s16 trickNames, s32 snow, s32 play) {
     Racers_PickNeighbours();
     Racers_RunAhead();
     for (i = 0; i < 3; i++) {
-        s16 place = *(s16 *)(*(u8 **)(g_Riders[i] + 0x4928) + 0x58);
+        s16 place = *(s16 *)((u8 *)g_Riders[i]->start + 0x58);
 
         Rider_PutAtStart(g_Riders[i], mode, place % 2 != 0 ? -1 : 1);
     }

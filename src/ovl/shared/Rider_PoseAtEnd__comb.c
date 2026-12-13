@@ -19,27 +19,26 @@ extern void FADE(ShWidget *w, u8 v);
 extern void POSE_STEP();
 extern void VIEW_TURN();
 extern void VIEW_MOVE();
-#define W(p, o) (*(s32 *)((p) + (o)))
 
 #ifdef NON_MATCHING
 /* After a race of two: the riders pose while the camera goes round, the
    winner (result -1: the second rider, -2: the first) with another pose,
    until the panel of RIDER_RESULT_SIGN is done; a button ends it early */
-void Rider_PoseAtEnd(u8 *r, u8 *r2, s32 result) {
+void Rider_PoseAtEnd(Rider *r, Rider *r2, s32 result) {
     S80073F68_P pose[RIDERS];
     S80073F68_P *p;
-    u8 *o;
+    Rider *o;
     s32 i;
     u32 pad = 0, prev;
     u32 pad2 = 0, prev2;
     s32 time = 0;
     s32 tune;
 
-    *(s16 *)(r + RIDER_TILT) = 0;
-    *(s16 *)(r + RIDER_COUNT_FALLS) = 0;
+    r->tilt = 0;
+    r->countFalls = 0;
     if (r2 != NULL) {
-        *(s16 *)(r2 + RIDER_TILT) = 0;
-        *(s16 *)(r2 + RIDER_COUNT_FALLS) = 0;
+        r2->tilt = 0;
+        r2->countFalls = 0;
     }
     for (i = 0; i < RIDERS; i++) {
         pose[i].anim[0] = 0x5E;
@@ -48,19 +47,19 @@ void Rider_PoseAtEnd(u8 *r, u8 *r2, s32 result) {
         pose[i].which = 0;
         pose[i].step = 1;
     }
-    W(r, RIDER_BIG_WORD) = 0;
-    W(r2, RIDER_BIG_WORD) = 0;
+    r->bigWord = 0;
+    r2->bigWord = 0;
     if (result == -1) {
-        W(r, RIDER_BIG_WORD_KIND) = 10;
-        W(r2, RIDER_BIG_WORD_KIND) = 9;
+        r->bigWordKind = 10;
+        r2->bigWordKind = 9;
         rand();
         tune = 0x17;
         pose[1].anim[0] = 0x5A;
         pose[1].anim[1] = 0x5B;
         pose[1].base = 0;
     } else if (result == -2) {
-        W(r, RIDER_BIG_WORD_KIND) = 9;
-        W(r2, RIDER_BIG_WORD_KIND) = 10;
+        r->bigWordKind = 9;
+        r2->bigWordKind = 10;
         rand();
         tune = 0x15;
         pose[0].anim[0] = 0x5A;
@@ -68,8 +67,8 @@ void Rider_PoseAtEnd(u8 *r, u8 *r2, s32 result) {
         pose[0].base = 0;
     } else {
         tune = 0x16;
-        W(r, RIDER_BIG_WORD_KIND) = 11;
-        W(r2, RIDER_BIG_WORD_KIND) = 11;
+        r->bigWordKind = 11;
+        r2->bigWordKind = 11;
     }
     g_EndDarkness = 0;
     Speaker_Say(tune);
@@ -79,22 +78,22 @@ void Rider_PoseAtEnd(u8 *r, u8 *r2, s32 result) {
         Race_StartFrame();
         pad = RacePads_Read();
         pad2 = RacePads_Swap(pad);
-        W(r, RIDER_KEYS) = pad;
+        r->now.keys = pad;
         if (r2 != NULL) {
-            W(r2, RIDER_KEYS) = pad2;
+            r2->now.keys = pad2;
         }
         FADE((ShWidget *)g_DrawTable[0], g_EndDarkness);
         for (i = 0; i < RIDERS; i++) {
             p = &pose[i];
             o = g_Riders[i];
-            if (W(o, RIDER_POSE) == p->anim[0] + p->base && W(o, RIDER_FRAMES_LEFT) == -1) {
+            if (o->figure.pose == p->anim[0] + p->base && o->figure.framesLeft == -1) {
                 p->which = 1;
                 p->step = 2;
             }
             POSE_STEP(o, p->anim[p->which] + pose[0].base, p->step, 0);
         }
         VIEW_TURN(2, -1);
-        VIEW_MOVE(r, *(s32 *)(r + RIDER_MOVED));
+        VIEW_MOVE(r, r->moved);
         Race_DrawFrame(5, 5, -1);
         if (((pad ^ prev) & pad & g_Buttons[15]) != 0 && time < 180) {
             time = 180;
@@ -103,15 +102,14 @@ void Rider_PoseAtEnd(u8 *r, u8 *r2, s32 result) {
             time = 180;
         }
         if (time == 180) {
-            W(r, RIDER_RESULT_SIGN) = 0;
+            r->resultSign = 0;
         }
         time++;
-    } while (W(r, RIDER_RESULT_SIGN) != -2);
+    } while (r->resultSign != -2);
 }
 #else
 INCLUDE_ASM(OVL_ASM_DIR, Rider_PoseAtEnd);
 #endif
-#undef W
 #undef FADE
 #undef POSE_STEP
 #undef VIEW_TURN

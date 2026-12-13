@@ -20,7 +20,7 @@ extern u32 RacePads_Read(void);
 extern s32 RacePads_Swap(u32 pad);
 extern void SoundQueue_AddEffect();
 extern void Speaker_Say();  /* start a tune */
-extern void START_POSE(u8 *r, s32 pose, s32 a2, s32 from);
+extern void START_POSE(Rider *r, s32 pose, s32 a2, s32 from);
 extern void StartLights_ShowGo(s16 mode);
 extern void World_SetTurn(SVECTOR *r);
 
@@ -28,17 +28,17 @@ extern void World_SetTurn(SVECTOR *r);
 /* The start of a run for one or two riders. mode 4 shows all of it: they wait
    up to 60 frames (Start skips this; not in COMB and VS), then push off; any
    other mode goes straight to the last 30 frames, in which the run begins. */
-void Race_ShowStart(u8 *r, u8 *r2, s32 mode) {
+void Race_ShowStart(Rider *r, Rider *r2, s32 mode) {
     u32 pad = 0, last;
     s32 i, k, pose;
     s32 vx, vz;
-    u8 *rr[2];
+    Rider *rr[2];
 
     rr[0] = r;
     rr[1] = r2;
-    SnowSpray_Clear(*(void **)(r + RIDER_SPRAY));
+    SnowSpray_Clear(r->spray);
     if (r2 != 0) {
-        SnowSpray_Clear(*(void **)(r2 + RIDER_SPRAY));
+        SnowSpray_Clear(r2->spray);
     }
     if (mode == 4) {
 #if !defined(OVL_COMB) && !defined(OVL_VS)
@@ -50,7 +50,7 @@ void Race_ShowStart(u8 *r, u8 *r2, s32 mode) {
             last2 = pad2;
             pad = RacePads_Read();
             pad2 = RacePads_Swap(pad);
-            *(u32 *)(r + RIDER_KEYS) = pad;
+            r->now.keys = pad;
             if (((pad ^ last) & pad & g_Buttons[15]) || ((pad2 ^ last2) & pad2 & g_Buttons[15])) {
                 break;
             }
@@ -68,20 +68,20 @@ void Race_ShowStart(u8 *r, u8 *r2, s32 mode) {
         SoundQueue_AddEffect(0x10, 0x80);
 #ifdef START_VOICE
         Speaker_Say(START_VOICE);
-        *(s32 *)(r + RIDER_START_SIGN) = 0;
+        r->startSign = 0;
 #endif
         for (i = 0; i < 30; i++) {
             last = pad;
             Race_StartFrame();
             pad = RacePads_Read();
             RacePads_Swap(pad);
-            *(u32 *)(r + RIDER_KEYS) = pad;
+            r->now.keys = pad;
             if ((pad ^ last) & pad & (g_Buttons[11] << 16)) {
                 g_StartR1Switch = ~g_StartR1Switch;
             }
             for (k = 0; k < 2; k++) {
                 if (rr[k] != 0) {
-                    pose = *(s32 *)(rr[k] + RIDER_START_SWITCH) != 0 && g_Race->mode == 3 ? 0x63 : 0x61;
+                    pose = rr[k]->startSwitched != 0 && g_Race->mode == 3 ? 0x63 : 0x61;
                     START_POSE(rr[k], pose, 1, 0);
                 }
             }
@@ -97,7 +97,7 @@ void Race_ShowStart(u8 *r, u8 *r2, s32 mode) {
 #endif
     }
     StartLights_ShowGo(START_LIGHT);
-    World_SetTurn((SVECTOR *)(r + RIDER_ROLL));
+    World_SetTurn(&r->turn);
     START_TURN(r, 0);
     if (r2 != 0) {
         START_TURN(r2, 0);
@@ -107,22 +107,22 @@ void Race_ShowStart(u8 *r, u8 *r2, s32 mode) {
         Race_StartFrame();
         pad = RacePads_Read();
         RacePads_Swap(pad);
-        *(u32 *)(r + RIDER_KEYS) = pad;
+        r->now.keys = pad;
         if ((pad ^ last) & pad & (g_Buttons[11] << 16)) {
             g_StartR1Switch = ~g_StartR1Switch;
         }
         for (k = 0; k < 2; k++) {
             if (rr[k] != 0) {
                 if (i < 20) {
-                    pose = *(s32 *)(rr[k] + RIDER_START_SWITCH) != 0 && g_Race->mode == 3 ? 0x64 : 0x62;
+                    pose = rr[k]->startSwitched != 0 && g_Race->mode == 3 ? 0x64 : 0x62;
                 } else {
-                    pose = *(s16 *)(rr[k] + RIDER_SWITCH) + 0x24;
+                    pose = rr[k]->switched + 0x24;
                 }
                 START_POSE(rr[k], pose, 1, -1);
             }
         }
-        vx = (*(s32 *)(r + RIDER_VELOCITY) >> 4) / 30 >> 6;
-        vz = (*(s32 *)(r + RIDER_VELOCITY + 0x8) >> 4) / 30 >> 6;
+        vx = (r->velocity[0] >> 4) / 30 >> 6;
+        vz = (r->velocity[2] >> 4) / 30 >> 6;
         START_SPRAY((void *)r, SquareRoot12(vx * vx + vz * vz) >> 12);
         Race_DrawFrame(mode, mode, 0);
     }

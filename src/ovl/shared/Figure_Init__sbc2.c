@@ -15,12 +15,12 @@ void Figure_Init(S80065428 *o, void *pos, s32 which, s32 alt) {
     for (i = 1; i <= 100; i++) {
         o->lists[i] = g_RacerAnimations[i];
     }
-    o->unk4DC = -1;
-    o->unk4E0 = -1;
-    o->unk4E8 = 1;
+    o->framesLeft = -1;
+    o->pose = -1;
+    o->play = 1;
     o->model = model;
-    o->unk1B0 = g_RacerPartNumbers;
-    o->unk4E4 = 0;
+    o->partNumbers = g_RacerPartNumbers;
+    o->frame = 0;
     Parts_Init(o, o->items, o->data, o->params, 0x20, model);
     for (i = 1; i <= 100; i++) {
         a = (u8 *)o->lists[i];

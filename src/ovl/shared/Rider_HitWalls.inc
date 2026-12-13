@@ -1,14 +1,13 @@
 /* Did the rider r, going from `from` to `to`, run into a wall, a post or a
    line of the course piece he is on? Returns its kind (0 = no). h = the
-   height for posts. The file that includes this gives WH_LATE (how far the
-   rider's late fields are moved), WH_POST, WH_SEEN,
+   height for posts. The file that includes this gives WH_POST, WH_SEEN,
    WH_DIST and WH_WAIT. */
-static s32 Rider_HitWallsCommon(u8 *r, s32 *from, s32 *to, s32 h) {
-    u8 *piece = *(u8 **)r;
+static s32 Rider_HitWallsCommon(Rider *r, s32 *from, s32 *to, s32 h) {
+    u8 *piece = r->piece;
     u16 *list = *(u16 **)(piece + 0x18);
     s32 n = *(u16 *)(piece + 0x14);
-    s32 num = *(s8 *)(r + WH_LATE + 0x491E);
-    s32 side = *(s32 *)(r + WH_LATE + 0x48B8);
+    s32 num = r->who;
+    s32 side = r->outside;
     s32 under = 0, hit = 0;
     SVECTOR dir, nrm;
     s32 pa[4], pb[4], at[4];
@@ -37,7 +36,7 @@ static s32 Rider_HitWallsCommon(u8 *r, s32 *from, s32 *to, s32 h) {
         pa[2] = a[1];
         if (hit == 0 && e[0] == e[1]) {
             /* a post, unless it was the last one hit or is done already */
-            if (*(s16 *)(r + RIDER_FALL_KIND + 0x2E) != 0 && *(s32 *)(r + RIDER_FALL_KIND + 0x30) == *list) {
+            if (r->postWait != 0 && r->lastPost == *list) {
                 continue;
             }
             for (j = 0; j < g_SeenPostCount && WH_SEEN[j] != e[0]; j++) {
@@ -49,8 +48,8 @@ static s32 Rider_HitWallsCommon(u8 *r, s32 *from, s32 *to, s32 h) {
             j = WH_POST(r, from, to, pa, kind);
             WH_SEEN[g_SeenPostCount++] = e[0];
             if (j != 0) {
-                *(s16 *)(r + RIDER_FALL_KIND + 0x2E) = 300;
-                *(s32 *)(r + RIDER_FALL_KIND + 0x30) = *list;
+                r->postWait = 300;
+                r->lastPost = *list;
                 hit = kind;
             }
             continue;
@@ -77,8 +76,8 @@ static s32 Rider_HitWallsCommon(u8 *r, s32 *from, s32 *to, s32 h) {
         case 9:
         case 0xA:
 #ifdef WH_SOUND
-            if (num == 0 && r[WH_LATE + 0x491F] != 0) {
-                SoundQueue_AddEffect(0xB, r[WH_LATE + 0x491F]);
+            if (num == 0 && r->sound != 0) {
+                SoundQueue_AddEffect(0xB, r->sound);
             }
             break;
 #endif
@@ -86,7 +85,7 @@ static s32 Rider_HitWallsCommon(u8 *r, s32 *from, s32 *to, s32 h) {
         case 0xC:
             /* only so high */
             high = kind == 9 ? 0x100 : kind == 0xC ? 0x400 : 0x200;
-            if (*(s32 *)(r + 0xCC) - from[1] <= high) {
+            if (r->last.height - from[1] <= high) {
                 hit = kind;
                 Rider_Bounce(r, &dir, &nrm, kind);
             }
@@ -113,8 +112,8 @@ static s32 Rider_HitWallsCommon(u8 *r, s32 *from, s32 *to, s32 h) {
         }
     }
     if (hit == 0) {
-        *(s16 *)(r + WH_LATE + 0x48C0) = under;
-        *(s32 *)(r + WH_LATE + 0x48B8) = side;
+        r->gone = under;
+        r->outside = side;
         if (WH_WAIT != 0 && num <= 0) {
             WH_WAIT--;
         }

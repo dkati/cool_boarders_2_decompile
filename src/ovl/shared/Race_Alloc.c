@@ -55,7 +55,7 @@ extern u8 RA_STRIPS[];          /* per rider: three 0x300/0xA00 buffers */
 extern void *RA_BUFS[RA_VIEWS][2];   /* per rider: two 0x20C0-byte buffers */
 extern SkyColours RA_SKY_COL[]; /* per course: what the screen is cleared with, colour of the sky */
 extern SkyTurn RA_SKY_TURN[]; /* per course: which way the sky is turned */
-extern u8 *g_Riders[RIDERS];     /* the riders (RIDER_SIZE bytes each) */
+extern Rider *g_Riders[RIDERS];     /* the riders (RIDER_SIZE bytes each) */
 extern void *g_PiecesDrawn;
 extern s16 g_BackCourse;
 extern void *Heap_Alloc();
@@ -70,7 +70,7 @@ s32 Race_Alloc(void) {
     s16 mode = g_Race->rider;
     s16 course = RA_COURSE;
     CVECTOR col = RA_SPRAY_COL;
-    u8 *r;
+    Rider *r;
     s32 i;
 
     for (i = 0; i < RIDERS; i++) {
@@ -80,18 +80,18 @@ s32 Race_Alloc(void) {
             return 0;
         }
         r = g_Riders[i];
-        *(void **)(r + RIDER_SPRAY) = SnowSpray_Create(RA_LIST, g_Race->course == 6 ? &col : NULL);
-        SnowSpray_Clear(*(void **)(g_Riders[i] + RIDER_SPRAY));
-        *(u8 **)(g_Riders[i] + 0x1F4) = RA_STRIPS + i * 0x1288;
-        *(u8 **)(g_Riders[i] + 0x1F8) = RA_STRIPS + 0x300 + i * 0x1288;
-        *(u8 **)(g_Riders[i] + 0x1FC) = RA_STRIPS + 0xD00 + i * 0x1288;
+        r->spray = SnowSpray_Create(RA_LIST, g_Race->course == 6 ? &col : NULL);
+        SnowSpray_Clear(g_Riders[i]->spray);
+        g_Riders[i]->figure.items = RA_STRIPS + i * 0x1288;
+        g_Riders[i]->figure.data = RA_STRIPS + 0x300 + i * 0x1288;
+        g_Riders[i]->figure.params = RA_STRIPS + 0xD00 + i * 0x1288;
         r = g_Riders[i];
 #if defined(OVL_SBC2)
-        Figure_Init(r + RIDER_FIGURE, r + RIDER_BOARD_COORD, i == 0 ? mode + 1 : i == 1 ? 8 : 7, 0);
+        Figure_Init(&r->figure, &r->boardCoord, i == 0 ? mode + 1 : i == 1 ? 8 : 7, 0);
 #elif defined(OVL_SBC1)
-        Figure_Init(r + RIDER_FIGURE, r + RIDER_BOARD_COORD, i != 0, 0);
+        Figure_Init(&r->figure, &r->boardCoord, i != 0, 0);
 #else
-        Figure_Init(r + RIDER_FIGURE, r + RIDER_BOARD_COORD, i != 0,
+        Figure_Init(&r->figure, &r->boardCoord, i != 0,
                         -((i == 0 ? mode : *(s16 *)((u8 *)g_Race + 0xA)) == 6));
 #endif
     }

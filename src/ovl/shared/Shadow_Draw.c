@@ -5,10 +5,10 @@ extern long RotTransPers4();
 #ifdef NON_MATCHING
 /* Draw the shadow flat on the ground under the rider r (the rider's own
    matrix is the current one) */
-void Shadow_Draw(ShGsOT *w, u8 *r, s32 shift) {
+void Shadow_Draw(ShGsOT *w, Rider *r, s32 shift) {
     SVECTOR v[4];
     POLY_FT4 *p = (POLY_FT4 *)g_NextPrim;
-    s32 y = *(s32 *)(r + 0x88);
+    s32 y = r->last.pos[1];
     s32 gnd, otz, i;
     long depth, flag;
 
@@ -20,12 +20,12 @@ void Shadow_Draw(ShGsOT *w, u8 *r, s32 shift) {
     PushMatrix();
     SetRotMatrix(&g_GsViewMatrix);
     *p = g_ShadowPicture;
-    if (*(s16 *)(r + RIDER_LAST_AIR) == 0) {
+    if (r->last.air == 0) {
         gnd = y;
-    } else if (*(s32 *)(r + 0x148) == -1) {
-        gnd = *(s32 *)(r + 0x17C);
+    } else if (r->slide.slope == -1) {
+        gnd = r->slide.height;
     } else {
-        gnd = *(s32 *)(r + 0xCC);
+        gnd = r->last.height;
     }
     for (i = 0; i < 4; i++) {
         v[i].vy = gnd - y;

@@ -1,6 +1,6 @@
 /* for: bp hp omt sbc1 tm */
 extern u8 *g_CoursePieces;
-extern u8 *g_Riders[RIDERS];
+extern Rider *g_Riders[RIDERS];
 extern s32 Course_Progress();
 
 #ifdef NON_MATCHING
@@ -15,7 +15,7 @@ void Race_SetPlaces2(void) {
 
     for (i = 0; i < 1; i++) {
         rank[i] = i + 1;
-        tri[i] = *(s16 *)(g_Riders[i] + 0x94);
+        tri[i] = g_Riders[i]->last.piece;
         prog[i] = Course_Progress(course, tri[i]);
     }
     for (i = 0; i < 1; i++) {
@@ -53,7 +53,7 @@ void Race_SetPlaces2(void) {
         }
     }
     for (i = 0; i < 1; i++) {
-        *(s16 *)(g_Riders[i] + RIDER_PLACE) = rank[i];
+        g_Riders[i]->place = rank[i];
     }
 }
 #else

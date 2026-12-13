@@ -16,12 +16,12 @@ static void Figure_InitWith(S80065428 *o, void *pos, u8 *model, s32 alt, s32 *ta
             o->lists[i] = ((void ***)g_Animations2nd)[order[i]];
         }
     }
-    o->unk4DC = -1;
-    o->unk4E0 = -1;
-    o->unk4E8 = 1;
+    o->framesLeft = -1;
+    o->pose = -1;
+    o->play = 1;
     o->model = model;
-    o->unk1B0 = alt == 0 ? tab0 : tab1;
-    o->unk4E4 = 0;
+    o->partNumbers = alt == 0 ? tab0 : tab1;
+    o->frame = 0;
     Parts_Init(o, o->items, o->data, o->params, 0x20, model);
     for (i = 1; i <= 100; i++) {
         a = (u8 *)o->lists[i];

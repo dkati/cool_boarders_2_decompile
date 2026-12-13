@@ -1,5 +1,3 @@
-#define H(o) (*(s16 *)(r + (o)))
-#define W(o) (*(s32 *)(r + (o)))
 extern s32 g_LastCheckpoint;    /* last checkpoint anyone passed */
 extern s32 g_LeaderSplits[];  /* times of the leader */
 
@@ -11,58 +9,58 @@ s32 Rider_PassCheckpoint(s32 left, s32 now) {
     s32 i, j, lap;
     s32 first = 0, second = 0;
     s32 at = 0, time = 0;
-    u8 *r;
+    Rider *r;
 
     for (i = 0; i < 2; i++) {
         r = g_Riders[i];
-        lap = H(RIDER_CHECKPOINT);
+        lap = r->checkpoint;
         if (lap < 4) {
-            W(RIDER_SPLITS + lap * 4) = now;
-            if (H(RIDER_PLACE) == 1) {
+            r->record.splits[lap] = now;
+            if (r->place == 1) {
                 g_LeaderSplits[lap] = now;
             }
         }
-        if (lap >= 2 && H(RIDER_LAST_CHECKPOINT) < lap) {
+        if (lap >= 2 && r->lastCheckpoint < lap) {
             if (lap < 4) {
                 if (lap <= g_LastCheckpoint) {
-                    W(RIDER_GAP) = 0;
+                    r->gap = 0;
                 } else {
                     g_LastCheckpoint = lap;
                     left += ((s32 *)g_SectionTimes)[lap - 1];
                     for (j = 0; j < 2; j++) {
-                        *(s32 *)(g_Riders[j] + 0x7E0) = 0;
+                        g_Riders[j]->checkpointSign = 0;
                     }
                 }
             } else {
-                H(RIDER_FINISH) = W(RIDER_TIME);
+                r->record.finish = r->time;
             }
-        } else if (W(RIDER_GAP) == 0) {
-            W(RIDER_GAP) = -1;
+        } else if (r->gap == 0) {
+            r->gap = -1;
         }
     }
     for (i = 0; i < 2; i++) {
         r = g_Riders[i];
-        if (H(RIDER_PLACE) == 1) {
+        if (r->place == 1) {
             first = i;
         }
-        if (W(RIDER_GAP) == 0) {
-            lap = H(RIDER_CHECKPOINT) - 1;
-            W(RIDER_GAP_TIME) = W(RIDER_SPLITS + lap * 4) - g_LeaderSplits[lap];
-            if (H(RIDER_PLACE) == 2) {
+        if (r->gap == 0) {
+            lap = r->checkpoint - 1;
+            r->gapTime = r->record.splits[lap] - g_LeaderSplits[lap];
+            if (r->place == 2) {
                 at = lap;
-                time = W(RIDER_SPLITS + lap * 4);
+                time = r->record.splits[lap];
                 second = i;
             }
         }
     }
     if (at != 0) {
         r = g_Riders[first];
-        W(RIDER_GAP_TIME) = g_LeaderSplits[at] - time;
-        W(RIDER_GAP) = 0;
-        if (W(RIDER_GAP_TIME) == 0) {
+        r->gapTime = g_LeaderSplits[at] - time;
+        r->gap = 0;
+        if (r->gapTime == 0) {
             r = g_Riders[second];
-            W(RIDER_GAP_TIME) = 0;
-            W(RIDER_GAP) = 0;
+            r->gapTime = 0;
+            r->gap = 0;
         }
     }
     return left;
@@ -70,5 +68,3 @@ s32 Rider_PassCheckpoint(s32 left, s32 now) {
 #else
 INCLUDE_ASM(OVL_ASM_DIR, Rider_PassCheckpoint);
 #endif
-#undef H
-#undef W

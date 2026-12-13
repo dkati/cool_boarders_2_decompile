@@ -6,13 +6,13 @@ extern s16 Camera_Smooth(u8 *obj, s16 v, s16 ref);
    two course points (at most 800 either way), the yaw turns towards the
    next point (or the rider's heading once RIDER_FAST reaches t) by at most 0x5B
    a frame, and the height eases to the limit. hold != 0 keeps the angles. */
-void Camera_FollowFar(u8 *r, s32 t, s32 hold) {
-    u8 *cam = *(u8 **)(r + RIDER_CAMERA);
+void Camera_FollowFar(Rider *r, s32 t, s32 hold) {
+    u8 *cam = (u8 *)r->camera;
     s16 pitch = *(s16 *)(cam + 0x114);
     s32 yaw = *(s32 *)(cam + 0x118);
     s32 h = *(s32 *)(cam + 0x11C);
-    s16 c3c = *(s16 *)(r + 0x3C);
-    s16 c3e = *(s16 *)(r + RIDER_AIR);
+    s16 c3c = r->now.piece;
+    s16 c3e = r->now.air;
     s32 *a, *b, *pt;
     s32 i, j, dx, dz, dist, ang, d, lim, x;
     MATRIX *m = (MATRIX *)(cam + 0x38);
@@ -43,12 +43,12 @@ void Camera_FollowFar(u8 *r, s32 t, s32 hold) {
         if (i < 4) {
             pt += i * 6;
         }
-        if (*(s32 *)(r + RIDER_FAST) < t) {
-            ang = ratan2(pt[0] - *(s32 *)(r + RIDER_POS), pt[2] - *(s32 *)(r + 0x34));
-        } else if (*(s16 *)(r + RIDER_SWITCH) == 0) {
-            ang = *(s16 *)(r + RIDER_YAW);
+        if (r->speeds.fast < t) {
+            ang = ratan2(pt[0] - r->now.pos[0], pt[2] - r->now.pos[2]);
+        } else if (r->switched == 0) {
+            ang = r->turn.vy;
         } else {
-            ang = *(s16 *)(r + RIDER_YAW) - 0x800;
+            ang = r->turn.vy - 0x800;
         }
         d = ((ang - yaw) << 20) >> 20;
         if ((u32)(d + 0x5B) >= 0xB7) {
@@ -57,7 +57,7 @@ void Camera_FollowFar(u8 *r, s32 t, s32 hold) {
             yaw = ang;
         }
         yaw = (yaw << 20) >> 20;
-        if (*(s32 *)(r + RIDER_VELOCITY + 0x4) < 0 && c3e != 0) {
+        if (r->velocity[1] < 0 && c3e != 0) {
             h += 10;
             lim = -*(s16 *)(cam + 0x86);
             if (lim < h) {

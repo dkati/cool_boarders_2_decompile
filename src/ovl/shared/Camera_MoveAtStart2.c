@@ -4,9 +4,9 @@ extern VECTOR g_StartCameraTurn2;
 #ifdef NON_MATCHING
 /* Set up the rider's camera (pointer at RIDER_CAMERA): it rises and rolls with
    speed above 70, and tilts up to 0x400 down below it */
-void Camera_MoveAtStart2(u8 *r) {
-    u8 *cam = *(u8 **)(r + RIDER_CAMERA);
-    s16 speed = *(s16 *)(*(u8 **)(r + RIDER_START) + 0x64);
+void Camera_MoveAtStart2(Rider *r) {
+    u8 *cam = (u8 *)r->camera;
+    s16 speed = *(s16 *)((u8 *)r->start + 0x64);
     VECTOR pos, rot;
     MATRIX *m = (MATRIX *)(cam + 0x38);
     s32 d;
@@ -36,7 +36,7 @@ void Camera_MoveAtStart2(u8 *r) {
     *(s16 *)(cam + 0x2E) = rot.vy;
     *(s32 *)(cam + 0x24) = 0;
     *(s16 *)(cam + 0x30) = rot.vz;
-    *(s32 *)(cam + 0x1A4) = *(s16 *)(r + 0x3C);
+    *(s32 *)(cam + 0x1A4) = r->now.piece;
 }
 #else
 INCLUDE_ASM(OVL_ASM_DIR, Camera_MoveAtStart2);

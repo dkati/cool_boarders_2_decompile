@@ -16,27 +16,27 @@ extern void Rider_ClearState2();
    else at rest. reset == -1 also clears the ground queries and motion
    states and either drops the rider at the spot or, for a fixed start,
    puts it on its start line. */
-void Rider_Restart2(u8 *r, u8 *rec, s32 reset, s32 from) {
+void Rider_Restart2(Rider *r, u8 *rec, s32 reset, s32 from) {
     s16 tri = *(s16 *)(rec + 0);
-    void *cam = *(void **)(r + RIDER_CAMERA);
-    u8 *ln = r + RIDER_BOARD;
+    void *cam = r->camera;
+    BoardSpeeds *ln = &r->speeds;
     s16 *t = (s16 *)(g_CoursePieces + tri * 0x38);
-    s32 ang = (*(s16 *)(r + RIDER_SWITCH) != 0) << 11;
+    s32 ang = (r->switched != 0) << 11;
     s32 spd = 0;
     VECTOR pos, vel;
     s32 i, n, k;
-    u8 *m;
+    RiderStep *s;
 
-    *(u8 **)(r + RIDER_START) = rec;
-    *(s32 *)(r + RIDER_SKILLS) = *(s32 *)(rec + 0x54);
-    *(s16 *)(r + RIDER_PLACE) = *(s16 *)(rec + 0x58);
-    *(u8 *)(r + RIDER_PLACE + 2) = rec[0x5A];
-    *(u8 *)(r + RIDER_PLACE + 3) = rec[0x5B];
-    *(s32 *)(r + RIDER_TURN_HELD) = 0;
-    *(s32 *)(r + RIDER_EDGE_HELD) = 0;
-    *(s16 *)(r + RIDER_SNOW) = 0;
-    *(s32 *)(r + RIDER_BOARD) = *(s32 *)(rec + 4);
-    *(s16 *)(r + RIDER_SNOW_NOW) = Board_SetSpeeds(ln, 0, g_CoursePieces);
+    r->start = rec;
+    *(s32 *)&r->skills = *(s32 *)(rec + 0x54);
+    r->place = *(s16 *)(rec + 0x58);
+    *(u8 *)&r->who = rec[0x5A];
+    r->sound = rec[0x5B];
+    r->speeds.turnHeld = 0;
+    r->speeds.edgeHeld = 0;
+    r->snow = 0;
+    r->speeds.board = *(s32 *)(rec + 4);
+    r->snowNow = Board_SetSpeeds(ln, 0, g_CoursePieces);
     Camera_Init((void *)r);
     Camera_Clear(cam, 0, 0, 0, 0, 0);
     *(s16 *)((u8 *)cam + 6) = 0;
@@ -47,8 +47,8 @@ void Rider_Restart2(u8 *r, u8 *rec, s32 reset, s32 from) {
     *(s32 *)((u8 *)cam + 0x1A8) = 0;
     *(s32 *)((u8 *)cam + 0x1AC) = 0;
     *(s32 *)((u8 *)cam + 0x1B0) = 0;
-    Figure_PlaceAt((void *)(r + RIDER_FIGURE), (void *)rec, r + RIDER_BOARD_COORD);
-    *(s32 *)(r + RIDER_POSE) = 1;
+    Figure_PlaceAt((void *)&r->figure, (void *)rec, &r->boardCoord);
+    r->figure.pose = 1;
     if (from == -1) {
         n = -1;
         for (i = 0; i < 3; i++) {
@@ -60,16 +60,16 @@ void Rider_Restart2(u8 *r, u8 *rec, s32 reset, s32 from) {
         pos.vy = 0;
         pos.vx -= ((s32 *)t)[0];
         pos.vz -= ((s32 *)t)[2];
-        spd = *(s32 *)(ln + 0x20);
+        spd = ln->topSpeed;
         k = -(spd >> 6);
         vel.vx = k * (rsin(ang) >> 6);
         vel.vy = 0;
         vel.vz = k * (rcos(ang) >> 6);
         vel.pad = 0;
-        if (*(s16 *)(r + RIDER_AIR) == 0) {
-            vel.vy = *(s32 *)(r + RIDER_VELOCITY + 4);
+        if (r->now.air == 0) {
+            vel.vy = r->velocity[1];
         }
-        if (*(s16 *)(r + RIDER_SWITCH) != 0) {
+        if (r->switched != 0) {
             ang = ((ang + 0x800) << 20) >> 20;
         }
     } else {
@@ -80,45 +80,45 @@ void Rider_Restart2(u8 *r, u8 *rec, s32 reset, s32 from) {
         vel = pos;
     }
     if (reset == -1) {
-        SnowSpray_Clear(*(void **)(r + RIDER_SPRAY));
-        *(s32 *)(r + 0x138) = 0x800;
-        *(s16 *)(r + 0x144) = -1;
-        *(s32 *)(r + 0x130) = 0;
-        *(s32 *)(r + 0x134) = 0;
-        *(s32 *)(r + 0x13C) = 0;
-        *(s16 *)(r + 0x146) = 2;
-        *(s32 *)(r + 0x17C) = 0;
-        *(s32 *)(r + 0x148) = 0;
-        *(s32 *)(r + 0x184) = 0;
-        *(s32 *)(r + 0x180) = 0;
+        SnowSpray_Clear(r->spray);
+        r->slide.pos[1] = 0x800;
+        r->slide.piece = -1;
+        r->slide.keys = 0;
+        r->slide.pos[0] = 0;
+        r->slide.pos[2] = 0;
+        r->slide.air = 2;
+        r->slide.height = 0;
+        r->slide.slope = 0;
+        r->slide.unk54 = 0;
+        r->slide.unk50 = 0;
         for (i = 0; i < 3; i++) {
-            m = r + i * 0x58;
-            *(s32 *)(m + 0x28) = 0;
-            *(s32 *)(m + 0x2C) = 0;
-            *(s32 *)(m + 0x30) = 0x800;
-            *(s32 *)(m + 0x34) = 0;
-            *(s16 *)(m + 0x3C) = -1;
-            *(s16 *)(m + 0x3E) = 2;
-            *(s32 *)(m + 0x74) = 0;
-            *(s32 *)(m + 0x40) = 0;
-            *(s32 *)(m + 0x7C) = 0;
-            *(s32 *)(m + 0x78) = 0;
+            s = &r->now + i;
+            s->keys = 0;
+            s->pos[0] = 0;
+            s->pos[1] = 0x800;
+            s->pos[2] = 0;
+            s->piece = -1;
+            s->air = 2;
+            s->height = 0;
+            s->slope = 0;
+            s->unk54 = 0;
+            s->unk50 = 0;
         }
         if (*(s16 *)(rec + 0x64) < 0) {
             Rider_PutOnGround(r, *(s16 *)(rec + 0), (s16)pos.vx, (s16)pos.vy, (s16)pos.vz);
             for (i = 0; i < 0x58 / 4; i++) {
-                ((s32 *)(r + RIDER_LAST))[i] = ((s32 *)(r + RIDER_KEYS))[i];
+                (&r->last.keys)[i] = (&r->now.keys)[i];
             }
         } else {
             /* the PS1 code passes a 4th argument, 0x800, that the callee ignores */
             Rider_PutAtStart((void *)r, g_Race->course,
-                            (*(s16 *)(*(u8 **)(r + RIDER_START) + 0x58) % 2) != 0 ? -1 : 1);
+                            (*(s16 *)((u8 *)r->start + 0x58) % 2) != 0 ? -1 : 1);
         }
     }
-    Rider_ClearState2((void *)r, *(s16 *)(r + RIDER_SWITCH));
-    *(s16 *)(r + RIDER_YAW) = ang;
-    *(s32 *)(r + RIDER_VELOCITY + 0x10) = spd;
-    *(VECTOR *)(r + RIDER_VELOCITY) = vel;
+    Rider_ClearState2((void *)r, r->switched);
+    r->turn.vy = ang;
+    r->speed = spd;
+    *(VECTOR *)r->velocity = vel;
 }
 #else
 INCLUDE_ASM(OVL_ASM_DIR, Rider_Restart2);

@@ -55,7 +55,7 @@ extern void Course_FreeParts(void);
 #endif
 #ifdef OVL_FREE
 extern u8 *g_Progress;
-extern ShBlock3BF4 *g_GhostRun;
+extern RunRecord *g_GhostRun;
 extern void Figure_InitRider();
 #endif
 #ifdef OVL_COMB
@@ -77,7 +77,7 @@ extern void Camera_SetView();
 s32 Race_Run(u8 *f, s32 n) {
     s32 state = 0, time = 440, ok, first, half, i;
     u16 saved;
-    u8 *r;
+    Rider *r;
 
     SetDispMask(1);
     if (n < 0) {
@@ -146,21 +146,21 @@ s32 Race_Run(u8 *f, s32 n) {
                 time = 1800;
                 Camera_SetView(r, (rand() & 1) == 0 ? 5 : 0);
             } else {
-                time = *(s16 *)(r + RIDER_RECORD_END);
+                time = r->record.frames;
                 if (state != 9) {
                     g_Race->pad16 = 0x10;
                 }
             }
             for (i = 0; i < RIDERS; i++) {
-                *(s32 *)((u8 *)g_Riders[i] + RIDER_TIME) = 0;
+                g_Riders[i]->time = 0;
             }
-            r[RIDER_WHO] = -1;
+            r->who = -1;
             state = Race_Loop(state, time);
             if (first == 7) {
                 state = 1;
             } else if (first == 8 || first == 9) {
                 /* seen to the end? */
-                state = *(s32 *)((u8 *)g_Riders[0] + RIDER_TIME) < time ? 13 : 0;
+                state = g_Riders[0]->time < time ? 13 : 0;
             }
             g_Race->pad16 = saved;
         }

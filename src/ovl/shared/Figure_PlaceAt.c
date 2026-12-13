@@ -11,9 +11,9 @@ typedef struct {
     Vec3 pos;
     s32 unkC;
     u8 pad10[0x4DC];
-    s16 unk4EC;
+    s16 rootTurned;
     s16 pad4EE;
-    S8006009C_C *unk4F0;
+    S8006009C_C *root;
 } S8006009C_A;
 typedef struct {
     u8 pad0[0x70];
@@ -27,8 +27,8 @@ typedef struct {
 void Figure_PlaceAt(S8006009C_A *a, S8006009C_B *b, void *coord) {
     a->pos = b->pos;
     a->unkC = b->unk7C;
-    a->unk4EC = b->unk1284;
-    a->unk4F0 = b->unk1280;
-    a->unk4F0->unk1C = a->unk4EC;
-    a->unk4F0->unk48 = TO32(coord);
+    a->rootTurned = b->unk1284;
+    a->root = b->unk1280;
+    a->root->unk1C = a->rootTurned;
+    a->root->unk48 = TO32(coord);
 }
