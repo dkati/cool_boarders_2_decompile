@@ -370,56 +370,47 @@ void sound_movie(u32 lba, u32 end) /* for movie.c; end 0 = stop */
 }
 
 /* ---- mixing and Windows ---------------------------------------------------- */
-static void mix(s16 *out, int count)
+extern volatile int game_speed; /* platform.c: fast forward */
+
+/* speed: so many times faster run the voices and the movies, like the game (and so are higher): several
+   samples become one. The music keeps its own speed */
+static void mix(s16 *out, int count, int speed)
 {
     EnterCriticalSection(&lock);
     while (count--) {
-        s32 left = 0, right = 0;
+        s32 music[2] = {0, 0}, sum[2] = {0, 0};
         if (hold) { /* only the song that the player tries */
             if (music_previewing())
-                music_next(&left, &right);
-            *out++ = (s16)clamp16(left);
-            *out++ = (s16)clamp16(right);
+                music_next(&music[0], &music[1]);
+            *out++ = (s16)clamp16(music[0]);
+            *out++ = (s16)clamp16(music[1]);
             continue;
         }
-        music_sample(&left, &right);
-        movie_sample(&left, &right);
-        left = clamp16(left * mix_left / 0x80);
-        right = clamp16(right * mix_right / 0x80);
-        left = left * cd_left / 0x8000;
-        right = right * cd_right / 0x8000;
-        next_noise();
-        for (Voice *v = voices; v < voices + VOICES; v++)
-            if (v->on || v->level) {
-                s32 s = voice_sample(v);
-                left += s * v->left >> 14;
-                right += s * v->right >> 14;
-            }
-        *out++ = (s16)(clamp16(left) * main_left >> 14);
-        *out++ = (s16)(clamp16(right) * main_right >> 14);
+        music_sample(&music[0], &music[1]);
+        for (int n = 0; n < speed; n++) {
+            s32 left = music[0], right = music[1];
+            movie_sample(&left, &right);
+            left = clamp16(left * mix_left / 0x80);
+            right = clamp16(right * mix_right / 0x80);
+            left = left * cd_left / 0x8000;
+            right = right * cd_right / 0x8000;
+            next_noise();
+            for (Voice *v = voices; v < voices + VOICES; v++)
+                if (v->on || v->level) {
+                    s32 s = voice_sample(v);
+                    left += s * v->left >> 14;
+                    right += s * v->right >> 14;
+                }
+            sum[0] += clamp16(left) * main_left >> 14;
+            sum[1] += clamp16(right) * main_right >> 14;
+        }
+        *out++ = (s16)(sum[0] / speed);
+        *out++ = (s16)(sum[1] / speed);
     }
     LeaveCriticalSection(&lock);
 }
 
-enum { BUFFERS = 5, PART = 441, FASTEST = 6 }; /* 5 x 10 ms */
-extern volatile int game_speed; /* platform.c: fast forward */
-
-/* Fast forward: the sound runs as much faster as the game, and so is higher. Several samples become one */
-static void mix_fast(s16 *out, int count)
-{
-    static s16 all[PART * 2 * FASTEST];
-    int n = game_speed;
-    n = n < 1 ? 1 : n > FASTEST ? FASTEST : n;
-    mix(n == 1 ? out : all, count * n);
-    if (n == 1)
-        return;
-    for (int i = 0; i < count * 2; i++) {
-        s32 sum = 0;
-        for (int k = 0; k < n; k++)
-            sum += all[(i / 2 * n + k) * 2 + i % 2];
-        out[i] = (s16)(sum / n);
-    }
-}
+enum { BUFFERS = 5, PART = 441 }; /* 5 x 10 ms */
 
 static volatile int device; /* 1 = the thread below does the mixing */
 
@@ -446,7 +437,7 @@ static DWORD WINAPI player(LPVOID arg)
     for (int i = 0;; i = (i + 1) % BUFFERS) {
         while (!(head[i].dwFlags & WHDR_DONE))
             WaitForSingleObject(done, 100);
-        mix_fast(data[i], PART);
+        mix(data[i], PART, game_speed);
         if (waveOutWrite(out, &head[i], sizeof head[i]) != MMSYSERR_NOERROR)
             break; /* unplugged */
     }
@@ -487,7 +478,7 @@ void sound_frame(void) /* every vertical blank */
     s16 data[RATE / 60 * 2];
     if (device)
         return;
-    mix(data, RATE / 60);
+    mix(data, RATE / 60, 1);
     write_wav(data, sizeof data);
 }
 

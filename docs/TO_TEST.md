@@ -203,8 +203,8 @@ Records (a best time, trick or total on a course, big air, half pipe):
 
 - [ ] Holding the touchpad button (PS5, by cable and by Bluetooth), the right stick's button (Xbox) or Tab: menus, races and
   movies go about three times faster, and at the normal speed again at once when let go
-- [ ] The sound goes faster and higher with it; the music goes on normally afterwards, also your own songs; in a movie
-  sound and picture stay together
+- [ ] The music stays as it is, the game's and your own songs, and begins and ends where it should; effects and voices go
+  faster and higher; in a movie sound and picture stay together
 - [ ] The race clock runs faster too, so a record made with it is as hard or harder, not easier
 - [ ] Held while the window is moved or the music window is opened with F9: nothing stays fast
 - [ ] `fast_forward=6`: still that fast on this PC, also with two players
