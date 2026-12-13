@@ -11,8 +11,7 @@ It needs only your own disc image of the US version (`.cue`, or the raw `.bin` o
 the one in `original_rom/`, or asks for it once and keeps the answer in `cb2.ini`. You can also drop
 the image on the exe. The settings in `cb2.ini` are explained in the workshop's Settings tab.
 
-`sh port/build.sh 64` builds the same as a 64-bit program, `build/port64/cb2.exe`. Two-player mode does not work
-there yet: its converted PS1 code expects the PS1's layout. The 64-bit program keeps all the game's memory below
+`sh port/build.sh 64` builds the same as a 64-bit program, `build/port64/cb2.exe`. The 64-bit program keeps all the game's memory below
 4 GB, because files, some of the game's data and the GPU's lists hold addresses in 4 bytes. Variables with pointers
 in them are larger than on the PS1 and get places of their own (`tools/port/ptrvars.py`, `gen_vars.py`,
 `port/vars.c`), so give arrays of pointers their length in the C declaration.
