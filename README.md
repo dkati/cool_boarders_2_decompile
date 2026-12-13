@@ -12,6 +12,9 @@ This repository contains **no game data**. You need your own copy of the game.
 
 ## What this Cool Boarders 2 version has
 
+> **Disclaimer:** nothing of the core game is hacked or edited. The physics, the competition logic and all the other
+> riding modes remain the same as in the original.
+
 **Play**
 
 - ✅ Runs on Windows from your own disc image, no emulator
