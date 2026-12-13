@@ -124,6 +124,14 @@ GsTMDfastF4L
 GsTMDfastG4L
 GsTMDfastTF4L
 GsTMDfastTG4L
+InitClip
+Clip3FP
+Clip3GP
+Clip3FTP
+Clip3GTP
+RCpolyFT3
+RCpolyGT3
+GsTMDdivTF3L
 
 # Functions inside an overlay are replaced with "overlay:function" lines
 # (replacements go in port/overlays_ovr.c as ovr_<overlay>_<function>).

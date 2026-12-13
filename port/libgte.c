@@ -725,3 +725,326 @@ TMD_LIT(F4L, FLAT, 4)
 TMD_LIT(G4L, SMOOTH, 4)
 TMD_LIT(TF4L, TEX, 4)
 TMD_LIT(TG4L, TEX | SMOOTH, 4)
+
+/* ---- cutting triangles at the edges of the view --------------------------
+ * Clip3...: cut a triangle against the far and near planes and the four sides of the screen. The
+ * corners of the result (up to 9) are kept in the buffer given to InitClip; the caller gets a
+ * list of pointers to them. */
+enum { GPF12 = 0x198003D, GPL12 = 0x1A8003E, GPL0 = 0x1A0003E, MAX_CORNERS = 10 };
+/* a corner in the buffer */
+enum { EV_V = 0, EV_VIEW = 8, EV_Z = 16, EV_P = 20, EV_SXY = 24, EV_RGB = 28, EV_UV = 32,
+       EV_LIMIT_X = 36, EV_LIMIT_Y = 40, EV_SIZE = 44 };
+static struct {
+    u32 buffer;
+    s32 near, far;
+    s32 slope[2]; /* distance to the screen / half its size, 4.12 */
+    s32 limit[2]; /* the reverse */
+} clip;
+
+static s32 div0(s32 a, s32 b) /* as the PS1's CPU does it */
+{
+    CPU t;
+    rt_div(&t, a, b);
+    return (s32)t.lo;
+}
+
+void ovr_InitClip(CPU *c) /* buffer, screen width and height, distance to it, near, far */
+{
+    s32 h = SARG(3);
+    clip.buffer = ARG(0);
+    for (int i = 0; i < 2; i++) {
+        s32 size = SARG(1 + i) / 2;
+        clip.slope[i] = div0((u32)h << 12, size);
+        clip.limit[i] = div0((u32)size << 12, h);
+    }
+    clip.near = SARG(4);
+    clip.far = SARG(5);
+}
+
+static void to_view(u32 e) /* view position and limits of a corner */
+{
+    load_v(0, e + EV_V);
+    cmd(ROTTRANS_V0);
+    for (int i = 0; i < 3; i++)
+        store(e + EV_VIEW + 4 * i, MAC1 + i);
+    for (int i = 0; i < 2; i++)
+        MEM_SW(e + EV_LIMIT_X + 4 * i, mul12(MEM_LW(e + EV_Z), clip.limit[i]));
+}
+
+/* a * (1 - t) + b * t, for n bytes */
+static void mix_bytes(u32 a, u32 b, s32 t, u32 out, int n)
+{
+    put(IR0, ONE - t);
+    for (int i = 0; i < n; i++)
+        put(IR1 + i, MEM_LB(a + i));
+    cmd(GPF0);
+    put(IR0, t);
+    for (int i = 0; i < n; i++)
+        put(IR1 + i, MEM_LB(b + i));
+    cmd(GPL0);
+    for (int i = 0; i < n; i++)
+        MEM_SB(out + i, (s32)get(MAC1 + i) >> 12);
+}
+
+/* new corner between a (outside) and b (inside), part / whole of the way */
+static void cut_edge(int kind, u32 a, u32 b, u32 out, s32 part, s32 whole)
+{
+    s32 t = whole ? div0((u32)part << 12, whole) : 0;
+    for (int k = 0; k < 2; k++) {
+        u32 from = k ? b : a;
+        put(IR0, k ? t : ONE - t);
+        for (int i = 0; i < 3; i++)
+            put(IR1 + i, i == 1 ? half(from + 2) : MEM_LH(from + 2 * i) & 0xFFFF);
+        cmd(k ? GPL12 : GPF12);
+    }
+    MEM_SH(out, get(IR1));
+    MEM_SH(out + 2, get(IR2));
+    store(out + 4, IR3);
+    if (kind & TEX)
+        mix_bytes(a + EV_UV, b + EV_UV, t, out + EV_UV, 2);
+    if (kind & SMOOTH)
+        mix_bytes(a + EV_RGB, b + EV_RGB, t, out + EV_RGB, 3);
+    to_view(out);
+}
+
+/* how far a corner is inside a plane: >= 0 is inside. *d is the distance used to cut edges. */
+static int inside(int plane, u32 e, s32 *d)
+{
+    s32 z = (s32)MEM_LW(e + EV_Z);
+    if (plane == 0) {
+        *d = z;
+        return z < clip.far;
+    }
+    if (plane == 1) {
+        *d = z;
+        return z >= clip.near;
+    }
+    int axis = plane < 4; /* y first, then x */
+    s32 v = (s32)MEM_LW(e + EV_VIEW + 4 * axis), limit = (s32)MEM_LW(e + EV_LIMIT_X + 4 * axis);
+    s32 m = mul12(clip.slope[axis], v);
+    if (plane & 1) {
+        *d = z - m;
+        return limit >= v;
+    }
+    *d = z + m;
+    return v >= -limit;
+}
+
+static int clip_polygon(int kind, u32 list, int n)
+{
+    u32 from = list, to = list + 4 * MAX_CORNERS;
+    u32 fresh = clip.buffer + n * EV_SIZE;
+    for (int plane = 0; plane < 6; plane++) {
+        int count = 0;
+        for (int i = 0; i < n; i++) {
+            u32 a = MEM_LW(from + 4 * i), b = MEM_LW(from + 4 * (i + 1 < n ? i + 1 : 0));
+            s32 da, db;
+            int ia = inside(plane, a, &da), ib = inside(plane, b, &db);
+            if (ia)
+                MEM_SW(to + 4 * count++, a);
+            if (ia == ib)
+                continue;
+            if (ia) { /* always cut from the outside to the inside */
+                u32 e = a;
+                s32 d = da;
+                a = b, b = e;
+                da = db, db = d;
+            }
+            if (plane < 2)
+                cut_edge(kind, a, b, fresh, (plane ? clip.near : clip.far) - da, db - da);
+            else if (kind != FLAT)
+                cut_edge(kind, a, b, fresh, da, da - db);
+            else { /* the plain version works out the difference first, then rounds */
+                int axis = plane < 4;
+                s32 m = mul12(clip.slope[axis], (s32)(MEM_LW(a + EV_VIEW + 4 * axis) - MEM_LW(b + EV_VIEW + 4 * axis)));
+                cut_edge(kind, a, b, fresh, da, (s32)(MEM_LW(a + EV_Z) - MEM_LW(b + EV_Z)) + (plane & 1 ? -m : m));
+            }
+            MEM_SW(to + 4 * count++, fresh);
+            fresh += EV_SIZE;
+        }
+        n = count;
+        u32 t = from;
+        from = to;
+        to = t;
+    }
+    return n;
+}
+
+/* v0-v2, [uv0-uv2,] [rgb0-rgb2,] list of 2 * 10 pointers; the result is the number of corners */
+static void clip3(CPU *c, int kind)
+{
+    u32 e = clip.buffer, list;
+    int arg = 3, n;
+    for (int i = 0; i < 3; i++)
+        for (int j = 0; j < 4; j++)
+            MEM_SH(e + i * EV_SIZE + 2 * j, MEM_LH(ARG(i) + 2 * j));
+    if (kind & TEX)
+        for (int i = 0; i < 3; i++, arg++)
+            MEM_SH(e + i * EV_SIZE + EV_UV, MEM_LH(ARG(arg)));
+    if (kind & SMOOTH)
+        for (int i = 0; i < 3; i++, arg++)
+            for (int j = 0; j < 2; j++)
+                MEM_SH(e + i * EV_SIZE + EV_RGB + 2 * j, MEM_LH(ARG(arg) + 2 * j));
+    list = ARG(arg);
+    for (int i = 0; i < 3; i++) {
+        to_view(e + i * EV_SIZE);
+        MEM_SW(list + 4 * i, e + i * EV_SIZE);
+    }
+    n = clip_polygon(kind, list, 3);
+    for (int i = 0; i < n; i++) {
+        e = MEM_LW(list + 4 * i);
+        load_v(0, e);
+        cmd(RTPS);
+        store(e + EV_SXY, SXY2);
+        store(e + EV_P, IR0);
+    }
+    RET(n);
+}
+
+void ovr_Clip3FP(CPU *c) { clip3(c, FLAT); }
+void ovr_Clip3GP(CPU *c) { clip3(c, SMOOTH); }
+void ovr_Clip3FTP(CPU *c) { clip3(c, TEX); }
+void ovr_Clip3GTP(CPU *c) { clip3(c, TEX | SMOOTH); }
+
+/* ---- subdividing triangles near the camera -------------------------------
+ * A large textured triangle looks bent on the PS1, so it is split into 4, 16 ... small ones.
+ * The work area (DIVPOLYGON3) starts with the settings and the three corners; behind them each
+ * level has its three midpoints and the pointers to the corners of its triangle. */
+enum { DIV_LEVELS = 0, DIV_W = 4, DIV_H = 8, DIV_CLUT = 12, DIV_TPAGE = 14, DIV_RGB = 16, DIV_CODE = 19,
+       DIV_LINK = 20, DIV_CORNER = 24, DIV_WORK = 96,
+       DV_UV = 8, DV_RGB = 12, DV_SXY = 16, DV_Z = 20, DV_SIZE = 24, /* a corner */
+       LV_CORNERS = 3 * DV_SIZE, LV_SIZE = 88 };                     /* a level */
+
+static u32 div_draw(int smooth, u32 out, u32 d, u32 a, u32 b, u32 e)
+{
+    u32 corner[3] = { a, b, e };
+    int step = smooth ? 12 : 8, size = smooth ? 40 : 32;
+    u32 old, link = MEM_LW(d + DIV_LINK);
+    for (int i = 0; i < 3; i++) {
+        u32 uv = MEM_LH(corner[i] + DV_UV) & 0xFFFF;
+        if (i < 2)
+            uv |= MEM_LH(d + (i ? DIV_TPAGE : DIV_CLUT)) << 16;
+        MEM_SW(out + 12 + i * step, uv);
+    }
+    if (smooth)
+        MEM_SB(a + DV_RGB + 3, MEM_LB(d + DIV_CODE));
+    else
+        MEM_SW(out + 4, MEM_LW(d + DIV_RGB));
+    for (int i = 0; i < 3; i++) {
+        MEM_SW(out + 8 + i * step, MEM_LW(corner[i] + DV_SXY));
+        if (smooth)
+            MEM_SW(out + 4 + i * step, MEM_LW(corner[i] + DV_RGB));
+    }
+    old = MEM_LW(link);
+    MEM_SW(link, out & 0xFFFFFF);
+    MEM_SW(out, old | (size / 4 - 1) << 24);
+    return out + size;
+}
+
+static u32 div_triangle(int smooth, u32 out, u32 d, u32 depth, u32 lv)
+{
+    u32 p[3], m[3], screen = (u32)((s32)getc_(C_H) >> 1);
+    int n;
+    for (int i = 0; i < 3; i++) {
+        p[i] = MEM_LW(lv + LV_CORNERS + 4 * i);
+        m[i] = lv + i * DV_SIZE;
+    }
+    /* nothing to draw when all corners are too near or beyond the same side of the screen */
+    for (n = 0; n < 3 && MEM_LW(p[n] + DV_Z) < screen; n++) {}
+    if (n == 3)
+        return out;
+    for (int axis = 0; axis < 2; axis++) {
+        s32 middle = (s32)getc_(C_OFX + axis) >> 16, size = MEM_LW(d + DIV_W + 4 * axis) >> 1;
+        int more = 0, less = 0;
+        for (int i = 0; i < 3; i++) {
+            s32 v = half(p[i] + DV_SXY + 2 * axis);
+            more += v > middle + size;
+            less += v < middle - size;
+        }
+        if (more == 3 || less == 3)
+            return out;
+    }
+    for (int i = 0; i < 3; i++) {
+        u32 a = p[i], b = p[(i + 1) % 3];
+        for (int j = 0; j < 3; j++)
+            MEM_SH(m[i] + 2 * j, (half(a + 2 * j) + half(b + 2 * j)) >> 1);
+        for (int j = DV_UV; j < (smooth ? DV_RGB + 3 : DV_UV + 2); j++)
+            if (j < DV_UV + 2 || j >= DV_RGB)
+                MEM_SB(m[i] + j, (MEM_LB(a + j) + MEM_LB(b + j)) >> 1);
+    }
+    load_v3(m[0], m[1], m[2]);
+    cmd(RTPT);
+    for (int i = 0; i < 3; i++)
+        store(m[i] + DV_SXY, SXY0 + i);
+    if (MEM_LW(d + DIV_LEVELS) == depth + 1) {
+        out = div_draw(smooth, out, d, p[1], m[1], m[0]);
+        out = div_draw(smooth, out, d, m[0], m[1], m[2]);
+        out = div_draw(smooth, out, d, p[0], m[0], m[2]);
+        return div_draw(smooth, out, d, p[2], m[2], m[1]);
+    }
+    for (int i = 0; i < 3; i++)
+        store(m[i] + DV_Z, SZ3 - 2 + i);
+    for (int i = 0; i < 4; i++) {
+        u32 next[3] = { i < 3 ? p[i] : m[0], i < 3 ? m[i] : m[1], i < 3 ? m[(i + 2) % 3] : m[2] };
+        for (int j = 0; j < 3; j++)
+            MEM_SW(lv + LV_SIZE + LV_CORNERS + 4 * j, next[j]);
+        out = div_triangle(smooth, out, d, depth + 1, lv + LV_SIZE);
+    }
+    return out;
+}
+
+void ovr_RCpolyFT3(CPU *c) { RET(div_triangle(0, ARG(0), ARG(1), 0, ARG(1) + DIV_WORK)); }
+void ovr_RCpolyGT3(CPU *c) { RET(div_triangle(1, ARG(0), ARG(1), 0, ARG(1) + DIV_WORK)); }
+
+/* lit, textured, flat triangles of a model, subdivided:
+ * faces, vertices, normals, packets, number, shift, ordering table, work area */
+void ovr_GsTMDdivTF3L(CPU *c)
+{
+    u32 face = ARG(0), verts = ARG(1), norms = ARG(2), out = ARG(3), n = ARG(4), d = ARG(7);
+    u32 semi = MEM_LW(GS_SEMI_TRANS), v[3];
+    for (int i = 0; i < 3; i++) {
+        v[i] = d + DIV_CORNER + i * DV_SIZE;
+        MEM_SW(d + DIV_WORK + LV_CORNERS + 4 * i, v[i]);
+    }
+    for (; n; n--, face += 24) {
+        u32 normal = norms + 8 * (MEM_LH(face + 16) & 0xFFFF), z;
+        int two_sided = MEM_LB(face + 2) & 2;
+        for (int i = 0; i < 3; i++) {
+            u32 from = verts + 8 * (MEM_LH(face + 18 + 2 * i) & 0xFFFF);
+            MEM_SW(v[i], MEM_LW(from));
+            MEM_SW(v[i] + 4, MEM_LW(from + 4));
+        }
+        load_v3(v[0], v[1], v[2]);
+        cmd(RTPT);
+        if (two_sided)
+            cmd(AVSZ3);
+        else {
+            cmd(NCLIP);
+            if ((s32)get(MAC0) <= 0) {
+                put(0, MEM_LW(normal));
+                continue;
+            }
+        }
+        for (int i = 0; i < 3; i++)
+            store(v[i] + DV_SXY, SXY0 + i);
+        load_v3(normal, normal, normal);
+        put(RGBC, 0x24808080);
+        cmd(NCCT);
+        store(d + DIV_RGB, RGB0);
+        store(v[1] + DV_RGB, RGB1);
+        store(v[2] + DV_RGB, RGB2);
+        if (!two_sided)
+            cmd(AVSZ3);
+        z = get(OTZ) & 0xFFFF;
+        for (int i = 0; i < 3; i++)
+            store(v[i] + DV_Z, SZ3 - 2 + i);
+        MEM_SW(d + DIV_LINK, MEM_LW(ARG(6) + 4) + 4 * ((z - MEM_LW(ARG(6) + 8)) >> (ARG(5) & 31)));
+        MEM_SB(d + DIV_CODE, MEM_LB(face + 3) | semi << 1);
+        MEM_SH(d + DIV_CLUT, MEM_LH(face + 6));
+        MEM_SH(d + DIV_TPAGE, MEM_LH(face + 10));
+        for (int i = 0; i < 3; i++)
+            MEM_SW(v[i] + DV_UV, MEM_LW(face + 4 + 4 * i));
+        out = div_triangle(0, out, d, 0, d + DIV_WORK);
+    }
+    RET(out);
+}

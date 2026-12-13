@@ -11,7 +11,7 @@ for f in files:
     for m in re.finditer(r'^void (f_[0-9A-F]{8})\(CPU \*c\) /\* (\S+) \*/\n\{.*?^\}\n', open(f).read(), re.M | re.S):
         body[m[1]] = m[0]
         name_of[m[2]] = m[1]
-todo, used = [name_of[n] for n in want], set()
+todo, used = [name_of[n] for n in want + ['InitClip']], set()
 while todo:
     f = todo.pop()
     if f in used or f not in body:
@@ -27,6 +27,7 @@ with open(out, 'w') as o:
     o.write(text)
     for n in want:
         o.write('void ovr_%s(CPU *c);\n' % n)
+    o.write('void orig_InitClip(CPU *c) { %s(c); }\n' % name_of['InitClip'])
     o.write('const Test tests[] = {\n')
     for l in open(names):
         if l.strip() and l[0] != '#':

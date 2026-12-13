@@ -3281,6 +3281,13 @@ functions (`_rider_jump`, `_rider_turn`, `_rider_lands`, `_rider_takes_off`,
 - The same 28 pictures as in step 214 are still the same as the step 209 build's.
 - Left in libgte: InitClip and the four Clip3 functions, GsTMDdivTF3L, RCpolyFT3, RCpolyGT3 (cutting and subdividing faces near the camera), and the ones only libgs calls.
 
+### 216. Native libgte, part 3: cutting and subdividing faces near the camera
+- InitClip and Clip3FP/GP/FTP/GTP: one routine cuts a triangle at the far and near planes and the four sides of the screen (up to 9 corners). The plain version rounds once where the other three round twice; kept.
+- RCpolyFT3/GT3 and GsTMDdivTF3L: one recursive routine splits a textured triangle into 4, 16 or 64.
+- `tools/port/gtetest.sh` covers them: 20,000 random triangles for each function; result, corner buffer, work area, packets, ordering table and all GTE registers are the same (not compared: return addresses the PS1 code keeps in the work area). Now 65 functions, 0 different.
+- 28 pictures (intro, menus, Titan's Toe, 48 seconds of free ride) are the same as the step 209 build's. Not checked how often these runs use the new near-camera code.
+- All libgte functions that the game's own code calls are native now. What is left of libgte is only called from inside the PsyQ libraries. Next: libgs.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.

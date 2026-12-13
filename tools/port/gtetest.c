@@ -154,6 +154,130 @@ static int test_model(const Test *f, int rounds)
     return bad != 0;
 }
 
+/* The functions for faces near the camera. One area of memory has everything they read and write;
+ * only the packets behind the returned end and the return addresses that the PS1 code keeps in
+ * the work area are not compared. */
+void orig_InitClip(CPU *c);
+void ovr_InitClip(CPU *c);
+enum { N_FACE = 0x100000, N_WORK = 0x100800, N_OTS = 0x100E00, N_OT = 0x101000, N_OUT = 0x103000,
+       N_SIZE = 0x8000, N_VERT = 0x110000, WORK_LEVELS = 4 };
+
+static int test_near(const Test *f, int rounds)
+{
+    static CPU start, a, b;
+    static u32 d0[32], k0[32], da[32], ka[32];
+    static u8 m0[N_SIZE], ma[N_SIZE];
+    u8 *mem = rt_ram + N_FACE;
+    int bad = 0, kind = f->sig[0];
+    long long total = 0;
+    for (int i = 0; i < 0x40004; i++)
+        ((s16 *)(rt_ram + N_VERT))[i] = (s32)(rnd() % 4000) - 2000;
+    if (rounds > 20000)
+        rounds = 20000;
+    for (int n = 0; n < rounds; n++) {
+        u32 args[10], count, screen = 200 + rnd() % 300;
+        random_state(0);
+        gte_write_ctrl(0, 26, screen);
+        for (int i = 0; i < N_SIZE / 4; i++)
+            ((u32 *)mem)[i] = rnd();
+        memset(&start, 0, sizeof start);
+        start.r[28] = 0x80050274; /* gp */
+        start.r[29] = 0x80000000u + SP_AT;
+        *(u32 *)(rt_ram + 0x5A7A8) = rnd() & 1;
+        if (kind == 'C') {
+            count = f->sig[1] - '0';
+            u32 init[6] = { 0x80000000u + N_WORK, 320, 240, screen, rnd() % 1000, 2000 + rnd() % 8000 };
+            gte_write_ctrl(0, 7, rnd() % 3000);
+            for (int i = 0; i < 6; i++)
+                if (i < 4)
+                    start.r[4 + i] = init[i];
+                else
+                    MEM_SW(start.r[29] + 4 * i, init[i]);
+            a = b = start;
+            orig_InitClip(&a);
+            ovr_InitClip(&b);
+            for (u32 i = 0; i < count; i++)
+                args[i] = i < 3 ? 0x80000000u + N_VERT + 8 * (rnd() & 0xFFFF) : 0x80000000u + N_FACE + 16 * i;
+        } else {
+            u32 *w = (u32 *)(rt_ram + N_WORK), *ots = (u32 *)(rt_ram + N_OTS);
+            count = kind == 'D' ? 2 : 8;
+            w[0] = 1 + rnd() % 3;
+            w[1] = 320;
+            w[2] = 240;
+            ots[1] = 0x80000000u + N_OT;
+            ots[2] = rnd() % 64;
+            if (rnd() % 4 == 0)
+                gte_write_ctrl(0, 7, rnd() % 3000);
+            if (kind == 'D') {
+                args[0] = 0x80000000u + N_OUT;
+                args[1] = 0x80000000u + N_WORK;
+                w[5] = 0x80000000u + N_OT;
+                for (int i = 0; i < 3; i++) {
+                    u32 *v = w + 6 + 6 * i;
+                    for (int j = 0; j < 4; j++)
+                        ((s16 *)v)[j] = (s32)(rnd() % 4000) - 2000;
+                    ((s16 *)v)[8] = (s32)(rnd() % 700) - 200;
+                    ((s16 *)v)[9] = (s32)(rnd() % 600) - 200;
+                    v[5] = rnd() % 1000;
+                    w[24 + 18 + i] = 0x80000000u + N_WORK + 24 + 24 * i;
+                }
+            } else {
+                args[0] = 0x80000000u + N_FACE;
+                args[1] = 0x80000000u + N_VERT;
+                args[2] = 0x80000000u + N_VERT + 8;
+                args[3] = 0x80000000u + N_OUT;
+                args[4] = rnd() % 3;
+                args[5] = 5 + rnd() % 4;
+                args[6] = 0x80000000u + N_OTS;
+                args[7] = 0x80000000u + N_WORK;
+            }
+        }
+        for (u32 i = 0; i < count; i++)
+            if (i < 4)
+                start.r[4 + i] = args[i];
+            else
+                MEM_SW(start.r[29] + 4 * i, args[i]);
+        memcpy(d0, d, sizeof d0);
+        memcpy(k0, k, sizeof k0);
+        memcpy(m0, mem, N_SIZE);
+        a = b = start;
+        f->orig(&a);
+        memcpy(da, d, sizeof da);
+        memcpy(ka, k, sizeof ka);
+        memcpy(ma, mem, N_SIZE);
+        memcpy(d, d0, sizeof d0);
+        memcpy(k, k0, sizeof k0);
+        memcpy(mem, m0, N_SIZE);
+        f->ours(&b);
+        if (kind != 'C')
+            for (int i = 0; i < WORK_LEVELS; i++) {
+                u32 at = N_WORK + 96 + 88 * i + 84;
+                memcpy(rt_ram + at, ma + at - N_FACE, 4);
+            }
+        u32 why = a.r[2] != b.r[2], x = 0;
+        while (x < N_SIZE && mem[x] == ma[x])
+            x++;
+        why |= (x < N_SIZE) << 1;
+        why |= (memcmp(d, da, sizeof da) || memcmp(k, ka, sizeof ka)) << 2;
+        total += kind == 'C' ? a.r[2] : a.r[2] - 0x80000000u - N_OUT;
+        if (why && !bad++) {
+            printf("%s: round %d differs in%s%s%s; result %08X, ours %08X\n", f->name, n, why & 1 ? " result" : "",
+                   why & 2 ? " memory" : "", why & 4 ? " GTE" : "", a.r[2], b.r[2]);
+            if (why & 2)
+                printf("  first at %06X (work area + %X): %08X %08X\n", N_FACE + x, x - (N_WORK - N_FACE),
+                       *(u32 *)(ma + (x & ~3)), *(u32 *)(mem + (x & ~3)));
+            for (int r = 0; r < 32; r++)
+                if (d[r] != da[r] || k[r] != ka[r])
+                    printf("  reg %d: data %08X ours %08X, control %08X ours %08X\n", r, da[r], d[r], ka[r], k[r]);
+        }
+    }
+    printf("%-28s %s", f->name, bad ? "DIFFERENT" : "ok");
+    if (bad)
+        printf(" %d of %d", bad, rounds);
+    printf(kind == 'C' ? " (%lld corners)\n" : " (%lld bytes drawn)\n", total);
+    return bad != 0;
+}
+
 int main(int argc, char **argv)
 {
     int rounds = argc > 2 ? atoi(argv[2]) : 100000, failed = 0;
@@ -167,6 +291,10 @@ int main(int argc, char **argv)
         const Test *f = &tests[t];
         if (f->sig[0] == 'U' || f->sig[0] == 'L') {
             failed += test_model(f, rounds);
+            continue;
+        }
+        if (strchr("CDT", f->sig[0])) {
+            failed += test_near(f, rounds);
             continue;
         }
         int bad = 0, want_v0 = strchr(f->sig, 'r') != 0, front = 0;
