@@ -66,7 +66,7 @@ void port_own_board_word(s32 x, s32 y);
 s32 port_rival(s32 player);
 void port_rival_set(s32 player, s32 rival);
 s32 port_rival_base(s32 rival);
-u8 *port_rival_show(s32 rival, const u8 *base);
+u8 *port_rival_show(s32 rival);
 void port_rival_portrait(s32 rival);
 s32 port_rival_names(s32 x, s32 y, s32 cx, s32 cy);
 
@@ -1984,7 +1984,7 @@ void RiderModel_Make(s16 who) {
     s32 i, first = 0;
 
 #ifdef PORT
-    g_RivalModel = who < 7 ? NULL : port_rival_show(who - 3, g_RiderModels[Rival_Base(who)]);
+    g_RivalModel = who < 7 ? NULL : port_rival_show(who - 3);
 #endif
     Parts_Init2(&g_RiderModelParts, g_RiderPartObjects, g_RiderPartCoords, g_RiderPartParams, 30);
     Anim_PlayFrame(0, g_RiderMoveData[RIDER_BASE(who)][0] + 8, &g_RiderModelParts, g_RiderPartNumbers, RIDER_MODEL(who) + 4, 0);

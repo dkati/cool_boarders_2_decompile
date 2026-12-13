@@ -100,26 +100,17 @@ int main(void)
         {"\\DATA\\CHR\\FR\\1P\\FRM2.PMD;1", 0, 48},  {"\\DATA\\CHR\\VS\\2P\\VSM2.PMD;1", 1, 48},
         {"\\DATA\\CHR\\VS\\1P\\VSFM1.PMD;1", 0, 48}, {"\\DATA\\CHR\\FR\\2P\\FRFM1.PMD;1", 1, 48},
     };
-    static u8 menu[0x100000];
-    static const int line_of[3] = {9, 18, 27}; /* words of TITLE/CHR.DAT: the models of Yaggi, Jin, Cindy */
-    CHECK(cd_read_file("\\TITLE\\CHR.DAT;1", menu, sizeof menu) > 0);
     CHECK(port_rival_names(0x3C0, 0x140, 0x300, 0x1D0) == 1);
     CHECK(port_rival_model(0, file) == file && port_rival_skills(0) == NULL && port_rival_look(4) == 4);
 
     for (int r = FIRST; r <= LAST; r++) {
         int me = port_rival_base(r);
-        u8 *base = menu + 4 * word(menu + 4 * line_of[me]);
-        for (int i = 0; i < 13; i++)
-            for (int j = 0; j <= 16; j += 8) { /* as GsMapModelingData */
-                u32 v = word(base + 12 + 28 * i + j) + (u32)(uptr)(base + 12);
-                memcpy(base + 12 + 28 * i + j, &v, 4);
-            }
         port_rival_set(0, r);
         port_rival_set(1, r);
         CHECK(port_rival(0) == r && port_rival_skills(1) != NULL);
         CHECK(port_rival_look(me) == r && port_rival_look(r) == me && port_rival_look(7) == 7);
 
-        u8 *m = port_rival_show(r, base);
+        u8 *m = port_rival_show(r);
         CHECK(m != NULL);
         if (m)
             check_menu(m);

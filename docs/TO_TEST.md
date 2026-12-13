@@ -120,7 +120,8 @@ The reading of music files and the window were tried on their own, never in the 
 - [ ] Without "Play this list in races" the music is the game's, as before, also when it is switched off during a race
 - [ ] In the menus (with that tick): the list plays there; trying a race's music in the menu plays that music
 - [ ] Moving the game's window for longer than 5 seconds does not end the game (it did before)
-- [ ] `extra_clothes=true`: the extra clothes can be chosen without the code, and are seen in the race
+- [ ] Cindy and Irin have three extra suits each without the code, in the menu and in the race, for both players; in
+  competition the normal clothes. Kelly looks as usual in the menu. With `extra_clothes=false` the normal clothes are back
 
 ## Board editor (2026-12-13)
 

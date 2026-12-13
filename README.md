@@ -25,7 +25,8 @@ This repository contains **no game data**. You need your own copy of the game.
 - 🟡 Jicchi, Nick and Kelly, the three rivals nobody could choose, as riders in every race mode: after the last rider in the
   menu, once you have won the competition in hard mode in first place. Each rides with their own look and abilities from the competition, and the voice and moves of
   Yaggi, Jin or Cindy; their records show their own face. Written, not played yet
-- 🟡 Extra clothes without the cheat code (`extra_clothes` in `cb2.ini`). Written, not played yet
+- 🟡 Cindy's and Irin's extra clothes without the cheat code, except in competition; `extra_clothes=false` in `cb2.ini` brings
+  their normal clothes back. Written, not played yet
 - ✅ Saves in `saves/card1.mcd`, a memory card file that emulators can read
 - ✅ Window of any size, or full screen (F11)
 - ✅ Sharper picture: drawn by the graphics card at the window's resolution; the PS1 look is one key away (F5)
@@ -111,7 +112,7 @@ with a text editor and restart the game.
 | `playlist` | `true` / `false` | `false` | `true`: races play your list of songs. This and the next two are in the music window (F9) |
 | `playlist_in_menus` | `true` / `false` | `false` | `true`: the main menus play it too |
 | `playlist_shuffle` | `true` / `false` | `false` | `true`: in a random order |
-| `extra_clothes` | `true` / `false` | `false` | `true`: the extra clothes are open from the start, as after the cheat code. Some riders have them, and not in competition |
+| `extra_clothes` | `true` / `false` | `true` | `true`: Cindy and Irin wear their extra clothes in place of the normal ones, as after the cheat code, but not in competition. `false`: the normal ones, until you enter the code |
 | `unlock_players` | `true` / `false` | `false` | `true`: the Boss, Gray, the Snowman, Jicchi, Nick and Kelly can be chosen from the start (the first three not in competition, as on the PS1). `false`: each has to be won. Your save keeps only what you have won |
 | `skip_loading` | `true` / `false` | `false` | `true`: no waiting for the disc. `false`: the loading screens stay about as long as on a PS1, so you can read the tricks on them |
 | `skip_intro` | `true` / `false` | `false` | `true`: no snowboard video before the title screen |

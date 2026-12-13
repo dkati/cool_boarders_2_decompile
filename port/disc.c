@@ -187,7 +187,7 @@ static const char *ini_value(char *line, const char *name)
 }
 
 extern int skip_loading; /* cdrom.c */
-static int skip_intro, skip_uep_systems, skip_sony_presents, extra_clothes, unlock_players;
+static int skip_intro, skip_uep_systems, skip_sony_presents, unlock_players, extra_clothes = 1;
 int port_extra_clothes(void) { return extra_clothes; }      /* for src/ovl/init.c and mode_sel.c */
 int port_unlock_players(void) { return unlock_players; }     /* for src/ovl/main_sel.c */
 int port_skip_intro(void) { return skip_intro; }             /* for src/ovl/mode_sel.c */

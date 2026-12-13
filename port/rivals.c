@@ -17,6 +17,7 @@ enum {
     MODEL_SIZE = 0xABE0,  /* the game copies this much (Course_AllocParts) */
     SKIN_W = 32, SKIN_H = 256, /* a rider's clothes: 128 points of 4 bits, with two lines of colours */
     ENEMY1_SIZE = 0x1A014, ENEMY2_SIZE = 0x8014, PLAYER_SIZE = 0x40000, EFFECT_SIZE = 0x40000,
+    MENU_SIZE = 0xA0000,
 };
 
 static int chosen[2];
@@ -596,25 +597,32 @@ static void round_normals(const Triangle *t, int count, s16 (*out)[4])
 
 /* The menu's rider, his or her clothes in the place of those of rider 0. base: the model of the rider he or
    she counts as, a TMD whose offsets are addresses already. NULL: a file is missing */
-u8 *port_rival_show(s32 rival, const u8 *base)
+u8 *port_rival_show(s32 rival)
 {
+    /* the size is that of the base rider in the ordinary clothes: with the extra ones Cindy has other boots */
+    static const u8 line_of[3] = {9, 18, 27}; /* words of the file: where the models of Yaggi, Jin, Cindy are */
+    static u8 *menu_models;
     static u32 tmd[(12 + TMD_PARTS * 28 + TMD_FACES * (3 * 16 + 28)) / 4];
     static Triangle all[TMD_FACES], old[TMD_FACES];
     static float corners[TMD_FACES * 3][3];
     static s16 normals[TMD_FACES * 3][4];
-    const u8 *mine, *low;
+    const u8 *mine, *low, *base;
     u8 *out = (u8 *)tmd;
     u32 at = 12 + TMD_PARTS * 28;
     int used = 0;
     if (rival < FIRST || rival > LAST || !(low = model(port_rival_base(rival))) ||
-        !(mine = build((u8 *)room_menu, rival, NULL, 0x200, 0x1DC)) || word(base + 8) != TMD_PARTS)
+        !(mine = build((u8 *)room_menu, rival, NULL, 0x200, 0x1DC)) ||
+        !get(&menu_models, "\\TITLE\\CHR.DAT;1", MENU_SIZE))
+        return NULL;
+    base = menu_models + 4 * word(menu_models + 4 * line_of[rival - FIRST]);
+    if (word(base + 8) != TMD_PARTS)
         return NULL;
     memset(tmd, 0, sizeof tmd);
     tmd[0] = 0x41;
     tmd[1] = 1; /* with addresses */
     tmd[2] = TMD_PARTS;
     for (int i = 0; i < TMD_PARTS; i++) {
-        const u8 *part = base + 12 + 28 * i, *v = rt_ptr(word(part), 8);
+        const u8 *part = base + 12 + 28 * i, *v = base + 12 + word(part);
         int count = (int)word(part + 4), n = part_faces(mine, i, all, TMD_FACES - used);
         int limb = i >= 3 && i % 3 != 0 ? i != 9 && i != 12 : i == 3 || i == 6;
         u32 info[7] = {0};
