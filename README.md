@@ -36,6 +36,8 @@ This repository contains **no game data**. You need your own copy of the game.
 
 ✅ done, 🟡 not tested yet
 
+**Todo list, aka upcoming changes:** [here →](docs/TODO.md)
+
 <a name="keyboard"></a>
 <details>
 <summary><b>Keyboard</b></summary>
