@@ -203,6 +203,7 @@ SpuStart
 SpuQuit
 SpuSetTransferMode
 SpuSetNoiseVoice
+SpuSetNoiseClock
 SpuSetMute
 func_8003F074
 func_8003F6B8

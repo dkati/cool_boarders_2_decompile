@@ -113,7 +113,8 @@ def main():
             return m.group(0)
 
         def unsub(m):
-            if ok(m.group(1)) or m.group(1) in use[o].values():
+            # (the movie player: the same C for copies that differ a little)
+            if m.group(1) == "s_mode_sel_80068230" or ok(m.group(1)) or m.group(1) in use[o].values():
                 return m.group(0)
             print(f"{o}: {m.group(1)} is not in its group here, back to asm")
             return f'INCLUDE_ASM("asm/ovl/{o}/nonmatchings/{o}", {m.group(1).split("__")[0]});'

@@ -17,7 +17,7 @@ typedef struct {
     s32 pad;
     s32 dz;
 } S8005E700;
-extern void s_comb_8007E198();
+extern s32 s_comb_8007E198();
 
 #ifdef NON_MATCHING
 /* Show the direction arrow towards the target (dx, dz) */

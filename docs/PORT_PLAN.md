@@ -27,7 +27,7 @@ safety check, but it no longer comes first. 2-player waits until later.
 
 ## Final goal: a PS1-independent modern Windows game (set 2026-12-12)
 
-**Current stage: 2.** Sound works, and the main program's sound functions are in C; about 15 shared overlay functions that drive it are left. Two-player mode comes later.
+**Current stage: 2.** The single-player game and the library functions it needs are native, sound included; only debug text is left. Two-player mode comes later.
 
 Stages, each leaving the game playable:
 

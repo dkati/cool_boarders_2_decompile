@@ -96,6 +96,22 @@ static void key_on(Voice *v)
     next_block(v);
 }
 
+/* Noise instead of samples, for the board on snow */
+static u32 noise_voices; /* bits */
+static int noise_clock;  /* 0-63, higher = brighter */
+static s32 noise_wait;
+static u16 noise = 1;
+
+static void next_noise(void)
+{
+    noise_wait -= 4 + (noise_clock & 3);
+    if (noise_wait < 0) {
+        noise = (u16)(noise << 1 | ((noise >> 15 ^ noise >> 12 ^ noise >> 11 ^ noise >> 10 ^ 1) & 1));
+        while (noise_wait < 0)
+            noise_wait += 0x20000 >> (noise_clock >> 2);
+    }
+}
+
 static s32 voice_sample(Voice *v)
 {
     if (v->on) { /* 3 samples to full volume, 2 to silence */
@@ -107,6 +123,8 @@ static s32 voice_sample(Voice *v)
     const s16 *s = v->samples + (v->pos >> 12);
     int i = v->pos >> 4 & 255;
     s32 out = (curve[255 - i] * s[0] + curve[511 - i] * s[1] + curve[256 + i] * s[2] + curve[i] * s[3]) >> 15;
+    if (noise_voices >> (v - voices) & 1)
+        out = (s16)noise;
     v->pos += v->pitch;
     while (v->pos >> 12 >= 28) {
         if (v->last) { /* the sound is over */
@@ -294,6 +312,7 @@ static void mix(s16 *out, int count)
         right = clamp16(right * mix_right / 0x80);
         left = left * cd_left / 0x8000;
         right = right * cd_right / 0x8000;
+        next_noise();
         for (Voice *v = voices; v < voices + VOICES; v++)
             if (v->on || v->level) {
                 s32 s = voice_sample(v);
@@ -490,10 +509,36 @@ void ovr_SpuWritePartly(CPU *c) /* the next one goes on from there */
 
 void ovr_SpuIsTransferCompleted(CPU *c) { c->r[2] = 1; }
 
-/* nothing to do here: start, stop, DMA mode, noise (the game only switches it off), mute off */
-void ovr_func_8003F074(CPU *c) { (void)c; } /* SpuInit */
+/* SpuInit: all voices begin with an endless silent sample, which noise voices keep playing */
+void ovr_func_8003F074(CPU *c)
+{
+    (void)c;
+    EnterCriticalSection(&lock);
+    memset(memory + 0x1000, 7, 16);
+    for (int i = 0; i < VOICES; i++)
+        voices[i].start = 0x1000;
+    LeaveCriticalSection(&lock);
+}
+
+void ovr_SpuSetNoiseVoice(CPU *c)
+{
+    EnterCriticalSection(&lock);
+    if (c->r[4] == 0)
+        noise_voices &= ~c->r[5];
+    else if (c->r[4] == 1)
+        noise_voices |= c->r[5] & 0xFFFFFF;
+    c->r[2] = noise_voices;
+    LeaveCriticalSection(&lock);
+}
+
+void ovr_SpuSetNoiseClock(CPU *c)
+{
+    s32 n = (s32)c->r[4];
+    c->r[2] = (u32)(noise_clock = n < 0 ? 0 : n > 63 ? 63 : n);
+}
+
+/* nothing to do here: start, stop, DMA mode, mute off */
 void ovr_SpuStart(CPU *c) { (void)c; }
 void ovr_SpuQuit(CPU *c) { (void)c; }
 void ovr_SpuSetTransferMode(CPU *c) { c->r[2] = c->r[4]; }
-void ovr_SpuSetNoiseVoice(CPU *c) { c->r[2] = 0; }
 void ovr_SpuSetMute(CPU *c) { c->r[2] = c->r[4]; }
