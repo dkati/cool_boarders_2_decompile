@@ -22,26 +22,27 @@ This repository contains **no game data**. You need your own copy of the game.
   playing; the left stick works as the d-pad
 - ✅ Saves in `saves/card1.mcd`, a memory card file that emulators can read
 - ✅ Window of any size
-- ✅ All single-player game code is readable C
+- ✅ All single-player game code is C
 - ✅ The PS1's graphics, 3D maths, disc, video, controller and sound libraries are replaced with PC code
 - ✅ Custom settings, such as no loading times ([read below](#custom-settings-cb2ini))
 
 ---
 
-- ❌ **1.** Two-player mode
+- ❌ **1.** Real names for functions, variables and files, so that the code is readable
 - ❌ **2.** Independent of the PS1's memory layout, as a 64-bit program
-- ❌ **3.** Better graphics with OpenGL or Direct3D: higher resolution, widescreen, texture filtering,
+- ❌ **3.** Built with the latest GCC, with full optimization and all warnings on (after 2)
+- ❌ **4.** Better graphics with OpenGL or Direct3D: higher resolution, widescreen, texture filtering,
   shaders; the PS1 look stays as an option
-- ❌ **4.** 60 fps
-- ❌ **5.** All NPCs playable
+- ❌ **5.** 60 fps
 - ❌ **6.** Extra clothes for some riders, without the cheat code
-- ❌ **7.** Music from your own MP3 files
-- ❌ **8.** Board editor as a program of its own, with picture import and export to the game
-- ❌ **9.** Course builder (maybe)
+- ❌ **7.** All NPCs playable
+- ❌ **8.** Music from your own MP3 files
+- ❌ **9.** Board editor as a program of its own, with picture import and export to the game
 - ❌ **10.** More boards and board types
-- ❌ **11.** More NPCs and players
-- ❌ **12.** New tricks
-- ❌ **13.** Built with the latest GCC, with full optimization and all warnings on (after 2)
+- ❌ **11.** New tricks
+- ❌ **12.** More NPCs and players
+- ❌ **13.** Two-player mode (not yet)
+- ❌ **14.** Course builder (maybe)
 
 ### Keyboard
 
