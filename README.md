@@ -13,13 +13,13 @@ US release **SCUS-94358**. The goals:
 
 This repository contains **no game data**. You need your own copy of the game.
 
-## What the PC version has
+## What this Cool Boarders 2 version has
 
 - ✅ Runs on Windows from your own disc image (`.cue` or `.bin`), no emulator needed
-- ✅ Single player: free ride, competitions, Big Air, Halfpipe, Board Park
+- ✅ Single player is 100% playable
 - ✅ Effects, voices, music and movies with sound
-- ✅ Keyboard, PS4/PS5, Xbox and other Windows controllers, also plugged in while playing
-- ✅ Left stick works as the d-pad
+- ✅ Keyboard, PS4/PS5, Xbox and other Windows controllers, also plugged in while
+  playing; the left stick works as the d-pad
 - ✅ Saves in `saves/card1.mcd`, a memory card file that emulators can read
 - ✅ Window of any size
 - ✅ Optional: no loading times
