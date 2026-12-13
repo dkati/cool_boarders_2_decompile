@@ -124,6 +124,18 @@ int main(void)
         if (m)
             check_menu(m);
         port_rival_portrait(r);
+
+        u8 mark[2] = {9, 9}, uv[4];
+        u16 page = 0;
+        CHECK(port_rival_face(mark, 0, uv, &page) == 0);
+        port_rival_mark(mark);
+        for (int menu = 0; menu < 3; menu++) {
+            CHECK(port_rival_face(mark, menu, uv, &page) == r);
+            int clut = half(uv + 2), many = 0;
+            for (int i = 0; i < 16; i++)
+                many += vram[clut >> 6][(clut & 63) * 16 + i] >> 15;
+            CHECK(many == 16 && uv[0] <= 240 && uv[1] <= 240 && page < 32);
+        }
         for (int i = 0; i < 6; i++) {
             CHECK(read(models[i].path) > 0);
             m = port_rival_model(models[i].player, file);
@@ -144,7 +156,15 @@ int main(void)
         CHECK(word(rt_ptr((u32)list[r + 1], 4)) == 0x42);
     }
     port_rival_set(0, 7);
+    u8 none[2] = {'R', 5};
+    port_rival_mark(none);
+    CHECK(none[0] == 0 && none[1] == 0);
     CHECK(port_rival(0) == 0);
+    FILE *f = fopen("build/rivaltest/vram.bin", "wb"); /* to look at */
+    if (f) {
+        fwrite(vram, 1, sizeof vram, f);
+        fclose(f);
+    }
     printf("%d wrong\n", wrong);
     return wrong != 0;
 }

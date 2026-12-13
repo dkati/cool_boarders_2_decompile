@@ -22,6 +22,10 @@ extern void RunName_Enter();
 extern s32 AfterRun_Menu();
 extern u32 BoardPanel_Run(s32 kind, void *picture);
 
+#ifdef PORT
+void port_rival_mark(u8 *unused); /* port/rivals.c */
+#endif
+
 #ifdef NON_MATCHING
 /* End of a single-player run on course `who`: put the run into the three
    ranking tables (best time and the two trick-score tables, vals[3]) and
@@ -125,6 +129,9 @@ s32 Run_EnterRecords(s32 who, u8 board, u8 kind, s32 v0, s32 v1, s32 v2, u32 *ti
             *(u32 *)e->name = 0x40404040;
             e->board = board;
             e->kind = kind;
+#ifdef PORT
+            port_rival_mark(e->pad);
+#endif
         }
         File_Load(g_NameEntryFile, &file, 0);
         File_Load(g_BonusScreenFile, &bonus, 0);

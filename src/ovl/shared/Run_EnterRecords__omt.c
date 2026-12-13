@@ -18,6 +18,10 @@ extern s32 BigAirRecords_Run();
 #define NAME_FILE g_BigAirNameEntryFile
 #endif
 
+#ifdef PORT
+void port_rival_mark(u8 *unused); /* port/rivals.c */
+#endif
+
 #ifdef NON_MATCHING
 /* HP and OMT: end of a run. Put the score into the ranking (OMT has one per
    course), ask for the name if it got a place, then show the menu and return
@@ -74,6 +78,9 @@ s32 Run_EnterRecords(s32 who, s32 board, s32 kind, u32 v, u8 *name0, u8 *name1) 
         *(u32 *)e->name = 0x40404040;
         e->board = board;
         e->kind = kind;
+#ifdef PORT
+        port_rival_mark(e->pad);
+#endif
         File_Load(NAME_FILE, &file, 0);
         Music_Play(0x12, 2);
 #ifdef OVL_HP

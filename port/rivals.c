@@ -268,14 +268,12 @@ static void draw_face(int k, u16 colours, const Corner *a, const Corner *b, cons
         }
 }
 
-/* Head, body and upper arms, turned a little; 64 x 80 points of 256 colours */
-static void make_portrait(int k, u8 *points, u16 *colours)
+/* Head, body and upper arms of rider k, turned a little, in shade where depth is below 1e8 */
+static void draw_rider(int k)
 {
     static const u8 parts[] = {4, 6, 8, 0};
     static const float way[2] = {0.42f, 0.91f}; /* 65 degrees */
     const u8 *m = model(k);
-    static u16 p15[PW * PH];
-    int used = 1;
 
     for (int i = 0; i < BW * BH; i++)
         depth[i] = 1e9f;
@@ -308,6 +306,15 @@ static void make_portrait(int k, u8 *points, u16 *colours)
         }
     }
 
+}
+
+/* 64 x 80 points of 256 colours */
+static void make_portrait(int k, u8 *points, u16 *colours)
+{
+    static u16 p15[PW * PH];
+    int used = 1;
+
+    draw_rider(k);
     /* 4 x 4 points become one; a dark line around it, as the other portraits have */
     for (int i = 0; i < PW * PH; i++) {
         float sum[3] = {0, 0, 0};
@@ -357,6 +364,106 @@ static void make_portrait(int k, u8 *points, u16 *colours)
     }
     while (used < 256)
         colours[used++] = 0;
+}
+
+/* The face for the tables of records: 16 x 16 points of 16 colours, all of them filled as the others' are */
+static void make_face(int k, u16 *points, u16 *colours)
+{
+    enum { N = 16, STEP = 14, LEFT = (BW - N * STEP) / 2, TOP = 6 };
+    float p[N * N][3], c[16][3];
+    int which[N * N] = {0};
+    float back = k == FIRST ? 31 : 1; /* white behind dark hair */
+
+    draw_rider(k);
+    for (int i = 0; i < N * N; i++) {
+        float sum[3] = {0, 0, 0};
+        for (int j = 0; j < STEP * STEP; j++) {
+            int at = (TOP + i / N * STEP + j / STEP) * BW + LEFT + i % N * STEP + j % STEP;
+            for (int q = 0; q < 3; q++)
+                sum[q] += depth[at] < 1e8f ? shade[at][q] : back;
+        }
+        for (int q = 0; q < 3; q++) { /* so small, it needs more contrast */
+            float s = (sum[q] / (STEP * STEP) - 12) * 1.5f + 15;
+            p[i][q] = s < 0 ? 0 : s > 31 ? 31 : s;
+        }
+    }
+    /* the colours: each new one is the point worst served so far, then all move to the middle of theirs */
+    memcpy(c[0], p[0], sizeof c[0]);
+    for (int n = 1; n < 16 + 8; n++) {
+        int used = n < 16 ? n : 16, worst = 0;
+        float most = -1, sum[16][4] = {{0}};
+        for (int i = 0; i < N * N; i++) {
+            float least = 1e9f;
+            for (int j = 0; j < used; j++) {
+                float d = 0;
+                for (int q = 0; q < 3; q++)
+                    d += (p[i][q] - c[j][q]) * (p[i][q] - c[j][q]);
+                if (d < least) {
+                    least = d;
+                    which[i] = j;
+                }
+            }
+            if (least > most) {
+                most = least;
+                worst = i;
+            }
+            for (int q = 0; q < 3; q++)
+                sum[which[i]][q] += p[i][q];
+            sum[which[i]][3] += 1;
+        }
+        if (n < 16)
+            memcpy(c[n], p[worst], sizeof c[n]);
+        else if (n < 16 + 7)
+            for (int j = 0; j < 16; j++)
+                for (int q = 0; q < 3 && sum[j][3] > 0; q++)
+                    c[j][q] = sum[j][q] / sum[j][3];
+    }
+    for (int j = 0; j < 16; j++) {
+        colours[j] = 0x8000; /* so that black is not clear */
+        for (int q = 0; q < 3; q++)
+            colours[j] |= (u16)((int)(c[j][q] + 0.5f) << 5 * q);
+    }
+    memset(points, 0, N * N / 2);
+    for (int i = 0; i < N * N; i++)
+        points[i / 4] |= (u16)(which[i] << i % 4 * 4);
+}
+
+/* A record knows its rider by number, the one a rival counts as; the rival is in its two unused bytes.
+   mark: who made it, for the new record of the player */
+void port_rival_mark(u8 *unused)
+{
+    unused[0] = chosen[0] ? 'R' : 0;
+    unused[1] = (u8)chosen[0];
+}
+
+/* The rival who made a record, or 0. Puts the face into the video memory and tells where: uv and colours as
+   Draw_Sprite16 wants them, and the page. menu: 1 the menu before a race, 2 the main menu, 0 after a race.
+   All these places are empty in the pictures the game has there */
+s32 port_rival_face(const u8 *unused, s32 menu, u8 *uv, u16 *page)
+{
+    static const struct { u16 x, y, cx, cy; } place[3][3] = {
+        {{0x1FC, 0x160, 0x380, 0x1CD}, {0x1FC, 0x1B0, 0x3A0, 0x1CD}, {0x1BC, 0x160, 0x3B0, 0x1CD}},
+        {{0x3C0, 0x160, 0x3D0, 0x1C2}, {0x3C4, 0x160, 0x3E0, 0x1C2}, {0x3C8, 0x160, 0x3F0, 0x1C2}},
+        {{0x200, 0xF0, 0x3D0, 0x1D8}, {0x204, 0xF0, 0x3E0, 0x1D8}, {0x208, 0xF0, 0x3F0, 0x1D8}},
+    };
+    static u16 points[3][64], colours[3][16];
+    static int made[3];
+    int n = unused[1] - FIRST, x, y, cx, cy;
+    u16 clut;
+    if (unused[0] != 'R' || n < 0 || n > LAST - FIRST || !model(unused[1]) || !pictures())
+        return 0;
+    if (!made[n])
+        make_face(unused[1], points[n], colours[n]);
+    made[n] = 1;
+    x = place[menu][n].x, y = place[menu][n].y, cx = place[menu][n].cx, cy = place[menu][n].cy;
+    gpu_load(x, y, 4, 16, points[n]);
+    gpu_load(cx, cy, 16, 1, colours[n]);
+    uv[0] = (u8)(x % 64 * 4);
+    uv[1] = (u8)y;
+    clut = (u16)(cy << 6 | cx / 16);
+    memcpy(uv + 2, &clut, 2);
+    *page = (u16)(y / 256 << 4 | x / 64);
+    return unused[1];
 }
 
 /* The portrait, in the place of the clothes of rider 1 (its words in src/ovl/main_sel.c) */

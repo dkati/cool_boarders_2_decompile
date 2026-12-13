@@ -37,7 +37,7 @@ typedef struct {
     u8 name[4];
     u8 style;    /* of the board */
     u8 type;
-    u8 padA[2];
+    u8 padA[2];  /* PC: 'R' and the rival who made it (port/rivals.c) */
 } Record;
 
 /* Records of one course (0xC0 bytes) */

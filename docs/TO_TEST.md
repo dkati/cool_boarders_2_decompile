@@ -180,4 +180,10 @@ Competition, with each of the three:
 - [ ] You are the rival; the rider he or she counts as (Yaggi, Jin, Cindy) is among the other seven, and the rival not twice
 - [ ] Their names in the tables after the jumps and the races are right, and your line is the one lit up
 - [ ] In a later stage the rider button shows the rival without a choice; a saved competition has the rival after loading
-- [ ] At the end the rival is on the podium. (The records and the ending still say Yaggi, Jin or Cindy)
+- [ ] At the end the rival is on the podium.
+
+Records (a best time, trick or total on a course, big air, half pipe):
+
+- [ ] A record made by a rival shows his or her own small face: right after the run, in the menu before a race and in the
+  main menu; also after saving, closing the game and loading
+- [ ] Older records keep their faces, also when a new one moves them down; no other picture on those screens is spoiled

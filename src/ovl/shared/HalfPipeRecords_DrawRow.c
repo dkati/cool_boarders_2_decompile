@@ -3,14 +3,17 @@
 #define LET_V 0x80
 #define LET_CLUT 0x7474
 #define LET_PAGE 0x1C
+#define LET_MENU 1
 #elif defined(OVL_MODE_SEL)
 #define LET_V 0
 #define LET_CLUT 0x73F1
 #define LET_PAGE 8
+#define LET_MENU 2
 #else
 #define LET_V 0
 #define LET_CLUT 0x73F1
 #define LET_PAGE 0x17
+#define LET_MENU 0
 #endif
 extern TexCells3 g_HalfPipeRowPlaces;
 extern RowBoardCells g_HalfPipeRowBoards;
@@ -19,6 +22,10 @@ extern TexCells12 g_HalfPipeRowKinds;
 extern void *Draw_Sprite();
 extern void *Draw_TexturePage();
 extern void *Draw_Sprite16();
+
+#ifdef PORT /* port/rivals.c: the face of a rival who made the record */
+s32 port_rival_face(const u8 *unused, s32 menu, u8 *uv, u16 *page);
+#endif
 
 #ifdef NON_MATCHING
 /* One row of a ranking: the place, the name (4 letters), the board and, for
@@ -50,6 +57,9 @@ void *HalfPipeRecords_DrawRow(u_long *ot, void *p, s32 x, s32 y, s32 place, u8 *
         p = s + 1;
     }
     p = Draw_TexturePage(ot, p, LET_PAGE);
+#ifdef PORT
+    port_rival_face(e + 10, LET_MENU, boards.w[e[8]], &pages.h[e[8]]);
+#endif
     p = Draw_Sprite16(ot, p, x + 0xA2, y, &boards.w[e[8]], 0x80);
     p = Draw_TexturePage(ot, p, pages.h[e[8]]);
     if (e[8] < 5) {
@@ -65,3 +75,4 @@ INCLUDE_ASM(OVL_ASM_DIR, HalfPipeRecords_DrawRow);
 #undef LET_V
 #undef LET_CLUT
 #undef LET_PAGE
+#undef LET_MENU
