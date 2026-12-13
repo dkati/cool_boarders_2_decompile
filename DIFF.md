@@ -56,7 +56,6 @@ All are off by default, so everything is shown as on the PlayStation.
 
 | | State |
 |---|---|
-| Sound effects, voices and music | Silent |
 | Two-player mode | Not worked on and not tested; nothing is connected as the second controller |
 
 ## Small differences in how it runs

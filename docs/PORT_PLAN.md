@@ -2,7 +2,7 @@
 
 Goal: build the game as a normal PC program that runs, so it can later be changed
 and optimized. Byte-matching the PS1 binary is a side goal. It remains useful as a
-safety check, but it no longer comes first. 2-player and sound wait until later.
+safety check, but it no longer comes first. 2-player waits until later.
 
 ## Chosen path: static recompilation + hand-written C replacing it over time
 
@@ -20,14 +20,14 @@ safety check, but it no longer comes first. 2-player and sound wait until later.
    - pad: keyboard / gamepad through SDL2
    - PsyQ library calls (`LoadImage`, `DrawOTag`, `CdRead`, `VSync`, ...):
      replaced with C versions that use the pieces above instead of being recompiled
-   - sound/SPU: silent stubs for now
+   - sound: voices, CD music and movie sound, mixed in port/sound.c
 3. **Swap-in**: every function in `src/game.c`, including the ones inside
    `#ifdef NON_MATCHING` (see below), replaces its recompiled version, so
    readable C gradually takes over. Decompiling continues, but the game runs the whole time.
 
 ## Final goal: a PS1-independent modern Windows game (set 2026-12-12)
 
-**Current stage: 2.** Only sound is left for single player; two-player mode comes later.
+**Current stage: 2.** Sound works; the game's own functions that drive it are still to be written in C. Two-player mode comes later.
 
 Stages, each leaving the game playable:
 
@@ -41,7 +41,7 @@ Stages, each leaving the game playable:
    - libcd and streaming: read files straight from the disc image
    - libpress: MDEC movies → a software decoder (or FFmpeg)
    - libetc/libpad: SDL input
-   - libspu: later, with sound
+   - libspu: a mixer of our own (done, port/sound.c)
    After this the emulated MIPS CPU, DMA and interrupts can go.
 3. **Leave the PS1 memory map.** Remove fixed addresses: overlay variables
    become normal globals, the heap uses malloc, and pointers stop being
@@ -52,7 +52,7 @@ Stages, each leaving the game playable:
    - keep the PS1 look as an option
 5. **60 fps and features.** Separate game logic from drawing: run the logic
    at its original rate and interpolate positions when drawing, or retune
-   the logic for 60 Hz. Then new features, sound (stage 2's libspu) and
+   the logic for 60 Hz. Then new features and
    2-player.
 
 ## Future plans
@@ -66,7 +66,7 @@ picture size no longer apply then.
 | Better graphics | Higher resolution, widescreen, texture filtering and shaders are stage 4 above. Beyond that: replacement textures and more detailed models |
 | All NPCs playable | Every rider the game has can be chosen in the menu |
 | Extra clothes from *Killing Session* | The clothes that only the Japanese version (*Cool Boarders 2: Killing Session*) has. They must be read from the player's own disc of that version; this repository contains no game data |
-| Music from MP3 files | The player's own files instead of the disc's tracks. Needs sound first (stage 5) |
+| Music from MP3 files | The player's own files instead of the disc's tracks. |
 | Board editor as a program of its own | A Windows `.exe` that makes boards, imports pictures and exports boards to the game. It replaces the game's own board editor, which will be removed |
 | Course (stage) builder | Maybe. Needs the course format to be understood completely |
 | More boards and board types | Can use the board editor's files |

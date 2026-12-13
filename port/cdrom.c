@@ -14,6 +14,8 @@ extern int rt_verbose;
 
 static FILE *disc;
 extern u64 rt_cycles;
+extern u64 rt_next_sector;
+extern int skip_loading;
 static u32 cur_lba;     /* next sector to read */
 static u32 head_lba;    /* where the drive is */
 static u32 loc_lba;     /* position set by Setloc: where the next read starts */
@@ -24,7 +26,13 @@ static int reading;     /* CdlReadN/ReadS in progress */
 static u32 ready_cb, sync_cb, read_cb;
 static u32 read_left, read_dst; /* CdRead in progress */
 static u64 seek_done;   /* when the drive has found the place */
+static u64 next_report; /* music: the drive tells the game where it is */
 static void schedule_next(void);
+
+void sound_music_play(u32 lba, double delay); /* sound.c */
+void sound_music_stop(void);
+int sound_music_playing(u32 *lba);
+void sound_cd_volume(s32 left, s32 right);
 
 /* About how long a PS1 drive needs to get to another place on the disc: an estimate, not measured */
 static u32 seek_time(u32 from, u32 to)
@@ -136,11 +144,15 @@ int cd_read_file(const char *name, u8 *out, u32 max) /* the size, or -1 */
 }
 
 /* ---- libcd ---------------------------------------------------------------- */
+static int time_part(u32 lba, int part) /* minute, second, sector */
+{
+    return tobcd(part == 0 ? lba / (60 * 75) : part == 1 ? lba / 75 % 60 : lba % 75);
+}
+
 static void lba_to_loc(u32 lba, u32 addr)
 {
-    MEM_SB(addr + 0, tobcd(lba / (60 * 75)));
-    MEM_SB(addr + 1, tobcd((lba / 75) % 60));
-    MEM_SB(addr + 2, tobcd(lba % 75));
+    for (int i = 0; i < 3; i++)
+        MEM_SB(addr + i, time_part(lba, i));
     MEM_SB(addr + 3, 0);
 }
 
@@ -195,6 +207,7 @@ void ovr_CdSearchFile(CPU *c)
 
 static void control(CPU *c, u32 com, u32 param, u32 result)
 {
+    u32 lba;
     (void)c;
     if (rt_verbose > 1)
         fprintf(stderr, "CdControl %02X param %02X %02X %02X (lba %u, mode %02X, ready_cb %08X)\n", com,
@@ -205,18 +218,30 @@ static void control(CPU *c, u32 com, u32 param, u32 result)
         if (param)
             loc_lba = cur_lba = cd_loc_to_lba(param);
         break;
+    case 0x03: /* Play: music */
+        if (param)
+            loc_lba = cd_loc_to_lba(param);
+        sound_music_play(loc_lba, skip_loading ? 0 : seek_time(head_lba, loc_lba) / 33868800.0);
+        cur_lba = head_lba = loc_lba;
+        next_report = rt_cycles;
+        reading = 0;
+        break;
     case 0x06: /* ReadN */
     case 0x1B: /* ReadS */
         if (param) /* with a position: seek there first */
             loc_lba = cd_loc_to_lba(param);
         seek_done = rt_cycles + seek_time(head_lba, loc_lba);
         cur_lba = loc_lba;
+        sound_music_stop();
         reading = 1;
         schedule_next();
         break;
     case 0x08: /* Stop */
     case 0x09: /* Pause */
     case 0x0A: /* Init */
+        if (sound_music_playing(&lba))
+            loc_lba = cur_lba = head_lba = lba;
+        sound_music_stop();
         reading = 0;
         break;
     case 0x0E: /* Setmode */
@@ -227,19 +252,21 @@ static void control(CPU *c, u32 com, u32 param, u32 result)
     case 0x16: /* SeekP */
         if (param)
             loc_lba = cd_loc_to_lba(param);
-        cur_lba = loc_lba;
+        cur_lba = head_lba = loc_lba;
+        sound_music_stop();
         reading = 0;
         break;
     case 0x10: /* GetlocL */
     case 0x11: /* GetlocP */
-        if (result)
-            lba_to_loc(cur_lba, result + 5);
+        sound_music_playing(&cur_lba);
+        for (int i = 0; result && i < 3; i++)
+            MEM_SB(result + 5 + i, time_part(cur_lba, i));
         break;
-    default: /* Nop, Play, Mute, Demute, Setfilter, GetTN... (CD audio comes later) */
+    default: /* Nop, Mute, Demute, Setfilter, GetTN... */
         break;
     }
     if (result)
-        MEM_SB(result, 0x02); /* status: motor on */
+        MEM_SB(result, sound_music_playing(&lba) ? 0x82 : 0x02); /* status: motor on, playing */
     schedule_next();
 }
 
@@ -366,8 +393,9 @@ void ovr_CdFlush(CPU *c)
     (void)c;
 }
 
-void ovr_CdMix(CPU *c)
+void ovr_CdMix(CPU *c) /* left to left, left to right, right to right, right to left: the game never crosses them */
 {
+    sound_cd_volume(MEM_LB(c->r[4]), MEM_LB(c->r[4] + 2));
     c->r[2] = 1;
 }
 
@@ -380,7 +408,6 @@ void ovr_CdStatus(CPU *c)
    hand one sector to the ready callback. A 2x drive gives 150 sectors a second.
    CB2_FASTCD=n makes everything n times faster. With skip_loading=true in cb2.ini
    the game's files are there at once. */
-extern u64 rt_next_sector;
 void rt_time_changed(void);
 
 #define SKIP_SPEED 40
@@ -435,12 +462,41 @@ static void schedule_next(void)
     rt_next_sector = reading ? rt_cycles + 33868800u / per_sec / (skip_loading && file_loading() ? SKIP_SPEED : speedup) : ~0ull;
     if (!skip_loading && file_loading() && rt_next_sector < seek_done)
         rt_next_sector = seek_done;
+    u32 lba;
+    if (!reading && sound_music_playing(&lba)) {
+        if (next_report < rt_cycles)
+            next_report = rt_cycles;
+        rt_next_sector = next_report;
+    }
     rt_time_changed();
+}
+
+/* While music plays, the drive reports its place 7.5 times a second: in turns on the disc and in
+   the track (the game only looks at the first) */
+static void report(CPU *c)
+{
+    static int turn;
+    u32 lba;
+    next_report = rt_cycles + 33868800u * 2 / 15;
+    if (sound_music_playing(&lba) != 1 || !(cd_mode & 4) || !ready_cb)
+        return;
+    MEM_SB(CD_RESULT_ADDR, 0x82);
+    MEM_SB(CD_RESULT_ADDR + 1, 0);
+    MEM_SB(CD_RESULT_ADDR + 2, 1);
+    for (int i = 0; i < 3; i++)
+        MEM_SB(CD_RESULT_ADDR + 3 + i, time_part(lba, i) | (i == 1 && turn ? 0x80 : 0));
+    turn = !turn;
+    rt_call_guest2(c, ready_cb, 1 /* CdlDataReady */, CD_RESULT_ADDR);
 }
 
 void cd_sector_irq(CPU *c)
 {
     u64 due = rt_next_sector;
+    if (!reading) {
+        report(c);
+        schedule_next();
+        return;
+    }
     for (;;) {
         if (!reading || !cd_read_raw(cur_lba, sector)) {
             reading = 0;

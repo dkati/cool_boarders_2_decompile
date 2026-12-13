@@ -185,7 +185,7 @@ void bios_call(CPU *c, u32 table, u32 fn)
         u32 i = a0 - 0xF1000000u;
         v0 = 0;
         if (i < (u32)n_events && events[i].cls == 0xF0000009u) {
-            v0 = 1; /* SPU (sound) transfers finish at once: sound is not emulated yet */
+            v0 = 1; /* SPU (sound) transfers finish at once (sound.c) */
         } else if (i < (u32)n_events && events[i].pending) {
             events[i].pending = 0;
             v0 = 1;

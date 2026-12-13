@@ -2,7 +2,7 @@
  * This does the work of the PS1's streaming library (St...) and its MDEC chip.
  *
  * A movie is a row of 2352-byte sectors, 150 a second: 4 or 5 of 5 hold a piece of a picture, every
- * 8th holds sound (not used yet). A picture is 320 x 240 in blocks of 16 x 16, each 6 pieces of
+ * 8th holds sound (sound.c plays it). A picture is 320 x 240 in blocks of 16 x 16, each 6 pieces of
  * 8 x 8: two for colour at half size, four for brightness, stored like in MPEG-1. */
 #include "runtime.h"
 #include <math.h>
@@ -10,6 +10,7 @@
 
 int cd_read_raw(u32 lba, u8 *out); /* cdrom.c */
 u32 cd_loc_to_lba(u32 addr);
+void sound_movie(u32 lba, u32 end); /* sound.c */
 
 enum { W = 320, H = 240, RAW = 2352, PIECE = 2016 };
 
@@ -189,6 +190,12 @@ void port_movie_start(const u32 *file) /* place on the disc, size */
 {
     next_lba = cd_loc_to_lba((u32)(uintptr_t)file);
     end_lba = next_lba + (file[1] + 2047) / 2048;
+    sound_movie(next_lba, end_lba);
+}
+
+void port_movie_end(void)
+{
+    sound_movie(0, 0);
 }
 
 /* Picture n, or the one before again if it is damaged; NULL = the movie is over */

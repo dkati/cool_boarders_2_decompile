@@ -4,7 +4,7 @@
  *       Enter = start, Space = select, Q/W = L1/R1, 1/2 = L2/R2, Esc = quit.
  * Environment: CB2_HEADLESS=1 (no window), CB2_FAST=1 (no 60 fps limit),
  *       CB2_FRAMES=n (stop after n frames), CB2_SHOT=n[,n...] (save frame n as
- *       build/port/shot_n.bmp). */
+ *       build/port/shot_n.bmp), CB2_WAV=file (sound.c). */
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include "runtime.h"
@@ -12,6 +12,7 @@
 #include <stdlib.h>
 
 void rt_dump_trace(void);
+void sound_init(int silent); /* sound.c */
 void gpu_display(u32 *out, int *w, int *h);
 extern u16 rt_pad_buttons;
 
@@ -88,6 +89,7 @@ void plat_init(void)
     fast = getenv("CB2_FAST") != NULL || headless;
     if (!getenv("CB2_NO_WATCHDOG"))   /* for long tests inside one frame */
         CreateThread(NULL, 0, watchdog, NULL, 0, NULL);
+    sound_init(headless);
     if (headless)
         return;
     WNDCLASSA wc = {0};

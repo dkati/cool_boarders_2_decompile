@@ -190,7 +190,7 @@ static void dma_run(int ch)
                 else
                     gpu_gp0(MEM_LW(a));
                 break;
-            default: /* sound is not emulated yet; movies and the disc are read directly */
+            default: /* sound, movies and the disc do not use this */
                 break;
             }
         }

@@ -9,6 +9,7 @@
 #include <string.h>
 
 void cd_set_image(FILE *f);                          /* cdrom.c */
+void sound_set_tracks(wchar_t *const *paths, int count); /* sound.c */
 int cd_read_file(const char *name, u8 *out, u32 max); /* size, or -1 */
 
 #define INI L"cb2.ini"
@@ -54,14 +55,36 @@ static void find_folder(void)
     SetCurrentDirectoryW(own);
 }
 
-/* A .cue names its tracks' files; the first is the one with the game's files */
-static int first_track(const wchar_t *cue, wchar_t *out)
+/* The disc's files in their order: the first has the game's data, the others music */
+static wchar_t *files[100];
+static int file_count;
+
+static const wchar_t *file_part(const wchar_t *path)
+{
+    const wchar_t *a = wcsrchr(path, L'\\'), *b = wcsrchr(path, L'/');
+    return a || b ? (a > b ? a : b) + 1 : path;
+}
+
+static void add_file(const wchar_t *path)
+{
+    if (file_count < 100)
+        files[file_count++] = _wcsdup(path);
+}
+
+static void forget_files(void)
+{
+    while (file_count)
+        free(files[--file_count]);
+}
+
+/* Take the files that a .cue names */
+static int read_cue(const wchar_t *cue)
 {
     char line[1024];
-    wchar_t name[PATH_MAX_];
+    wchar_t name[PATH_MAX_], path[PATH_MAX_];
     FILE *f = _wfopen(cue, L"r");
-    int found = 0;
-    while (f && !found && fgets(line, sizeof line, f)) {
+    forget_files();
+    while (f && fgets(line, sizeof line, f)) {
         char *p = line + (strncmp(line, "\xEF\xBB\xBF", 3) ? 0 : 3), *end;
         p += strspn(p, " \t");
         if (_strnicmp(p, "FILE", 4))
@@ -77,33 +100,52 @@ static int first_track(const wchar_t *cue, wchar_t *out)
         *end = 0;
         if (!MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, p, -1, name, PATH_MAX_))
             MultiByteToWideChar(CP_ACP, 0, p, -1, name, PATH_MAX_);
-        found = 1;
+        int whole = name[0] == L'\\' || (name[0] && name[1] == L':');
+        _snwprintf(path, PATH_MAX_, L"%.*ls%ls", whole ? 0 : (int)(file_part(cue) - cue), cue, name);
+        path[PATH_MAX_ - 1] = 0;
+        add_file(path);
     }
     if (f)
         fclose(f);
-    if (!found)
-        return 0;
-    const wchar_t *slash = wcsrchr(cue, L'\\'), *s2 = wcsrchr(cue, L'/');
-    if (s2 > slash)
-        slash = s2;
-    int whole = name[0] == L'\\' || (name[0] && name[1] == L':');
-    _snwprintf(out, PATH_MAX_, L"%.*ls%ls", whole || !slash ? 0 : (int)(slash + 1 - cue), cue, name);
-    out[PATH_MAX_ - 1] = 0;
-    return 1;
+    return file_count;
+}
+
+/* For a .bin: a .cue beside it that begins with it names the files with the music */
+static void find_cue(const wchar_t *bin)
+{
+    WIN32_FIND_DATAW d;
+    wchar_t path[PATH_MAX_];
+    int folder = (int)(file_part(bin) - bin), found = 0;
+    _snwprintf(path, PATH_MAX_, L"%.*ls*.cue", folder, bin);
+    path[PATH_MAX_ - 1] = 0;
+    HANDLE h = FindFirstFileW(path, &d);
+    if (h != INVALID_HANDLE_VALUE) {
+        do {
+            _snwprintf(path, PATH_MAX_, L"%.*ls%ls", folder, bin, d.cFileName);
+            path[PATH_MAX_ - 1] = 0;
+            found = read_cue(path) && !_wcsicmp(file_part(files[0]), file_part(bin));
+        } while (!found && FindNextFileW(h, &d));
+        FindClose(h);
+    }
+    if (!found) {
+        forget_files();
+        add_file(bin);
+    }
 }
 
 /* Use this image. NULL = good, otherwise what is wrong with it */
 static const char *use_image(const wchar_t *path)
 {
     static const u8 sync[12] = {0, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 0};
-    wchar_t bin[PATH_MAX_];
     const wchar_t *dot = wcsrchr(path, L'.');
     u8 head[12];
     u32 hash = 0x811C9DC5u;
     if (dot && !_wcsicmp(dot, L".cue")) {
-        if (!first_track(path, bin))
+        if (!read_cue(path))
             return "This .cue file does not name a track file.";
-        path = bin;
+        path = files[0];
+    } else {
+        find_cue(path);
     }
     FILE *f = _wfopen(path, L"rb");
     if (!f)
@@ -117,8 +159,10 @@ static const char *use_image(const wchar_t *path)
     int size = cd_read_file("\\SCUS_943.58;1", disc_exe, EXE_SIZE);
     for (int i = 0; i < size; i++)
         hash = (hash ^ disc_exe[i]) * 0x01000193u;
-    if (size == EXE_SIZE && hash == EXE_HASH)
+    if (size == EXE_SIZE && hash == EXE_HASH) {
+        sound_set_tracks(files, file_count);
         return NULL;
+    }
     cd_set_image(NULL);
     fclose(f);
     return size < 0 ? "This is not the US version of Cool Boarders 2 (SCUS-94358)."

@@ -1068,6 +1068,7 @@ INCLUDE_ASM(OVL_ASM_DIR, func_8005FCF0);
 
 #include "ovl/shared/s_mode_sel_800681B0.c"
 
+extern s16 D_80057FB8; /* CD volume */
 #include "ovl/shared/s_mode_sel_80068230.c"
 
 #include "ovl/shared/s_mode_sel_800685A8.c"
