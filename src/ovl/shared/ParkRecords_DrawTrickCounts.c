@@ -21,9 +21,9 @@ void *ParkRecords_DrawTrickCounts(u_long *ot, void *p, s32 x, s32 y, s32 a, s32 
     S80088E38_C rgb = g_ParkCountsColour;
 
     p = Draw_Text(ot, p, &font, SMALL_CLUT, x, y + 2, g_CompletedLetter, &rgb, 0);
-    p = Number_DrawRight(ot, p, &digits, SMALL_CLUT, x + 8, y + 2, a, 4, 0);
+    p = Number_DrawRight(ot, p, &digits, SMALL_CLUT, x + 8, y + 2, a, 4, NULL);
     p = Draw_Text(ot, p, &font, SMALL_CLUT, x, y + 0xC, g_UncompletedLetter, &rgb, 0);
-    return Number_DrawRight(ot, p, &digits, SMALL_CLUT, x + 8, y + 0xC, b, 4, 0);
+    return Number_DrawRight(ot, p, &digits, SMALL_CLUT, x + 8, y + 0xC, b, 4, NULL);
 }
 #else
 INCLUDE_ASM(OVL_ASM_DIR, ParkRecords_DrawTrickCounts);

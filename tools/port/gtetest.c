@@ -4,7 +4,9 @@
 #include "../../port/gte.c"
 #include "gtetest.h"
 /* both versions use the variables at their PS1 addresses here */
-__asm__(".globl _main_vars\n.set _main_vars, 0x80010000\n");
+__asm__(".globl _main_vars\n.set _main_vars, 0x80010000\n"
+        ".globl _g_NextPrim\n.set _g_NextPrim, 0x80058ACC\n"
+        ".globl _g_FileQueue\n.set _g_FileQueue, 0x800502E8\n");
 #include <stdio.h>
 #include <stdlib.h>
 

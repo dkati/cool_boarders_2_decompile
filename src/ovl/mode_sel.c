@@ -1917,8 +1917,8 @@ extern TexCell g_BigAirRecordsTitle;
 extern S800896C0_F g_SmallFont2;
 extern ModeArrows g_BigAirRecordsArrows;
 extern TexCell g_HalfPipeRankingTitle;
-extern char *g_CourseNames[];     /* the names of the courses */
-extern char *g_BigAirNames[];     /* and of the jumps */
+extern char *g_CourseNames[10];     /* the names of the courses */
+extern char *g_BigAirNames[3];     /* and of the jumps */
 extern s16 g_DrawBuffer;         /* the display buffer in use */
 extern u16 g_FrameCount;         /* frames */
 extern void Screen_InitBuffers();

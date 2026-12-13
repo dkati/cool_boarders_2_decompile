@@ -8,7 +8,7 @@ extern void Sound_PlayEffect();
 extern TexCell g_BigAirTableTitle;
 extern S800896C0_F g_SmallFont2;
 extern S800896C0_C g_SmallFont2Colour;
-extern char *g_BigAirNames[];     /* course names */
+extern char *g_BigAirNames[3];     /* course names */
 extern void *BigAirRecords_DrawTable(u_long *ot, void *p, s32 course, s32 x, s32 y, s32 sel, s32 glow);
 extern void *Draw_Text();
 extern void *Draw_Sprite();

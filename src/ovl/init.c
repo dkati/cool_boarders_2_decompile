@@ -3,7 +3,7 @@
 #include "psyq.h"
 #include "game.h"
 
-extern char *g_InitFileNames[]; /* names of the disc files (File_InitTable) */
+extern char *g_InitFileNames[324]; /* names of the disc files (File_InitTable) */
 
 #ifdef PORT
 int port_skip_uep_systems(void); /* port/disc.c */

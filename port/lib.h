@@ -3,6 +3,19 @@
 #pragma once
 #include "runtime.h"
 
+/* Structures of the game with pointers in them */
+enum {
+    PTR = sizeof(void *),
+    /* GsOT, an ordering table: length (2^n), first entry, offset, point, last entry */
+    OT_LENGTH = 0, OT_ORG = PTR, OT_OFFSET = 2 * PTR, OT_POINT = OT_OFFSET + 4, OT_TAG = OT_POINT + 4,
+};
+static inline void store_ptr(u32 at, u32 value) /* (4 bytes are enough to read one) */
+{
+    MEM_SW(at, value);
+    if (PTR == 8)
+        MEM_SW(at + 4, 0);
+}
+
 /* libgte.c */
 void pc_SetRotMatrix(u32 m);
 void pc_SetTransMatrix(u32 m);

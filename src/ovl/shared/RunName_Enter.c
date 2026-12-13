@@ -44,7 +44,7 @@ extern TexCell g_AfterRunTitlePicture;
 extern u8 g_AfterRunTitle[0xC];
 extern u8 g_AfterRunTitleFont[8];
 extern u8 g_AfterRunTitleColour[4];
-extern char *g_CourseNames[];
+extern char *g_CourseNames[10];
 extern void *Draw_Text();
 #endif
 extern s16 g_DrawBuffer;

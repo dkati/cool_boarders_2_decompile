@@ -23,7 +23,7 @@ extern void *ParkRecords_DrawTable(u_long *ot, void *p, s32 x, s32 y, s32 sel, s
 #define LAST_ITEM 2
 typedef struct { u8 b[8]; } S8008A054_F;
 typedef struct { u8 b[4]; } S8008A054_C;
-extern char *g_CourseNames[];          /* course names */
+extern char *g_CourseNames[10];          /* course names */
 extern u8 g_AfterRunTitle[0xC];    /* title */
 extern u8 g_AfterRunTitleFont[8];      /* font */
 extern u8 g_AfterRunTitleColour[4];

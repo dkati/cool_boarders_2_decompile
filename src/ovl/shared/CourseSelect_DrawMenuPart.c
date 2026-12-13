@@ -1,6 +1,6 @@
 /* for: main_sel */
 extern s32 g_LinkState;
-extern u32 *g_CourseTims[];      /* course pictures */
+extern u32 *g_CourseTims[10];      /* course pictures */
 extern s16 g_CourseCounted;
 extern s16 g_CoursesOpen;         /* number of courses to choose from */
 extern s16 g_FirstCourse;         /* the first of them */

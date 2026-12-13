@@ -8,7 +8,7 @@ extern char g_PipeToWord[];       /* joins two grab names */
 extern char g_PipeToFakieWord[];       /* the end of a lip trick, t[TRICK_TO_FAKIE] */
 extern char *g_PipeSideWords[2];     /* backside, frontside */
 extern char *g_PipeGrabNames[2][13]; /* grab names for both sides */
-extern char *g_PipeFlipNames[];
+extern char *g_PipeFlipNames[6];
 extern int sprintf();
 extern char *strcat();
 extern char *strcpy();

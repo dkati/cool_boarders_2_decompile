@@ -47,7 +47,7 @@ typedef struct SoundLoad {
     u8 buf[2048];
 } SoundLoad;
 
-extern SoundFile g_SoundFiles[];
+extern SoundFile g_SoundFiles[66];
 extern SpuCommonAttr g_SpuAttr;
 extern s32 g_EffectVoice; /* effect voice used last, 0-7 */
 extern void Sound_SetVolumes(s32 effects, s32 voices, s32 cd);

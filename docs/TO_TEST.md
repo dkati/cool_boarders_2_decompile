@@ -37,3 +37,17 @@ Names that were parts of a larger variable are now its members. Worth a look:
 - [ ] Sound of the board on snow and ice
 - [ ] Board Park: the trick panel's colours; the two mountains' race: going from one part of the course to the next
 - [ ] Replay: the cameras along the course
+
+## The 64-bit program (2026-12-13)
+
+`build/port64/cb2.exe`, started from the same folder as the 32-bit one (it uses the same settings and saves; copy
+`saves/` first). Not two-player: that only works in the 32-bit program. If something is wrong, try the same in
+`build/port/cb2.exe`: is it wrong there too?
+
+- [ ] It starts: logos, intro movie, title, the demo race after a while
+- [ ] All menus, with rider, board and course pictures; names of courses and tricks
+- [ ] Every mode once, to the end and back to the menu: free riding, competition, Big Air, half-pipe, Board Park, Boarder Cross, the two mountains' race
+- [ ] Course close to the camera (triangles cut at the screen's edges), sky, snow, waterfall
+- [ ] Several races in a row: no stop with "out of memory" (a crash when a race starts)
+- [ ] Saving, loading, replay, ghost, ending
+- [ ] `crash_log.txt` is written if it stops

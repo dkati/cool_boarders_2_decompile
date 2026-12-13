@@ -18,7 +18,7 @@ extern void *Heap_Alloc(u32 size);
 extern s16 Board_SetSpeeds();
 extern void Figure_Init();
 #ifdef OVL_SBC2
-extern s16 *g_PathLengths[]; /* per course: length of each route */
+extern s16 *g_PathLengths[10]; /* per course: length of each route */
 #endif
 
 #ifdef NON_MATCHING

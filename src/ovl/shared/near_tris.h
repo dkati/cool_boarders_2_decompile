@@ -29,10 +29,10 @@ typedef struct {
     s32 w, h; /* of the screen */
     u16 clut, tpage;
     u32 rgb;
-    u32 *ot;
+    s32 ot;        /* u32 * (FROM32): port/libgte.c reads this structure */
     NearR r[3];    /* 0x18 */
     u8 pad60[0x48];
-    NearR *pr[3];  /* 0xA8 */
+    s32 pr[3];     /* 0xA8: NearR * */
 } NearDiv;
 
 extern s32 g_GsHalvings;             /* how many times to halve near triangles */
@@ -106,10 +106,10 @@ static void near_div(NearDiv *d, u8 *prim, u32 rgb, u32 *ot) {
     d->clut = ((u16 *)prim)[3];
     d->tpage = ((u16 *)prim)[5];
     d->rgb = rgb;
-    d->pr[0] = &d->r[0];
-    d->pr[1] = &d->r[1];
-    d->ot = ot;
-    d->pr[2] = &d->r[2];
+    d->pr[0] = TO32(&d->r[0]);
+    d->pr[1] = TO32(&d->r[1]);
+    d->ot = TO32(ot);
+    d->pr[2] = TO32(&d->r[2]);
 }
 
 static void near_div_corner(NearR *r, SVECTOR *v, u32 uv, u32 c, u32 sxy, u32 sz) {

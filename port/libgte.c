@@ -578,7 +578,7 @@ static u32 tmd_faces(int kind, int corners, u32 face, u32 verts, u32 norms, u32 
 {
     int lit = kind & LIT, smooth = kind & SMOOTH, tex = kind & TEX;
     u32 light1 = kind & FOG ? NCDS : NCCS, light3 = kind & FOG ? NCDT : NCCT;
-    u32 table = MEM_LW(ot + 4), z_start = MEM_LW(ot + 8), semi = MEM_LW(GS_SEMI_TRANS);
+    u32 table = MEM_LW(ot + OT_ORG), z_start = MEM_LW(ot + OT_OFFSET), semi = MEM_LW(GS_SEMI_TRANS);
     FaceLayout l = face_layout(kind, corners);
     /* where things are in the packet */
     int xy_step = 4 + (smooth ? 4 : 0) + (tex ? 4 : 0);
@@ -780,16 +780,16 @@ static int inside(int plane, u32 e, s32 *d)
 
 static int clip_polygon(int kind, u32 list, int n)
 {
-    u32 from = list, to = list + 4 * MAX_CORNERS;
+    u32 from = list, to = list + PTR * MAX_CORNERS;
     u32 fresh = clip.buffer + n * EV_SIZE;
     for (int plane = 0; plane < 6; plane++) {
         int count = 0;
         for (int i = 0; i < n; i++) {
-            u32 a = MEM_LW(from + 4 * i), b = MEM_LW(from + 4 * (i + 1 < n ? i + 1 : 0));
+            u32 a = MEM_LW(from + PTR * i), b = MEM_LW(from + PTR * (i + 1 < n ? i + 1 : 0));
             s32 da, db;
             int ia = inside(plane, a, &da), ib = inside(plane, b, &db);
             if (ia)
-                MEM_SW(to + 4 * count++, a);
+                store_ptr(to + PTR * count++, a);
             if (ia == ib)
                 continue;
             if (ia) { /* always cut from the outside to the inside */
@@ -807,7 +807,7 @@ static int clip_polygon(int kind, u32 list, int n)
                 s32 m = mul12(clip.slope[axis], (s32)(MEM_LW(a + EV_VIEW + 4 * axis) - MEM_LW(b + EV_VIEW + 4 * axis)));
                 cut_edge(kind, a, b, fresh, da, (s32)(MEM_LW(a + EV_Z) - MEM_LW(b + EV_Z)) + (plane & 1 ? -m : m));
             }
-            MEM_SW(to + 4 * count++, fresh);
+            store_ptr(to + PTR * count++, fresh);
             fresh += EV_SIZE;
         }
         n = count;
@@ -836,11 +836,11 @@ static int clip3(const u32 *arg, int kind)
     list = arg[next];
     for (int i = 0; i < 3; i++) {
         to_view(e + i * EV_SIZE);
-        MEM_SW(list + 4 * i, e + i * EV_SIZE);
+        store_ptr(list + PTR * i, e + i * EV_SIZE);
     }
     n = clip_polygon(kind, list, 3);
     for (int i = 0; i < n; i++) {
-        e = MEM_LW(list + 4 * i);
+        e = MEM_LW(list + PTR * i);
         load_v(0, e);
         cmd(RTPS);
         store(e + EV_SXY, SXY2);
@@ -1114,7 +1114,7 @@ static u32 tmd_divided(int kind, int corners, u32 face, u32 verts, u32 norms, u3
             continue;
         for (int i = 0; i < corners; i++)
             store(v[i] + DV_Z, SZ3 + 1 - corners + i);
-        MEM_SW(d + DIV_LINK, MEM_LW(ot + 4) + 4 * (((get(OTZ) & 0xFFFF) - MEM_LW(ot + 8)) >> (shift & 31)));
+        MEM_SW(d + DIV_LINK, MEM_LW(ot + OT_ORG) + 4 * (((get(OTZ) & 0xFFFF) - MEM_LW(ot + OT_OFFSET)) >> (shift & 31)));
         if (!lit && !smooth)
             MEM_SW(d + DIV_RGB, MEM_LW(face + l.color_at));
         for (int i = 0; i < corners && !lit && smooth; i++)
@@ -1146,7 +1146,7 @@ TMD_DIV(func_80024A48, TEX | SMOOTH) /* GsTMDdivTG3L */
 #define GS_OBJ_DARK MAIN_VAR(0x80058038u)
 #define GS_OBJ_DIV MAIN_VAR(0x8005AB58u)
 #define GS_LIGHTS MAIN_VAR(0x8005AB18u)
-#define GS_PACKETS MAIN_VAR(0x80058ACCu)
+#define GS_PACKETS NEXT_PRIM
 #define GS_SIZE_X MAIN_VAR(0x80058E10u)
 #define GS_SIZE_Y MAIN_VAR(0x80058E18u)
 void pc_func_80032908(u32 object, u32 ot, s32 shift, u32 work)

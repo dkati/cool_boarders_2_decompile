@@ -2156,7 +2156,7 @@ void CourseSelect_Load(u32 *file) {
 INCLUDE_ASM(OVL_ASM_DIR, CourseSelect_Load);
 #endif
 
-extern char *g_MenuCourseNames[];         /* names of the courses */
+extern char *g_MenuCourseNames[16];         /* names of the courses */
 extern s16 g_StageBigAirs[];           /* the big air of each round of the competition */
 extern s32 g_CourseModelPlace[];           /* the model's place */
 extern s16 g_CourseModelTurn[];           /* and rotation */

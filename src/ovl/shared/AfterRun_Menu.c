@@ -10,7 +10,7 @@ typedef struct { u8 b[0xC]; } S8008CEDC_C;
 typedef struct { s32 v[8]; } S8008CEDC_T;
 extern s16 g_DrawBuffer;
 extern u16 g_FrameCount;
-extern char *g_CourseNames[];
+extern char *g_CourseNames[10];
 extern u8 g_AfterRunTitle[0xC];
 extern u8 g_AfterRunTitleFont[8];
 extern u8 g_AfterRunTitleColour[4];

@@ -30,7 +30,7 @@
 #else
 #define RL_MUSIC RaceSound_Load
 #endif
-extern char *g_LastDemoFile;
+extern char *g_DemoFiles[3];
 extern s32 RL_FLAG;
 extern char *g_DemoFile;
 extern s16 *RL_SET;
@@ -80,7 +80,7 @@ s32 Race_Run(u8 *f, s32 n) {
 
     SetDispMask(1);
     if (n < 0) {
-        g_DemoFile = (&g_LastDemoFile)[-n];
+        g_DemoFile = g_DemoFiles[-n - 1];
     }
 #ifndef OVL_FREE
     RL_SET[0] = 0;

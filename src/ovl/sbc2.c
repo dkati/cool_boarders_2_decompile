@@ -234,7 +234,7 @@ INCLUDE_ASM(OVL_ASM_DIR, Race_SetPlaces2);
 
 #include "ovl/shared/Rider_PassCheckpoint2__sbc2.c"
 
-extern s16 *g_PathLengths[];    /* per course: its length in triangles, for both ways */
+extern s16 *g_PathLengths[10];    /* per course: its length in triangles, for both ways */
 extern void Racers_Replace();
 extern void Racers_PickNeighbours();
 
@@ -2144,7 +2144,7 @@ static s32 _res_blink(void) {
 void *Champ_DrawGameOver(u32 *ot, void *p, s32 x, s32 y, s32 fade, Results *r) {
     s32 i;
 
-    p = Sprite_DrawTurned(ot, p, &g_GameOverWord, x + 0xA0, y + 0x60, fade * 288, fade * 19 + 0x100, 0);
+    p = Sprite_DrawTurned(ot, p, &g_GameOverWord, x + 0xA0, y + 0x60, fade * 288, fade * 19 + 0x100, NULL);
     if (fade != 0) {
         return p;
     }

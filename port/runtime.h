@@ -12,6 +12,7 @@ typedef int16_t s16;
 typedef int32_t s32;
 typedef int64_t s64;
 typedef uint64_t u64;
+typedef uintptr_t uptr; /* a number as large as a pointer */
 
 typedef struct CPU {
     u32 r[32];
@@ -81,7 +82,8 @@ typedef struct OverlayInfo {
  * so a PS1 pointer is also a valid PC pointer: hand-decompiled C code can use
  * game data directly, with the same struct layouts. The program itself and its
  * stack live at 0x6xxxxxxx, an area the PS1 never uses; addresses there are
- * plain PC memory (HOST_ADDR). */
+ * plain PC memory (HOST_ADDR).
+ * The 64-bit program keeps all this at the same places, so an address always fits in a u32. */
 #define rt_ram ((u8 *)0x80000000u)
 #define rt_scratch ((u8 *)0x1F800000u)
 #define HOST_ADDR(a) (((a) >> 28) == 6)

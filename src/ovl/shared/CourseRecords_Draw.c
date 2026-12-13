@@ -4,7 +4,7 @@ extern S800896C0_R g_CourseRecordsFrame;
 extern S800896C0_F g_SmallFont; /* font cells */
 extern S800896C0_C g_SmallFontColour; /* text colour */
 extern u16 g_FrameCount;
-extern char *g_CourseNames[];            /* the titles */
+extern char *g_CourseNames[10];            /* the titles */
 extern void *Draw_Sprite();
 extern void *Draw_TexturePage();
 extern void *Draw_Text();

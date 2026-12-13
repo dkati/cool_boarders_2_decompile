@@ -379,12 +379,17 @@ static int file_loading(void)
     return reading && (ready_cb == (u32)(uintptr_t)gm_File_OnSector || ready_cb == (u32)(uintptr_t)gm_Sound_OnSector);
 }
 
+extern struct { /* FileRequest of src/game.c */
+    void *cur, *dest, *arg2;
+    s32 flags, index, size, lba, remaining;
+} g_FileQueue[20];
+
 static int files_waiting(void) /* sound data, or files in the game's list (g_FileQueue in src/game.c) */
 {
     if (MEM_LH(SOUND_WAITING))
         return 1;
     for (int i = 0; i < 20; i++)
-        if (MEM_LW(MAIN_VAR(0x800502E8u) + i * 32 + 12))
+        if (g_FileQueue[i].flags)
             return 1;
     return 0;
 }

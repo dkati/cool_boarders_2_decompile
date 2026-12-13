@@ -28,7 +28,7 @@
 #define GS_IDENTITY3 MAIN_VAR(0x80058F48u) /* the start of the camera: pixels are not square */
 #define GS_CLIP MAIN_VAR(0x80058F70u) /* x, y, w, h */
 #define GS_CLEAR MAIN_VAR(0x80054C20u) /* the 2 packets that clear the pictures */
-#define GS_WORK MAIN_VAR(0x80058ACCu) /* GsOUT_PACKET_P: where the next packet goes */
+#define GS_WORK NEXT_PRIM /* GsOUT_PACKET_P: where the next packet goes */
 #define GS_3D_A MAIN_VAR(0x8005AB24u)
 #define GS_3D_B MAIN_VAR(0x80058F44u) /* set by GsInit3D */
 #define VIDEO_MODE MAIN_VAR(0x8004F3B4u) /* libetc: 1 = PAL */
@@ -470,7 +470,7 @@ void pc_GsSetClip(u32 r)
 void pc_GsSortClear(u32 r, u32 g, u32 b, u32 ot) /* r, g, b, ordering table */
 {
     const u32 arg[] = { r, g, b, ot };
-    u32 packet = GS_CLEAR + 16 * (s16)MEM_LH(GS_ACTIVE), tag = MEM_LW(ot + 16);
+    u32 packet = GS_CLEAR + 16 * (s16)MEM_LH(GS_ACTIVE), tag = MEM_LW(ot + OT_TAG);
     s32 w = (s32)MEM_LW(GS_WIDTH);
     for (int i = 0; i < 3; i++)
         MEM_SB(packet + 4 + i, arg[i]);
@@ -485,10 +485,10 @@ void pc_GsSortClear(u32 r, u32 g, u32 b, u32 ot) /* r, g, b, ordering table */
 /* ---- ordering table, frames ---------------------------------------------- */
 void pc_GsClearOt(u32 offset, u32 point, u32 ot) /* table: length (2^n), entries, offset, point, end */
 {
-    u32 entries = MEM_LW(ot + 4), n = 1u << (MEM_LW(ot) & 31);
-    MEM_SW(ot + 8, offset & 0xFFFF);
-    MEM_SW(ot + 12, point & 0xFFFF);
-    MEM_SW(ot + 16, entries + 4 * n - 4);
+    u32 entries = MEM_LW(ot + OT_ORG), n = 1u << (MEM_LW(ot + OT_LENGTH) & 31);
+    MEM_SW(ot + OT_OFFSET, offset & 0xFFFF);
+    MEM_SW(ot + OT_POINT, point & 0xFFFF);
+    store_ptr(ot + OT_TAG, entries + 4 * n - 4);
     pc_ClearOTagR(entries, n);
 }
 
@@ -602,14 +602,14 @@ void pc_GsSortObject3(u32 object, u32 ot, u32 shift) /* object handler, ordering
     n = MEM_LW(list);
     for (u32 i = 1; i <= n; i++) {
         u32 group = MEM_LW(object + 8) + (MEM_LW(list + 4 * i) & ~3u);
-        sort_faces(group, MEM_LW(object + 16), MEM_LW(ot + 4), shift, (MEM_LH(GS_ACTIVE) & 0xFFFF) != 0,
+        sort_faces(group, MEM_LW(object + 16), MEM_LW(ot + OT_ORG), shift, (MEM_LH(GS_ACTIVE) & 0xFFFF) != 0,
                    (MEM_LH(group + 2) & 0x20) || (attributes & 0x100));
     }
 }
 
 void pc_GsSetProjection(s32 h) { pc_SetGeomScreen(h); }
-void pc_GsDrawOt(u32 ot) { pc_DrawOTag(MEM_LW(ot + 16)); }
-void pc_GsSetWorkBase(u32 packets) { MEM_SW(GS_WORK, packets); }
+void pc_GsDrawOt(u32 ot) { pc_DrawOTag(MEM_LW(ot + OT_TAG)); }
+void pc_GsSetWorkBase(u32 packets) { store_ptr(GS_WORK, packets); }
 
 /* ---- reading a model face by face ---------------------------------------- */
 #define TMD_VERTS MAIN_VAR(0x80054C0Cu)

@@ -51,20 +51,20 @@ void *Contest_DrawRow(u_long *ot, void *p, s32 x, s32 y, s32 rank, s16 *e, s32 w
     p = Draw_TexturePage(ot, p, *(u16 *)(kinds + (e[0] / 4) * 10 + 8));
     if (tw == 0) {
         if (e[1] >= 0) {
-            p = Number_DrawRight(ot, p, g_ContestDigits, 0x733E, x + 0x99, y, e[1], 4, 0);
+            p = Number_DrawRight(ot, p, g_ContestDigits, 0x733E, x + 0x99, y, e[1], 4, NULL);
         } else {
             p = Draw_Text(ot, p, g_ContestFont, 0x733E, x + 0xA1, y, g_ContestNoValue, g_ContestPointColour, 0);
         }
         p = Draw_TexturePage(ot, Draw_SpriteRgb(ot, p, x + 0xB9, y, pts, rgb, 0), *(u16 *)(pts + 8));
         if (e[2] >= 0) {
-            p = Number_DrawRight(ot, p, g_ContestDigits, 0x733E, x + 0xCC, y, e[2], 4, 0);
+            p = Number_DrawRight(ot, p, g_ContestDigits, 0x733E, x + 0xCC, y, e[2], 4, NULL);
         } else {
             p = Draw_Text(ot, p, g_ContestFont, 0x733E, x + 0xD4, y, g_ContestNoValue, g_ContestPointColour, 0);
         }
         p = Draw_TexturePage(ot, Draw_SpriteRgb(ot, p, x + 0xEC, y, pts, rgb, 0), *(u16 *)(pts + 8));
     }
     if (e[1] >= 0 && e[2] >= 0) {
-        p = Number_DrawRight(ot, p, g_ContestDigits, 0x733E, x - (tw - 0xFF), y, e[1] + e[2], 4, 0);
+        p = Number_DrawRight(ot, p, g_ContestDigits, 0x733E, x - (tw - 0xFF), y, e[1] + e[2], 4, NULL);
     } else {
         p = Draw_Text(ot, p, g_ContestFont, 0x733E, x - (tw - 0x107), y, g_ContestNoValue, g_ContestPointColour, 0);
     }

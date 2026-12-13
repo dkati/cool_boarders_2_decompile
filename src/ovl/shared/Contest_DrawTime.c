@@ -30,11 +30,11 @@ void *Contest_DrawTime(u_long *ot, void *p, s32 x, s32 y, s32 t) {
     p = Draw_SpriteRgb(ot, p, x, y, rect, rgb, 0);
     p = Draw_TexturePage(ot, p, *(u16 *)(rect + 8));
     x -= g_ContestDigitWidth;
-    p = Number_Draw(ot, p, g_ContestDigits, 0x733E, x, y, (t / 10) % 10, 0);
+    p = Number_Draw(ot, p, g_ContestDigits, 0x733E, x, y, (t / 10) % 10, NULL);
     x -= g_ContestDigitWidth;
     p = Draw_Text(ot, p, g_ContestFont, 0x733E, x, y, g_ContestPoint, g_ContestPointColour, 0);
     x -= g_ContestDigitWidth * 2;
-    return Number_DrawRight(ot, p, g_ContestDigits, 0x733E, x, y, t / 10 / 10, 2, 0);
+    return Number_DrawRight(ot, p, g_ContestDigits, 0x733E, x, y, t / 10 / 10, 2, NULL);
 }
 #else
 INCLUDE_ASM(OVL_ASM_DIR, Contest_DrawTime);

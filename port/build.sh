@@ -1,21 +1,34 @@
 #!/bin/sh
 # Build the native PC port (Windows, llvm-mingw clang).
 #   sh port/build.sh          recompile the MIPS code to C and build build/port/cb2.exe
+#   sh port/build.sh 64       the same as a 64-bit program: build/port64/cb2.exe
 # Needs build/scus_943.58.elf and build/ovl/*.elf (run `make` first).
 set -e
 cd "$(dirname "$0")/.."
 CC=${CC:-$HOME/.local/share/retcomm/toolchains/cmake-clang-v1/latest/bin/clang}
-# 32-bit, so PS1 RAM can sit at its real address 0x80000000 (see port/runtime.h)
-CC="$CC --target=i686-w64-mingw32"
-LDFLAGS="-Wl,--large-address-aware -Wl,--image-base=0x60200000 -Wl,--disable-dynamicbase -Wl,--nxcompat"
+CLANG=${CC%% *}
+# PS1 RAM sits at its real address 0x80000000 and the program below it, also in the 64-bit one
+# (see port/runtime.h)
+CB2_BITS=${1:-32}
+export CB2_BITS CLANG
+LDFLAGS="-Wl,--image-base=0x60200000 -Wl,--disable-dynamicbase -Wl,--nxcompat"
+if [ "$CB2_BITS" = 64 ]; then
+    O=build/port64
+    CC="$CC --target=x86_64-w64-mingw32"
+    LDFLAGS="$LDFLAGS -Wl,--disable-high-entropy-va"
+else
+    O=build/port
+    CC="$CC --target=i686-w64-mingw32"
+    LDFLAGS="$LDFLAGS -Wl,--large-address-aware"
+fi
 CFLAGS=${CFLAGS:--O2 -g -Wall -Wno-unused-label -Wno-unused-variable}
 GENFLAGS=${GENFLAGS:--O1 -w}   # generated code: huge functions, keep compile time sane
 OVERLAYS="init mode_sel main_sel bdedit bp comb ending free hp omt sbc1 sbc2 tm vs"
 R=tools/recomp/recomp.py
 
 NM=$(dirname "${CC%% *}")/llvm-nm
-G=build/port/game
-mkdir -p build/recomp build/port/obj $G
+G=$O/game
+mkdir -p build/recomp $O/obj $G
 
 # 0. the hand-decompiled C (src/game.c, src/ovl/*.c) replaces the recompiled
 #    versions of its functions. Each C file gets generated glue in $G (see
@@ -23,15 +36,15 @@ mkdir -p build/recomp build/port/obj $G
 GAMEFLAGS="-std=gnu89 -O2 -g -DM2CTX -DNON_MATCHING -DPORT -Wno-error=incompatible-pointer-types -fwrapv -fno-strict-aliasing -fno-builtin -Iinclude -Isrc -w"
 # the overlay C files include src/ovl/shared/*.c: a change there rebuilds them
 for f in src/ovl/*.c; do
-    o=build/port/obj/ovl_$(basename "${f%.c}").o
+    o=$O/obj/ovl_$(basename "${f%.c}").o
     g=$G/$(basename "${f%.c}")_glue.c
-    for n in $(sed -n 's/^#include "\(ovl\/shared[^"]*\)".*/src\/\1/p' "$f") src/ovl/shared.h; do
-        if [ -f "$o" ] && [ "$n" -nt "$o" ]; then rm -f "$o" "$g"; break; fi
+    for n in $(sed -n 's/^#include "\(ovl\/shared[^"]*\)".*/src\/\1/p' "$f") src/ovl/*.h src/ovl/shared/*.h src/ovl/shared/*.inc; do
+        if [ "$n" -nt "$g" ]; then rm -f "$o" "$g"; break; fi
     done
 done
 # the same for src/game.c and its parts
-for n in src/game/*.c; do
-    if [ "$n" -nt build/port/obj/game.o ]; then rm -f build/port/obj/game.o $G/game_glue.c; fi
+for n in src/game/*.c include/*.h; do
+    if [ "$n" -nt $G/game_glue.c ]; then rm -f $O/obj/game.o $G/game_glue.c; fi
 done
 OVL_C=$(ls src/ovl/*.c 2>/dev/null | sed 's|src/ovl/||; s|\.c$||')
 cp port/native.txt build/recomp/skip.txt.new
@@ -56,6 +69,7 @@ cmp -s build/recomp/skip.txt.new build/recomp/skip.txt || mv build/recomp/skip.t
 rm -f build/recomp/skip.txt.new
 
 if [ ! -f $G/vars.s ] || [ -n "$(find $G -name '*_syms.s' -newer $G/vars.s)" ] || [ tools/port/gen_vars.py -nt $G/vars.s ]; then
+    [ "$CB2_BITS" != 64 ] || python tools/port/ptrvars.py $G $OVERLAYS
     python tools/port/gen_vars.py $G $OVERLAYS
 fi
 
@@ -91,16 +105,16 @@ done
 cmp -s build/recomp/overlays.c.new build/recomp/overlays.c || mv build/recomp/overlays.c.new build/recomp/overlays.c
 
 # 2. compile (generated files in parallel)
-mkdir -p build/port/obj
+mkdir -p $O/obj
 pids=""
 objs=""
 game_srcs="src/game.c $G/game_glue.c $G/var_blocks.c"
 for u in $OVL_C; do game_srcs="$game_srcs src/ovl/$u.c $G/${u}_glue.c"; done
 for f in build/recomp/*.c port/*.c $game_srcs; do
     case $f in
-        src/ovl/*) o=build/port/obj/ovl_$(basename "${f%.c}").o; u=$(basename "${f%.c}") ;;
-        src/game.c) o=build/port/obj/game.o; u=game ;;
-        *) o=build/port/obj/$(basename "${f%.c}").o; u="" ;;
+        src/ovl/*) o=$O/obj/ovl_$(basename "${f%.c}").o; u=$(basename "${f%.c}") ;;
+        src/game.c) o=$O/obj/game.o; u=game ;;
+        *) o=$O/obj/$(basename "${f%.c}").o; u="" ;;
     esac
     objs="$objs $o"
     if [ ! -f "$o" ] || [ "$f" -nt "$o" ] || [ port/runtime.h -nt "$o" ] || [ port/lib.h -nt "$o" ] || [ port/native.h -nt "$o" ] || [ port/vars.h -nt "$o" ] \
@@ -118,7 +132,7 @@ for f in build/recomp/*.c port/*.c $game_srcs; do
     fi
 done
 for p in $pids; do wait $p; done
-$CC -c $G/vars.s -o build/port/obj/vars_s.o
-objs="$objs build/port/obj/vars_s.o"
-$CC $objs -o build/port/cb2.exe $LDFLAGS -lgdi32 -luser32 -lwinmm -lhid -lsetupapi
-echo "built build/port/cb2.exe"
+$CC -c $G/vars.s -o $O/obj/vars_s.o
+objs="$O/obj/vars_s.o $objs" # first: the GPU's links reach 16 MB (link_ptr in runtime.h)
+$CC $objs -o $O/cb2.exe $LDFLAGS -lgdi32 -luser32 -lwinmm -lhid -lsetupapi
+echo "built $O/cb2.exe"

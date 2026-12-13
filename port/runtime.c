@@ -199,7 +199,7 @@ void rt_fell_off(CPU *c, u32 addr)
     rt_fatal(c, "ran off the end of a function into %08X", addr);
 }
 
-u32 rt_enter_c(void *fn, const u32 *args);
+u32 rt_enter_c(void *fn, const uptr *args);
 
 void rt_call(CPU *c, u32 addr)
 {
@@ -207,7 +207,7 @@ void rt_call(CPU *c, u32 addr)
         /* a hand-decompiled C function (passed around as a callback): call it
            with the argument registers and the stack arguments */
         u32 sp = c->r[29];
-        u32 a[16] = {c->r[4], c->r[5], c->r[6], c->r[7], MEM_LW(sp + 16), MEM_LW(sp + 20),
+        uptr a[16] = {c->r[4], c->r[5], c->r[6], c->r[7], MEM_LW(sp + 16), MEM_LW(sp + 20),
                      MEM_LW(sp + 24), MEM_LW(sp + 28), MEM_LW(sp + 32), MEM_LW(sp + 36),
                      MEM_LW(sp + 40), MEM_LW(sp + 44), MEM_LW(sp + 48), MEM_LW(sp + 52),
                      MEM_LW(sp + 56), MEM_LW(sp + 60)};
@@ -231,7 +231,35 @@ void rt_call(CPU *c, u32 addr)
 u32 rt_host_esp;
 
 /* call fn(args[0..15]) with the stack pointer at `top` (aligned down) */
-u32 rt_call_on_stack(void *fn, const u32 *args, u32 top);
+u32 rt_call_on_stack(void *fn, const uptr *args, u32 top);
+#ifdef _WIN64
+__asm__(".text\n"
+        ".globl rt_call_on_stack\n"
+        "rt_call_on_stack:\n"
+        "    pushq %rbp\n"
+        "    movq %rsp, %rbp\n"
+        "    pushq %rsi\n"
+        "    pushq %rdi\n"
+        "    movq %rcx, %rax\n"
+        "    movl %r8d, %edi\n"
+        "    andq $-16, %rdi\n"
+        "    subq $128, %rdi\n"
+        "    movq %rdi, %rsp\n"
+        "    movq %rdx, %rsi\n"
+        "    movl $16, %ecx\n"
+        "    cld\n"
+        "    rep movsq\n"
+        "    movq (%rsp), %rcx\n"
+        "    movq 8(%rsp), %rdx\n"
+        "    movq 16(%rsp), %r8\n"
+        "    movq 24(%rsp), %r9\n"
+        "    callq *%rax\n"
+        "    leaq -16(%rbp), %rsp\n"
+        "    popq %rdi\n"
+        "    popq %rsi\n"
+        "    popq %rbp\n"
+        "    ret\n");
+#else
 __asm__(".text\n"
         ".globl _rt_call_on_stack\n"
         "_rt_call_on_stack:\n"
@@ -258,21 +286,35 @@ __asm__(".text\n"
         "    popl %esi\n"
         "    popl %ebp\n"
         "    ret\n");
+#endif
 
 static inline u32 current_esp(void)
 {
-    u32 r;
+    uptr r;
+#ifdef _WIN64
+    __asm__ volatile("movq %%rsp, %0" : "=r"(r));
+#else
     __asm__ volatile("movl %%esp, %0" : "=r"(r));
-    return r;
+#endif
+    return (u32)r;
 }
 
+#ifdef _WIN64
+#define STACK_TOP ((u32)(uintptr_t)game_stack + GAME_STACK)
+static int on_guest_stack(u32 esp)
+{
+    return esp - (u32)(uintptr_t)game_stack < GAME_STACK;
+}
+#else
+#define STACK_TOP 0x80200000u /* the end of the PS1's memory */
 static int on_guest_stack(u32 esp)
 {
     return (esp >> 28) != 6;
 }
+#endif
 
 /* recompiled code -> C function fn: run it on the game's stack, below sp */
-u32 rt_enter_c(void *fn, const u32 *args)
+u32 rt_enter_c(void *fn, const uptr *args)
 {
     CPU *c = rt_cpu;
     u32 saved = rt_host_esp;
@@ -284,7 +326,7 @@ u32 rt_enter_c(void *fn, const u32 *args)
 }
 
 static u32 guest_call_addr;
-static u32 guest_call_args[16];
+static uptr guest_call_args[16];
 static u32 guest_call_sp;
 static void *guest_call_native; /* a PC function to call instead of addr, or NULL */
 
@@ -293,20 +335,23 @@ static u32 guest_call_thunk(void)
     CPU *c = rt_cpu;
     u32 addr = guest_call_addr, sp = c->r[29], ra = c->r[31];
     void *native = guest_call_native;
-    u32 a[16];
+    uptr a[16];
     memcpy(a, guest_call_args, sizeof a);
     c->r[29] = guest_call_sp;
     if (native) {
         FN_ENTER(addr); /* time passes, as it does in recompiled code */
-        u32 result = ((u32 (*)(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32))native)(
-            a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8], a[9], a[10], a[11], a[12], a[13], a[14], a[15]);
+        /* they take u32 or s32: the rest of a 64-bit register can be anything */
+#define A(i) (uptr)(u32)a[i]
+        u32 result = ((u32 (*)(uptr, uptr, uptr, uptr, uptr, uptr, uptr, uptr, uptr, uptr, uptr, uptr, uptr, uptr, uptr, uptr))native)(
+            A(0), A(1), A(2), A(3), A(4), A(5), A(6), A(7), A(8), A(9), A(10), A(11), A(12), A(13), A(14), A(15));
+#undef A
         c->r[29] = sp;
         return result;
     }
     for (int i = 0; i < 4; i++)
-        c->r[4 + i] = a[i];
+        c->r[4 + i] = (u32)a[i];
     for (int i = 4; i < 16; i++)
-        MEM_SW(c->r[29] + 4 * i, a[i]);
+        MEM_SW(c->r[29] + 4 * i, (u32)a[i]);
     c->r[31] = 0;
     rt_call(c, addr);
     c->r[29] = sp;
@@ -314,7 +359,7 @@ static u32 guest_call_thunk(void)
     return c->r[2];
 }
 
-static u32 leave_c(void *native, u32 addr, const u32 *args)
+static u32 leave_c(void *native, u32 addr, const uptr *args)
 {
     CPU *c = rt_cpu;
     u32 esp = current_esp();
@@ -324,7 +369,7 @@ static u32 leave_c(void *native, u32 addr, const u32 *args)
     if (on_guest_stack(esp)) {
         /* the guest stack continues below the C frames; the call itself runs
            on the PC stack */
-        u32 none[16] = {0};
+        uptr none[16] = {0};
         guest_call_sp = (esp - 0x100) & ~7u;
         return rt_call_on_stack((void *)guest_call_thunk, none, rt_host_esp);
     }
@@ -334,17 +379,17 @@ static u32 leave_c(void *native, u32 addr, const u32 *args)
 
 /* hand-decompiled C calls recompiled code (or a library function) at addr;
    returns v0. Callee-saved registers are kept by the recompiled callee. */
-u32 rt_c_to_guest(u32 addr, const u32 *args) { return leave_c(NULL, addr, args); }
+u32 rt_c_to_guest(u32 addr, const uptr *args) { return leave_c(NULL, addr, args); }
 
 /* hand-decompiled C calls a function of port/ with ordinary arguments (native.txt) that
    replaces the PS1's function at addr */
-u32 rt_c_to_pc(void *fn, u32 addr, const u32 *args) { return leave_c(fn, addr, args); }
+u32 rt_c_to_pc(void *fn, u32 addr, const uptr *args) { return leave_c(fn, addr, args); }
 
 /* Time passes while C code runs on the game's stack. What has become due (the vertical blank, a
  * sector from the disc) runs on the PC stack; callbacks then get the game's stack below the C code. */
 static void run_due(u32 addr)
 {
-    static const u32 none[16];
+    static const uptr none[16];
     if (rt_irq_pending)
         leave_c((void *)rt_service_irq, addr, none);
 }
@@ -415,15 +460,25 @@ static void alloc_host_stack(void)
 
 static void run_on_host_stack(void (*f)(void))
 {
-    u8 *top = host_stack + STACK - 64;
-    __asm__ volatile("movl %%esp, %%esi\n\t"
-                     "movl %0, %%esp\n\t"
-                     "calll *%1\n\t"
-                     "movl %%esi, %%esp"
-                     :
-                     : "r"(top), "r"(f)
-                     : "esi", "eax", "ecx", "edx", "memory", "cc");
+    static const uptr none[16];
+#ifdef _WIN64
+    /* Windows wants to know where the stack is, as it does for fibers: the C library and exceptions look there.
+     * The game's stack is below this one, so tell it that all from there is the stack */
+    NT_TIB *tib = (NT_TIB *)NtCurrentTeb(), before = *tib;
+    void **whole = (void **)((u8 *)tib + 0x1478), *whole_before = *whole; /* DeallocationStack */
+    tib->StackBase = host_stack + STACK;
+    tib->StackLimit = game_stack;
+    *whole = game_stack;
+#endif
+    rt_call_on_stack((void *)f, none, (u32)(uintptr_t)(host_stack + STACK - 64));
+#ifdef _WIN64
+    tib->StackBase = before.StackBase;
+    tib->StackLimit = before.StackLimit;
+    *whole = whole_before;
+#endif
 }
+
+static LONG WINAPI on_crash(EXCEPTION_POINTERS *e);
 
 /* Hand-decompiled C that calls a PS1 code address through a pointer (an overlay
  * entry, a callback the game stored) jumps into PS1 RAM, which is not
@@ -432,24 +487,38 @@ static void run_on_host_stack(void (*f)(void))
  * address and arguments on the stack), which runs the recompiled code. */
 static volatile u32 trampoline_target;
 
-static u32 guest_call_trampoline(u32 a0, u32 a1, u32 a2, u32 a3, u32 a4, u32 a5, u32 a6, u32 a7,
-                                 u32 a8, u32 a9, u32 a10, u32 a11, u32 a12, u32 a13, u32 a14, u32 a15)
+static uptr guest_call_trampoline(uptr a0, uptr a1, uptr a2, uptr a3, uptr a4, uptr a5, uptr a6, uptr a7,
+                                  uptr a8, uptr a9, uptr a10, uptr a11, uptr a12, uptr a13, uptr a14, uptr a15)
 {
     u32 addr = trampoline_target;
-    u32 a[16] = {a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15};
+    uptr a[16] = {a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15};
     return rt_c_to_guest(addr, a);
 }
 
 static LONG WINAPI on_guest_jump(EXCEPTION_POINTERS *e)
 {
     EXCEPTION_RECORD *r = e->ExceptionRecord;
-    u32 at = (u32)(uintptr_t)r->ExceptionAddress;
+    uptr at = (uptr)r->ExceptionAddress;
     if (r->ExceptionCode == EXCEPTION_ACCESS_VIOLATION && r->NumberParameters >= 2 &&
         r->ExceptionInformation[0] == 8 && ((at >> 28) == 8 || (at >> 28) == 0xA)) {
-        trampoline_target = at;
-        e->ContextRecord->Eip = (DWORD)(uintptr_t)guest_call_trampoline;
+        trampoline_target = (u32)at;
+#ifdef _WIN64
+        e->ContextRecord->Rip = (uptr)guest_call_trampoline;
+#else
+        e->ContextRecord->Eip = (uptr)guest_call_trampoline;
+#endif
         return EXCEPTION_CONTINUE_EXECUTION;
     }
+#ifdef _WIN64
+    /* While the game's stack is in use, Windows ends a 64-bit program without calling on_crash: call it here
+     * for faults in the program's own code (all DLLs are above 4 GB) */
+    if (at >> 32 == 0 && (r->ExceptionCode & 0xF0000000u) == 0xC0000000u) {
+        static int crashed;
+        if (!crashed++)
+            on_crash(e);
+        TerminateProcess(GetCurrentProcess(), r->ExceptionCode);
+    }
+#endif
     return EXCEPTION_CONTINUE_SEARCH;
 }
 
@@ -481,7 +550,6 @@ int main(int argc, char **argv)
     return main_result;
 }
 
-#define STACK_TOP 0x80200000u /* the end of the PS1's memory */
 void ovr_main(CPU *c); /* main() of src/game.c */
 
 static int game_main(void)

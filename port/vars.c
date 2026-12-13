@@ -12,6 +12,16 @@ static const VarBlock *overlay = &var_blocks[0]; /* the one that runs */
 
 static u32 find(const VarBlock *b, u32 addr)
 {
+    for (int i = 0; i < b->moved_count; i++) {
+        const MovedVar *v = &b->moved[i];
+        u32 in = addr - v->addr;
+        if (in >= v->size)
+            continue;
+        const VarPart *p = v->parts;
+        while (p + 1 < v->parts + v->part_count && p[1].from <= in)
+            p++;
+        return (u32)(uintptr_t)v->at + p->to + (in - p->from);
+    }
     return addr - b->start < b->size ? (u32)(uintptr_t)b->at + (addr - b->start) : 0;
 }
 
@@ -23,13 +33,24 @@ u32 vars_find(u32 addr)
     return a ? a : addr;
 }
 
-/* pointers to other variables hold PS1 addresses on the disc */
+/* pointers to other variables hold PS1 addresses on the disc; then the variables that have places of
+ * their own get their values */
 static void fix_pointers(const VarBlock *b)
 {
     overlay = b;
     for (int i = 0; i < b->pointer_count; i++) {
         u32 *p = (u32 *)(b->at + b->pointers[i]);
         *p = vars_find(*p);
+    }
+    for (int i = 0; i < b->moved_count; i++) {
+        const MovedVar *v = &b->moved[i];
+        const u8 *from = b->at + (v->addr - b->start);
+        for (const VarPart *p = v->parts; p < v->parts + v->part_count; p++) {
+            if (p->size)
+                memcpy(v->at + p->to, from + p->from, p->size);
+            else
+                *(uptr *)(v->at + p->to) = *(const u32 *)(from + p->from);
+        }
     }
 }
 
@@ -42,6 +63,10 @@ void vars_start(const u8 *exe, u32 addr, u32 size)
     for (int i = 0; i < var_block_count; i++)
         if ((u32)(uintptr_t)var_blocks[i].at + var_blocks[i].size - PROGRAM_16M > 0x1000000u)
             rt_fatal(0, "the program is too large: variables above %08X", PROGRAM_16M + 0x1000000u);
+#ifdef _WIN64
+    if ((u32)(uintptr_t)game_stack + GAME_STACK - PROGRAM_16M > 0x1000000u)
+        rt_fatal(0, "the program is too large: its stack is above %08X", PROGRAM_16M + 0x1000000u);
+#endif
     memcpy(b->at, exe, size);
     fix_pointers(b);
 }

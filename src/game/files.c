@@ -267,7 +267,7 @@ void Heap_Init(s32 start, s32 end) {
     block = FROM32(HeapBlock *, start);
     block->prev = NULL;
     block->next = NULL;
-    block->size = end - start - 16;
+    block->size = end - start - HEAP_HEAD;
     block->used = 0;
     g_HeapCount = 0;
 }
@@ -306,12 +306,12 @@ loop:
         b = n;
         goto loop;
     }
-    if (size + 0x10 < b->size) {
-        n = (HeapBlock *)((u8 *)b + size + 0x10);
+    if (size + HEAP_HEAD < b->size) {
+        n = (HeapBlock *)((u8 *)b + size + HEAP_HEAD);
         n->prev = b;
         n->next = b->next;
         n->used = 0;
-        n->size = b->size - size - 0x10;
+        n->size = b->size - size - HEAP_HEAD;
         b->next = n;
         b->size = size;
         if (n->next == NULL) {
@@ -356,7 +356,7 @@ loop:
         b = n;
         goto loop;
     }
-    if (size + 0x10 < b->size) {
+    if (size + HEAP_HEAD < b->size) {
         n = b;
         b = (HeapBlock *)((u8 *)b + (b->size - size));
         b->prev = n;
@@ -364,7 +364,7 @@ loop:
         b->next = n->next;
         n->next = b;
         n->used = 0;
-        n->size = n->size - size - 0x10;
+        n->size = n->size - size - HEAP_HEAD;
         if (b->next == NULL) {
             g_HeapLast = b;
         } else {
@@ -397,7 +397,7 @@ s32 Heap_Free(void *ptr) {
     if (prev != NULL && prev->used == 0) {
         if (next != NULL && next->used == 0) {
             prev->next = next->next;
-            prev->size += 0x20 + (b->size + next->size);
+            prev->size += 2 * HEAP_HEAD + (b->size + next->size);
             if (next->next != NULL) {
                 next->next->prev = prev;
             } else {
@@ -405,7 +405,7 @@ s32 Heap_Free(void *ptr) {
             }
         } else {
             prev->next = next;
-            prev->size += 0x10 + b->size;
+            prev->size += HEAP_HEAD + b->size;
             if (next != NULL) {
                 next->prev = prev;
             } else {
@@ -416,7 +416,7 @@ s32 Heap_Free(void *ptr) {
     } else {
         if (next != NULL && next->used == 0) {
             b->next = next->next;
-            b->size += 0x10 + next->size;
+            b->size += HEAP_HEAD + next->size;
             if (next->next != NULL) {
                 next->next->prev = b;
             } else {
@@ -461,7 +461,7 @@ void *Heap_Resize(void *ptr, u32 size) {
         n->prev = b;
         n->next = b->next;
         n->used = 0;
-        n->size = b->size - asize - 0x10;
+        n->size = b->size - asize - HEAP_HEAD;
         b->next = n;
         b->size = asize;
         if (n->next == NULL) {
@@ -470,7 +470,7 @@ void *Heap_Resize(void *ptr, u32 size) {
         return b + 1;
     }
     t = *next;
-    t.size = b->size + (t.size + 0x10);
+    t.size = b->size + (t.size + HEAP_HEAD);
     if (t.size < asize) {
         return NULL;
     }
@@ -478,7 +478,7 @@ void *Heap_Resize(void *ptr, u32 size) {
     n->prev = b;
     n->next = t.next;
     n->used = 0;
-    n->size = t.size - asize - 0x10;
+    n->size = t.size - asize - HEAP_HEAD;
     b->next = n;
     b->size = asize;
     return b + 1;

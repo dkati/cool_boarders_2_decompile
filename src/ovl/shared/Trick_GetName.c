@@ -6,8 +6,8 @@ extern FakieWords g_FakieWords; /* first words of a trick name */
 extern char g_AlleyOopWord[];
 extern char g_DegreesFormat[];      /* "%d" */
 extern char g_ToWord[];      /* joins two grab names */
-extern char *g_GrabNames[];     /* grab names */
-extern char *g_FlipNames[];     /* flip names */
+extern char *g_GrabNames[13];     /* grab names */
+extern char *g_FlipNames[6];     /* flip names */
 extern int sprintf();
 #ifdef OVL_TM
 extern char g_BackSideWord[]; /* "BackSide ", and g_AlleyOopWord is "FrontSide " */
