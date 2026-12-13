@@ -164,40 +164,7 @@ static void poke_script(unsigned frames)
 }
 
 u16 read_controller(const char **name); /* controller.c */
-int cd_loading(void), cd_skipping(void); /* cdrom.c */
-static const char *used_device;          /* pressed last; NULL = none yet */
-
-/* ---- text drawn over the game's picture: capital letters, 5 x 7 points ---- */
-static void draw_text(const char *text, int x, int y, int sx, int sy)
-{
-    static const struct { char c; u8 row[7]; } font[] = { /* bit 4 = left */
-        {'A', {14, 17, 17, 31, 17, 17, 17}}, {'C', {14, 17, 16, 16, 16, 17, 14}}, {'E', {31, 16, 16, 30, 16, 16, 31}},
-        {'I', {14, 4, 4, 4, 4, 4, 14}},      {'K', {17, 18, 20, 24, 20, 18, 17}}, {'N', {17, 25, 21, 19, 17, 17, 17}},
-        {'O', {14, 17, 17, 17, 17, 17, 14}}, {'P', {30, 17, 17, 30, 16, 16, 16}}, {'R', {30, 17, 17, 30, 20, 18, 17}},
-        {'S', {15, 16, 16, 14, 1, 1, 30}},   {'T', {31, 4, 4, 4, 4, 4, 4}},       {'Z', {31, 1, 2, 4, 8, 16, 31}},
-    };
-    for (int pass = 0; pass < 2; pass++) /* a black edge, then the letters */
-        for (int n = 0; text[n]; n++)
-            for (unsigned f = 0; f < sizeof font / sizeof font[0]; f++)
-                for (int p = 0; font[f].c == text[n] && p < 35 * sx * sy; p++) {
-                    int px = p % (5 * sx), py = p / (5 * sx);
-                    if (!(font[f].row[py / sy] >> (4 - px / sx) & 1))
-                        continue;
-                    for (int d = pass ? 4 : 0; d < (pass ? 5 : 9); d++) {
-                        int ax = x + n * 6 * sx + px + (d % 3 - 1) * sx, ay = y + py + (d / 3 - 1) * sy;
-                        if (ax >= 0 && ax < pic_w && ay >= 0 && ay < pic_h)
-                            pixels[ay * pic_w + ax] = pass ? 0xFFFFFF : 0;
-                    }
-                }
-}
-
-static void draw_skip_message(void)
-{
-    const char *t = used_device && !strcmp(used_device, "Keyboard") ? "PRESS Z OR ENTER TO SKIP"
-                                                                     : "PRESS CROSS OR START TO SKIP";
-    int sx = pic_w >= 512 ? 2 : 1, sy = pic_h >= 480 ? 2 : 1;
-    draw_text(t, (pic_w - (int)strlen(t) * 6 * sx) / 2, pic_h - 10 * sy, sx, sy);
-}
+int cd_skipping(void); /* cdrom.c */
 
 static void read_keys(void)
 {
@@ -227,7 +194,7 @@ static void read_keys(void)
         char t[100];
         snprintf(t, sizeof t, "Cool Boarders 2 - %s", used);
         SetWindowTextA(wnd, t);
-        shown = used_device = used;
+        shown = used;
     }
     rt_pad_buttons = (u16)~(keys | pad);
 }
@@ -245,8 +212,6 @@ void plat_frame(void)
     frames++;
     int skipping = cd_skipping(); /* no pictures and no waiting until everything is loaded */
     gpu_display(pixels, &pic_w, &pic_h);
-    if (cd_loading())
-        draw_skip_message();
 
     /* CB2_PROBE=x,y,frame: log what draws on screen pixel x,y during that frame */
     {

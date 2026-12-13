@@ -24,9 +24,8 @@ Space = Select, Q/W = L1/R1, 1/2 = L2/R2.
 
 | | PlayStation | PC version |
 |---|---|---|
-| Skipping the wait | Not possible | A message at the bottom of the loading screen says which button to press (cross, circle or Start). The rest is then loaded at once. Press nothing and the screen stays, so the tricks on it can be read |
-| Turning that off | – | `skip_loading=false` in `cb2.ini`: no message, and buttons don't skip |
-| Speed without skipping | 150 sectors a second, plus the time the drive needs to find them | 60 sectors a second |
+| Waiting for the disc | Always | None: `skip_loading=true` in `cb2.ini`, the default |
+| With `skip_loading=false` | – | The loading screens stay about as long as on a PS1, so the tricks on them can be read. 150 sectors a second like the PS1's drive; the time it needs to find a file is an estimate |
 
 ### Disc and saves
 

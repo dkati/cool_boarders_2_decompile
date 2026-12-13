@@ -13,7 +13,9 @@ extern int rt_verbose;
 #define CD_RESULT_ADDR 0x80000E00u /* small result buffer in unused kernel RAM */
 
 static FILE *disc;
+extern u64 rt_cycles;
 static u32 cur_lba;     /* next sector to read */
+static u32 head_lba;    /* where the drive is */
 static u32 loc_lba;     /* position set by Setloc: where the next read starts */
 static u8 sector[RAW];  /* last sector read */
 static u32 sector_pos;  /* read position in it (CdGetSector continues) */
@@ -21,7 +23,15 @@ static u32 cd_mode;     /* CdlSetmode value */
 static int reading;     /* CdlReadN/ReadS in progress */
 static u32 ready_cb, sync_cb, read_cb;
 static u32 read_left, read_dst; /* CdRead in progress */
+static u64 seek_done;   /* when the drive has found the place */
 static void schedule_next(void);
+
+/* About how long a PS1 drive needs to get to another place on the disc: an estimate, not measured */
+static u32 seek_time(u32 from, u32 to)
+{
+    u32 way = from > to ? from - to : to - from;
+    return way < 2 ? 0 : 33868800u / 10 + way * 80u; /* 0.1 s, and 0.8 s across the whole disc */
+}
 
 static int bcd(int v)
 {
@@ -208,6 +218,7 @@ static void control(CPU *c, u32 com, u32 param, u32 result)
     case 0x1B: /* ReadS */
         if (param) /* with a position: seek there first */
             loc_lba = loc_to_lba(param);
+        seek_done = rt_cycles + seek_time(head_lba, loc_lba);
         cur_lba = loc_lba;
         reading = 1;
         schedule_next();
@@ -390,19 +401,17 @@ void ovr_CdStatus(CPU *c)
 
 /* The "sector ready" interrupt (hw.c calls this when the next sector is due):
    hand one sector to the ready callback. A 2x drive gives 150 sectors a second.
-   CB2_FASTCD=n makes everything n times faster. While the game loads, a button press
-   makes the rest of it fast (the loading screens stay readable without one). */
-extern u64 rt_cycles, rt_next_sector;
+   CB2_FASTCD=n makes everything n times faster. With skip_loading=true in cb2.ini
+   (the default) the game's files are there at once. */
+extern u64 rt_next_sector;
 void rt_time_changed(void);
 
 #define SKIP_SPEED 40
 void gm_func_800140A0(void);       /* src/game.c: the file loader's callback; movies use others */
 #define SOUND_LOADER 0x80016354u   /* the same for sound data (func_80016354), read before each ride and menu */
 #define SOUND_WAITING 0x80050568u  /* not 0 until that is done */
-extern u16 rt_pad_buttons;         /* active low */
 int skip_loading = 1;              /* cb2.ini, read by disc.c */
-static int skip, skipped, load_frames, idle_frames = 1000;
-#define SKIP_BUTTONS (1 << 3 | 1 << 13 | 1 << 14) /* start, circle, cross */
+static int load_frames, idle_frames = 1000;
 
 static int file_loading(void)
 {
@@ -419,49 +428,21 @@ static int files_waiting(void) /* sound data, or files in the game's list (D_800
     return 0;
 }
 
-int cd_loading(void) /* long enough to tell the player about the button */
-{
-    return skip_loading && !skip && idle_frames < 5 && load_frames >= 30;
-}
-
-/* The rest of the loading runs as fast as the PC can, without showing pictures. Files can also be
-   left in the list while the game goes on, so something must have been read lately. */
+/* Loading runs as fast as the PC can, without showing pictures. Files can also be left in the
+   list while the game goes on, so something must have been read lately. */
 int cd_skipping(void)
 {
-    return skip && idle_frames < 5 && files_waiting();
+    return skip_loading && idle_frames < 5 && files_waiting();
 }
 
-int port_loading_skipped(void) /* for src/game.c: go on without another press (asked once) */
+void cd_frame(void) /* every vertical blank */
 {
-    int was = skipped;
-    skipped = 0;
-    return was;
-}
-
-void cd_frame(void) /* every vertical blank, before the game gets the buttons */
-{
-    static u16 old = 0xFFFF, held;
     static u32 frame;
-    u16 now = rt_pad_buttons, pressed = old & ~now;
-    old = now;
     frame++;
-    held &= ~now; /* the press that skipped is not for the game */
-    rt_pad_buttons |= held;
     idle_frames = file_loading() ? 0 : idle_frames + 1;
     if (rt_verbose && idle_frames == 31)
-        fprintf(stderr, "loading ended before frame %u, after %d frames%s\n", frame - 30, load_frames - 30, skip ? " (skipped)" : "");
-    if (idle_frames > 30) { /* between two files there are a few frames */
-        skip = skipped = load_frames = 0;
-        return;
-    }
-    if (++load_frames > 10 && skip_loading && !skip && idle_frames < 5 && (pressed & SKIP_BUTTONS)) {
-        skip = skipped = 1;
-        held = pressed & SKIP_BUTTONS;
-        rt_pad_buttons |= held;
-        if (rt_verbose)
-            fprintf(stderr, "loading skipped at frame %u\n", frame);
-        schedule_next();
-    }
+        fprintf(stderr, "loading ended before frame %u, after %d frames\n", frame - 30, load_frames - 30);
+    load_frames = idle_frames > 30 ? 0 : load_frames + 1; /* between two files there are a few frames */
 }
 
 static void schedule_next(void)
@@ -474,7 +455,9 @@ static void schedule_next(void)
             speedup = 1;
     }
     u32 per_sec = (cd_mode & 0x80) ? 150 : 75;
-    rt_next_sector = reading ? rt_cycles + 33868800u / per_sec / (skip && file_loading() ? SKIP_SPEED : speedup) : ~0ull;
+    rt_next_sector = reading ? rt_cycles + 33868800u / per_sec / (skip_loading && file_loading() ? SKIP_SPEED : speedup) : ~0ull;
+    if (!skip_loading && file_loading() && rt_next_sector < seek_done)
+        rt_next_sector = seek_done;
     rt_time_changed();
 }
 
@@ -486,7 +469,7 @@ void cd_sector_irq(CPU *c)
             reading = 0;
             break;
         }
-        cur_lba++;
+        head_lba = ++cur_lba;
         sector_pos = 0;
         /* real-time (XA) mode: audio sectors go to the sound chip, not to the CPU */
         if ((cd_mode & 0x40) && (sector[18] & 0x04))
@@ -508,10 +491,11 @@ void cd_sector_irq(CPU *c)
         break;
     }
     schedule_next();
-    /* Counted from now, a game that waits for the vertical blank gets one sector per picture.
-       That is slower than a PS1 (2.5), but leaves time to read the loading screens. */
-    if (skip && file_loading()) {
-        rt_next_sector = due + 33868800u / 150 / SKIP_SPEED;
+    /* Counted from now, a game that waits for the vertical blank would get one sector per picture;
+       the PS1 drive goes on reading meanwhile */
+    if (file_loading()) {
+        u64 next = due + 33868800u / 150 / (skip_loading ? SKIP_SPEED : 1);
+        rt_next_sector = skip_loading || next > seek_done ? next : seek_done;
         rt_time_changed();
     }
 }

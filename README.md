@@ -35,8 +35,8 @@ Needs the matching build's ELFs (`make`, see Setup) and a clang that targets Win
 (llvm-mingw). Build with `sh port/build.sh`, then run `build/port/cb2.exe`.
 It needs only your own disc image of the US version (`.cue`, or the raw `.bin` of track 1): it takes
 the one in `original_rom/`, or asks for it once and keeps the answer in `cb2.ini`. You can also drop
-the image on the exe. Start, circle or cross during a loading screen skips the wait
-(`skip_loading=false` in `cb2.ini` turns that off).
+the image on the exe. There is no waiting
+for the disc; `skip_loading=false` in `cb2.ini` brings back the PS1's loading times.
 
 Keys: arrows = d-pad, Z = cross, X = circle, A = square, S = triangle,
 Enter = Start (also skips the intro movie), Space = Select, Q/W = L1/R1, 1/2 = L2/R2, Esc = quit.
