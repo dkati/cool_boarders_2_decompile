@@ -3195,14 +3195,14 @@ static void *_type_list(DrawTable *ot, void *p, s16 player, s32 x, s16 *value, s
     }
 #endif
     p = BoardSelect_DrawStyle(ot, p, x, 0x40, 10, style);
-    p = _board_gauges(ot, p, value);
 #ifdef PORT
-    if (own) {
+    if (own) { /* no gauges: each of these boards has its own */
         OwnBoard_DrawRing(ot, player, 0x32, spin, tilt);
         return p;
     }
     port_own_ring_hide();
 #endif
+    p = _board_gauges(ot, p, value);
     for (i = 0; i < 6; i++) {
         pos[0] = g_BoardRingPlaces[i][0];
         pos[1] = g_BoardRingPlaces[i][1];
