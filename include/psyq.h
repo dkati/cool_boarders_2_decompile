@@ -28,11 +28,13 @@ typedef struct {
 #define CdlPause 0x09
 #define CdlSeekL 0x15
 #define CdlSeekP 0x16
+#define CdlGetlocP 0x11
 
 /* CdlNop status bits */
 #define CdlStatPlay 0x80
 
 /* CdlSetmode mode bits */
+#define CdlModeRept 0x04
 #define CdlModeSize1 0x20
 #define CdlModeSpeed 0x80
 
@@ -373,6 +375,30 @@ typedef struct {
 #define SPU_VOICE_PITCH (1 << 4)
 #define SPU_VOICE_WDSA (1 << 7)
 
+typedef struct {
+    SpuVolume volume;
+    long reverb;
+    long mix;
+} SpuExtAttr;
+
+typedef struct {
+    unsigned long mask;
+    SpuVolume mvol;
+    SpuVolume mvolmode;
+    SpuVolume mvolx;
+    SpuExtAttr cd;
+    SpuExtAttr ext;
+} SpuCommonAttr;
+
+extern void SpuStart(void);
+extern void SpuSetCommonAttr(SpuCommonAttr *attr);
+extern long SpuSetMute(long on_off);
+extern long SpuSetTransferMode(long mode);
+extern unsigned long SpuSetTransferStartAddr(unsigned long addr);
+extern unsigned long SpuWritePartly(unsigned char *addr, unsigned long size);
+extern long SpuIsTransferCompleted(long flag);
+extern unsigned long SpuSetNoiseVoice(long on_off, unsigned long voice_bit);
+extern long SpuGetKeyStatus(unsigned long voice_bit);
 extern void SpuSetVoiceAttr(SpuVoiceAttr *arg);
 extern void SpuSetKeyOnWithAttr(SpuVoiceAttr *attr);
 
