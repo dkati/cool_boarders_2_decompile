@@ -3186,7 +3186,7 @@ static void *_type_list(DrawTable *ot, void *p, s16 player, s32 x, s16 *value, s
     p = _board_gauges(ot, p, value);
 #ifdef PORT
     if (own) {
-        OwnBoard_DrawRing(ot, player, 0x7F, spin, tilt);
+        OwnBoard_DrawRing(ot, player, 0x32, spin, tilt);
         return p;
     }
     port_own_ring_hide();
@@ -3261,11 +3261,7 @@ s16 BoardSelect_ChooseType(DrawTable *ot, s16 player) {
         RaceMenu_CycleColours();
         p = RaceMenu_Draw(ot, g_NextPrim, 12);
         p = BoardSelect_DrawWord(ot, p, 0x10, 0x18, 10);
-#ifdef PORT
-        if (*board == 23 ? port_own_boards() > 1 : way == 0 && g_Setup->mode != 7) {
-#else
         if (way == 0 && g_Setup->mode != 7) {
-#endif
             p = RaceMenu_DrawArrow(ot, p, 0x50, 0x44, 0);
             p = RaceMenu_DrawArrow(ot, p, 0xE0, 0x44, 1);
         }
@@ -3283,7 +3279,12 @@ s16 BoardSelect_ChooseType(DrawTable *ot, s16 player) {
                 if (_no_sign(k)) {
                     k--;
                 }
-#ifndef PORT
+#ifdef PORT /* from CUSTOM to the first TYPE of the next style */
+                if (*board == 23) {
+                    k &= ~3;
+                    *board = (k >> 2) * 6;
+                }
+#else
                 if (*board == 23 && g_Setup->ownBoardStyle != k >> 2) {
                     k &= ~3;
                     *board = (k >> 2) * 6;
@@ -3324,14 +3325,8 @@ s16 BoardSelect_ChooseType(DrawTable *ot, s16 player) {
         }
         moved = 0;
 #ifdef PORT
-        if (*board == 23) { /* CUSTOM: left and right go through all the own boards */
-            s32 turn = OwnBoard_Way();
-
-            if (turn != 0) {
-                OwnBoard_Turn(player, turn);
-                *kind = OwnBoard_Kind(player);
-                moved = 1;
-            } else if (press & 0x1000) { /* up to the last TYPE */
+        if (*board == 23 && (press & 0x5000)) { /* CUSTOM is the last line; up to the last TYPE */
+            if (press & 0x1000) {
                 k = typeKind | 3;
                 *kind = _no_sign(k) ? k - 1 : k;
                 *board = typeBoard;
@@ -3981,7 +3976,7 @@ static void OwnBoard_DrawRing(DrawTable *ot, s16 player, s32 shade, s16 *spin, s
             }
         }
         g_BoardFaces[23] = faces[i];
-        BoardModel_Draw(ot, i == 0 ? shade : 0x48, 23, player, pos, spin, tilt);
+        BoardModel_Draw(ot, i == 0 ? shade : 0x32, 23, player, pos, spin, tilt);
         g_BoardFaces[23] = own;
     }
     if (g_OwnRingSteps > 0) {
