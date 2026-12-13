@@ -51,8 +51,8 @@ void Rider_OffCourse2(Rider *r, s32 pad) {
         Camera_SetOffset(r, r->gonePos);
         break;
     }
-    if (*(s32 * *)&cam->super != NULL) { /* empty in view 5; the PS1 wrote to address 0 */
-        **(s32 * *)&cam->super = 0;
+    if (cam->super != 0) { /* empty in view 5; the PS1 wrote to address 0 */
+        *FROM32(s32 *, cam->super) = 0;
     }
     t = --r->outLeft;
     if (t < 30 && hold <= 0 && (s8)(u8)r->who <= 0) {

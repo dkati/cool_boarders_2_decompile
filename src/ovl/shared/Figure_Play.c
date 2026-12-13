@@ -10,7 +10,7 @@ extern void *Anim_PlayFrameBack();
 void Figure_Play(Figure *o, s32 anim, s32 mode, s32 to) {
     s32 first = o->start[anim];
     s32 n = o->count[anim];
-    void **keys = o->lists[anim];
+    s32 *keys = o->lists[anim];
     s32 i = o->frame - first;
     s32 busy = 0;
     s32 end;
@@ -26,7 +26,7 @@ void Figure_Play(Figure *o, s32 anim, s32 mode, s32 to) {
                 i = 0;
             }
             if (i >= 0 && i < n) {
-                k = keys[i];
+                k = FROM32(void *, keys[i]);
                 if (to == 0) {
                     end = i + 1;
                 }
@@ -46,7 +46,7 @@ void Figure_Play(Figure *o, s32 anim, s32 mode, s32 to) {
         } else if (mode == 3) {
             i--;
             if (i >= 0 && i < n) {
-                Anim_PlayFrameBack(i + first, keys[i], o, o->partNumbers, o->model, 2);
+                Anim_PlayFrameBack(i + first, FROM32(void *, keys[i]), o, o->partNumbers, o->model, 2);
             }
             busy = i >= 2 && i < n ? -1 : -2;
         }

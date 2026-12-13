@@ -221,14 +221,14 @@ void Model_ScaleColours(u8 *part, s32 scale) {
         {0x20, 0x4C, 1, 0}, {0x28, 0x60, 1, 0}, {0x28, 0x5C, 3, 12}, {0x34, 0x78, 4, 12},
         {0x14, 0x34, 1, 0}, {0x18, 0x40, 1, 0}, {0x1C, 0x44, 3, 8},  {0x24, 0x58, 4, 8},
     };
-    s32 *list = *(s32 **)(part + 0xC);
+    s32 *list = FROM32(s32 *, *(s32 *)(part + 0xC));
     s32 groups = *list++;
     s32 n, f, c, i;
     u32 kind;
     u8 *p, *rgb;
 
     while (groups-- != 0) {
-        p = *(u8 **)(part + 8) + *list++;
+        p = FROM32(u8 *, *(s32 *)(part + 8)) + *list++;
         kind = *(u32 *)p >> 16 & 0xF;
         n = *(u32 *)p & 0xFFFF;
         for (p += 4; n > 0; n--, p += kinds[kind].size) {

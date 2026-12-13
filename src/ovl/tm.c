@@ -665,36 +665,36 @@ INCLUDE_ASM(OVL_ASM_DIR, Park_CountTrick);
 
 extern void func_80032908();   /* GsSortObject4 */
 extern void NearModel_Draw();
-void Park_DrawObject(s32 *obj, ShGsOT *ot, s32 shift, u32 *scr, s32 deep, s32 cut, s32 attr);
+void Park_DrawObject(SceneObject *obj, ShGsOT *ot, s32 shift, u32 *scr, s32 deep, s32 cut, s32 attr);
 
 #ifdef NON_MATCHING
-/* Draw the six objects of a piece of a course model, seen from cam. other: it belongs
+/* Draw the six objects of a piece of a course model, moved back by off. other: it belongs
    to another part than the rider's. near: its triangles are cut at the screen */
-void Park_DrawPiece(ShGsOT *ot, s32 *cam, s32 piece, s32 model, s32 other, s32 near) {
+void Park_DrawPiece(ShGsOT *ot, s32 *off, s32 piece, s32 model, s32 other, s32 near) {
     static const s8 order[6] = {1, 2, 3, 4, 5, 0};
     static const s16 deep[6] = {8, 0x30, 8, 0x18, 8, 0x18};
-    s32 *obj = (s32 *)(g_ParkCourses[model].parts + piece * 0x38 + 0x20);
-    s32 *pos = FROM32(s32 *, FROM32(s32 *, obj[0])[1]);
+    s32 *obj = g_ParkCourses[model].parts[piece].objects;
+    Coord2 *pos = FROM32(Coord2 *, FROM32(SceneObject *, obj[0])->coord);
     u32 *scr = (u32 *)((u8 *)0x1F800000 + g_ScratchUsed * 4);
     s32 attr = g_CourseFog != 0 ? 8 : 0;
     MATRIX m;
     s32 i;
 
-    pos[6] -= cam[0];
-    pos[7] -= cam[1];
-    pos[8] -= cam[2];
-    pos[0] = 0;
+    pos->coord.t[0] -= off[0];
+    pos->coord.t[1] -= off[1];
+    pos->coord.t[2] -= off[2];
+    pos->flag = 0;
     GsGetLs(pos, &m);
     GsSetLsMatrix(&m);
     if (near != 0) {
         attr |= 0x400;
     }
     for (i = 0; i < 6; i++) {
-        Park_DrawObject(FROM32(s32 *, obj[order[i]]), ot, 3, scr, deep[i], i != 0 && near != 0, attr);
+        Park_DrawObject(FROM32(SceneObject *, obj[order[i]]), ot, 3, scr, deep[i], i != 0 && near != 0, attr);
     }
-    pos[6] += cam[0];
-    pos[7] += cam[1];
-    pos[8] += cam[2];
+    pos->coord.t[0] += off[0];
+    pos->coord.t[1] += off[1];
+    pos->coord.t[2] += off[2];
 }
 #else
 INCLUDE_ASM(OVL_ASM_DIR, Park_DrawPiece);
@@ -702,11 +702,11 @@ INCLUDE_ASM(OVL_ASM_DIR, Park_DrawPiece);
 
 #ifdef NON_MATCHING
 /* Draw an object, deep entries further back in the list */
-void Park_DrawObject(s32 *obj, ShGsOT *ot, s32 shift, u32 *scr, s32 deep, s32 cut, s32 attr) {
+void Park_DrawObject(SceneObject *obj, ShGsOT *ot, s32 shift, u32 *scr, s32 deep, s32 cut, s32 attr) {
     if (obj == NULL) {
         return;
     }
-    obj[0] = attr;
+    obj->attribute = attr;
     ot->org += deep;
     if (cut == 0) {
         func_80032908(obj, ot, shift, scr);
@@ -795,16 +795,16 @@ INCLUDE_ASM(OVL_ASM_DIR, Park_PlaceParts);
 #ifdef NON_MATCHING
 /* Move piece of model m by part parts down the hill */
 void Park_PlacePiece(ParkCourse *m, s32 piece, s32 part) {
-    s32 *at = (s32 *)(m->parts + piece * 0x38);
-    s32 *pos = (s32 *)(m->coords + piece * 0x50);
+    s32 *at = m->parts[piece].pos;
+    Coord2 *pos = &m->coords[piece];
 
     at[0] = m->corner[piece][0];
     at[1] = m->corner[piece][1] + part * 0x4CD2;
     at[2] = m->corner[piece][2] - part * 0x83D4;
-    pos[0] = 0;
-    pos[6] = at[0];
-    pos[7] = at[1];
-    pos[8] = at[2];
+    pos->flag = 0;
+    pos->coord.t[0] = at[0];
+    pos->coord.t[1] = at[1];
+    pos->coord.t[2] = at[2];
 }
 #else
 INCLUDE_ASM(OVL_ASM_DIR, Park_PlacePiece);

@@ -1390,7 +1390,7 @@ s32 Rider_Move(Rider *r, s32 pad, s32 scale) {
         r->postWait--;
     }
 #if !defined(OVL_HP) && !defined(OVL_VS)
-    SnowSpray_Add((u8 *)r->spray, r->now.pos[0] - r->last.pos[0], r->now.pos[1] - r->last.pos[1],
+    SnowSpray_Add(r->spray, r->now.pos[0] - r->last.pos[0], r->now.pos[1] - r->last.pos[1],
                     r->now.pos[2] - r->last.pos[2], AIR <= 0 || AIR >= 3);
 #endif
     (r->frames)++;

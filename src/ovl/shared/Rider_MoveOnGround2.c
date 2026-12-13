@@ -9,7 +9,6 @@
 #else
 #define WALK_REC Rider_CrossLines2
 #endif
-extern u8 *g_CoursePieces;
 extern s16 g_WallCheckShiftZ2[];
 extern s32 Ground_Height();
 extern void Ground_NearestPoint();
@@ -32,14 +31,14 @@ typedef struct { s16 x, y, z, w; } S8006BCA0_SV;
    triangle idx? r->piece points at that triangle while the check runs. */
 static s32 Rider_CrossesWall2(Rider *r, RiderStep *q, RiderStep *nq, s32 idx, s32 gnd) {
     S8006BCA0_V a, b;
-    u8 *save;
+    CoursePiece *save;
     s32 hit;
 
     if (q->pos[0] == nq->pos[0] && q->pos[2] == nq->pos[2]) {
         return 0;
     }
     save = r->piece;
-    r->piece = g_CoursePieces + idx * 0x38;
+    r->piece = &g_CoursePieces[idx];
     a = *(S8006BCA0_V *)q->pos;
     a.x += g_WallCheckShiftZ2[-1];
     a.z += g_WallCheckShiftZ2[0];
@@ -209,14 +208,13 @@ s32 Rider_MoveOnGround2(Rider *r, s32 fast) {
 #else
     WALK_REC(r, q->pos, nq->pos);
     if (q->piece != nq->piece) { /* another triangle */
-        r->piece = g_CoursePieces + nq->piece * 0x38;
-        t = r->piece;
-        r->pieceTurn[0] = *(s16 *)(t + 0xC);
-        r->pieceTurn[1] = *(s16 *)(t + 0xE);
-        r->pieceTurn[2] = *(s16 *)(t + 0x10);
-        r->piecePos[0] = *(s32 *)t;
-        r->piecePos[1] = *(s32 *)(t + 4);
-        r->piecePos[2] = *(s32 *)(t + 8);
+        r->piece = &g_CoursePieces[nq->piece];
+        r->pieceTurn[0] = r->piece->next[0];
+        r->pieceTurn[1] = r->piece->next[1];
+        r->pieceTurn[2] = r->piece->next[2];
+        r->piecePos[0] = r->piece->pos[0];
+        r->piecePos[1] = r->piece->pos[1];
+        r->piecePos[2] = r->piece->pos[2];
         WALK_REC(r, q->pos, nq->pos);
     }
 #endif

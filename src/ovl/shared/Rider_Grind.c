@@ -1,4 +1,3 @@
-extern u8 *g_CoursePieces;
 extern s32 Rail_FindPart();
 extern s32 Rider_MoveOnGround();
 extern s32 Ground_Find();
@@ -215,13 +214,13 @@ off:
 done:
     *(u16 *)&r->lastHit = *(u16 *)&r->hit;
     *(u16 *)&r->now.piece = *(u16 *)&a->piece;
-    r->piece = (g_CoursePieces + a->piece * 0x38);
-    *(u16 *)&r->pieceTurn[0] = *(u16 *)(r->piece + 0xC);
-    *(u16 *)&r->pieceTurn[1] = *(u16 *)(r->piece + 0xE);
-    *(u16 *)&r->pieceTurn[2] = *(u16 *)(r->piece + 0x10);
-    r->piecePos[0] = *(s32 *)r->piece;
-    r->piecePos[1] = *(s32 *)(r->piece + 4);
-    r->piecePos[2] = *(s32 *)(r->piece + 8);
+    r->piece = &g_CoursePieces[a->piece];
+    *(u16 *)&r->pieceTurn[0] = r->piece->next[0];
+    *(u16 *)&r->pieceTurn[1] = r->piece->next[1];
+    *(u16 *)&r->pieceTurn[2] = r->piece->next[2];
+    r->piecePos[0] = r->piece->pos[0];
+    r->piecePos[1] = r->piece->pos[1];
+    r->piecePos[2] = r->piece->pos[2];
     if (a->unk50 == 0) {
         st = 0;
         r->railYaw = 0;

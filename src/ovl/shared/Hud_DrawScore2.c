@@ -1,7 +1,7 @@
 /* for: bp sbc2 */
 extern s32 g_TextFont;
 extern S8006A8A8 g_NoTime;
-extern void Hud_DrawClock(u8 *w, s16 x, s32 y, s32 t);
+extern void Hud_DrawClock(ShWidget *w, s16 x, s32 y, s32 t);
 extern void Text_DrawTime(ShWidget *w, s32 x, s32 y, s32 ms);
 extern void Hud_DrawPoints(ShWidget *w, s32 x, s32 y, s32 val, s32 mode);
 extern void Hud_DrawBest2(ShWidget *w, s32 x, s32 y, s32 a3, s32 a4);
@@ -40,7 +40,7 @@ void Hud_DrawScore2(ShWidget *w, s32 *at, s32 n, u8 *tr, s32 tricks, s32 x, s32 
         Hud_DrawScoreLabels2(w, x - 0x98, y - 0x2C, kind);
         break;
     default:
-        Hud_DrawClock((u8 *)w, x - 0x76, y - 0x54, at[laps] - at[0]);
+        Hud_DrawClock(w, x - 0x76, y - 0x54, at[laps] - at[0]);
         for (i = 0; i < 3; i++, row += 9) {
             if (i >= laps && n < 4) {
                 Text_Draw((u32 *)(w->unk4 + 0xC), g_TextFont, (u8 *)&g_NoTime, -0x7C, row, 0);

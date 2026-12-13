@@ -1,10 +1,9 @@
-extern u8 *g_CoursePieces;
 extern void Ground_NearestPoint();
 
 #ifdef NON_MATCHING
 /* Mirror direction d in the plane of q's triangle */
 void Ground_Reflect(u8 *q, SVECTOR *d, SVECTOR *out) {
-    s32 *part = (s32 *)(g_CoursePieces + *(s16 *)(q + 0x14) * 0x38);
+    s32 *part = g_CoursePieces[*(s16 *)(q + 0x14)].pos;
     SVECTOR *v = (SVECTOR *)(q + 0x1C);
     s32 tmp[0x58 / 4];
     s32 i, x, y, z;

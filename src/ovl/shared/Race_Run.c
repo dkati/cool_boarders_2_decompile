@@ -36,7 +36,6 @@ extern char *g_DemoFile;
 extern s16 *RL_SET;
 extern u8 *RL_TMD, *RL_HEAD;
 extern s32 g_NearestWanted;
-extern u8 *g_CoursePieces;
 extern s32 g_Mirrored;
 extern s32 RL_LOAD(u8 *f, s16 *pl);
 extern s32 Race_Alloc(void);
@@ -45,8 +44,8 @@ extern void RL_START();
 extern void RL_FREE(void);
 #ifdef OVL_TM
 extern void *g_ParkWalls;
-extern void *g_CourseObjects;
-extern void *g_CourseCoords;
+extern SceneObject *g_CourseObjects;
+extern Coord2 *g_CourseCoords;
 extern void Walls_Set();
 #elif defined(OVL_FREE)
 extern void Course_FreePartsAndCopies(void);

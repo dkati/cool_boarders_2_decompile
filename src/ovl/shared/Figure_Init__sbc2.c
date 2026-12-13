@@ -1,19 +1,19 @@
 extern void Figure_Start();
 extern void Parts_Init();
-extern void ***g_RacerAnimations;
-extern u8 **g_RacerModels;
+extern s32 *g_RacerAnimations;
+extern s32 *g_RacerModels;
 extern s32 g_RacerPartNumbers[];
 
 #ifdef NON_MATCHING
 /* Set up figure o: model `which`, its 100 animations and the parts, and
    start animation 1 */
 void Figure_Init(Figure *o, void *pos, s32 which, s32 alt) {
-    u8 *model = g_RacerModels[which];
+    u8 *model = FROM32(u8 *, g_RacerModels[which]);
     s32 i;
     u8 *a;
 
     for (i = 1; i <= 100; i++) {
-        o->lists[i] = g_RacerAnimations[i];
+        o->lists[i] = FROM32(s32 *, g_RacerAnimations[i]);
     }
     o->framesLeft = -1;
     o->pose = -1;
@@ -25,8 +25,8 @@ void Figure_Init(Figure *o, void *pos, s32 which, s32 alt) {
     for (i = 1; i <= 100; i++) {
         a = (u8 *)o->lists[i];
         o->count[i] = *(s32 *)(a + 4);
-        o->start[i] = *(s32 *)(*(u8 **)(a + 8) + 4);
-        o->lists[i] = (void **)(a + 8);
+        o->start[i] = FROM32(s32 *, *(s32 *)(a + 8))[1];
+        o->lists[i] = (s32 *)(a + 8);
     }
     Figure_Start(o, pos, 1, -120, 120);
 }

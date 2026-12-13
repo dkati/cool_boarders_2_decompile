@@ -69,9 +69,9 @@ extern s32 g_SaveNeeded;
 void LINES_CROSSED(Rider *r, s32 *from, s32 *to) {
     s32 rider = r->who;
     s32 human = r->sound;
-    u8 *cell = r->piece;
-    s32 count = *(u16 *)(cell + 0x16);
-    u16 *ids = *(u16 **)(cell + 0x1C);
+    CoursePiece *cell = r->piece;
+    s32 count = cell->lineCount;
+    u16 *ids = FROM32(u16 *, cell->lines);
     SLinesUsed *used = (SLinesUsed *)r->linesUsed;
     s32 a[4], b[4], at[4];
     s32 i, k, side, kind, id;

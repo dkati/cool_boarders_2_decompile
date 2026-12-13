@@ -1,4 +1,3 @@
-extern u8 *g_CoursePieces;
 
 #ifdef NON_MATCHING
 /* Height of the plane through corner c with normal nx, ny, nz at (x, z) */
@@ -9,7 +8,7 @@ static s32 s_FaceHeight(s16 *c, s32 nx, s32 ny, s32 nz, s32 x, s32 z) {
 /* The slope of the ground under the record q, as two angles: along x in
    the high half, along z in the low half */
 s32 Ground_Slope(u8 *q) {
-    s32 *tri = (s32 *)(g_CoursePieces + *(s16 *)(q + 0x14) * 0x38);
+    s32 *tri = g_CoursePieces[*(s16 *)(q + 0x14)].pos;
     s16 *c = (s16 *)(q + 0x1C);
     s32 nx = *(s32 *)(q + 0x3C);
     s32 ny = *(s32 *)(q + 0x40);

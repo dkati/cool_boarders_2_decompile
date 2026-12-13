@@ -3,9 +3,9 @@
    height for posts. The file that includes this gives WH_POST, WH_SEEN,
    WH_DIST and WH_WAIT. */
 static s32 Rider_HitWallsCommon(Rider *r, s32 *from, s32 *to, s32 h) {
-    u8 *piece = r->piece;
-    u16 *list = *(u16 **)(piece + 0x18);
-    s32 n = *(u16 *)(piece + 0x14);
+    CoursePiece *piece = r->piece;
+    u16 *list = FROM32(u16 *, piece->walls);
+    s32 n = piece->wallCount;
     s32 num = r->who;
     s32 side = r->outside;
     s32 under = 0, hit = 0;

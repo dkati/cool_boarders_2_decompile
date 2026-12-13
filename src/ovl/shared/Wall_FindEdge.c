@@ -5,10 +5,10 @@ extern s32 Lines_Cross16(s16 *a, s16 *b, s16 *c, s16 *d, s16 *at);
    from -> to crosses, find one and give its ends in a and b: mode 1 the
    longest, else the shortest (ends the other way round). Returns its
    length squared, -1 if no edge is crossed. */
-s32 Wall_FindEdge(u8 *obj, s16 *from, s16 *to, SVECTOR *a, SVECTOR *b, s32 mode) {
-    SVECTOR *verts = *(SVECTOR **)obj;
-    u8 *rec = *(u8 **)(obj + 0x10);
-    u32 n = *(u32 *)(obj + 0x14);
+s32 Wall_FindEdge(ModelObject *obj, s16 *from, s16 *to, SVECTOR *a, SVECTOR *b, s32 mode) {
+    SVECTOR *verts = FROM32(SVECTOR *, obj->points);
+    u8 *rec = FROM32(u8 *, obj->faces);
+    u32 n = obj->faceCount;
     SVECTOR at;
     SVECTOR *v[4], *p, *q;
     s32 best = -1;

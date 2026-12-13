@@ -10,15 +10,14 @@ extern void SetTransMatrix();
 #endif
 
 #ifdef NON_MATCHING
-/* The snow spray behind the board: tr = {points (0x14 bytes: x, y, z,
-   size at 0x10), count, head}. Each live point (between two points on odd
+/* The snow spray behind the board: tr = its points (SnowPuff). Each live point (between two points on odd
    frames) is projected and drawn as a semi-transparent textured quad that
    is tall near the board and shrinks along the trail, sorted by depth into
    the ordering table. coord is the board's coordinate system. */
-void SnowSpray_Draw(u8 *ot, s32 *tr, void *coord) {
+void SnowSpray_Draw(ShGsOT *ot, SnowSpray *tr, void *coord) {
     POLY_FT4 *p = (POLY_FT4 *)g_NextPrim;
-    u8 *pts = FROM32(u8 *, tr[0]);
-    s32 n = tr[1];
+    u8 *pts = (u8 *)tr->items;
+    s32 n = tr->count;
     s32 two3 = n * 2 / 3;
     MATRIX m;
     SVECTOR sv;
@@ -32,14 +31,14 @@ void SnowSpray_Draw(u8 *ot, s32 *tr, void *coord) {
     SetRotMatrix(&g_GsViewMatrix);
     SetTransMatrix(&m);
     for (i = 0; i < n - 1; i++) {
-        a = (tr[2] + i + 1) % n;
-        b = (tr[2] + i + 2) % n;
+        a = (tr->newest + i + 1) % n;
+        b = (tr->newest + i + 2) % n;
         pa = (s16 *)(pts + a * 0x14);
         pb = (s16 *)(pts + b * 0x14);
         if (*(s32 *)(pa + 8) <= 0) {
             continue;
         }
-        if (tr[2] & 1) {
+        if (tr->newest & 1) {
             sv.vx = (pa[0] + pb[0]) / 2;
             sv.vy = (pa[1] + pb[1]) / 2;
             sv.vz = (pa[2] + pb[2]) / 2;
@@ -87,7 +86,7 @@ void SnowSpray_Draw(u8 *ot, s32 *tr, void *coord) {
         setRGB0(p, 0x40, 0x40, 0x40);
         p->clut = 0x7435;
         p->tpage = 0x36;
-        addPrim((u_long *)*(u8 **)(ot + 4) + (otz >> 4), p);
+        addPrim((u_long *)ot->org + (otz >> 4), p);
         p++;
     }
     g_NextPrim = (u32 *)p;

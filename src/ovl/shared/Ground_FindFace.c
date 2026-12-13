@@ -19,10 +19,10 @@ static const u8 Ground_FindFaceIn[0x1E][4] = {
    that is above or below `at`. Its corners go to q + 0x1C, the way it
    faces to q + 0x3C (0 if there is none). Returns the height at `at` in
    the upper and the face's number (-1 = none) in the lower half. */
-s32 Ground_FindFace(u8 *obj, SVECTOR *at, u8 *q) {
-    SVECTOR *verts = *(SVECTOR **)obj;
-    u8 *rec = *(u8 **)(obj + 0x10);
-    u32 n = *(u32 *)(obj + 0x14);
+s32 Ground_FindFace(ModelObject *obj, SVECTOR *at, u8 *q) {
+    SVECTOR *verts = FROM32(SVECTOR *, obj->points);
+    u8 *rec = FROM32(u8 *, obj->faces);
+    u32 n = obj->faceCount;
     SVECTOR *v = (SVECTOR *)(q + 0x1C);
     s32 *out = (s32 *)(q + 0x3C);
     s32 num = -1, y = 0;

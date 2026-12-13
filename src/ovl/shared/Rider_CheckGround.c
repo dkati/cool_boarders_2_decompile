@@ -1,4 +1,3 @@
-extern u8 *g_CoursePieces;
 extern s32 g_RailReach; /* ground tolerance */
 extern s32 Ground_Height();
 extern s32 Rider_HitCourseEdge();
@@ -16,7 +15,7 @@ s32 Rider_CheckGround(Rider *r, RiderStep *old, RiderStep *nw) {
     s32 oflag = old->unk50;
     s32 thick = r->width;
     s32 tol;
-    s16 *nb = (s16 *)(g_CoursePieces + tri * 0x38 + 0xC);
+    s16 *nb = g_CoursePieces[tri].next;
     s32 res = 0, y, top, i;
 
     nw->unk50 = 0;

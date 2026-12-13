@@ -30,7 +30,7 @@ void Rider_WaitToPush(Rider *p, s32 pad) {
     Rider_GetSlope(p);
     Figure_Play(&p->figure, k, 2, 0);
     Camera_FollowFar(p, 0, 0);
-    **(s32 * *)&s->super = 0;
+    *FROM32(s32 *, s->super) = 0;
     if ((btn ^ old) & btn & (g_Buttons[5] << pad * 16)) {
         Camera_SetView(p, 0);
         Rider_PushCopy(p, 0);

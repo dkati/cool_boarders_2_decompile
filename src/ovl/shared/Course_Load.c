@@ -43,15 +43,15 @@ s32 Course_Load(u8 *f, s16 *pl) {
     s32 i, n;
     RECT r;
 
-    Image_LoadAt(*(u16 **)(f + 0x24), 0x300, 0x1ED, 0x240, 0);
+    Image_LoadAt(FROM32(u16 *, *(s32 *)(f + 0x24)), 0x300, 0x1ED, 0x240, 0);
     DrawSync(0);
-    Image_LoadAt(*(u16 **)(f + 0x28), 0x300, 0x1F4, 0x260, 0);
+    Image_LoadAt(FROM32(u16 *, *(s32 *)(f + 0x28)), 0x300, 0x1F4, 0x260, 0);
     DrawSync(0);
-    Heap_Free(*(void **)(f + 0x24));
-    Heap_Free(*(void **)(f + 0x28));
-    t = *(u32 **)(f + 0x20);
-    *(void **)(f + 0x24) = NULL;
-    *(void **)(f + 0x28) = NULL;
+    Heap_Free(FROM32(void *, *(s32 *)(f + 0x24)));
+    Heap_Free(FROM32(void *, *(s32 *)(f + 0x28)));
+    t = FROM32(u32 *, *(s32 *)(f + 0x20));
+    *(s32 *)(f + 0x24) = 0;
+    *(s32 *)(f + 0x28) = 0;
     Pack_Open((u8 *)t);
     if (pl[0] != 5) {
         Image_LoadTimAt(FROM32(u16 *, t[b1]), 0x300, 0x1EF, 0x200, 0);
@@ -69,8 +69,8 @@ s32 Course_Load(u8 *f, s16 *pl) {
             DrawSync(0);
         }
     }
-    Heap_Free(*(void **)(f + 0x20));
-    *(void **)(f + 0x20) = NULL;
+    Heap_Free(FROM32(void *, *(s32 *)(f + 0x20)));
+    *(s32 *)(f + 0x20) = 0;
     if (pl[4] == 0x17) {
         r.x = 0x300;
         r.y = 0x1EF;
@@ -84,36 +84,36 @@ s32 Course_Load(u8 *f, s16 *pl) {
         LoadImage(&r, (u_long *)0x801F2000);
     }
     Rider_MirrorPictures(alt1, alt2);
-    g_RiderModel = *(u8 **)(f + 0x10);
-    g_RiderModel2nd = *(u8 **)(f + 0x14);
-    g_AnimationsFile = *(u8 **)(f + 0x18);
+    g_RiderModel = FROM32(u8 *, *(s32 *)(f + 0x10));
+    g_RiderModel2nd = FROM32(u8 *, *(s32 *)(f + 0x14));
+    g_AnimationsFile = FROM32(u8 *, *(s32 *)(f + 0x18));
     Pack_Open(g_AnimationsFile);
-    g_Animations2nd = *(u8 **)(f + 0x1C);
+    g_Animations2nd = FROM32(u8 *, *(s32 *)(f + 0x1C));
     Pack_Open(g_Animations2nd);
     g_Animations = g_AnimationsFile;
     if (g_AnimationsFile != NULL && (n = g_AnimationsFile[3]) != 0) {
         for (i = 1; i <= n; i++) {
-            Anim_Relocate(((void **)g_Animations)[i]);
+            Anim_Relocate(FROM32(void *, ((s32 *)g_Animations)[i]));
         }
     }
     if (g_Animations2nd != NULL && (n = g_Animations2nd[3]) != 0) {
         for (i = 1; i <= n; i++) {
-            Anim_Relocate(((void **)g_Animations2nd)[i]);
+            Anim_Relocate(FROM32(void *, ((s32 *)g_Animations2nd)[i]));
         }
     }
-    g_CourseFile = *(u8 **)(f + 0xC);
+    g_CourseFile = FROM32(u8 *, *(s32 *)(f + 0xC));
     Pack_Open(g_CourseFile);
     h = g_CourseFile;
     g_PieceModels = FROM32(u8 *, *(s32 *)(h + 4));
     g_CourseHead = FROM32(u8 *, *(s32 *)(h + 8));
     g_CourseWalls = FROM32(u8 *, *(s32 *)(h + 0xC));
     Walls_Set(FROM32(u8 *, *(s32 *)(h + 8)), FROM32(void *, *(s32 *)(h + 0xC)));
-    g_ArrowModel = *(u8 **)(g_CourseFile + 0x18);
+    g_ArrowModel = FROM32(u8 *, *(s32 *)(g_CourseFile + 0x18));
     GsMapModelingData(g_ArrowModel + 4);
     GsLinkObject4(g_ArrowModel + 0xC, g_ArrowObject, 0);
     g_ArrowPlaceUsed = g_ArrowPlace;
     g_ArrowObject[0] = 0;
-    g_CourseExtraModel = *(u8 **)(g_CourseFile + 0x14);
+    g_CourseExtraModel = FROM32(u8 *, *(s32 *)(g_CourseFile + 0x14));
     GsMapModelingData(g_CourseExtraModel + 4);
     l = NULL;
     switch (course) {
@@ -126,7 +126,7 @@ s32 Course_Load(u8 *f, s16 *pl) {
     case 3:
     case 4:
         g_CoursePictures = NULL;
-        l = *(u8 **)(g_CourseFile + 0x10);
+        l = FROM32(u8 *, *(s32 *)(g_CourseFile + 0x10));
         break;
     default:
         g_CoursePictures = NULL;

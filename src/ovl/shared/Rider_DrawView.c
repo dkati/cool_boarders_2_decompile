@@ -18,11 +18,11 @@ extern void Snowfall_Draw();
 extern void VIEW_NEXT();
 extern s32 Camera_Move(Rider *r, s32 hold);
 extern void Camera_SetView();
-extern void SnowSpray_Draw(u8 *ot, s32 *tr, void *coord);
+extern void SnowSpray_Draw(ShGsOT *ot, SnowSpray *tr, void *coord);
 extern void Hud_Draw(u8 *ot, void *p, s32 a2, s32 a3);
 extern s32 Course_HidesSky(s32 kind, s32 id);
 #ifdef OVL_TM
-extern void Course_Draw(Rider *r, u8 *ot, Camera *cam, s32 a3, s32 idx);
+extern void Course_Draw(Rider *r, u8 *ot, s32 *off, s32 a3, s32 idx);
 #else
 extern void Course_Draw(u8 *ot, Camera *cam, s32 *off, s32 near, s32 idx);
 #endif
@@ -104,7 +104,7 @@ s32 Rider_DrawView(u8 *ot, s32 who, s32 paused, s32 mode, s32 draw) {
     }
     Camera_Move(r, frozen);
 #ifdef OVL_TM
-    Course_Draw(r, ot, (Camera *)b->pos, VIEW_SKY, cam->piece);
+    Course_Draw(r, ot, b->pos, VIEW_SKY, cam->piece);
 #else
     Course_Draw(ot, cam, b->pos, VIEW_SKY, cam->piece);
 #endif
@@ -157,7 +157,7 @@ s32 Rider_DrawView(u8 *ot, s32 who, s32 paused, s32 mode, s32 draw) {
 #ifdef OVL_FREE
         if (i == 0)
 #endif
-        SnowSpray_Draw(ot, (s32 *)o->spray, &o->coord);
+        SnowSpray_Draw((ShGsOT *)ot, o->spray, &o->coord);
 #endif
         VIEW_RIDER((ShGsOT *)ot, o, i);
 #ifdef VIEW_MARKS

@@ -1,35 +1,22 @@
-typedef struct {
-    s16 x, y, z, pad;
-    s32 dx, dz; /* 0x8, how fast it drifts */
-    s32 size;   /* 0x10 */
-} S8007A218_P;
-typedef struct {
-    S8007A218_P *p;
-    s32 n;    /* 0x4 */
-    s32 cur;  /* 0x8, the newest one */
-    s16 size; /* 0xC */
-    s16 x, z; /* 0xE, the last move */
-    s16 kind; /* 0x12 */
-} S8007A218;
 
 #ifdef NON_MATCHING
 /* Add a puff to the rider's snow spray t and move the others: the rider
    moved by (x, y, z). kind 0 = none (the spray fades), 1 = riding, 2 =
    carving (bigger). Drawn by SnowSpray_Draw. */
-void SnowSpray_Add(S8007A218 *t, s32 x, s32 y, s32 z, s32 kind) {
+void SnowSpray_Add(SnowSpray *t, s32 x, s32 y, s32 z, s32 kind) {
     s32 dx = x, dz = z;
-    s32 old = t->cur;
+    s32 old = t->newest;
     s32 i, size;
-    S8007A218_P *p;
+    SnowPuff *p;
 
     if (t->kind != 0 || kind == 0) {
         dx = x - t->x;
         dz = z - t->z;
     }
-    t->cur = (old + 1) % t->n;
-    for (i = 0; i < t->n; i++) {
-        if ((t->cur + i) % t->n == 0) {
-            p = &t->p[t->cur];
+    t->newest = (old + 1) % t->count;
+    for (i = 0; i < t->count; i++) {
+        if ((t->newest + i) % t->count == 0) {
+            p = &t->items[t->newest];
             p->x = dx;
             p->y = 0;
             p->z = dz;
@@ -41,7 +28,7 @@ void SnowSpray_Add(S8007A218 *t, s32 x, s32 y, s32 z, s32 kind) {
             } else if (kind == 0) {
                 p->dx = 0;
                 p->dz = 0;
-                size = t->p[old].size >> 1;
+                size = t->items[old].size >> 1;
             }
             if (size < t->size) {
                 size = (size + t->size * 3) / 4;
@@ -52,7 +39,7 @@ void SnowSpray_Add(S8007A218 *t, s32 x, s32 y, s32 z, s32 kind) {
             t->size = size;
             p->size = (s16)size;
         } else {
-            p = &t->p[i];
+            p = &t->items[i];
             p->x -= x + p->dx * 8;
             p->y -= y;
             p->z -= z + p->dz * 8;

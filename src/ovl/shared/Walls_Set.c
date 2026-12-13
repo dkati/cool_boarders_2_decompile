@@ -9,11 +9,10 @@ extern u8 *g_WallPoints;
 extern u8 *g_WallLines;
 extern u16 g_WallPointCount;
 extern u16 g_WallLineCount;
-extern u8 *g_CoursePieces;
 
 #ifdef NON_MATCHING
 void Walls_Set(u8 *arg0, S80070C78 *h) {
-    g_CoursePieces = arg0 + 8;
+    g_CoursePieces = (CoursePiece *)(arg0 + 8);
     if (h == NULL) { /* Trick Master has none; the original reads address 0 */
         g_WallPoints = NULL;
         g_WallLines = NULL;

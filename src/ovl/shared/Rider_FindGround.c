@@ -1,8 +1,3 @@
-typedef struct {
-    s32 unk0, unk4, unk8;
-    u16 unkC, unkE, unk10;
-} S8006FAAC_T; /* 0x38 */
-extern u8 *g_CoursePieces;
 extern s32 Ground_Find();
 
 #ifdef NON_MATCHING
@@ -24,13 +19,13 @@ s32 Rider_FindGround(Rider *o) {
     Ground_Find(o->last.pos, o->last.piece, &q, 0);
     if (q.piece >= 0) {
         o->now.piece = q.piece;
-        o->piece = (g_CoursePieces + q.piece * 0x38);
-        *(u16 *)&o->pieceTurn[0] = ((S8006FAAC_T *)o->piece)->unkC;
-        *(u16 *)&o->pieceTurn[1] = ((S8006FAAC_T *)o->piece)->unkE;
-        *(u16 *)&o->pieceTurn[2] = ((S8006FAAC_T *)o->piece)->unk10;
-        o->piecePos[0] = ((S8006FAAC_T *)o->piece)->unk0;
-        o->piecePos[1] = ((S8006FAAC_T *)o->piece)->unk4;
-        o->piecePos[2] = ((S8006FAAC_T *)o->piece)->unk8;
+        o->piece = &g_CoursePieces[q.piece];
+        *(u16 *)&o->pieceTurn[0] = o->piece->next[0];
+        *(u16 *)&o->pieceTurn[1] = o->piece->next[1];
+        *(u16 *)&o->pieceTurn[2] = o->piece->next[2];
+        o->piecePos[0] = o->piece->pos[0];
+        o->piecePos[1] = o->piece->pos[1];
+        o->piecePos[2] = o->piece->pos[2];
         r = -1;
     } else {
         r = 0;

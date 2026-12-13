@@ -137,7 +137,7 @@ typedef struct {
 
 typedef struct Rider {
     /* where he is */
-    u8 *piece;          /* the course piece he is on */
+    CoursePiece *piece; /* the course piece he is on */
     s32 piecePos[3];
     s32 unk10;
     s16 pieceTurn[3];   /* 0x14 */
@@ -276,7 +276,7 @@ typedef struct Rider {
     s16 railPose;       /* 0x4910 */
     s8 railTable;       /* which of g_Rails */
     s8 railPart;
-    void *spray;        /* the snow behind the board */
+    SnowSpray *spray;   /* the snow behind the board */
     s16 countFalls;
     s16 turning;        /* turning the board round: 1 to 4 */
     s16 place;          /* in the race, from 1 */

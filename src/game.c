@@ -38,7 +38,7 @@ typedef struct {
 typedef struct {
     void *cur;     /* where the next sector goes */
     void *dest;
-    void *arg2;
+    void *arg2;    /* where to put dest, 4 bytes (FROM32), or NULL */
     s32 flags;     /* 0 = free slot */
     s32 index;     /* file number in g_FileTable */
     s32 size;
@@ -956,7 +956,7 @@ s32 File_UpdateQueue(void) {
             }
         }
         if (g_FileQueue[g_FileReading].arg2 != NULL) {
-            *(void **)g_FileQueue[g_FileReading].arg2 = g_FileQueue[g_FileReading].dest;
+            *(s32 *)g_FileQueue[g_FileReading].arg2 = TO32(g_FileQueue[g_FileReading].dest);
         }
         File_StartRead(g_FileReading);
     } else {

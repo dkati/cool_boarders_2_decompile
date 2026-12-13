@@ -1,5 +1,4 @@
 /* for: bp comb free hp omt sbc1 sbc2 tm vs */
-extern u8 *g_CoursePieces;
 extern s32 g_PiecesDrawnCount;  /* pieces drawn this frame */
 extern void *g_PiecesDrawn; /* their list */
 extern s32 g_MainPiece;  /* the piece it starts from */
@@ -28,14 +27,14 @@ extern VECTOR *ApplyMatrixLV(MATRIX *m, VECTOR *v0, VECTOR *v1);
    then walk on to its neighbours, `depth` steps from the start, up to
    maxd. Past `near` steps a piece is drawn only when it is in view;
    up to `hi` steps its objects get the lit/highlight attribute. */
-void Course_DrawPiece(u8 *ot, Camera *cam, s32 *off, s32 piece, s32 from, s32 depth, s32 maxd, s32 near, s32 hi) {
-    u8 *t = (g_CoursePieces + piece * 0x38);
+void Course_DrawPiece(ShGsOT *ot, Camera *cam, s32 *off, s32 piece, s32 from, s32 depth, s32 maxd, s32 near, s32 hi) {
+    CoursePiece *t = &g_CoursePieces[piece];
     s32 *list = (s32 *)g_PiecesDrawn;
     s32 shift = 3;
     s32 course = g_Race->course;
     s32 i, vis, a, b, close;
-    u8 *co;
-    u8 *o;
+    Coord2 *co;
+    SceneObject *o;
     u32 *scr;
     MATRIX m;
     VECTOR d;
@@ -46,11 +45,11 @@ void Course_DrawPiece(u8 *ot, Camera *cam, s32 *off, s32 piece, s32 from, s32 de
         }
     }
     if (i == g_PiecesDrawnCount && depth < maxd) {
-        co = *(u8 **)(*(u8 **)(t + 0x20) + 4);
-        *(s32 *)(co + 0x18) -= off[0];
-        *(s32 *)(co + 0x1C) -= off[1];
-        *(s32 *)(co + 0x20) -= off[2];
-        *(s32 *)co = 0;
+        co = FROM32(Coord2 *, FROM32(SceneObject *, t->objects[0])->coord);
+        co->coord.t[0] -= off[0];
+        co->coord.t[1] -= off[1];
+        co->coord.t[2] -= off[2];
+        co->flag = 0;
         vis = 0;
 #ifdef OVL_SBC2
         for (i = 0; i < 8; i++) {
@@ -70,7 +69,7 @@ void Course_DrawPiece(u8 *ot, Camera *cam, s32 *off, s32 piece, s32 from, s32 de
                 ApplyMatrixLV(&cam->coord.work, &d, &d);
                 PopMatrix();
             }
-            vis = Course_IsInFront(0, co + 4, &d);
+            vis = Course_IsInFront(0, &co->coord, &d);
         }
         if (vis != 0 || near >= depth) {
             list[g_PiecesDrawnCount++] = piece;
@@ -94,49 +93,49 @@ void Course_DrawPiece(u8 *ot, Camera *cam, s32 *off, s32 piece, s32 from, s32 de
             }
             close = depth < 2;
             scr = (u32 *)((u8 *)0x1F800000 + g_ScratchUsed * 4);
-#define DRAW(OFS, ATTR, BIAS, NEARFN)                              \
-    o = *(u8 **)(t + (OFS));                                       \
+#define DRAW(N, ATTR, DEEP, NEARFN)                                \
+    o = FROM32(SceneObject *, t->objects[N]);                                  \
     if (o != NULL) {                                               \
-        *(s32 *)o = (ATTR);                                        \
-        *(s32 *)(ot + 4) += (BIAS);                                \
+        o->attribute = (ATTR);                                        \
+        ot->org += (DEEP);                                \
         if (NEARFN && close) {                                     \
             NearModel_Draw(o, ot, shift, scr);                    \
         } else {                                                   \
             func_80032908(o, ot, shift, scr);                      \
         }                                                          \
-        *(s32 *)(ot + 4) -= (BIAS);                                \
+        ot->org -= (DEEP);                                \
     }
 #ifdef OVL_VS
-            DRAW(0x24, (g_CourseFog != 0) * 8, 0x20, 0)
-            DRAW(0x28, b, 0xC0, 0)
+            DRAW(1, (g_CourseFog != 0) * 8, 0x8, 0)
+            DRAW(2, b, 0x30, 0)
 #else
-            DRAW(0x24, b, 0x20, 0)
-            DRAW(0x28, b, 0xC0, 1)
+            DRAW(1, b, 0x8, 0)
+            DRAW(2, b, 0x30, 1)
 #endif
-            DRAW(0x2C, b, 0x20, 1)
-            DRAW(0x30, a, 0x80, 1)
+            DRAW(3, b, 0x8, 1)
+            DRAW(4, a, 0x20, 1)
 #ifdef OVL_VS
-            DRAW(0x34, b, 0x20, 0)
+            DRAW(5, b, 0x8, 0)
 #else
-            DRAW(0x34, b, 0x20, 1)
+            DRAW(5, b, 0x8, 1)
 #endif
-            DRAW(0x20, a, 0x60, 1)
+            DRAW(0, a, 0x18, 1)
 #undef DRAW
 #ifndef OVL_VS
             Scenery_Move(ot, shift, course, piece);
 #endif
         }
-        co = *(u8 **)(*(u8 **)(t + 0x20) + 4);
-        *(s32 *)(co + 0x18) += off[0];
-        *(s32 *)(co + 0x1C) += off[1];
-        *(s32 *)(co + 0x20) += off[2];
+        co = FROM32(Coord2 *, FROM32(SceneObject *, t->objects[0])->coord);
+        co->coord.t[0] += off[0];
+        co->coord.t[1] += off[1];
+        co->coord.t[2] += off[2];
     }
     if (depth < maxd - 1) {
         for (i = 0; i < 3; i++) {
-            s16 nb = *(s16 *)(t + 0xC + i * 2);
+            s16 nb = t->next[i];
             if (nb != from && nb != -1 && g_PiecesDrawnCount < 20) {
                 Course_DrawPiece(ot, cam, off, nb, piece, depth + 1,
-                                *(s16 *)(t + 0x10) == -1 ? maxd : maxd - 1, near, hi);
+                                t->next[2] == -1 ? maxd : maxd - 1, near, hi);
             }
         }
     }

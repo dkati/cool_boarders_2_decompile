@@ -140,8 +140,8 @@ s32 Camera_Move(Rider *r, s32 hold) {
             roll = cam->roll;
         }
     }
-    if (*(s32 * *)&cam->super != NULL) { /* empty in view 5; the PS1 wrote to address 0 */
-        **(s32 * *)&cam->super = 0;
+    if (cam->super != 0) { /* empty in view 5; the PS1 wrote to address 0 */
+        *FROM32(s32 *, cam->super) = 0;
     }
     GsSetRefView2L(cam->from);
     cam->roll = roll;

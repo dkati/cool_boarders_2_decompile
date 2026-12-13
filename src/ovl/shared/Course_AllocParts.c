@@ -1,7 +1,7 @@
 /* for: bp comb free sbc1 sbc2 tm vs */
 extern void *Heap_Alloc(u32 size);
-extern void *g_CourseObjects;
-extern void *g_CourseCoords;
+extern SceneObject *g_CourseObjects;
+extern Coord2 *g_CourseCoords;
 #if OVL_RIDER == 0
 #define PARTS_A g_PieceModels
 #define PARTS_B g_CourseHead
@@ -29,11 +29,11 @@ s32 Course_AllocParts(void) {
 s32 Course_AllocParts(void) {
     u32 n = *(u16 *)(PARTS_B + 4);
 
-    g_CourseObjects = Heap_Alloc(*(s32 *)(PARTS_A + 8) * 0x10);
+    g_CourseObjects = Heap_Alloc(*(s32 *)(PARTS_A + 8) * sizeof(SceneObject));
     if (g_CourseObjects == NULL) {
         return 0;
     }
-    g_CourseCoords = Heap_Alloc(n * 0x50);
+    g_CourseCoords = Heap_Alloc(n * sizeof(Coord2));
 #if defined(OVL_FREE) || defined(OVL_VS)
     if (g_CourseCoords == NULL) {
         return 0;

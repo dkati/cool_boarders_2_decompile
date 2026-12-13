@@ -1,9 +1,4 @@
 /* for: comb free vs */
-typedef struct {
-    u32 flg;
-    MATRIX coord;
-} S_s_comb_8006AEEC_C;
-extern u8 *g_CoursePieces;
 extern s32 g_ScratchUsed;
 extern void GsSetProjection();
 extern void func_80032908();
@@ -24,14 +19,14 @@ extern MATRIX *ScaleMatrix();
    two steps ahead of the rider's (turning at most 0x5B a frame from prev),
    grow it in over 12 frames (*grow counts up while dir == -1, down
    otherwise; hold freezes it), draw obj. Returns the new angle. */
-s32 Rider_DrawArrow(u_long *ot, s32 *grow, s32 hold, Rider *r, u8 *obj, s32 prev, s32 dir, s32 shift) {
+s32 Rider_DrawArrow(u_long *ot, s32 *grow, s32 hold, Rider *r, SceneObject *obj, s32 prev, s32 dir, s32 shift) {
     Camera *cam = r->camera;
     s16 mode = cam->view;
     s16 mode_was = cam->lastView;
     s32 view[8];
     MATRIX m;
     VECTOR sc;
-    S_s_comb_8006AEEC_C *c;
+    Coord2 *c;
     s32 full = 0, a, n, i, k, d, sz;
     s16 *t;
 
@@ -57,15 +52,14 @@ s32 Rider_DrawArrow(u_long *ot, s32 *grow, s32 hold, Rider *r, u8 *obj, s32 prev
         }
     }
     for (k = 0; k < 2; k++) {
-        t = (s16 *)(g_CoursePieces + n * 0x38 + 0xC);
+        t = g_CoursePieces[n].next;
         for (i = 0; i < 3; i++) {
             if (n < t[i]) {
                 n = t[i];
             }
         }
     }
-    t = (s16 *)(g_CoursePieces + n * 0x38);
-    a = ratan2(r->last.pos[0] - ((s32 *)t)[0], r->last.pos[2] - ((s32 *)t)[2]) - cam->turnY;
+        a = ratan2(r->last.pos[0] - g_CoursePieces[n].pos[0], r->last.pos[2] - g_CoursePieces[n].pos[2]) - cam->turnY;
     if (mode == 1 || mode == 5) {
         if (r->switched == 0) {
             a = a - r->turn.vy;
@@ -84,11 +78,11 @@ s32 Rider_DrawArrow(u_long *ot, s32 *grow, s32 hold, Rider *r, u8 *obj, s32 prev
         a = prev - 0x5B;
     }
     a = (a << 20) >> 20;
-    c = *(S_s_comb_8006AEEC_C **)(obj + 4);
+    c = FROM32(Coord2 *, obj->coord);
     c->coord = g_IdentityMatrix;
     RotMatrixZ(a, &c->coord);
     RotMatrixX(0x288, &c->coord);
-    c->flg = 0;
+    c->flag = 0;
     GsGetLw(c, &m);
     GsSetLightMatrix(&m);
     if (*grow > 0) {
@@ -107,7 +101,7 @@ s32 Rider_DrawArrow(u_long *ot, s32 *grow, s32 hold, Rider *r, u8 *obj, s32 prev
     ScaleMatrix(&c->coord, &sc);
     c->coord.t[0] = 3;
     c->coord.t[1] = -0x50;
-    c->flg = 0;
+    c->flag = 0;
     GsGetLs(c, &m);
     GsSetLsMatrix(&m);
     func_80032908(obj, ot, shift, (u8 *)0x1F800000 + g_ScratchUsed * 4);

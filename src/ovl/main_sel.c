@@ -1068,26 +1068,12 @@ INCLUDE_ASM(OVL_ASM_DIR, RiderSelect_Run);
 #endif
 
 /* A 3D object (GsCOORDINATE2, GsDOBJ2) */
-typedef struct MsCoord {
-    u32 flg;
-    MATRIX coord;
-    MATRIX workm;
-    void *param;
-    struct MsCoord *super;
-    struct MsCoord *sub;
-} MsCoord;
-typedef struct {
-    u32 attribute;
-    MsCoord *coord2;
-    void *tmd;
-    s32 id;
-} MsObj;
 
 extern u32 *g_JacketTims[4][3];  /* clothes of the first four boarders: jackets */
 extern u32 *g_TrousersTims[4][3];  /* and trousers */
 void Menu_LoadTim();
 
-extern MsCoord g_RiderModelCoord;     /* the boarder: where he is */
+extern Coord2 g_RiderModelCoord;     /* the boarder: where he is */
 extern s16 g_RiderMoveLengths[7][2];   /* of each boarder two movements: length, */
 extern s16 g_RiderMoveStarts[7][2];   /* first frame, */
 extern u8 *g_RiderMoveData[7][2];   /* data */
@@ -1761,10 +1747,10 @@ void RiderSelect_ShowChosen(ShGsOT *ot, s16 player) {
 INCLUDE_ASM(OVL_ASM_DIR, RiderSelect_ShowChosen);
 #endif
 
-extern MsCoord g_RiderModelCoord;     /* the boarder: where he is, */
-extern s32 g_RiderModelParts[3];      /* list of his parts, */
-extern MsObj g_RiderPartObjects[30];   /* the parts */
-extern MsCoord g_RiderPartCoords[30];
+extern Coord2 g_RiderModelCoord;     /* the boarder: where he is, */
+extern SceneList g_RiderModelParts;      /* list of his parts, */
+extern SceneObject g_RiderPartObjects[30];   /* the parts */
+extern Coord2 g_RiderPartCoords[30];
 extern s32 g_RiderPartParams[];
 extern s16 g_RiderMoveLengths[7][2];   /* of each boarder two movements: length, */
 extern s16 g_RiderMoveStarts[7][2];   /* first frame, */
@@ -1781,16 +1767,16 @@ void *Anim_PlayFrame();
 void RiderModel_Make(s16 who) {
     s32 i, first = 0;
 
-    Parts_Init2(g_RiderModelParts, g_RiderPartObjects, g_RiderPartCoords, g_RiderPartParams, 30);
-    Anim_PlayFrame(0, g_RiderMoveData[who][0] + 8, g_RiderModelParts, g_RiderPartNumbers, g_RiderModels[who] + 4, 0);
+    Parts_Init2(&g_RiderModelParts, g_RiderPartObjects, g_RiderPartCoords, g_RiderPartParams, 30);
+    Anim_PlayFrame(0, g_RiderMoveData[who][0] + 8, &g_RiderModelParts, g_RiderPartNumbers, g_RiderModels[who] + 4, 0);
     /* the part that hangs on no other one */
     for (i = 0; i < 30; i++) {
-        if (g_RiderPartObjects[i].id != -1 && g_RiderPartObjects[i].coord2->super == 0) {
+        if (g_RiderPartObjects[i].id != -1 && FROM32(Coord2 *, g_RiderPartObjects[i].coord)->super == 0) {
             first = i;
             break;
         }
     }
-    g_RiderPartObjects[first].coord2->super = &g_RiderModelCoord;
+    FROM32(Coord2 *, g_RiderPartObjects[first].coord)->super = TO32(&g_RiderModelCoord);
     RiderModel_StartMove(who, 0);
 }
 #else
@@ -1817,12 +1803,12 @@ extern void func_80032908();
 /* Draw the boarder who at pos, turned by rot, and go on in movement k unless
    still. Returns 0 when it is over */
 s16 RiderModel_Draw(ShGsOT *ot, s16 who, s16 k, s16 still, s32 *pos, s16 *rot) {
-    MsObj *part;
+    SceneObject *part;
     MATRIX m;
     s32 i;
 
     if (!still) {
-        g_RiderMove = Anim_PlayFrame(g_RiderMoveFrame, g_RiderMove, g_RiderModelParts, g_RiderPartNumbers, g_RiderModels[who] + 4, 2);
+        g_RiderMove = Anim_PlayFrame(g_RiderMoveFrame, g_RiderMove, &g_RiderModelParts, g_RiderPartNumbers, g_RiderModels[who] + 4, 2);
     }
     m = g_IdentityMatrix;
     RotMatrix((SVECTOR *)rot, &m);
@@ -1830,11 +1816,11 @@ s16 RiderModel_Draw(ShGsOT *ot, s16 who, s16 k, s16 still, s32 *pos, s16 *rot) {
     g_RiderModelCoord.coord.t[0] = pos[0];
     g_RiderModelCoord.coord.t[1] = pos[1];
     g_RiderModelCoord.coord.t[2] = pos[2];
-    g_RiderModelCoord.flg = 0;
+    g_RiderModelCoord.flag = 0;
     for (i = 0, part = g_RiderPartObjects; i < 30; i++, part++) {
-        part->coord2->flg = 0;
-        if (part->id != -1 && part->tmd != 0) {
-            GsGetLs(part->coord2, &m);
+        FROM32(Coord2 *, part->coord)->flag = 0;
+        if (part->id != -1 && part->model != 0) {
+            GsGetLs(FROM32(Coord2 *, part->coord), &m);
             GsSetLsMatrix(&m);
             GsSetLightMatrix(&m);
             func_80032908(part, &ot[GsGetActiveBuff()], 1, 0x1F800000);
@@ -2091,8 +2077,8 @@ extern s16 g_CourseShown;             /* the course shown, */
 extern s16 g_CourseCounted;             /* the one the numbers were reset for, */
 extern s16 g_CoursesOpen;             /* how many can be chosen */
 extern s16 g_FirstCourse;             /* and the first of them */
-extern MsObj *g_CourseModels;
-extern MsCoord *g_CourseModelCoords;
+extern SceneObject *g_CourseModels;
+extern Coord2 *g_CourseModelCoords;
 extern MsLight g_CourseModelLights[10][3];
 void Menu_LoadTim();
 extern void *Heap_Alloc();
@@ -2145,8 +2131,8 @@ void CourseSelect_Load(u32 *file) {
         }
     }
     Menu_LoadTim(g_CourseTims[g_Setup->course - g_FirstCourse]);
-    g_CourseModels = Heap_Alloc(g_CoursesOpen * sizeof(MsObj));
-    g_CourseModelCoords = Heap_Alloc(g_CoursesOpen * sizeof(MsCoord));
+    g_CourseModels = Heap_Alloc(g_CoursesOpen * sizeof(SceneObject));
+    g_CourseModelCoords = Heap_Alloc(g_CoursesOpen * sizeof(Coord2));
     for (i = 0; i < g_CoursesOpen; i++) {
         c = light[g_Setup->mode == 0 && i == 1 ? 10 : g_FirstCourse + i];
         for (k = 0; k < 3; k++) {
@@ -2162,7 +2148,7 @@ void CourseSelect_Load(u32 *file) {
         GsMapModelingData(model[i] + 1);
         GsInitCoordinate2(0, &g_CourseModelCoords[i]);
         GsLinkObject4(model[i] + 3, &g_CourseModels[i], 0);
-        g_CourseModels[i].coord2 = &g_CourseModelCoords[i];
+        g_CourseModels[i].coord = TO32(&g_CourseModelCoords[i]);
         g_CourseModels[i].attribute = 0;
     }
 }
@@ -2489,7 +2475,7 @@ void CourseSelect_DrawModel(ShGsOT *ot, s32 *pos, s16 *rot) {
     RotMatrix((SVECTOR *)rot, &m);
     TransMatrix(&m, (VECTOR *)pos);
     g_CourseModelCoords[k].coord = m;
-    g_CourseModelCoords[k].flg = 0;
+    g_CourseModelCoords[k].flag = 0;
     GsGetLs(&g_CourseModelCoords[k], &m);
     GsSetLsMatrix(&m);
     GsSetLightMatrix(&m);

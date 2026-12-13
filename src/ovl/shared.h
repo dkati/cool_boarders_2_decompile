@@ -183,6 +183,52 @@ typedef struct {
     s32 param, super, sub;
 } Coord2; /* 0x50 */
 
+/* One object of a model file (the 3D library's TMD). GsMapModelingData makes the offsets
+   pointers of 4 bytes */
+typedef struct {
+    s32 points; u32 pointCount;
+    s32 normals; u32 normalCount;
+    s32 faces; u32 faceCount;
+    s32 scale;
+} ModelObject; /* 0x1C */
+/* An object in the scene (the 3D library's GsDOBJ2). Its pointers are 4 bytes */
+typedef struct {
+    u32 attribute;
+    s32 coord;     /* Coord2 */
+    s32 model;     /* ModelObject */
+    s32 id;        /* -1 = free */
+} SceneObject; /* 0x10 */
+/* A list of them (Parts_Find2 and friends) */
+typedef struct {
+    SceneObject *items;
+    s32 count, max;
+} SceneList;
+/* One piece of a course, as in the file. Its pointers are 4 bytes */
+typedef struct {
+    s32 pos[3];
+    s16 next[3];   /* 0xC, the pieces it touches, -1 = none */
+    s16 pad12;
+    u16 wallCount, lineCount;
+    s32 walls, lines; /* 0x18, u16 numbers in g_WallLines: offsets from the piece, made pointers */
+    s32 objects[6];   /* 0x20, models: numbers from 1 (0 = none), made SceneObject pointers */
+} CoursePiece; /* 0x38 */
+extern CoursePiece *g_CoursePieces;
+
+/* The snow behind a board: points that fade away */
+typedef struct {
+    s16 x, y, z, pad;
+    s32 dx, dz;    /* 0x8, how fast it drifts */
+    s32 size;
+} SnowPuff; /* 0x14 */
+typedef struct {
+    SnowPuff *items;
+    s32 count;
+    s32 newest;
+    s16 size;
+    s16 x, z;      /* 0xE, the last move */
+    s16 kind;
+} SnowSpray;
+
 /* One part of a figure (the 3D library's GsDOBJ2 and a number). Its pointers are 4 bytes */
 typedef struct {
     u32 attribute;
@@ -203,7 +249,7 @@ typedef struct {
     u8 *model;
     void *items, *data; /* 0x10, Parts_Init */
     u8 *params;
-    void **lists[101];  /* 0x1C, the animations */
+    s32 *lists[101];    /* 0x1C, the animations: pointers of 4 bytes to the frames */
     s32 *partNumbers;
     s32 count[101];     /* 0x1B4 */
     s32 start[101];     /* 0x348 */
@@ -345,10 +391,11 @@ typedef struct {
 
 /* The 13 sets of moving parts of the course */
 typedef struct {
-    u8 *parts, *head, *tmd;
+    CoursePiece *parts;
+    u8 *head, *tmd;
     s32 unkC, unk10;
-    u8 models[0x200];
-    u8 coords[0x280];
+    SceneObject models[32];
+    Coord2 coords[8];
     s32 corner[8][3]; /* first point of the first 8 triangles */
 } ParkCourse; /* 0x4F4 */
 extern ParkCourse g_ParkCourses[13];

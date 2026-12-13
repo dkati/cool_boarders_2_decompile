@@ -1,6 +1,6 @@
 /* for: bp comb hp omt sbc1 sbc2 */
-extern void *g_CourseObjects;
-extern void *g_CourseCoords;
+extern SceneObject *g_CourseObjects;
+extern Coord2 *g_CourseCoords;
 extern s32 Heap_Free(void *ptr);
 
 #ifdef NON_MATCHING

@@ -1,15 +1,10 @@
-typedef struct {
-    s32 unk0, unk4, unk8;
-    u16 unkC, unkE, unk10;
-} S80069ACC_T; /* 0x38, ground triangle */
-extern u8 *g_CoursePieces;
 extern s32 Ground_Find();
 
 #ifdef NON_MATCHING
 /* Put the object on the ground near triangle idx, moved by (dx, dy, dz).
    -1 if ground was found, else 0. */
 s32 Rider_PutOnGround(Rider *o, s32 idx, s32 dx, s32 dy, s32 dz) {
-    S80069ACC_T *t = (S80069ACC_T *)(g_CoursePieces + idx * 0x38);
+    CoursePiece *t = &g_CoursePieces[idx];
     RiderStep q;
     VECTOR v;
     VECTOR p;
@@ -17,9 +12,9 @@ s32 Rider_PutOnGround(Rider *o, s32 idx, s32 dx, s32 dy, s32 dz) {
     s32 res;
 
     memset(&v, 0, sizeof(v));
-    v.vx = t->unk0 + (s16)dx;
-    v.vy = t->unk4 + (s16)dy;
-    v.vz = t->unk8 + (s16)dz;
+    v.vx = t->pos[0] + (s16)dx;
+    v.vy = t->pos[1] + (s16)dy;
+    v.vz = t->pos[2] + (s16)dz;
     p = v;
     q.pos[1] = 0x800;
     q.piece = -1;
@@ -35,14 +30,14 @@ s32 Rider_PutOnGround(Rider *o, s32 idx, s32 dx, s32 dy, s32 dz) {
     if (q.piece >= 0) {
         o->now = q;
         o->now.piece = o->now.piece;
-        o->piece = (g_CoursePieces + o->now.piece * 0x38);
-        *(u16 *)&o->pieceTurn[0] = ((S80069ACC_T *)o->piece)->unkC;
-        *(u16 *)&o->pieceTurn[1] = ((S80069ACC_T *)o->piece)->unkE;
-        *(u16 *)&o->pieceTurn[2] = ((S80069ACC_T *)o->piece)->unk10;
-        o->piecePos[0] = ((S80069ACC_T *)o->piece)->unk0;
-        o->piecePos[1] = ((S80069ACC_T *)o->piece)->unk4;
+        o->piece = &g_CoursePieces[o->now.piece];
+        *(u16 *)&o->pieceTurn[0] = o->piece->next[0];
+        *(u16 *)&o->pieceTurn[1] = o->piece->next[1];
+        *(u16 *)&o->pieceTurn[2] = o->piece->next[2];
+        o->piecePos[0] = o->piece->pos[0];
+        o->piecePos[1] = o->piece->pos[1];
         r = -1;
-        o->piecePos[2] = ((S80069ACC_T *)o->piece)->unk8;
+        o->piecePos[2] = o->piece->pos[2];
         o->now.pos[1] = res;
         o->now.air = 0;
     }

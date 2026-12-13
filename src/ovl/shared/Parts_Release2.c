@@ -1,15 +1,7 @@
-typedef struct {
-    u8 pad0[0xC];
-    s32 id; /* -1 = free */
-} S80074C28_E; /* 0x10 */
-typedef struct {
-    S80074C28_E *items;
-    s32 count;
-} S80074C28;
 
 /* Free the entry with this id; drop free entries from the end of the list */
-S80074C28_E *Parts_Release2(S80074C28 *l, s32 id) {
-    S80074C28_E *p = l->items;
+SceneObject *Parts_Release2(SceneList *l, s32 id) {
+    SceneObject *p = l->items;
     s32 i;
 
     for (i = 0; i < l->count; i++, p++) {

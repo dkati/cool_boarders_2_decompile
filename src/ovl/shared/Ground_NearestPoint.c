@@ -1,9 +1,8 @@
-extern u8 *g_CoursePieces;
 
 #ifdef NON_MATCHING
 /* The point of q's triangle's plane that is nearest to q's place */
 void Ground_NearestPoint(u8 *q, VECTOR *out) {
-    s32 *part = (s32 *)(g_CoursePieces + *(s16 *)(q + 0x14) * 0x38);
+    s32 *part = g_CoursePieces[*(s16 *)(q + 0x14)].pos;
     s32 *p = (s32 *)(q + 4);
     SVECTOR *v = (SVECTOR *)(q + 0x1C);
     s32 *n = (s32 *)(q + 0x3C);

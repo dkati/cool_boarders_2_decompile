@@ -9,11 +9,11 @@ static void Figure_InitWith(Figure *o, void *pos, u8 *model, s32 alt, s32 *tab0,
         from = -120;
         to = 120;
         for (i = 1; i <= 100; i++) {
-            o->lists[i] = ((void ***)g_Animations)[i];
+            o->lists[i] = FROM32(s32 *, ((s32 *)g_Animations)[i]);
         }
     } else {
         for (i = 1; i <= 100; i++) {
-            o->lists[i] = ((void ***)g_Animations2nd)[order[i]];
+            o->lists[i] = FROM32(s32 *, ((s32 *)g_Animations2nd)[order[i]]);
         }
     }
     o->framesLeft = -1;
@@ -26,8 +26,8 @@ static void Figure_InitWith(Figure *o, void *pos, u8 *model, s32 alt, s32 *tab0,
     for (i = 1; i <= 100; i++) {
         a = (u8 *)o->lists[i];
         o->count[i] = *(s32 *)(a + 4);
-        o->start[i] = *(s32 *)(*(u8 **)(a + 8) + 4);
-        o->lists[i] = (void **)(a + 8);
+        o->start[i] = FROM32(s32 *, *(s32 *)(a + 8))[1];
+        o->lists[i] = (s32 *)(a + 8);
     }
     Figure_Start(o, pos, 1, from, to);
 }

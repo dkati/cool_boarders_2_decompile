@@ -4,7 +4,7 @@ extern s32 g_FlyerSpeedZ[2];      /* z */
 extern s32 g_FlyerStartX[2];      /* where each part starts: x */
 extern s32 g_FlyerStartY[2];      /* y */
 extern s32 g_FlyerStartZ[2];      /* z */
-extern FlyerCoord g_FlyerCoord; /* type: Flyer_SetUp.c */
+extern Coord2 g_FlyerCoord;
 extern s32 g_FlyerObject[4];      /* its object {attribute, coord, ...} */
 extern s16 g_FlyerLastFrame[2];      /* last frame */
 extern SVECTOR g_FlyerTurn[2];  /* turn */
@@ -38,7 +38,7 @@ void Flyer_Draw(u32 *ot, s32 i, s32 on, s32 a3, s32 *cam, s32 shift, void *work)
     pos.vz = g_FlyerStartZ[i] + g_FlyerSpeedZ[i] * g_FlyerFrame[i] - cam[2];
     TransMatrix(&m, &pos);
     g_FlyerCoord.coord = m;
-    g_FlyerCoord.flg = 0;
+    g_FlyerCoord.flag = 0;
     GsGetLs(&g_FlyerCoord, &ls);
     GsSetLsMatrix(&ls);
     func_80032908(g_FlyerObject, ot, shift, work);

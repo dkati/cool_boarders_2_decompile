@@ -1,5 +1,4 @@
-typedef struct { u32 flg; MATRIX coord; u8 rest[0x2C]; } FlyerCoord; /* GsCOORDINATE2 */
-extern FlyerCoord g_FlyerCoord;
+extern Coord2 g_FlyerCoord;
 extern s32 g_FlyerSpeedX[2];
 extern s32 g_FlyerSpeedY[2];
 extern s32 g_FlyerSpeedZ[2];

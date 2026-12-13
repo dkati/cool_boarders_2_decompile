@@ -1,6 +1,6 @@
 /* for: free vs */
-extern void *g_CourseObjects;
-extern void *g_CourseCoords;
+extern SceneObject *g_CourseObjects;
+extern Coord2 *g_CourseCoords;
 extern u8 *g_RiderModelCopy;
 extern u8 *g_RiderModelCopy2nd;
 extern s32 Heap_Free(void *ptr);

@@ -1,4 +1,3 @@
-extern u8 *g_CoursePieces;
 extern s32 Ground_FindFace();
 
 #ifdef NON_MATCHING
@@ -8,25 +7,26 @@ extern s32 Ground_FindFace();
    layer) and q gets the new triangle, part (-1 = nothing there), place and
    height. */
 s32 Ground_Height(VECTOR *pos, s32 idx, u8 *q, s32 layer) {
-    u8 *part = g_CoursePieces + idx * 0x38;
+    CoursePiece *part = &g_CoursePieces[idx];
     SVECTOR *v = (SVECTOR *)(q + 0x1C);
     s32 *n = (s32 *)(q + 0x3C);
     VECTOR p = *pos;
     SVECTOR at;
-    u8 *l, *list = NULL;
+    SceneObject *l;
+    u8 *list = NULL;
     s32 i = 0, left = 3, ny, r, y, c;
 
     if (layer == 0) {
-        list = *(u8 **)(*(u8 **)(part + 0x20) + 8);
+        list = FROM32(u8 *, FROM32(SceneObject *, part->objects[0])->model);
     } else {
-        l = *(u8 **)(part + 0x2C);
+        l = FROM32(SceneObject *, part->objects[3]);
         if (l != NULL) {
-            list = *(u8 **)(l + 8);
+            list = FROM32(u8 *, l->model);
         }
     }
-    at.vx = p.vx - ((s32 *)part)[0];
-    at.vy = p.vy - ((s32 *)part)[1];
-    at.vz = p.vz - ((s32 *)part)[2];
+    at.vx = p.vx - part->pos[0];
+    at.vy = p.vy - part->pos[1];
+    at.vz = p.vz - part->pos[2];
     if (idx == *(s16 *)(q + 0x14)) {
         v[3] = v[0];
         for (; i < 3; i++) {
@@ -49,10 +49,10 @@ s32 Ground_Height(VECTOR *pos, s32 idx, u8 *q, s32 layer) {
             idx = -1;
         }
         *(s32 *)(q + 0x54) = (s16)r;
-        y = (r >> 16) + ((s32 *)part)[1];
+        y = (r >> 16) + part->pos[1];
     } else {
         ny = n[1] != 0 ? n[1] : 1;
-        y = (n[0] * (v[0].vx - at.vx) + ny * v[0].vy + n[2] * (v[0].vz - at.vz)) / ny + ((s32 *)part)[1];
+        y = (n[0] * (v[0].vx - at.vx) + ny * v[0].vy + n[2] * (v[0].vz - at.vz)) / ny + part->pos[1];
     }
     *(s16 *)(q + 0x14) = idx;
     *(VECTOR *)(q + 4) = p;

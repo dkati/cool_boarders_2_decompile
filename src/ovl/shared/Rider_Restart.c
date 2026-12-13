@@ -1,4 +1,3 @@
-extern u8 *g_CoursePieces;
 extern s16 Board_SetSpeeds();
 extern void Camera_Init();
 extern void Figure_PlaceAt();
@@ -19,7 +18,7 @@ void Rider_Restart(Rider *r, RiderStart *rec, s32 reset, s32 from) {
     s16 tri = rec->piece;
     Camera *cam = r->camera;
     BoardSpeeds *ln = &r->speeds;
-    s16 *t = (s16 *)(g_CoursePieces + tri * 0x38);
+    CoursePiece *t = &g_CoursePieces[tri];
     s32 ang = (r->switched != 0) << 11;
     s32 spd = 0;
     VECTOR pos, vel;
@@ -35,7 +34,7 @@ void Rider_Restart(Rider *r, RiderStart *rec, s32 reset, s32 from) {
     r->speeds.edgeHeld = 0;
     r->snow = 0;
     r->speeds.board = rec->speeds.board;
-    r->snowNow = Board_SetSpeeds(ln, 0, g_CoursePieces);
+    r->snowNow = Board_SetSpeeds(ln, 0);
     Camera_Init((void *)r);
     Camera_Clear(cam, 0, 0, 0, 0, 0);
     cam->unk6 = 0;
@@ -51,14 +50,14 @@ void Rider_Restart(Rider *r, RiderStart *rec, s32 reset, s32 from) {
     if (from == -1) {
         n = -1;
         for (i = 0; i < 3; i++) {
-            if (n < t[6 + i]) {
-                n = t[6 + i];
+            if (n < t->next[i]) {
+                n = t->next[i];
             }
         }
         ang = Track_Point(rec->who, tri, n, &pos, (s16)g_Mirrored);
         pos.vy = 0;
-        pos.vx -= ((s32 *)t)[0];
-        pos.vz -= ((s32 *)t)[2];
+        pos.vx -= t->pos[0];
+        pos.vz -= t->pos[2];
         spd = ln->topSpeed;
         k = -(spd >> 6);
         vel.vx = k * (rsin(ang) >> 6);

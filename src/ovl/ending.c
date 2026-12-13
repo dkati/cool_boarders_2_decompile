@@ -6,37 +6,15 @@
    snow, the three riders, the points of every course scrolling by), the film of the
    staff, and what has been won for the next time */
 
-/* A 3D object (GsCOORDINATE2, GsDOBJ2) */
-typedef struct EndCoord {
-    u32 flg;
-    MATRIX coord;
-    MATRIX workm;
-    void *param;
-    struct EndCoord *super;
-    struct EndCoord *sub;
-} EndCoord;
-typedef struct {
-    u32 attribute;
-    EndCoord *coord2;
-    void *tmd;
-    s32 id;
-} EndObj;
 
-/* A piece of the scene: where it is, and up to six models (numbers from 1 in the
-   file, then pointers) */
-typedef struct {
-    s32 x, y, z;
-    s32 unkC[5];
-    EndObj *model[6];
-} EndPiece; /* 0x38 */
 
 /* A rider, with four movements one after the other, the last again and again */
 typedef struct {
-    EndCoord coord;            /* 0x0000 */
+    Coord2 coord;              /* 0x0000 */
     u32 *tmd;                  /* 0x0050 */
-    s32 list[3];               /* 0x0054: list of the parts (S80074D10) */
-    EndObj part[32];           /* 0x0060 */
-    EndCoord bone[32];         /* 0x0260 */
+    SceneList list;            /* 0x0054: list of the parts */
+    SceneObject part[32];      /* 0x0060 */
+    Coord2 bone[32];           /* 0x0260 */
     u8 param[32][0x28];        /* 0x0C60 */
     u32 *move[4];              /* 0x1160 */
     void *cur;                 /* 0x1170: the movement under way */
@@ -49,10 +27,10 @@ typedef struct {
 } EndRider; /* 0x11A0 */
 
 typedef struct { s32 w[3]; u8 r, g, b, pad; } EndLight; /* GsF_LIGHT */
-typedef struct { s32 vp[3], vr[3], rz; void *super; } EndView; /* GsRVIEW2 */
+typedef struct { s32 vp[3], vr[3], rz; s32 super; } EndView; /* GsRVIEW2 */
 
 extern s16 g_EndPieceCount;         /* pieces of the scene */
-extern EndCoord g_EndWorld;    /* the world */
+extern Coord2 g_EndWorld;    /* the world */
 extern u32 *g_EndLists[2];     /* drawing lists */
 extern void *g_EndPrims[2];    /* space for primitives */
 extern s16 g_EndFrameWait;         /* VSync every so many frames */
@@ -112,12 +90,12 @@ void *SmallText_Draw(u_long *ot, void *p, char *text, u16 x, u16 y);
 void End_FinishFrame(ShGsOT *ot, s32 white);
 void End_SetUp(ShGsOT *ot);
 void End_SetClothes(void);
-void End_ShowAwards(ShGsOT *ot, EndPiece *scene, EndRider *rider);
-EndPiece *EndScene_Create(u32 *file);
+void End_ShowAwards(ShGsOT *ot, CoursePiece *scene, EndRider *rider);
+CoursePiece *EndScene_Create(u32 *file);
 void EndRider_Create(EndRider *r, u32 *file);
 void End_ShowPrize(ShGsOT *ot);
-void EndScene_Draw(ShGsOT *ot, EndPiece *scene);
-void EndScene_DrawPiece(ShGsOT *ot, s32 n, EndPiece *scene);
+void EndScene_Draw(ShGsOT *ot, CoursePiece *scene);
+void EndScene_DrawPiece(ShGsOT *ot, s32 n, CoursePiece *scene);
 s32 EndRider_Draw(ShGsOT *ot, EndRider *r, s32 move);
 void *EndList_DrawTitle(ShGsOT *ot, void *p);
 void *EndList_Draw(ShGsOT *ot, void *p, s32 x, s32 y);
@@ -141,7 +119,7 @@ static u32 *_file_part(u32 *file, s32 n) {
 s32 ovl_ending_entry(GameState *state) {
     ShGsOT ot[2];
     static EndRider rider[3]; /* (on the stack in the original) */
-    EndPiece *scene;
+    CoursePiece *scene;
     u32 *pictures;
     s32 i, j;
 
@@ -326,7 +304,7 @@ extern VECTOR g_PodiumPlaces[3];   /* and on the podium */
 #ifdef NON_MATCHING
 /* A frame of the scene but for what is written over it. at: the camera; move: which
    riders move */
-static void _award_scene(ShGsOT *ot, EndPiece *scene, EndRider *rider, EndView *view, s32 *at, s16 *move,
+static void _award_scene(ShGsOT *ot, CoursePiece *scene, EndRider *rider, EndView *view, s32 *at, s16 *move,
                          s32 once) {
     ShGsOT *o = &ot[GsGetActiveBuff()];
     s32 i;
@@ -360,7 +338,7 @@ static s32 _skip(void) {
 
 #ifdef NON_MATCHING
 /* The award scene; start ends it */
-void End_ShowAwards(ShGsOT *ot, EndPiece *scene, EndRider *rider) {
+void End_ShowAwards(ShGsOT *ot, CoursePiece *scene, EndRider *rider) {
     const VECTOR *winner = &g_PodiumPlaces[g_Setup->place];
     s32 who = g_Setup->sel[0].v[0];
     struct { u32 tag, code[2]; } list_area[2], full_area[2]; /* DR_AREA */
@@ -395,9 +373,9 @@ void End_ShowAwards(ShGsOT *ot, EndPiece *scene, EndRider *rider) {
     /* look at the winner (all three moved by the height of piece 1, as the original
        does) */
     view.vp[0] = view.vp[1] = view.vp[2] = 0;
-    view.vr[0] = scene[1].y + winner->vx;
-    view.vr[1] = scene[1].y + winner->vy - 0x190;
-    view.vr[2] = scene[1].y + winner->vz;
+    view.vr[0] = scene[1].pos[1] + winner->vx;
+    view.vr[1] = scene[1].pos[1] + winner->vy - 0x190;
+    view.vr[2] = scene[1].pos[1] + winner->vz;
     view.rz = 0;
     view.super = 0;
     GsSetRefView2(&view);
@@ -536,46 +514,47 @@ INCLUDE_ASM(OVL_ASM_DIR, End_ShowAwards);
 
 #ifdef NON_MATCHING
 /* Make the models of the scene ready */
-EndPiece *EndScene_Create(u32 *file) {
+CoursePiece *EndScene_Create(u32 *file) {
     static const s16 attr1[6] = {0x400, 0x200, 0, 0, 0x400, 0x400}; /* of piece 1 */
     u32 *tmd = file + file[1] + 1;
     u32 *head = file + file[2] + 1;
-    EndPiece *scene = (EndPiece *)(head + 1);
-    EndCoord *coord;
-    EndObj *obj[6];
+    CoursePiece *scene = (CoursePiece *)(head + 1);
+    Coord2 *coord;
+    SceneObject *obj[6], *o;
     SVECTOR rot;
     VECTOR pos;
     s32 i, k, n;
 
     g_EndPieceCount = head[0];
     GsMapModelingData(tmd);
-    coord = Heap_Alloc(g_EndPieceCount * sizeof(EndCoord));
+    coord = Heap_Alloc(g_EndPieceCount * sizeof(Coord2));
     for (k = 0; k < 6; k++) {
-        obj[k] = Heap_Alloc(g_EndPieceCount * sizeof(EndObj));
+        obj[k] = Heap_Alloc(g_EndPieceCount * sizeof(SceneObject));
     }
     for (i = 0; i < g_EndPieceCount; i++) {
-        EndPiece *e = &scene[i];
+        CoursePiece *e = &scene[i];
 
         GsInitCoordinate2(&g_EndWorld, &coord[i]);
         for (k = 0; k < 6; k++) {
-            n = TO32(e->model[k]);
-            e->model[k] = NULL;
+            n = e->objects[k];
+            e->objects[k] = 0;
             if (n != 0) {
-                e->model[k] = &obj[k][i];
-                GsLinkObject4(tmd + 2, e->model[k], n - 1);
-                e->model[k]->coord2 = &coord[i];
-                e->model[k]->attribute = i == 1 ? attr1[k] : 0;
+                o = &obj[k][i];
+                e->objects[k] = TO32(o);
+                GsLinkObject4(tmd + 2, o, n - 1);
+                o->coord = TO32(&coord[i]);
+                o->attribute = i == 1 ? attr1[k] : 0;
             }
         }
-        pos.vx = e->x;
-        pos.vy = e->y;
-        pos.vz = e->z;
+        pos.vx = e->pos[0];
+        pos.vy = e->pos[1];
+        pos.vz = e->pos[2];
         TransMatrix(&coord[i].coord, &pos);
         rot.vx = 0;
         rot.vy = 0;
         rot.vz = 0;
         RotMatrix(&rot, &coord[i].coord);
-        coord[i].flg = 0;
+        coord[i].flag = 0;
     }
     return scene;
 }
@@ -605,12 +584,12 @@ void EndRider_Create(EndRider *r, u32 *file) {
     }
     r->cur = r->move[0];
     GsInitCoordinate2(&g_EndWorld, &r->coord);
-    Parts_Init2(r->list, r->part, r->bone, r->param, 32);
-    Anim_PlayFrame(0, r->move[0], r->list, g_EndPartNumbers, r->tmd, 0);
+    Parts_Init2(&r->list, r->part, r->bone, r->param, 32);
+    Anim_PlayFrame(0, r->move[0], &r->list, g_EndPartNumbers, r->tmd, 0);
     /* the part that hangs on no other one hangs on the rider */
-    for (i = 0; i < 31 && (r->part[i].id == -1 || r->part[i].coord2->super != 0); i++) {
+    for (i = 0; i < 31 && (r->part[i].id == -1 || FROM32(Coord2 *, r->part[i].coord)->super != 0); i++) {
     }
-    r->part[i].coord2->super = &r->coord;
+    FROM32(Coord2 *, r->part[i].coord)->super = TO32(&r->coord);
     r->no = 0;
     r->time = r->first[0];
 }
@@ -695,7 +674,7 @@ INCLUDE_ASM(OVL_ASM_DIR, End_ShowPrize);
 
 #ifdef NON_MATCHING
 /* Draw the scene and the sky, with weak light */
-void EndScene_Draw(ShGsOT *ot, EndPiece *scene) {
+void EndScene_Draw(ShGsOT *ot, CoursePiece *scene) {
     ShGsOT *o = &ot[GsGetActiveBuff()];
     s32 i;
 
@@ -714,19 +693,19 @@ INCLUDE_ASM(OVL_ASM_DIR, EndScene_Draw);
 
 #ifdef NON_MATCHING
 /* Draw piece n; its models go to different depths of the list */
-void EndScene_DrawPiece(ShGsOT *ot, s32 n, EndPiece *scene) {
+void EndScene_DrawPiece(ShGsOT *ot, s32 n, CoursePiece *scene) {
     static const s16 deep[6] = {0x60, 0x60, 0x20, 4, 0x60, 0x20};
-    EndPiece *e = &scene[n];
+    CoursePiece *e = &scene[n];
     MATRIX lw, ls;
     s32 k;
 
-    GsGetLws(e->model[0]->coord2, &lw, &ls);
+    GsGetLws(FROM32(Coord2 *, FROM32(SceneObject *, e->objects[0])->coord), &lw, &ls);
     GsSetLsMatrix(&ls);
     GsSetLightMatrix(&lw);
     for (k = 0; k < 6; k++) {
-        if (e->model[k] != NULL) {
+        if (e->objects[k] != 0) {
             ot->org += deep[k];
-            func_80032908(e->model[k], ot, 2, 0x1F800000);
+            func_80032908(FROM32(SceneObject *, e->objects[k]), ot, 2, 0x1F800000);
             ot->org -= deep[k];
         }
     }
@@ -742,17 +721,17 @@ s32 EndRider_Draw(ShGsOT *ot, EndRider *r, s32 move) {
     s32 i;
 
     if (move) {
-        r->cur = Anim_PlayFrame(r->time, r->cur, r->list, g_EndPartNumbers, r->tmd, 2);
+        r->cur = Anim_PlayFrame(r->time, r->cur, &r->list, g_EndPartNumbers, r->tmd, 2);
     }
     m = g_IdentityMatrix;
     RotMatrix(&r->rot, &m);
     TransMatrix(&m, &r->pos);
     r->coord.coord = m;
-    r->coord.flg = 0;
+    r->coord.flag = 0;
     for (i = 0; i < 32; i++) {
-        r->part[i].coord2->flg = 0;
-        if (r->part[i].id != -1 && r->part[i].tmd != NULL) {
-            GsGetLws(r->part[i].coord2, &lw, &m);
+        FROM32(Coord2 *, r->part[i].coord)->flag = 0;
+        if (r->part[i].id != -1 && r->part[i].model != 0) {
+            GsGetLws(FROM32(Coord2 *, r->part[i].coord), &lw, &m);
             GsSetLsMatrix(&m);
             GsSetLightMatrix(&lw);
             func_80032908(&r->part[i], ot, 2, 0x1F800000);

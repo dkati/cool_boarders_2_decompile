@@ -9,10 +9,6 @@ typedef struct S800702F4 {
     u8 pad22[0x1A];
     s32 na, nb, nc;   /* 0x3C, the plane's normal */
 } S800702F4;
-typedef struct {
-    s32 x, y, z;
-} S800702F4_T;
-extern u8 *g_CoursePieces;
 
 #ifdef NON_MATCHING
 /* The slope of the ground under q in direction ang (-2048..2047) */
@@ -20,7 +16,7 @@ s32 Ground_SlopeTowards(S800702F4 *q, s16 ang) {
     s32 nb = q->nb;
     s32 na = q->na;
     s32 nc = q->nc;
-    S800702F4_T *t = (S800702F4_T *)(g_CoursePieces + q->idx * 0x38);
+    CoursePiece *t = &g_CoursePieces[q->idx];
     SVECTOR e;
     SVECTOR d;
     s32 b;
@@ -29,8 +25,8 @@ s32 Ground_SlopeTowards(S800702F4 *q, s16 ang) {
 
     memset(&d, 0, sizeof(d));
     d.vy = 0;
-    d.vx = q->x - t->x;
-    d.vz = q->z - t->z;
+    d.vx = q->x - t->pos[0];
+    d.vz = q->z - t->pos[2];
     e = d;
     b = nb;
     if (nb == 0) {

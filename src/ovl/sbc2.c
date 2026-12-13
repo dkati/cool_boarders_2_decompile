@@ -74,7 +74,6 @@ extern u8 *g_Forks;       /* the places where the course forks: triangle, next, 
 extern s32 g_ForkCount;       /* how many */
 extern s32 g_RaceClock; /* frames since the start */
 extern Rider *g_Riders[RIDERS];
-extern u8 *g_CoursePieces;
 extern ShContest *g_Contest; /* the championship */
 #define RECORD(r) ((r)->start)
 
@@ -105,7 +104,7 @@ void Race_SetPlaces2(void) {
     s32 course = g_Race->course;
     s32 i, j, k, n, a, best, p, t, d, l, x;
     Rider *ri, *rj;
-    u8 *c0, *c1;
+    CoursePiece *c0, *c1;
 
     for (i = 0; i < 8; i++) {
         rank[i] = i + 1;
@@ -180,16 +179,16 @@ void Race_SetPlaces2(void) {
                 continue;
             }
             n = tri[i];
-            c0 = g_CoursePieces + n * 0x38;
+            c0 = &g_CoursePieces[n];
             for (k = 0; k < 3; k++) {
-                x = ((s16 *)(c0 + 0xC))[k];
+                x = c0->next[k];
                 if (n < x) {
                     n = x;
                 }
             }
-            c1 = g_CoursePieces + n * 0x38;
+            c1 = &g_CoursePieces[n];
             a = ratan2(rj->last.pos[0] - ri->last.pos[0], rj->last.pos[2] - ri->last.pos[2]);
-            a -= ratan2(*(s32 *)(c1 + 0) - *(s32 *)(c0 + 0), *(s32 *)(c1 + 8) - *(s32 *)(c0 + 8));
+            a -= ratan2(c1->pos[0] - c0->pos[0], c1->pos[2] - c0->pos[2]);
             a = (a << 20) >> 20;
             if ((u32)(a + 0x400) >= 0x801 ? rank[j] < rank[i] : rank[i] < rank[j]) {
                 x = rank[i];

@@ -19,15 +19,16 @@ typedef struct { char *p[10]; } NameTbl10;
 typedef struct { s32 v[6]; } IdTbl6;
 typedef struct { s32 v[4]; } IdTbl4;
 typedef struct {
+    /* pointers of 4 bytes (FROM32) */
     u8 pad0[0xC];
-    void *f0C;
-    void *f10;
-    void *f14; /* overlay/data load address */
-    void *f18;
-    u_long *f1C;
-    void *f20;
-    void *f24;
-    void *f28;
+    s32 f0C;
+    s32 f10;
+    s32 f14; /* overlay/data load address */
+    s32 f18;
+    s32 f1C;
+    s32 f20;
+    s32 f24;
+    s32 f28;
 } RaceFiles;
 extern NameTbl10 g_ChampRaceCourseFiles;
 extern NameTbl10 g_OtherCourseFiles;
@@ -102,18 +103,18 @@ void RaceFiles_LoadChamp(RaceFiles *rf, s16 *setup, s32 stage, s32 mode) {
         File_Read(0x90, NULL, NULL, 0x104);
     }
     Heap_Free(buf);
-    rf->f14 = (void *)0x80195394;
+    rf->f14 = 0x80195394;
     File_Read(courseFile, NULL, &rf->f0C, 1);
     switch (mode) {
     case 0:
-        File_Read(extraFile, rf->f14, NULL, 1);
+        File_Read(extraFile, FROM32(void *, rf->f14), NULL, 1);
     case 1:
         File_Read(riderFiles.v[rider], NULL, &rf->f10, 1);
-        rf->f1C = (u_long *)((u8 *)rf->f14 - 0xF000);
-        File_LoadTo(loadFiles.p[stage], rf->f1C);
+        rf->f1C = rf->f14 - 0xF000;
+        File_LoadTo(loadFiles.p[stage], FROM32(u_long *, rf->f1C));
         if (mode == 1) {
             DrawSync(0);
-            img = rf->f1C;
+            img = FROM32(u_long *, rf->f1C);
             Image_LoadTim((u16 *)(img + img[1]));
             Image_LoadTim((u16 *)(img + img[2]));
             DrawSync(0);
@@ -162,15 +163,16 @@ typedef struct {
     s32 mode;
 } RaceSetup2;
 typedef struct {
+    /* pointers of 4 bytes (FROM32) */
     u8 pad0[0xC];
-    void *f0C;
-    void *f10;
-    void *f14;
-    void *f18;
-    void *f1C;
-    void *f20;
-    void *f24;
-    void *f28;
+    s32 f0C;
+    s32 f10;
+    s32 f14;
+    s32 f18;
+    s32 f1C;
+    s32 f20;
+    s32 f24;
+    s32 f28;
     u32 f2C;
 } RaceFiles2;
 extern FileIds5 g_RiderModelFiles2;

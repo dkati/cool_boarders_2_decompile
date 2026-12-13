@@ -4,7 +4,7 @@ extern void *Figure_TakeRoot();
 void Figure_Start(Figure *o, void *pos, s32 k, s32 a3, s32 a4) {
     s32 n = o->count[k];
     s32 t = o->start[k];
-    void *p = *o->lists[k];
+    void *p = FROM32(void *, *o->lists[k]);
     s32 i;
     Coord2 *e;
 

@@ -6,11 +6,6 @@ typedef struct {
     u8 pad0[0x14];
     s16 idx;
 } S8006FB98_Q;
-typedef struct {
-    u8 pad0[0xC];
-    s16 nb[3];
-} S8006FB98_T;
-extern u8 *g_CoursePieces;
 extern s32 Ground_Height();
 #ifdef OVL_TM
 extern s16 g_ParkPart;           /* part of the course the rider is in */
@@ -23,14 +18,14 @@ extern void Walls_Set();
 s32 Ground_Find(void *pos, s32 idx, void *qv, s32 a3) {
     S8006FB98_Q *q = qv;
     S8006FB98_V v = *(S8006FB98_V *)pos;
-    S8006FB98_T *t = (S8006FB98_T *)(g_CoursePieces + idx * 0x38);
+    CoursePiece *t = &g_CoursePieces[idx];
     s32 r = Ground_Height(&v, idx, q, a3);
     s32 i;
 
     if (q->idx < 0) {
         for (i = 0; i < 3; i++) {
-            if (t->nb[2 - i] >= 0) {
-                r = Ground_Height(&v, t->nb[2 - i], q, a3);
+            if (t->next[2 - i] >= 0) {
+                r = Ground_Height(&v, t->next[2 - i], q, a3);
                 if (q->idx >= 0) {
                     break;
                 }
