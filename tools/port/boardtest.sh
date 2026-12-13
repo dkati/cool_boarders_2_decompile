@@ -11,7 +11,7 @@ mkdir -p $D
     -o $D/boardtest.exe -Wl,--image-base=0x60200000 -Wl,--disable-dynamicbase \
     -lcomdlg32 -lshell32 -lgdi32 -luser32 -lole32 -lwindowscodecs -luuid -lwinmm
 [ -z "$1" ] || cp "$1" $D/photo.png
-[ ! -f cb2.ini ] || cp cb2.ini $D/
-grep -q '^disc=.' $D/cb2.ini 2>/dev/null || echo "disc=$(pwd -W)/original_rom/Cool Boarders 2 (Track 01).bin" >> $D/cb2.ini
+# its own settings, the player's do not matter
+echo "disc=$(pwd -W)/original_rom/Cool Boarders 2 (Track 01).bin" > $D/cb2.ini
 cd $D
 ./boardtest.exe

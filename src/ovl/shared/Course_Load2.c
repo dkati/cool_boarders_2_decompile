@@ -128,6 +128,9 @@ s32 Course_Load2(u8 *f, s16 *pl) {
     GsLinkObject4(g_ArrowModel2 + 0xC, g_ArrowObject2, 0);
     h = g_CourseFile2;
     g_ArrowPlaceUsed2 = g_ArrowPlace2;
+#ifdef PORT
+    g_ArrowObject2[1] = TO32(g_ArrowPlace2); /* the PS1 has both at one place */
+#endif
     g_ArrowObject2[0] = 0;
     g_CourseExtraModel2 = FROM32(u8 *, *(s32 *)(h + 0x14));
     GsMapModelingData(g_CourseExtraModel2 + 4);

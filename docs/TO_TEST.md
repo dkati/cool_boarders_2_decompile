@@ -4,6 +4,13 @@ Changes that compile and pass the automatic checks, but that nobody has played y
 `build/port64/cb2.exe`, the 64-bit program. If something is wrong, try the same in `build/port/cb2.exe`, the 32-bit
 one. If the game stops, keep `crash_log.txt`. Delete a line here when it works.
 
+## The arrow over the rider (2026-12-13)
+
+Its place was missing in the 64-bit game, which ended the game as soon as a ride began. Fixed, not played yet.
+
+- [ ] Free ride, competition and the races against others begin; when you are slow, the arrow grows over the rider
+  and points down the course
+
 ## The workshop (2026-12-13)
 
 `cb2workshop.exe`, boards, settings and music in one program:
