@@ -142,13 +142,13 @@ s32 State_GoRace(GameState *state, s32 arg1) {
 /* GameSetup, RiderRec and g_Setup are in include/game.h */
 
 extern s16 D_80010D3C[];   /* 10 values: course setting per stage */
-extern s16 D_80010CD4[];   /* points per result; D_80010CD6 = D_80010CD4 + 1: rank thresholds */
+extern s16 g_PlacePoints[];   /* points per result; D_80010CD6 = g_PlacePoints + 1: rank thresholds */
 extern s16 D_80047D20[][10];
-extern void func_8001CC14();
-extern void func_8001D0EC();
-extern void func_8001D5C8();
+extern void RaceFiles_LoadChamp();
+extern void RaceFiles_LoadTwo();
+extern void RaceFiles_Load();
 extern s32 func_8001D8B4();
-extern s16 func_8001D968();
+extern s16 Demo_LoadNext();
 
 typedef struct {
     s16 v[10];
@@ -208,7 +208,7 @@ s32 State_SetUpRace(GameState *state, s32 arg1) {
                 g->course = v;
             }
             ret = 7;
-            func_8001CC14(state, g, g->stage, arg1);
+            RaceFiles_LoadChamp(state, g, g->stage, arg1);
             g->course = v;
             state->mode = 5;
             state->unk4 = 0x6BA70;
@@ -216,33 +216,33 @@ s32 State_SetUpRace(GameState *state, s32 arg1) {
         case 1:
             ret = 7;
             g->course = g->stage;
-            func_8001CC14(state, g, g->stage, arg1);
+            RaceFiles_LoadChamp(state, g, g->stage, arg1);
             state->mode = 6;
             state->unk4 = 0x5CA70;
             break;
         case 5:
-            func_8001D5C8(state, g, g->course);
+            RaceFiles_Load(state, g, g->course);
             state->mode = 9;
             state->unk4 = 0x4000;
             break;
         case 6:
-            func_8001D5C8(state, g, g->course);
+            RaceFiles_Load(state, g, g->course);
             state->mode = 10;
             state->unk4 = 0x4000;
             break;
         case 7:
-            func_8001D5C8(state, g, g->course);
+            RaceFiles_Load(state, g, g->course);
             state->mode = 11;
             state->unk4 = 0xBE00;
             break;
         case 8:
-            func_8001D5C8(state, g, g->course);
+            RaceFiles_Load(state, g, g->course);
             state->mode = 12;
             state->unk4 = 0x4000;
             break;
         case 4:
             state->unkC[8] = 0;
-            func_8001D0EC(state, g);
+            RaceFiles_LoadTwo(state, g);
             if (g_LinkState == 1 || g_LinkState == 2) {
                 state->mode = 8;
             } else {
@@ -253,7 +253,7 @@ s32 State_SetUpRace(GameState *state, s32 arg1) {
             break;
         case 3:
             state->unkC[8] = 0;
-            func_8001D0EC(state, g);
+            RaceFiles_LoadTwo(state, g);
             state->mode = 4;
             state->unk4 = 0xBE00;
             break;
@@ -268,11 +268,11 @@ s32 State_SetUpRace(GameState *state, s32 arg1) {
                     g->course = v;
                     break;
                 case 2:
-                    state->unkC[8] = ~func_8001D968(state);
+                    state->unkC[8] = ~Demo_LoadNext(state);
                     g->sel[1] = g->sel[0];
                     break;
             }
-            func_8001D0EC(state, g);
+            RaceFiles_LoadTwo(state, g);
             break;
     }
     if (state->mode != 8) {
@@ -283,7 +283,7 @@ s32 State_SetUpRace(GameState *state, s32 arg1) {
         rec = &g->rec[g->sel[0].v[0]];
         for (i = 0; i < g->stage; i++) {
             if (rec->unk94[i] >= 0) {
-                sum += D_80010CD4[rec->unk94[i]];
+                sum += g_PlacePoints[rec->unk94[i]];
             }
         }
         left = D_80047D20[two][g->stage];
@@ -293,7 +293,7 @@ s32 State_SetUpRace(GameState *state, s32 arg1) {
         left -= sum;
         D_80058090[4] = g->place;
         for (i = 0; i < 7; i++) {
-            if (D_80010CD4[i + 1] < left) {
+            if (g_PlacePoints[i + 1] < left) {
                 left = i;
                 break;
             }

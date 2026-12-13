@@ -32,7 +32,7 @@ s32 Rider_PassCheckpoint2(s32 left, s32 now) {
             }
             if (i == 0) {
                 if (lap < 4) {
-                    left += ((s32 *)sd_comb_800A5AE0)[lap - 1];
+                    left += ((s32 *)g_SectionTimes)[lap - 1];
                     Speech_Say(rand() & 1 ? 0x19 : 0x1A);
                     if (place == 1) {
                         Speech_Say(rand() & 1 ? 0x1B : 0x1C);

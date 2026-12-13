@@ -2,7 +2,7 @@
 #include "ovl/shared.h"
 #define OVL_ASM_DIR "asm/ovl/vs/nonmatchings/vs"
 
-extern void s_comb_8005AEA4(u32 *h);
+extern void State_FreeFiles(u32 *h);
 #ifdef NON_MATCHING
 #define RACE_ENTRY ovl_vs_entry
 #include "ovl/shared/race_entry.inc"
@@ -11,7 +11,7 @@ extern void s_comb_8005AEA4(u32 *h);
 INCLUDE_ASM(OVL_ASM_DIR, ovl_vs_entry);
 #endif
 
-#include "ovl/shared/s_comb_8005AEA4.c"
+#include "ovl/shared/State_FreeFiles.c"
 
 INCLUDE_ASM("asm/ovl/vs/nonmatchings/vs", Race_SetUp);
 
@@ -43,17 +43,17 @@ INCLUDE_ASM("asm/ovl/vs/nonmatchings/vs", Rider_DrawView);
 
 #include "ovl/shared/Screen_DrawBox.c"
 
-#include "ovl/shared/s_comb_8005DEE4.c"
+#include "ovl/shared/Course_HidesSky.c"
 
-#include "ovl/shared/s_comb_8005DF88.c"
+#include "ovl/shared/Course_Draw.c"
 
-#include "ovl/shared/s_comb_8005E0D8.c"
+#include "ovl/shared/Course_DrawPiece.c"
 
 #include "ovl/shared/Rider_Draw.c"
 
-#include "ovl/shared/s_comb_8005EB18.c"
+#include "ovl/shared/Flyer_Update.c"
 
-#include "ovl/shared/s_comb_8005EC58.c"
+#include "ovl/shared/Course_IsInFront.c"
 
 #include "ovl/shared/Rider_RefreshParts.c"
 
@@ -137,21 +137,21 @@ INCLUDE_ASM("asm/ovl/vs/nonmatchings/vs", Race_Run);
 
 #include "ovl/shared/Race_Start.c"
 
-#include "ovl/shared/s_comb_80063714.c"
+#include "ovl/shared/Course_Load.c"
 
-#include "ovl/shared/s_comb_80063D2C.c"
+#include "ovl/shared/Course_AllocParts.c"
 
-#include "ovl/shared/s_free_80063850.c"
+#include "ovl/shared/Course_FreePartsAndCopies.c"
 
 #include "ovl/shared/Race_ClearFlags.c"
 
-#include "ovl/shared/s_comb_80063E24.c"
+#include "ovl/shared/Lights_Set.c"
 
-#include "ovl/shared/s_comb_8006406C.c"
+#include "ovl/shared/DrawTable_Init.c"
 
 #include "ovl/shared/Camera_Init.c"
 
-#include "ovl/shared/s_bp_80063080.c"
+#include "ovl/shared/Course_SetUpParts.c"
 
 #include "ovl/shared/Rider_PutAtStart.c"
 
@@ -177,7 +177,7 @@ INCLUDE_ASM("asm/ovl/vs/nonmatchings/vs", Figure_InitRider);
 
 #include "ovl/shared/Figure_Play.c"
 
-void s_comb_80065BA0(s32 demo) {
+void Race_ClearSpare(s32 demo) {
 }
 
 #include "ovl/shared/Board_SetSpeeds.c"
@@ -308,7 +308,7 @@ INCLUDE_ASM("asm/ovl/vs/nonmatchings/vs", func_8006C5C0);
 
 #include "ovl/shared/Walls_ClearSeenPosts.c"
 
-#include "ovl/shared/s_comb_80072194.c"
+#include "ovl/shared/Line_CrossLine.c"
 
 #include "ovl/shared/Lines_Cross.c"
 
@@ -414,7 +414,7 @@ INCLUDE_ASM("asm/ovl/vs/nonmatchings/vs", Rider_PoseAtEnd);
 
 #include "ovl/shared/Hud_DrawFallCount.c"
 
-void s_comb_8007891C(s32 demo) {
+void Race_ClearEvent(s32 demo) {
 }
 
 #include "ovl/shared/BigText_DrawInGrid.c"
@@ -423,17 +423,17 @@ void s_comb_8007891C(s32 demo) {
 
 #include "ovl/shared/BigText_DrawLetter.c"
 
-#include "ovl/shared/s_comb_80078D80.c"
+#include "ovl/shared/Sky_Create.c"
 
-#include "ovl/shared/s_comb_80078FAC.c"
+#include "ovl/shared/Sky_Draw.c"
 
-#include "ovl/shared/s_comb_80079B90.c"
+#include "ovl/shared/Sky_Free.c"
 
-#include "ovl/shared/s_comb_80079BB8.c"
+#include "ovl/shared/Snowfall_Create.c"
 
-#include "ovl/shared/s_comb_80079C84.c"
+#include "ovl/shared/Snowfall_Draw.c"
 
-#include "ovl/shared/s_comb_8007A0DC.c"
+#include "ovl/shared/Snowfall_Free.c"
 
 #include "ovl/shared/SnowSpray_Create.c"
 
@@ -471,15 +471,15 @@ void s_comb_8007891C(s32 demo) {
 
 #include "ovl/shared/Checkpoint_DrawGap.c"
 
-#include "ovl/shared/s_comb_8007DBB8.c"
+#include "ovl/shared/Course_Progress.c"
 
-#include "ovl/shared/s_comb_8007DCE0.c"
+#include "ovl/shared/Course_Progress5.c"
 
-#include "ovl/shared/s_comb_8007DD6C.c"
+#include "ovl/shared/Course_Progress6.c"
 
-#include "ovl/shared/s_comb_8007DE04.c"
+#include "ovl/shared/Course_Progress8.c"
 
-#include "ovl/shared/s_comb_8007DE98.c"
+#include "ovl/shared/Course_Progress9.c"
 
 #include "ovl/shared/BoardSound_Start.c"
 
@@ -503,39 +503,39 @@ void s_comb_8007891C(s32 demo) {
 
 #include "ovl/shared/Track_Direction.c"
 
-#include "ovl/shared/s_comb_8007F2D4.c"
+#include "ovl/shared/Waterfall_Draw.c"
 
-#include "ovl/shared/s_comb_8007FAB8.c"
+#include "ovl/shared/Waterfall_SetUp.c"
 
-#include "ovl/shared/s_comb_80080068.c"
+#include "ovl/shared/Course_Mirror.c"
 
-#include "ovl/shared/s_comb_800800B8.c"
+#include "ovl/shared/Model_Mirror.c"
 
-#include "ovl/shared/s_comb_80080770.c"
+#include "ovl/shared/Course_MirrorPieces.c"
 
-#include "ovl/shared/s_comb_800807B4.c"
+#include "ovl/shared/Course_MirrorWalls.c"
 
-#include "ovl/shared/s_comb_80080808.c"
+#include "ovl/shared/Scenery_ScrollStrip.c"
 
-#include "ovl/shared/s_comb_800808C8.c"
+#include "ovl/shared/StartLights_Save.c"
 
-#include "ovl/shared/s_comb_80080938.c"
+#include "ovl/shared/StartLights_ShowReady.c"
 
-#include "ovl/shared/s_comb_800809F4.c"
+#include "ovl/shared/StartLights_ShowGo.c"
 
-#include "ovl/shared/s_comb_80080AB0.c"
+#include "ovl/shared/Flyer_SetUp.c"
 
-#include "ovl/shared/s_comb_80080D78.c"
+#include "ovl/shared/Flyer_Draw.c"
 
-#include "ovl/shared/s_comb_80080FD8.c"
+#include "ovl/shared/Scenery_ScrollDown.c"
 
-#include "ovl/shared/s_comb_800810C4.c"
+#include "ovl/shared/Scenery_ScrollLeft.c"
 
-#include "ovl/shared/s_comb_80081184.c"
+#include "ovl/shared/Scenery_NextPicture.c"
 
-#include "ovl/shared/s_comb_80081270.c"
+#include "ovl/shared/TrackCamera_Start.c"
 
-#include "ovl/shared/s_comb_800812E4.c"
+#include "ovl/shared/TrackCamera_Move.c"
 
 INCLUDE_ASM("asm/ovl/vs/nonmatchings/vs", func_80086A58);
 
@@ -603,47 +603,47 @@ INCLUDE_ASM("asm/ovl/vs/nonmatchings/vs", func_80086D60);
 
 #include "ovl/shared/BoardPanel_DrawBoard.c"
 
-#include "ovl/shared/s_comb_800910E0.c"
+#include "ovl/shared/Vector_FromAngles.c"
 
-#include "ovl/shared/s_comb_80091188.c"
+#include "ovl/shared/Vector_ToAngles.c"
 
 #include "ovl/shared/s_comb_80091220.c"
 
-#include "ovl/shared/s_comb_80091424.c"
+#include "ovl/shared/Pack_Open.c"
 
 #include "ovl/shared/s_comb_80091480.c"
 
-#include "ovl/shared/s_comb_800915B0.c"
+#include "ovl/shared/NearModel_Draw.c"
 
-#include "ovl/shared/s_comb_80092084.c"
+#include "ovl/shared/NearModel_ClipCode.c"
 
-#include "ovl/shared/s_comb_800920FC.c"
+#include "ovl/shared/NearModel_IsSmall.c"
 
-#include "ovl/shared/s_comb_800922A8.c"
+#include "ovl/shared/NearModel_DrawTF3L.c"
 
-#include "ovl/shared/s_comb_80092DCC.c"
+#include "ovl/shared/NearModel_DrawTG3L.c"
 
-#include "ovl/shared/s_comb_80093894.c"
+#include "ovl/shared/NearModel_DrawNG3.c"
 
-#include "ovl/shared/s_comb_80093F20.c"
+#include "ovl/shared/NearModel_DrawTNG3.c"
 
-#include "ovl/shared/s_comb_80094A30.c"
+#include "ovl/shared/NearModel_DrawTNF3.c"
 
-#include "ovl/shared/s_comb_80095448.c"
+#include "ovl/shared/NearModel_SetClip.c"
 
-#include "ovl/shared/s_comb_80095510.c"
+#include "ovl/shared/NearModel_SetNearest.c"
 
 #include "ovl/shared/s_comb_80095520.c"
 
-#include "ovl/shared/s_comb_80095530.c"
+#include "ovl/shared/Vector_Length.c"
 
-#include "ovl/shared/s_comb_80095588.c"
+#include "ovl/shared/Vector_LengthRounded.c"
 
-#include "ovl/shared/s_comb_800955F0.c"
+#include "ovl/shared/Vector_Between.c"
 
-#include "ovl/shared/s_comb_800956FC.c"
+#include "ovl/shared/Line_CrossPlane.c"
 
-#include "ovl/shared/s_comb_80095AEC.c"
+#include "ovl/shared/Text_FromNumber.c"
 
 #include "ovl/shared/Text_SetPage.c"
 
@@ -661,23 +661,23 @@ INCLUDE_ASM("asm/ovl/vs/nonmatchings/vs", func_80086D60);
 
 #include "ovl/shared/Font_SetColorMode.c"
 
-#include "ovl/shared/s_comb_800962A0.c"
+#include "ovl/shared/World_TurnBackLong.c"
 
-#include "ovl/shared/s_comb_80096410.c"
+#include "ovl/shared/World_TurnBack.c"
 
-#include "ovl/shared/s_comb_80096580.c"
+#include "ovl/shared/World_Turn.c"
 
-#include "ovl/shared/s_comb_800966A8.c"
+#include "ovl/shared/World_SetTurn.c"
 
 #include "ovl/shared/RacePads_SetButtons.c"
 
-#include "ovl/shared/s_comb_800968B4.c"
+#include "ovl/shared/Model_SetUpPackets.c"
 
 #include "ovl/shared/Draw_AddSprite.c"
 
 #include "ovl/shared/Draw_AddMode.c"
 
-#include "ovl/shared/s_comb_80096DE8.c"
+#include "ovl/shared/Image_LoadSprite.c"
 
 #include "ovl/shared/Parts_Init.c"
 

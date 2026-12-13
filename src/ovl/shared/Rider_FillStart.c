@@ -7,7 +7,7 @@ extern S8006457C_B sd_comb_80098514; /* base speed per set, course, rider kind *
 extern S8006457C_C sd_comb_80098794; /* per set, course, rider kind */
 extern S8006457C_D sd_comb_800988D4; /* speed percent per course */
 extern u8 g_RiderSkills[];     /* 16 bytes per rider kind */
-extern s32 sd_comb_8009A500;
+extern s32 g_HardMode;
 extern void *Heap_Alloc(u32 size);
 extern s16 Board_SetSpeeds();
 extern void Figure_Init();
@@ -35,8 +35,8 @@ void Rider_FillStart(u8 *rec, s32 a1, s32 kind, s32 slot, s32 fixed, s32 a5, s32
         neg = -k;
         k = ~k;
     }
-    v = tc.v[sd_comb_8009A500][course][k];
-    spd = tb.v[sd_comb_8009A500][course][k];
+    v = tc.v[g_HardMode][course][k];
+    spd = tb.v[g_HardMode][course][k];
     *(s16 *)(rec + 0) = 1;
     rec[2] = 0xFF;
     *(u8 **)(rec + 0x54) = g_RiderSkills + k * 0x10;

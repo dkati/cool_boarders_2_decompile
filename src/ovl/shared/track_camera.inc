@@ -1,27 +1,27 @@
-/* The cameras beside the course: s_comb_800812E4 (comb free hp vs) and
-   s_bp_8007F4C8 (bp omt tm) are the same function; CAMERA is its name. */
+/* The cameras beside the course: TrackCamera_Move (comb free hp vs) and
+   TrackCamera_Move2 (bp omt tm) are the same function; CAMERA is its name. */
 #define I16(p, o) (*(s16 *)((u8 *)(p) + (o)))
 #define I32(p, o) (*(s32 *)((u8 *)(p) + (o)))
 #if OVL_RIDER == 0
-#define SAVED_X sd_comb_800A57B0
-#define SAVED_Y sd_comb_800A57B4
-#define SAVED_Z sd_comb_800A57B8
-#define SAVED_PIECE sd_comb_800A57BC
-#define SIDE sd_comb_800A57C0
-#define KIND sd_comb_800A57C4
+#define SAVED_X g_TrackCameraX
+#define SAVED_Y g_TrackCameraY
+#define SAVED_Z g_TrackCameraZ
+#define SAVED_PIECE g_TrackCameraPiece
+#define SIDE g_TrackCameraSide
+#define KIND g_TrackCameraKind
 #else
-#define SAVED_X sd_bp_8009F6D0
-#define SAVED_Y sd_bp_8009F6D4
-#define SAVED_Z sd_bp_8009F6D8
-#define SAVED_PIECE sd_bp_8009F6DC
-#define SIDE sd_bp_8009F6E0
-#define KIND sd_bp_8009F6E4
+#define SAVED_X g_TrackCameraX2
+#define SAVED_Y g_TrackCameraY2
+#define SAVED_Z g_TrackCameraZ2
+#define SAVED_PIECE g_TrackCameraPiece2
+#define SIDE g_TrackCameraSide2
+#define KIND g_TrackCameraKind2
 #endif
-#define COUNT sd_comb_800A57C8  /* cameras of this course */
-#define N sd_comb_800A57D0      /* frames of this movement */
-#define TIME sd_comb_800A57D4   /* frames since the start */
-#define MIRROR sd_comb_800A57D8 /* 1, or -1 on a mirrored course */
-#define TAPE sd_comb_8009FF40   /* goes up with each replay */
+#define COUNT g_TrackCameraCount  /* cameras of this course */
+#define N g_TrackCameraFrame      /* frames of this movement */
+#define TIME g_TrackCameraTime   /* frames since the start */
+#define MIRROR g_TrackCameraMirror /* 1, or -1 on a mirrored course */
+#define TAPE g_TrackCameraReplay   /* goes up with each replay */
 
 /* one camera of the course */
 typedef struct {
@@ -32,14 +32,14 @@ typedef struct {
     s32 x, y, z;        /* for the eye */
     s32 tx, ty, tz;     /* for the point looked at */
     s16 piece, pad2;    /* piece that is drawn around, -1 = the rider's */
-} S800812E4;
+} TrackCamera;
 
-extern s32 sd_comb_800A57C8;
-extern s32 sd_comb_800A57CC;
-extern s32 sd_comb_800A57D0;
-extern s32 sd_comb_800A57D4;
-extern s16 sd_comb_800A57D8;
-extern u16 sd_comb_8009FF40;
+extern s32 g_TrackCameraCount;
+extern s32 g_TrackCameraList;
+extern s32 g_TrackCameraFrame;
+extern s32 g_TrackCameraTime;
+extern s16 g_TrackCameraMirror;
+extern u16 g_TrackCameraReplay;
 extern s32 SAVED_X, SAVED_Y, SAVED_Z;
 extern s16 SAVED_PIECE;
 extern s16 SIDE;
@@ -90,7 +90,7 @@ s32 CAMERA(u8 *r) {
     s32 speed = I32(r, RIDER_SPEED);
     u8 *list = *(u8 **)(r + RIDER_TRICK_LIST);
     s32 seed = list != 0 ? I32(list, 0x14) : 0;
-    S800812E4 *c = (S800812E4 *)sd_comb_800A57CC;
+    TrackCamera *c = (TrackCamera *)g_TrackCameraList;
     s32 i, n, k;
 
     for (i = 0; i < COUNT; i++, c++) {

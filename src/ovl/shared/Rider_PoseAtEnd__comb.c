@@ -9,7 +9,7 @@ extern void Race_StartFrame();
 extern void Race_DrawFrame();
 extern u32 RacePads_Read(void);
 extern s32 RacePads_Swap(u32 pad);
-extern u8 sd_comb_800A5D58;     /* how dark the picture is */
+extern u8 g_EndDarkness;     /* how dark the picture is */
 extern u16 g_ButtonStart;    /* the buttons that go on */
 extern int rand();
 #define FADE Screen_FadeLate
@@ -72,7 +72,7 @@ void Rider_PoseAtEnd(u8 *r, u8 *r2, s32 result) {
         W(r, RIDER_BIG_WORD_KIND) = 11;
         W(r2, RIDER_BIG_WORD_KIND) = 11;
     }
-    sd_comb_800A5D58 = 0;
+    g_EndDarkness = 0;
     Speaker_Say(tune);
     do {
         prev = pad;
@@ -84,7 +84,7 @@ void Rider_PoseAtEnd(u8 *r, u8 *r2, s32 result) {
         if (r2 != NULL) {
             W(r2, RIDER_KEYS) = pad2;
         }
-        FADE((ShWidget *)sd_comb_800A5D0C[0], sd_comb_800A5D58);
+        FADE((ShWidget *)g_DrawTable[0], g_EndDarkness);
         for (i = 0; i < RIDERS; i++) {
             p = &pose[i];
             o = g_Riders[i];

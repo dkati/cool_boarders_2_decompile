@@ -1,8 +1,8 @@
 /* for: bp comb free hp omt sbc1 vs */
 #if defined(OVL_COMB) || defined(OVL_VS)
-#define START_LIGHT sd_comb_800A5B18
+#define START_LIGHT g_StartLightLane
 #else
-#define START_LIGHT sd_omt_8009BD3C
+#define START_LIGHT g_StartLightLane2
 #endif
 #if defined(OVL_COMB) || defined(OVL_HP)
 #define START_VOICE 2          /* tune of the push, the next one follows */
@@ -23,8 +23,8 @@ extern s32 RacePads_Swap(u32 pad);
 extern void SoundQueue_AddEffect();
 extern void Speaker_Say();  /* start a tune */
 extern void START_POSE(u8 *r, s32 pose, s32 a2, s32 from);
-extern void s_comb_800809F4(s16 mode);
-extern void s_comb_800966A8(SVECTOR *r);
+extern void StartLights_ShowGo(s16 mode);
+extern void World_SetTurn(SVECTOR *r);
 
 #ifdef NON_MATCHING
 /* The start of a run for one or two riders. mode 4 shows all of it: they wait
@@ -98,8 +98,8 @@ void Race_ShowStart(u8 *r, u8 *r2, s32 mode) {
         Speaker_Say(START_VOICE + 1);
 #endif
     }
-    s_comb_800809F4(START_LIGHT);
-    s_comb_800966A8((SVECTOR *)(r + RIDER_ROLL));
+    StartLights_ShowGo(START_LIGHT);
+    World_SetTurn((SVECTOR *)(r + RIDER_ROLL));
     START_TURN(r, 0);
     if (r2 != 0) {
         START_TURN(r2, 0);

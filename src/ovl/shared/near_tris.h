@@ -37,9 +37,9 @@ typedef struct {
 
 extern s32 D_8005AB58;             /* how many times to halve near triangles */
 extern s32 D_80058E10, D_80058E18; /* screen size */
-extern s32 sd_comb_800A5AEC;       /* nearer than this is not drawn */
-extern s16 s_comb_80092084(s16 x, s16 y);
-extern s32 s_comb_800920FC(DVECTOR *a, DVECTOR *b, DVECTOR *c);
+extern s32 g_NearestDrawn;       /* nearer than this is not drawn */
+extern s16 NearModel_ClipCode(s16 x, s16 y);
+extern s32 NearModel_IsSmall(DVECTOR *a, DVECTOR *b, DVECTOR *c);
 extern s32 Clip3FP(), Clip3GP(), Clip3FTP(), Clip3GTP();
 extern void *RCpolyFT3(), *RCpolyGT3();
 
@@ -64,11 +64,11 @@ static s32 near_project(SVECTOR *a, SVECTOR *b, SVECTOR *c, u32 *scr, s32 *otz, 
     sz[0] = gte_stsz(1);
     sz[1] = gte_stsz(2);
     sz[2] = gte_stsz(3);
-    if (*otz < sd_comb_800A5AEC) {
+    if (*otz < g_NearestDrawn) {
         return 0;
     }
     if (flag >= 0) {
-        if (s_comb_800920FC(&p[0], &p[1], &p[2]) != -1) {
+        if (NearModel_IsSmall(&p[0], &p[1], &p[2]) != -1) {
             return 2;
         }
         gte_ldsxy3(scr[0], scr[1], scr[2]);
@@ -76,9 +76,9 @@ static s32 near_project(SVECTOR *a, SVECTOR *b, SVECTOR *c, u32 *scr, s32 *otz, 
         return gte_stopz() > 0;
     }
     /* not seen if it is wholly on one side of the view */
-    c0 = s_comb_80092084(p[0].vx, p[0].vy);
-    c1 = s_comb_80092084(p[1].vx, p[1].vy);
-    c2 = s_comb_80092084(p[2].vx, p[2].vy);
+    c0 = NearModel_ClipCode(p[0].vx, p[0].vy);
+    c1 = NearModel_ClipCode(p[1].vx, p[1].vy);
+    c2 = NearModel_ClipCode(p[2].vx, p[2].vy);
     if (c0 != 0 && c1 != 0 && c2 != 0
         && ((c0 & 3) == (c1 & 3) || (c0 & 0xC) == (c1 & 0xC))
         && ((c1 & 3) == (c2 & 3) || (c1 & 0xC) == (c2 & 0xC))

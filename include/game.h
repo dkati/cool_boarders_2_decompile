@@ -122,7 +122,7 @@ extern GameSetup g_SetupBlock;
 extern void File_InitTable(char **names, s32 count);
 extern s32 func_80018F44(void);
 extern s32 State_GoMainMenu(GameState *state, s16 arg1);
-extern s32 func_8001EB28(char *name);  /* load a file into VRAM */
+extern s32 Image_LoadFile(char *name);  /* load a file into VRAM */
 extern void *Heap_Alloc(u32 size);  /* heap alloc */
 extern s32 Heap_Free(void *ptr);   /* heap free */
 

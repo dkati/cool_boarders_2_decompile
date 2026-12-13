@@ -1,8 +1,8 @@
 /* for: sbc2 tm */
-extern s16 sd_omt_8009BD3C;   /* palette order, 1 or 2 */
+extern s16 g_StartLightLane2;   /* palette order, 1 or 2 */
 extern void SoundQueue_AddEffect();
-extern void s_comb_800809F4(s16 mode);
-extern void s_comb_80080938(s16 mode);
+extern void StartLights_ShowGo(s16 mode);
+extern void StartLights_ShowReady(s16 mode);
 extern void Speaker_Say();  /* start a tune */
 extern void Rider_SetPose2(u8 *r, s32 pose, s32 a2, s32 from);
 
@@ -32,16 +32,16 @@ s32 Rider_PushOff(u8 *r, s32 t, s32 hold) {
                 Speaker_Say(1);
 #else
                 Speaker_Say(0);
-                sd_omt_8009BD3C = (*(u16 *)(*(u8 **)(r + RIDER_START) + 0x58) & 1) ? 1 : 2;
-                s_comb_80080938(sd_omt_8009BD3C);
+                g_StartLightLane2 = (*(u16 *)(*(u8 **)(r + RIDER_START) + 0x58) & 1) ? 1 : 2;
+                StartLights_ShowReady(g_StartLightLane2);
 #endif
             }
         }
         Rider_SetPose2(r, 0x61, 1, 0);
     } else if (t < 0x1F) {
         if (t == 0x1E) {
-            s_comb_800809F4(sd_omt_8009BD3C);
-            s_comb_800966A8((SVECTOR *)(r + RIDER_ROLL));
+            StartLights_ShowGo(g_StartLightLane2);
+            World_SetTurn((SVECTOR *)(r + RIDER_ROLL));
             Rider_Push2(r, 0);
             if (who <= 0) {
                 SoundQueue_AddEffect(0x19, 0x80);

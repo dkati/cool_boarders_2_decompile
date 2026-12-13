@@ -11,7 +11,7 @@ extern s32 g_SeenPostCount;
 extern s32 WH_POST();
 extern void Rider_Bounce();
 extern void Rider_SlideAlong();
-extern s32 s_comb_80095588(s16 x, s16 z);
+extern s32 Vector_LengthRounded(s16 x, s16 z);
 
 #ifdef NON_MATCHING
 #define WH_LATE (RIDER_WHO - 0x491E)

@@ -114,3 +114,8 @@ Tricks and points are `Trick_`, what is drawn over the race `Hud_` (and `Text_`,
 run `Run_`, `AfterRun_`, `MatchPanel_`. The events have their own: `Judges_` (half pipe), `Contest_` (big air),
 `Park_` (board park), `TrickPanel_` and `Combo_` (practice), `Champ_` (championship). One jump with its points is a
 `ShTrick`; its places are also in `rider.h` (`TRICK_SPIN`, ...), named after the game's own debug display.
+
+A course is `Course_` (loading its file, its pieces, mirroring, drawing), with `Scenery_` (pictures that move),
+`Waterfall_`, `Flyer_` (the object that flies past), `Sky_`, `Snowfall_` and `TrackCamera_` (the cameras beside the
+course). `NearModel_` draws models that reach past the edges of the view. In the main program, `src/game/race_files.c`
+loads the files of a race and `src/game/files.c` has the CD files, pictures and the heap.

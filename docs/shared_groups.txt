@@ -2,10 +2,10 @@
 # name  instructions  overlays
 Anim_SetPlace 42 bp comb ending free hp main_sel omt sbc1 sbc2 tm vs
 Anim_PlayFrame 41 bp comb ending free hp main_sel omt sbc1 sbc2 tm vs
-s_comb_80078D80 139 bp comb ending free hp omt sbc1 sbc2 tm vs
-s_comb_80078FAC 761 bp comb ending free hp omt sbc1 sbc2 tm vs
-s_comb_80079B90 10 bp comb ending free hp omt sbc1 sbc2 tm vs
-s_comb_8005AEA4 35 bp comb free hp omt sbc1 sbc2 tm vs
+Sky_Create 139 bp comb ending free hp omt sbc1 sbc2 tm vs
+Sky_Draw 761 bp comb ending free hp omt sbc1 sbc2 tm vs
+Sky_Free 10 bp comb ending free hp omt sbc1 sbc2 tm vs
+State_FreeFiles 35 bp comb free hp omt sbc1 sbc2 tm vs
 TimeLimit_Change 22 bp comb free hp omt sbc1 sbc2 tm vs
 RaceClock_Start 9 bp comb free hp omt sbc1 sbc2 tm vs
 RaceClock_Step 9 bp comb free hp omt sbc1 sbc2 tm vs
@@ -13,9 +13,9 @@ Race_SetFrameRate 8 bp comb free hp omt sbc1 sbc2 tm vs
 Screen_Fade 54 bp comb free hp omt sbc1 sbc2 tm vs
 Screen_FadeLate 54 bp comb free hp omt sbc1 sbc2 tm vs
 Screen_DrawBox 48 bp comb free hp omt sbc1 sbc2 tm vs
-s_comb_8005DEE4 41 bp comb free hp omt sbc1 sbc2 tm vs
-s_comb_8005EB18 80 bp comb free hp omt sbc1 sbc2 tm vs
-s_comb_8005EC58 75 bp comb free hp omt sbc1 sbc2 tm vs
+Course_HidesSky 41 bp comb free hp omt sbc1 sbc2 tm vs
+Flyer_Update 80 bp comb free hp omt sbc1 sbc2 tm vs
+Course_IsInFront 75 bp comb free hp omt sbc1 sbc2 tm vs
 Race_TotalPoints 26 bp comb free hp omt sbc1 sbc2 tm vs
 Figure_PlaceAt 19 bp comb free hp omt sbc1 sbc2 tm vs
 RaceSound_Pause 14 bp comb free hp omt sbc1 sbc2 tm vs
@@ -26,15 +26,15 @@ Camera_SetOffsetCopy 19 bp comb free hp omt sbc1 sbc2 tm vs
 Camera_LookAt 33 bp comb free hp omt sbc1 sbc2 tm vs
 Camera_LookDown 40 bp comb free hp omt sbc1 sbc2 tm vs
 Race_ClearFlags 18 bp comb free hp omt sbc1 sbc2 tm vs
-s_comb_80063E24 146 bp comb free hp omt sbc1 sbc2 tm vs
-s_comb_8006406C 10 bp comb free hp omt sbc1 sbc2 tm vs
+Lights_Set 146 bp comb free hp omt sbc1 sbc2 tm vs
+DrawTable_Init 10 bp comb free hp omt sbc1 sbc2 tm vs
 Camera_Init 22 bp comb free hp omt sbc1 sbc2 tm vs
 Rider_PutAtStart 89 bp comb free hp omt sbc1 sbc2 tm vs
 Figure_Start 50 bp comb free hp omt sbc1 sbc2 tm vs
 Figure_TakeRoot 69 bp comb free hp omt sbc1 sbc2 tm vs
 RaceSound_LoadFiles 27 bp comb free hp omt sbc1 sbc2 tm vs
 Figure_Play 142 bp comb free hp omt sbc1 sbc2 tm vs
-s_comb_80065BA0 2 bp comb free hp omt sbc1 sbc2 tm vs
+Race_ClearSpare 2 bp comb free hp omt sbc1 sbc2 tm vs
 Board_SetSpeeds 237 bp comb free hp omt sbc1 sbc2 tm vs
 Rider_PutOnGround 133 bp comb free hp omt sbc1 sbc2 tm vs
 Voices_AreSilent 24 bp comb free hp omt sbc1 sbc2 tm vs
@@ -67,7 +67,7 @@ Rail_PointBeside 151 bp comb free hp omt sbc1 sbc2 tm vs
 Rail_Slide 175 bp comb free hp omt sbc1 sbc2 tm vs
 Walls_Set 19 bp comb free hp omt sbc1 sbc2 tm vs
 Walls_ClearSeenPosts 12 bp comb free hp omt sbc1 sbc2 tm vs
-s_comb_80072194 89 bp comb free hp omt sbc1 sbc2 tm vs
+Line_CrossLine 89 bp comb free hp omt sbc1 sbc2 tm vs
 Lines_Cross 189 bp comb free hp omt sbc1 sbc2 tm vs
 Lines_Cross16 192 bp comb free hp omt sbc1 sbc2 tm vs
 TextMenu_Reset 4 bp comb free hp omt sbc1 sbc2 tm vs
@@ -94,9 +94,9 @@ Hud_DrawFallCount 239 bp comb free hp omt sbc1 sbc2 tm vs
 BigText_DrawInGrid 86 bp comb free hp omt sbc1 sbc2 tm vs
 BigText_DrawLetters 96 bp comb free hp omt sbc1 sbc2 tm vs
 BigText_DrawLetter 97 bp comb free hp omt sbc1 sbc2 tm vs
-s_comb_80079BB8 51 bp comb free hp omt sbc1 sbc2 tm vs
-s_comb_80079C84 278 bp comb free hp omt sbc1 sbc2 tm vs
-s_comb_8007A0DC 10 bp comb free hp omt sbc1 sbc2 tm vs
+Snowfall_Create 51 bp comb free hp omt sbc1 sbc2 tm vs
+Snowfall_Draw 278 bp comb free hp omt sbc1 sbc2 tm vs
+Snowfall_Free 10 bp comb free hp omt sbc1 sbc2 tm vs
 SnowSpray_Create 69 bp comb free hp omt sbc1 sbc2 tm vs
 SnowSpray_Add 268 bp comb free hp omt sbc1 sbc2 tm vs
 SnowSpray_Clear 34 bp comb free hp omt sbc1 sbc2 tm vs
@@ -114,11 +114,11 @@ BigWords_Draw 592 bp comb free hp omt sbc1 sbc2 tm vs
 BigWords_DrawCell 73 bp comb free hp omt sbc1 sbc2 tm vs
 Checkpoint_Draw 123 bp comb free hp omt sbc1 sbc2 tm vs
 Checkpoint_DrawGap 147 bp comb free hp omt sbc1 sbc2 tm vs
-s_comb_8007DBB8 74 bp comb free hp omt sbc1 sbc2 tm vs
-s_comb_8007DCE0 35 bp comb free hp omt sbc1 sbc2 tm vs
-s_comb_8007DD6C 38 bp comb free hp omt sbc1 sbc2 tm vs
-s_comb_8007DE04 37 bp comb free hp omt sbc1 sbc2 tm vs
-s_comb_8007DE98 108 bp comb free hp omt sbc1 sbc2 tm vs
+Course_Progress 74 bp comb free hp omt sbc1 sbc2 tm vs
+Course_Progress5 35 bp comb free hp omt sbc1 sbc2 tm vs
+Course_Progress6 38 bp comb free hp omt sbc1 sbc2 tm vs
+Course_Progress8 37 bp comb free hp omt sbc1 sbc2 tm vs
+Course_Progress9 108 bp comb free hp omt sbc1 sbc2 tm vs
 BoardSound_Start 75 bp comb free hp omt sbc1 sbc2 tm vs
 BoardSound_Stop 9 bp comb free hp omt sbc1 sbc2 tm vs
 BoardSound_Update 335 bp comb free hp omt sbc1 sbc2 tm vs
@@ -130,42 +130,42 @@ Track_Set 22 bp comb free hp omt sbc1 sbc2 tm vs
 Computer_PressButtons 411 bp comb free hp omt sbc1 sbc2 tm vs
 Track_Point 83 bp comb free hp omt sbc1 sbc2 tm vs
 Track_Direction 21 bp comb free hp omt sbc1 sbc2 tm vs
-s_comb_8007F2D4 505 bp comb free hp omt sbc1 sbc2 tm vs
-s_comb_8007FAB8 364 bp comb free hp omt sbc1 sbc2 tm vs
-s_comb_80080068 20 bp comb free hp omt sbc1 sbc2 tm vs
-s_comb_800800B8 430 bp comb free hp omt sbc1 sbc2 tm vs
-s_comb_80080770 17 bp comb free hp omt sbc1 sbc2 tm vs
-s_comb_800807B4 21 bp comb free hp omt sbc1 sbc2 tm vs
-s_comb_80080808 48 bp comb free hp omt sbc1 sbc2 tm vs
-s_comb_800808C8 28 bp comb free hp omt sbc1 sbc2 tm vs
-s_comb_80080938 47 bp comb free hp omt sbc1 sbc2 tm vs
-s_comb_800809F4 47 bp comb free hp omt sbc1 sbc2 tm vs
-s_comb_80080AB0 178 bp comb free hp omt sbc1 sbc2 tm vs
-s_comb_80080D78 152 bp comb free hp omt sbc1 sbc2 tm vs
-s_comb_80080FD8 59 bp comb free hp omt sbc1 sbc2 tm vs
-s_comb_800810C4 48 bp comb free hp omt sbc1 sbc2 tm vs
-s_comb_80081184 59 bp comb free hp omt sbc1 sbc2 tm vs
-s_comb_800910E0 42 bp comb free hp omt sbc1 sbc2 tm vs
-s_comb_80091188 38 bp comb free hp omt sbc1 sbc2 tm vs
+Waterfall_Draw 505 bp comb free hp omt sbc1 sbc2 tm vs
+Waterfall_SetUp 364 bp comb free hp omt sbc1 sbc2 tm vs
+Course_Mirror 20 bp comb free hp omt sbc1 sbc2 tm vs
+Model_Mirror 430 bp comb free hp omt sbc1 sbc2 tm vs
+Course_MirrorPieces 17 bp comb free hp omt sbc1 sbc2 tm vs
+Course_MirrorWalls 21 bp comb free hp omt sbc1 sbc2 tm vs
+Scenery_ScrollStrip 48 bp comb free hp omt sbc1 sbc2 tm vs
+StartLights_Save 28 bp comb free hp omt sbc1 sbc2 tm vs
+StartLights_ShowReady 47 bp comb free hp omt sbc1 sbc2 tm vs
+StartLights_ShowGo 47 bp comb free hp omt sbc1 sbc2 tm vs
+Flyer_SetUp 178 bp comb free hp omt sbc1 sbc2 tm vs
+Flyer_Draw 152 bp comb free hp omt sbc1 sbc2 tm vs
+Scenery_ScrollDown 59 bp comb free hp omt sbc1 sbc2 tm vs
+Scenery_ScrollLeft 48 bp comb free hp omt sbc1 sbc2 tm vs
+Scenery_NextPicture 59 bp comb free hp omt sbc1 sbc2 tm vs
+Vector_FromAngles 42 bp comb free hp omt sbc1 sbc2 tm vs
+Vector_ToAngles 38 bp comb free hp omt sbc1 sbc2 tm vs
 s_comb_80091220 129 bp comb free hp omt sbc1 sbc2 tm vs
-s_comb_80091424 23 bp comb free hp omt sbc1 sbc2 tm vs
+Pack_Open 23 bp comb free hp omt sbc1 sbc2 tm vs
 s_comb_80091480 76 bp comb free hp omt sbc1 sbc2 tm vs
-s_comb_800915B0 693 bp comb free hp omt sbc1 sbc2 tm vs
-s_comb_80092084 30 bp comb free hp omt sbc1 sbc2 tm vs
-s_comb_800920FC 107 bp comb free hp omt sbc1 sbc2 tm vs
-s_comb_800922A8 713 bp comb free hp omt sbc1 sbc2 tm vs
-s_comb_80092DCC 690 bp comb free hp omt sbc1 sbc2 tm vs
-s_comb_80093894 419 bp comb free hp omt sbc1 sbc2 tm vs
-s_comb_80093F20 708 bp comb free hp omt sbc1 sbc2 tm vs
-s_comb_80094A30 646 bp comb free hp omt sbc1 sbc2 tm vs
-s_comb_80095448 50 bp comb free hp omt sbc1 sbc2 tm vs
-s_comb_80095510 4 bp comb free hp omt sbc1 sbc2 tm vs
+NearModel_Draw 693 bp comb free hp omt sbc1 sbc2 tm vs
+NearModel_ClipCode 30 bp comb free hp omt sbc1 sbc2 tm vs
+NearModel_IsSmall 107 bp comb free hp omt sbc1 sbc2 tm vs
+NearModel_DrawTF3L 713 bp comb free hp omt sbc1 sbc2 tm vs
+NearModel_DrawTG3L 690 bp comb free hp omt sbc1 sbc2 tm vs
+NearModel_DrawNG3 419 bp comb free hp omt sbc1 sbc2 tm vs
+NearModel_DrawTNG3 708 bp comb free hp omt sbc1 sbc2 tm vs
+NearModel_DrawTNF3 646 bp comb free hp omt sbc1 sbc2 tm vs
+NearModel_SetClip 50 bp comb free hp omt sbc1 sbc2 tm vs
+NearModel_SetNearest 4 bp comb free hp omt sbc1 sbc2 tm vs
 s_comb_80095520 4 bp comb free hp omt sbc1 sbc2 tm vs
-s_comb_80095530 22 bp comb free hp omt sbc1 sbc2 tm vs
-s_comb_80095588 26 bp comb free hp omt sbc1 sbc2 tm vs
-s_comb_800955F0 67 bp comb free hp omt sbc1 sbc2 tm vs
-s_comb_800956FC 252 bp comb free hp omt sbc1 sbc2 tm vs
-s_comb_80095AEC 102 bp comb free hp omt sbc1 sbc2 tm vs
+Vector_Length 22 bp comb free hp omt sbc1 sbc2 tm vs
+Vector_LengthRounded 26 bp comb free hp omt sbc1 sbc2 tm vs
+Vector_Between 67 bp comb free hp omt sbc1 sbc2 tm vs
+Line_CrossPlane 252 bp comb free hp omt sbc1 sbc2 tm vs
+Text_FromNumber 102 bp comb free hp omt sbc1 sbc2 tm vs
 Text_SetPage 39 bp comb free hp omt sbc1 sbc2 tm vs
 Text_DrawLetters 92 bp comb free hp omt sbc1 sbc2 tm vs
 Text_Draw 37 bp comb free hp omt sbc1 sbc2 tm vs
@@ -174,15 +174,15 @@ Font_ClearAll 29 bp comb free hp omt sbc1 sbc2 tm vs
 Font_AddTim 78 bp comb free hp omt sbc1 sbc2 tm vs
 Font_SetColor 12 bp comb free hp omt sbc1 sbc2 tm vs
 Font_SetColorMode 21 bp comb free hp omt sbc1 sbc2 tm vs
-s_comb_800962A0 92 bp comb free hp omt sbc1 sbc2 tm vs
-s_comb_80096410 92 bp comb free hp omt sbc1 sbc2 tm vs
-s_comb_80096580 74 bp comb free hp omt sbc1 sbc2 tm vs
-s_comb_800966A8 81 bp comb free hp omt sbc1 sbc2 tm vs
+World_TurnBackLong 92 bp comb free hp omt sbc1 sbc2 tm vs
+World_TurnBack 92 bp comb free hp omt sbc1 sbc2 tm vs
+World_Turn 74 bp comb free hp omt sbc1 sbc2 tm vs
+World_SetTurn 81 bp comb free hp omt sbc1 sbc2 tm vs
 RacePads_SetButtons 50 bp comb free hp omt sbc1 sbc2 tm vs
-s_comb_800968B4 272 bp comb free hp omt sbc1 sbc2 tm vs
+Model_SetUpPackets 272 bp comb free hp omt sbc1 sbc2 tm vs
 Draw_AddSprite 33 bp comb free hp omt sbc1 sbc2 tm vs
 Draw_AddMode 28 bp comb free hp omt sbc1 sbc2 tm vs
-s_comb_80096DE8 112 bp comb free hp omt sbc1 sbc2 tm vs
+Image_LoadSprite 112 bp comb free hp omt sbc1 sbc2 tm vs
 Parts_Init 51 bp comb free hp omt sbc1 sbc2 tm vs
 Anim_DoKey 378 bp comb free hp omt sbc1 sbc2 tm vs
 Parts_Find 22 bp comb free hp omt sbc1 sbc2 tm vs
@@ -195,7 +195,7 @@ Anim_PlayFrameBack 41 bp comb free hp omt sbc1 sbc2 tm vs
 Anim_DoKeyBack 275 bp comb free hp omt sbc1 sbc2 tm vs
 Race_StartFrame 38 bp comb free hp omt sbc1 sbc2 tm
 Screen_SetLayout 125 bp comb free hp omt sbc1 sbc2 tm
-s_comb_8005E9E0 78 bp comb free hp omt sbc1 sbc2 tm
+Scenery_Move 78 bp comb free hp omt sbc1 sbc2 tm
 Camera_Smooth 124 bp comb free omt sbc1 sbc2 tm vs
 Rider_MirrorPictures 118 bp comb free hp omt sbc1 tm vs
 Speaker_Say 17 comb free hp omt sbc1 sbc2 tm vs
@@ -207,16 +207,16 @@ Ground_Find 61 bp comb free hp omt sbc1 sbc2 vs
 Walls_Init 83 comb free hp omt sbc1 sbc2 tm vs
 RacePads_Read 45 bp free hp omt sbc1 sbc2 tm vs
 Hud_DrawClock 480 bp comb free hp omt sbc1 sbc2 vs
-s_comb_8007891C 2 bp comb free omt sbc1 sbc2 tm vs
+Race_ClearEvent 2 bp comb free omt sbc1 sbc2 tm vs
 SnowSpray_Draw 352 bp comb free hp omt sbc1 sbc2 tm
-s_comb_8005DF88 84 bp comb free hp omt sbc1 vs
-s_comb_8005E0D8 435 bp comb free hp omt sbc1 tm
+Course_Draw 84 bp comb free hp omt sbc1 vs
+Course_DrawPiece 435 bp comb free hp omt sbc1 tm
 RaceSound_Resume 17 bp comb free hp sbc2 tm vs
 Hud_DrawTimeLeft 21 bp comb free omt sbc1 sbc2 vs
 Trick_GetName 128 bp comb free omt sbc1 sbc2 vs
 RacePads_Swap 2 bp free hp omt sbc1 sbc2 tm
 Hud_DrawBest 60 comb free hp omt sbc1 tm vs
-s_comb_80081270 29 bp comb free hp omt tm vs
+TrackCamera_Start 29 bp comb free hp omt tm vs
 Records_DrawArrows 59 bp comb free hp omt tm vs
 Figure_Init 108 bp comb hp omt sbc1 tm
 Hud_DrawJumpPoints 40 comb free hp omt sbc1 tm
@@ -293,7 +293,7 @@ Race_Run 265 bp omt sbc1
 Rider_MoveOnGround2 840 bp omt sbc1
 Rider_HitWalls2 334 omt sbc1 tm
 Rider_PutBack2 110 omt sbc1 tm
-s_bp_8007F4C8 5893 bp omt tm
+TrackCamera_Move2 5893 bp omt tm
 Race_DrawFrame 114 free hp omt
 Rider_Draw 143 comb free vs
 Rider_RefreshParts 16 comb free vs
@@ -313,7 +313,7 @@ Rider_GetSlope 90 comb free vs
 Rider_JumpUp 25 comb free vs
 Rider_Push 101 comb free vs
 Rider_PushCopy 101 comb free vs
-s_comb_80063714 390 comb free vs
+Course_Load 390 comb free vs
 Rider_ClearState 79 comb free vs
 Rider_Init 494 comb free vs
 Rider_SaveState 30 comb free vs
@@ -332,7 +332,7 @@ RunRecord_Start 110 comb free vs
 RunRecord_Save 20 comb free vs
 RunRecord_Load 20 comb free vs
 Rider_WaitToPush 109 comb free vs
-s_comb_800812E4 5893 comb free vs
+TrackCamera_Move 5893 comb free vs
 Contest_Rank 98 comb omt sbc1
 Contest_SpaceBar 91 comb omt sbc1
 Contest_ShowResults 189 comb omt sbc1
@@ -343,7 +343,7 @@ Hud_DrawScore 208 free omt sbc1
 Rider_LeaveCourse2 80 omt sbc1 tm
 Camera_FollowFar2 227 bp tm
 Camera_FollowFar2 206 omt sbc1
-s_bp_8006268C 373 hp omt
+Course_Load2 373 hp omt
 Rider_SetMatrices2 75 bp tm
 Hud_DrawScore2 181 bp sbc2
 Rider_CrossLines2 436 omt sbc1
@@ -424,7 +424,7 @@ SixScores_DrawScore 168 omt sbc1
 SixScores_DrawTotal 116 omt sbc1
 BigAirRecords_Run 95 main_sel omt
 Contest_Clear 45 sbc1 sbc2
-s_sbc2_8006684C 65 sbc2 tm
+RaceSound_LoadForCourse 65 sbc2 tm
 ParkRecords_DrawGrade 246 mode_sel tm
 # by hand (their data had no shared name, see step 161)
 Hud_DrawSpeedUnit 19 bp comb free hp omt sbc1 sbc2 tm vs
@@ -498,12 +498,12 @@ Race_Run 275 vs
 Race_Start2 230 free
 Race_Start2 184 hp
 Race_Start2 161 tm
-s_bp_8006268C 278 sbc2
-s_bp_8006268C 409 tm
-s_bp_80062D38 14 comb hp sbc2
+Course_Load2 278 sbc2
+Course_Load2 409 tm
+Course_FreeParts 14 comb hp sbc2
 Hud_FreePictures 14 free tm vs
-s_bp_80063080 203 comb free sbc2 tm vs
-s_bp_80063080 203 hp
+Course_SetUpParts 203 comb free sbc2 tm vs
+Course_SetUpParts 203 hp
 Rider_FillStart2 271 free
 Rider_FillStart2 250 sbc1
 Rider_FillStart2 281 sbc2
@@ -560,9 +560,9 @@ Race_DrawFrame 100 bp
 Race_DrawFrame 162 vs
 Rider_DrawView 265 bp
 Rider_DrawView 356 vs
-s_comb_8005DF88 92 sbc2
-s_comb_8005DF88 144 tm
-s_comb_8005E0D8 464 sbc2
+Course_Draw 92 sbc2
+Course_Draw 144 tm
+Course_DrawPiece 464 sbc2
 Hud_DrawSigns 50 bp
 Hud_DrawSigns 103 vs
 Race_BumpRiders 215 sbc2
@@ -577,8 +577,8 @@ Rider_SetName 18 sbc2
 Camera_NextView 27 sbc2
 Camera_Smooth 124 hp
 Race_Start 173 sbc2
-s_comb_80063D2C 30 bp sbc1 sbc2
-s_comb_80063D2C 2 tm
+Course_AllocParts 30 bp sbc1 sbc2
+Course_AllocParts 2 tm
 Rider_Init 495 sbc2
 Figure_Init 74 sbc2
 Rider_Move 3499 bp
@@ -635,9 +635,9 @@ Rider_PutBack 103 hp
 Rider_PutBack 103 vs
 Hud_SetPicture 77 bp comb free hp omt sbc1 sbc2 tm vs
 Hud_DrawDemoPicture 20 bp comb free hp omt sbc1 sbc2 tm vs
-s_comb_8007891C 20 hp
+Race_ClearEvent 20 hp
 SnowSpray_Draw 352 vs
-s_comb_800812E4 5893 hp
+TrackCamera_Move 5893 hp
 CourseRecords_Run 111 main_sel
 CourseRecords_Draw 352 main_sel
 Records_DrawRow 264 mode_sel
@@ -659,7 +659,7 @@ RunName_Enter 713 omt
 RunName_Enter 676 tm
 EndMenu_Draw 317 tm
 RetiredMenu_Run 799 hp
-s_free_80063850 22 free vs
+Course_FreePartsAndCopies 22 free vs
 Figure_InitRider 40 free
 Figure_InitRider 15 vs
 Hud_DrawScore 244 comb

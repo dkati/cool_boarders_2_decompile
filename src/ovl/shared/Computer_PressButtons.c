@@ -1,5 +1,5 @@
-extern s32 sd_comb_800A4D84[8]; /* last place of each rider */
-extern s32 sd_comb_800A4DA4[8];
+extern s32 g_ComputerLastX[8]; /* last place of each rider */
+extern s32 g_ComputerLastZ[8];
 extern s16 g_BlockedSide[8]; /* last side the rider was blocked on */
 extern s16 g_GivesWay[8]; /* whether the rider gives way */
 typedef struct {
@@ -23,9 +23,9 @@ s32 Computer_PressButtons(s32 who, s16 node, s32 x, s32 z, s32 a4, s16 ang, s32 
     s32 dx, dz, d, e, dir;
     s16 moved, a, b;
 
-    moved = Track_Direction(sd_comb_800A4D84[who], sd_comb_800A4DA4[who], x, z);
-    sd_comb_800A4D84[who] = x;
-    sd_comb_800A4DA4[who] = z;
+    moved = Track_Direction(g_ComputerLastX[who], g_ComputerLastZ[who], x, z);
+    g_ComputerLastX[who] = x;
+    g_ComputerLastZ[who] = z;
     if (air != 0) {
         return 0;
     }

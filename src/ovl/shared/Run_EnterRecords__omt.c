@@ -7,8 +7,8 @@ typedef struct {
     u8 pad[2];
 } S8008BAC8_HE;                /* one ranking entry (12 bytes) */
 extern s32 g_SaveNeeded;         /* save data changed */
-extern s32 func_8001DAD4();
-extern s32 func_8001E968(char *name, void **out, s32 high);
+extern s32 Records_FindPointsPlace();
+extern s32 File_Load(char *name, void **out, s32 high);
 extern s32 Heap_Free(void *ptr);
 extern void Sound_PlayPhraseOn();
 extern void Music_Play();
@@ -50,7 +50,7 @@ s32 Run_EnterRecords(s32 who, s32 board, s32 kind, u32 v, u8 *name0, u8 *name1) 
 
     names[0] = name0;
     names[1] = name1;
-    rank = func_8001DAD4(rec, v);
+    rank = Records_FindPointsPlace(rec, v);
 #ifdef OVL_HP
     if (*(u32 *)(rec + 0x24) < trick) {
 #else
@@ -84,7 +84,7 @@ s32 Run_EnterRecords(s32 who, s32 board, s32 kind, u32 v, u8 *name0, u8 *name1) 
         *(u32 *)e->name = 0x40404040;
         e->board = board;
         e->kind = kind;
-        func_8001E968(NAME_FILE, &file, 0);
+        File_Load(NAME_FILE, &file, 0);
         Music_Play(0x12, 2);
 #ifdef OVL_HP
         Sound_PlayPhraseOn(0x20000, 0x3B);

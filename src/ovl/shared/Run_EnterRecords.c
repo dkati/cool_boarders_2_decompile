@@ -25,9 +25,9 @@ extern s16 D_800570F0;
 extern u8 sd_comb_800A5B08[];  /* last entered name */
 extern char sd_comb_80099B5C[]; /* name-entry screen file */
 extern char sd_comb_80099B70[]; /* bonus screen file */
-extern s32 func_8001DA98();
-extern s32 func_8001DAD4();
-extern s32 func_8001E968(char *name, void **out, s32 high);
+extern s32 Records_FindTimePlace();
+extern s32 Records_FindPointsPlace();
+extern s32 File_Load(char *name, void **out, s32 high);
 extern void Sound_PlayPhraseOn();
 extern void Music_Play();
 extern void Music_Stop();
@@ -71,9 +71,9 @@ s32 Run_EnterRecords(s32 who, u8 board, u8 kind, s32 v0, s32 v1, s32 v2, u32 *ti
         r.before[0] = Bits_Count(D_80057108[0]);
         r.before[1] = Bits_Count(D_80057108[1]);
         r.before[2] = Bits_Count(D_8005710C);
-        r.rank[0] = func_8001DA98(tbl[0], v0);
-        r.rank[1] = func_8001DAD4(tbl[1], v1);
-        r.rank[2] = func_8001DAD4(tbl[2], v2);
+        r.rank[0] = Records_FindTimePlace(tbl[0], v0);
+        r.rank[1] = Records_FindPointsPlace(tbl[1], v1);
+        r.rank[2] = Records_FindPointsPlace(tbl[2], v2);
         if (r.rank[0] >= 0) {
             first = 0;
         } else if (r.rank[1] >= 0) {
@@ -140,8 +140,8 @@ s32 Run_EnterRecords(s32 who, u8 board, u8 kind, s32 v0, s32 v1, s32 v2, u32 *ti
             e->board = board;
             e->kind = kind;
         }
-        func_8001E968(sd_comb_80099B5C, &file, 0);
-        func_8001E968(sd_comb_80099B70, &bonus, 0);
+        File_Load(sd_comb_80099B5C, &file, 0);
+        File_Load(sd_comb_80099B70, &bonus, 0);
         Music_Play(0x12, 2);
         Sound_PlayPhraseOn(0x20000, 0x17);
         e = &tbl[first][r.rank[first]];

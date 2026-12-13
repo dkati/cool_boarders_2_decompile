@@ -1,5 +1,5 @@
 #define W(o) (*(s32 *)(r + (o)))
-extern s32 sd_comb_80099ED0;      /* ordering-table shift */
+extern s32 g_DepthShift;      /* ordering-table shift */
 extern s32 g_RiderSizes[];        /* model scale per size */
 extern void Rider_RefreshParts();
 extern void Shadow_Draw();
@@ -25,7 +25,7 @@ void Rider_Draw(ShGsOT *ot, u8 *r, s32 size) {
     u8 *o;
 
     save = *(MATRIX *)(r + RIDER_MATRIX);
-    shift = sd_comb_80099ED0 + 3;
+    shift = g_DepthShift + 3;
     memset(&s, 0, sizeof(s));
     s.vx = g_RiderSizes[size];
     s.vy = g_RiderSizes[size];

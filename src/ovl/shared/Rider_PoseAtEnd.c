@@ -10,7 +10,7 @@ extern void Race_StartFrame();
 extern void Race_DrawFrame();
 extern u32 RacePads_Read(void);
 extern s32 RacePads_Swap(u32 pad);
-extern u8 sd_comb_800A5D58;     /* how dark the picture is */
+extern u8 g_EndDarkness;     /* how dark the picture is */
 #if defined(OVL_SBC1) || defined(OVL_SBC2) || defined(OVL_TM)
 #define TIMED_POSE
 extern u16 g_ButtonStart;    /* the buttons that go on */
@@ -86,7 +86,7 @@ void Rider_PoseAtEnd(u8 *r, u8 *r2) {
         pose[i].step = 1;
     }
     W(r, RIDER_END_SIGN) = 0;
-    sd_comb_800A5D58 = 0;
+    g_EndDarkness = 0;
     Speaker_Say(TUNE);
 #ifdef TIMED_POSE
     pad = 0;
@@ -102,7 +102,7 @@ void Rider_PoseAtEnd(u8 *r, u8 *r2) {
         if (r2 != NULL) {
             W(r2, RIDER_KEYS) = other;
         }
-        FADE((ShWidget *)sd_comb_800A5D0C[0], sd_comb_800A5D58);
+        FADE((ShWidget *)g_DrawTable[0], g_EndDarkness);
         for (i = 0; i < RIDERS; i++) {
             p = &pose[i];
             o = g_Riders[i];
@@ -119,11 +119,11 @@ void Rider_PoseAtEnd(u8 *r, u8 *r2) {
         if (((pad ^ prev) & pad & g_ButtonStart) != 0 && time < 180) {
             time = 180;
         }
-        if (sd_comb_800A5D58 == 0xFF) {
+        if (g_EndDarkness == 0xFF) {
             break;
         }
         if (time >= 180) {
-            sd_comb_800A5D58 = sd_comb_800A5D58 + 5 < 0x100 ? sd_comb_800A5D58 + 5 : 0xFF;
+            g_EndDarkness = g_EndDarkness + 5 < 0x100 ? g_EndDarkness + 5 : 0xFF;
         }
     }
 #else

@@ -13,7 +13,7 @@ extern void Trick_Clear();
 void RunRecord_Start2(u8 *r, u16 *start, u8 *saved) {
     u8 *rec = r + RIDER_RECORD;
     s16 mode = g_Race->course;
-    s32 *part = (s32 *)sd_comb_800A5AE0;
+    s32 *part = (s32 *)g_SectionTimes;
     s32 i, j;
 
     W(RIDER_FRAMES) = 0;

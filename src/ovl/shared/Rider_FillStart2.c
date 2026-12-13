@@ -13,7 +13,7 @@ extern S80063510_D sd_bp_800960D8; /* speed percent per course */
 #define START_KINDS g_RiderSkills2
 #endif
 extern u8 START_KINDS[];     /* 16 bytes per rider kind */
-extern s32 sd_bp_80097BA8;
+extern s32 g_HardMode2;
 extern void *Heap_Alloc(u32 size);
 extern s16 Board_SetSpeeds();
 extern void Figure_Init();
@@ -44,8 +44,8 @@ void Rider_FillStart2(u8 *rec, s32 a1, s32 kind, s32 slot, s32 fixed, s32 a5, s3
         neg = -k;
         k = ~k;
     }
-    v = tc.v[sd_bp_80097BA8][course][k];
-    spd = tb.v[sd_bp_80097BA8][course][k];
+    v = tc.v[g_HardMode2][course][k];
+    spd = tb.v[g_HardMode2][course][k];
     *(s16 *)(rec + 0) = 1;
     rec[2] = 0xFF;
     *(u8 **)(rec + 0x54) = START_KINDS + k * 0x10;

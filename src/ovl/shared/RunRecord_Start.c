@@ -13,7 +13,7 @@ extern void bzero();
 void RunRecord_Start(void *p, u16 *a1, u8 *save) {
     u8 *buf = (u8 *)p + RIDER_RECORD;
     s16 course = g_Race->course;
-    s32 *part = (s32 *)sd_comb_800A5AE0;
+    s32 *part = (s32 *)g_SectionTimes;
     s32 i;
     s32 j;
 

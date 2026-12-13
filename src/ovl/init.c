@@ -52,7 +52,7 @@ void func_8005AC00(void) {
     s32 i;
 
     SetDispMask(1);
-    func_8001EB28(D_8005CBC8);
+    Image_LoadFile(D_8005CBC8);
     SetDefDrawEnv(&draw, 0, 0, 320, 240);
     draw.dtd = 0;
     draw.dfe = 1;
@@ -282,7 +282,7 @@ typedef struct {
 } Particle;
 
 extern s32 Pad_Read(s32 port, u8 *info); /* read pad */
-extern s32 func_8001E968(char *name, void **out, s32 high); /* load a file */
+extern s32 File_Load(char *name, void **out, s32 high); /* load a file */
 extern s32 Heap_Free(void *ptr); /* heap free */
 extern void Sound_LoadFromMemory(); /* sound: load a VAB */
 extern void Sound_PlayPhraseOn(); /* sound: key on */
@@ -340,7 +340,7 @@ s32 func_8005B694(s32 skippable) {
     DR_TPAGE *tp;
     u_long *o;
 
-    func_8001E968(D_8005CBDC, (void **)&dat, 0);
+    File_Load(D_8005CBDC, (void **)&dat, 0);
     buf = 0;
     prev = -1;
     frame = 0;
@@ -357,7 +357,7 @@ s32 func_8005B694(s32 skippable) {
     func_8005C7C0();
     parts = Heap_Alloc(0x1400);
     dur = func_8005C2A4(parts, &kind, 320);
-    func_8001E968(D_8005CBF0, &vb, 0);
+    File_Load(D_8005CBF0, &vb, 0);
     Sound_LoadFromMemory(0, -1, vb, 0);
     SetDefDrawEnv(&draw, 0, 0, 640, 480);
     draw.r0 = draw.g0 = draw.b0 = 0;

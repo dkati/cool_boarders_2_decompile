@@ -16,7 +16,7 @@ extern u8 ARROW_PLACE[];
 extern u16 g_ButtonR1, g_ButtonR2, g_ButtonL1, g_ButtonL2; /* the four shoulder buttons */
 extern s32 g_StartZone;
 extern s32 g_StartZone2;
-extern s32 sd_comb_800A5EF8;
+extern s32 g_NearestWanted;
 extern s16 Board_SetSpeeds();
 extern s32 Rider_PutOnGround();
 extern void Camera_SetView();
@@ -75,7 +75,7 @@ void Rider_Init(u8 *r, u8 *cam, s32 back, s16 a3, s32 side, s32 b5) {
     *(s32 *)(r + 0x1A8) = 0;
     *(s32 *)(r + RIDER_COORD) = 0;
     *(u8 **)(r + RIDER_CAMERA) = cam;
-    sd_comb_800A5EF8 = 0;
+    g_NearestWanted = 0;
     GsInitCoordinate2(NULL, cam + 0x34);
     Camera_SetView(r, 0);
     GsSetRefView2(cam + 0xC);

@@ -1,18 +1,18 @@
 /* for: bp comb free hp omt sbc1 sbc2 tm */
 #if defined(OVL_FREE) || defined(OVL_HP) || defined(OVL_OMT)
-#define SKY_COLOURS sd_free_800981BC
+#define SKY_COLOURS g_BackColours2
 #define SLOW_REPLAY
 #else
-#define SKY_COLOURS sd_comb_8009A2D8
+#define SKY_COLOURS g_BackColours
 #endif
-extern u8 SKY_COLOURS[][8]; /* sky colour of each course */
+extern u8 SKY_COLOURS[][8]; /* what the screen is cleared with, on each course */
 extern s32 g_RefreshesPerFrame; /* screen refreshes per frame */
-extern s16 sd_comb_800A4A14[10];
-extern s16 sd_comb_800A4A3C;
+extern s16 g_ScreenLayout[10];
+extern s16 g_BackCourse;
 extern u8 *g_Riders[3];
 extern void Hud_DrawSigns();
 extern s32 Rider_DrawView();
-extern void s_comb_80080808();
+extern void Scenery_ScrollStrip();
 extern void Screen_DrawBox(ShWidget *w, s32 a1, RECT *r, u8 cr, u8 cg, u8 cb);
 extern void GsSwapDispBuff();
 extern void GsSetOffset();
@@ -25,11 +25,11 @@ void Race_DrawFrame(s32 paused, s32 mode, s32 draw) {
     s32 view;
     u8 *c;
 
-    Hud_DrawSigns(sd_comb_800A5D0C[0], g_Riders[0], paused, mode);
-    view = Rider_DrawView((s32)sd_comb_800A5D0C[0], 0, paused, mode, draw);
+    Hud_DrawSigns(g_DrawTable[0], g_Riders[0], paused, mode);
+    view = Rider_DrawView((s32)g_DrawTable[0], 0, paused, mode, draw);
 #ifndef OVL_BP
     if (paused == mode) {
-        s_comb_80080808();
+        Scenery_ScrollStrip();
     }
 #endif
 #ifdef SLOW_REPLAY
@@ -40,15 +40,15 @@ void Race_DrawFrame(s32 paused, s32 mode, s32 draw) {
     VSync(g_RefreshesPerFrame);
     ResetGraph(1);
     GsSwapDispBuff();
-    GsSetOffset(sd_comb_800A4A14[0], sd_comb_800A4A14[1]);
-    GsSetClip(&sd_comb_800A4A14[2]);
+    GsSetOffset(g_ScreenLayout[0], g_ScreenLayout[1]);
+    GsSetClip(&g_ScreenLayout[2]);
     if (view == -1) {
-        c = SKY_COLOURS[sd_comb_800A4A3C];
-        GsSortClear(c[0], c[1], c[2], sd_comb_800A5D0C[0]);
+        c = SKY_COLOURS[g_BackCourse];
+        GsSortClear(c[0], c[1], c[2], g_DrawTable[0]);
     } else {
-        Screen_DrawBox((ShWidget *)sd_comb_800A5D0C[0], 0, (RECT *)&sd_comb_800A4A14[2], 0, 0, 0);
+        Screen_DrawBox((ShWidget *)g_DrawTable[0], 0, (RECT *)&g_ScreenLayout[2], 0, 0, 0);
     }
-    DrawOTag((u_long *)(sd_comb_800A5D0C[0]->org + 0x7FF));
+    DrawOTag((u_long *)(g_DrawTable[0]->org + 0x7FF));
     Speech_Update();
     SoundQueue_Play();
 }

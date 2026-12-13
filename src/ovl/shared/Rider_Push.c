@@ -1,6 +1,6 @@
 #define H(o) (*(s16 *)((u8 *)p + (o)))
 #define W(o) (*(s32 *)((u8 *)p + (o)))
-extern void s_comb_80096580();
+extern void World_Turn();
 
 #ifdef NON_MATCHING
 /* Push the rider sideways in direction dir (0-3), turned by the rider's
@@ -33,7 +33,7 @@ void Rider_Push(void *p, s32 dir) {
     v.vx = x;
     v.vy = 0;
     v.vz = z;
-    s_comb_80096580(&v, &v);
+    World_Turn(&v, &v);
     W(RIDER_PUSH) += v.vx * 0x3840;
     W(RIDER_PUSH + 0x4) += v.vy * 0x3840;
     W(RIDER_PUSH + 0x8) += v.vz * 0x3840;

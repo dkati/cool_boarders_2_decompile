@@ -40,7 +40,7 @@ void Rider_SetPose(u8 *r, s32 pose, s32 a2, s32 from) {
     *(s32 *)(q + 0x18) = 0;
     *(s32 *)(q + 0x54) = 0;
     *(s32 *)(q + 0x50) = 0;
-    s_comb_800966A8((SVECTOR *)(r + RIDER_ROLL));
+    World_SetTurn((SVECTOR *)(r + RIDER_ROLL));
     Rider_FindGround(r);
     if (from == -1) {
         vx = ((W(RIDER_VELOCITY) >> 4) / 30) >> 6;

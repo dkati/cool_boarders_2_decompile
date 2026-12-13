@@ -481,7 +481,7 @@ static void _rider_scores(u8 *r, S80065F5C *w) {
     }
 #else
 #ifdef OVL_TM
-    if (Park_CheckTrick(sd_comb_800A5D0C[0], t, w->pad) == -1) {
+    if (Park_CheckTrick(g_DrawTable[0], t, w->pad) == -1) {
         TimeLimit_Change(0x2710, 1);
     } else if (tune >= 0) {
         tune = 8;
@@ -1048,7 +1048,7 @@ s32 Rider_Move(u8 *r, s32 pad, s32 scale) {
     I32(r, RIDER_LAST_FALL) = FALL_LEFT;
     I16(r, RIDER_ROLL) = 0;
     I16(r, RIDER_PITCH) = 0;
-    s_comb_800966A8((SVECTOR *)(r + RIDER_ROLL));
+    World_SetTurn((SVECTOR *)(r + RIDER_ROLL));
     w->now = POSE;
     if (w->now >= 0x2C) {
         w->now -= 0x2A;

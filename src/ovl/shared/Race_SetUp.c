@@ -1,13 +1,13 @@
 /* for: bp comb free hp omt sbc1 tm */
 #if defined(OVL_COMB) || defined(OVL_FREE)
-#define RS_CAMS sd_comb_8009FFB8
+#define RS_CAMS g_Cameras
 #define RS_RECS 4
 #define RS_FFB0 0
 #define RS_SIZE g_RiderSizes
-extern void *sd_comb_800A4A0C[1][2];
-extern void *sd_comb_8009FFB8[RIDERS];
-#define RS_BUFS sd_comb_800A4A0C
-extern s16 D_80010CE4[];
+extern void *g_DrawTableMemory[1][2];
+extern void *g_Cameras[RIDERS];
+#define RS_BUFS g_DrawTableMemory
+extern s16 g_GoofyRiders[];
 extern void Rider_Init(u8 *r, u8 *cam, s32 back, s16 a3, s32 side, s32 b5);
 extern void Rider_Restart(u8 *r, u8 *rec, s32 reset, s32 from);
 #else
@@ -19,8 +19,8 @@ extern void Rider_Restart(u8 *r, u8 *rec, s32 reset, s32 from);
 #define RS_FFB0 -1
 #endif
 #define RS_SIZE g_RiderSizes2
-#define RS_BUFS sd_bp_8009E928
-extern void *sd_bp_8009E928[1][2];
+#define RS_BUFS g_DrawTableMemory2
+extern void *g_DrawTableMemory2[1][2];
 extern void *g_Cameras2[1];
 extern void Rider_Init2(u8 *r, u8 *cam, s32 back, s16 a3, s32 side, s32 b5);
 extern void Rider_Restart2(u8 *r, u8 *rec, s32 reset, s32 from);
@@ -28,7 +28,7 @@ extern void Rider_Restart2(u8 *r, u8 *rec, s32 reset, s32 from);
 #ifdef OVL_COMB
 extern void Rider_FillStart();
 extern s32 g_LinkState;
-extern s32 g_ScoreKind, sd_comb_8009FFA0, sd_comb_8009FFA4;
+extern s32 g_ScoreKind, sd_comb_8009FFA0, g_LastCheckpoint;
 #else
 extern void Rider_FillStart2();
 #endif
@@ -43,35 +43,35 @@ extern s32 RS_SIZE[];    /* model scale per rider */
 #if defined(OVL_COMB) || defined(OVL_BP)
 extern s32 sd_comb_8009FF9C;
 #endif
-extern u8 sd_comb_8009FFC4[];   /* records of 0x1288 bytes */
+extern u8 g_RiderStarts[];   /* records of 0x1288 bytes */
 extern u8 *g_Riders[3]; /* the riders */
 extern s32 RS_LAP4;             /* the last of 5 lap times */
-extern s16 sd_comb_80099ED8[];  /* 10 lines of 3 per course */
+extern s16 g_CourseTalks[];  /* 10 lines of 3 per course */
 extern s32 sd_comb_800A4A38;
 extern u8 sd_comb_800980EC[], sd_comb_800980F8[], sd_bp_800958F4[], sd_bp_800958FC[];
 extern s32 g_RaceEnd;
 extern s32 g_RaceClock;
-extern s32 sd_comb_80099ED0;
-extern s32 sd_comb_80099ED4;
-extern s16 *sd_comb_800A4A34;    /* the announcer's lines of this course */
+extern s32 g_DepthShift;
+extern s32 g_ScratchUsed;
+extern s16 *g_CourseTalk;    /* the announcer's lines of this course */
 extern u8 g_ScreenDarkness;
 extern ShTile g_FadeTile;  /* the two halves of fading the screen */
 extern ShTile g_LateFadeTile;
 extern ShPrim3 g_FadeMode;
 extern ShPrim3 g_LateFadeMode;
-extern u8 sd_comb_800A5D58;
-extern u8 *sd_comb_800A5EE0[6];
+extern u8 g_EndDarkness;
+extern u8 *g_PauseLines[6];
 extern s16 g_ShowTrickNames;      /* pressed: the names of the tricks show */
-extern s32 sd_omt_8009ACA8;      /* draw the snow particles */
-extern s32 sd_comb_800A5D64;     /* how many triangles ahead are drawn */
-extern u8 sd_comb_8009FF78[], sd_comb_8009FF80[]; /* screen scales near / far */
+extern s32 g_SnowFalls;      /* draw the snow particles */
+extern s32 g_PiecesAhead;     /* how many pieces ahead are drawn */
+extern u8 g_NearScale[], g_FarScale[]; /* screen scales near / far */
 extern void *g_Camera;   /* the camera in use */
 extern s32 D_80058E10, D_80058E18; /* screen size */
 extern u16 GetTPage(int tp, int abr, int x, int y);
 extern u32 TimeLimit_Change(u32 n, s32 mode);
 extern void Race_SetFrameRate(s32 arg0);
 extern void Screen_SetLayout(s32 split);
-extern void s_comb_8006406C();
+extern void DrawTable_Init();
 /* a black tile over the whole screen, half see-through */
 #define FADE(p)                    \
     ((u8 *)&(p)->tag)[3] = 3;      \
@@ -97,9 +97,9 @@ void Race_SetUp(s32 mode, s32 back, s16 trickNames, s32 snow, s32 play) {
     TimeLimit_Change(0, 0);
     g_RaceClock = RS_FFB0;
     Race_SetFrameRate(2);
-    sd_comb_80099ED4 = 0;
-    s_comb_8006406C(&sd_comb_800A49E4[0][0], RS_BUFS[0][0], 0xB);
-    s_comb_8006406C(&sd_comb_800A49E4[0][1], RS_BUFS[0][1], 0xB);
+    g_ScratchUsed = 0;
+    DrawTable_Init(&g_DrawTables[0][0], RS_BUFS[0][0], 0xB);
+    DrawTable_Init(&g_DrawTables[0][1], RS_BUFS[0][1], 0xB);
     Screen_SetLayout(0);
 #ifdef OVL_SBC1
     for (i = 0; i < 8; i++) {
@@ -108,7 +108,7 @@ void Race_SetUp(s32 mode, s32 back, s16 trickNames, s32 snow, s32 play) {
 #endif
     for (i = 0; i < RS_RECS; i++) {
         s16 *pl = (s16 *)g_Race + (i != 0 && i != 2 ? 5 : 0);
-        u8 *rec = sd_comb_8009FFC4 + i * 0x1288;
+        u8 *rec = g_RiderStarts + i * 0x1288;
 
 #ifdef OVL_COMB
         Rider_FillStart(rec, i, i >= 2 ? ~pl[0] : pl[0], pl[1], -1, rec + 0x80, rec + 0x380, rec + 0xD80);
@@ -123,7 +123,7 @@ void Race_SetUp(s32 mode, s32 back, s16 trickNames, s32 snow, s32 play) {
     }
     g_Camera = RS_CAMS[0];
     for (i = 0; i < RIDERS; i++) {
-        u8 *rec = sd_comb_8009FFC4 + i * 0x1288;
+        u8 *rec = g_RiderStarts + i * 0x1288;
 #if defined(OVL_COMB)
         s32 side = g_LinkState == 2;
         s32 b = back;
@@ -132,7 +132,7 @@ void Race_SetUp(s32 mode, s32 back, s16 trickNames, s32 snow, s32 play) {
             side = !side;
         }
         if (i == 1) {
-            b = -(D_80010CE4[((s16 *)g_Race)[5]] != 0);
+            b = -(g_GoofyRiders[((s16 *)g_Race)[5]] != 0);
         }
         Rider_Init(g_Riders[i], RS_CAMS[i], b, 6, side ? 1 : -1, play);
         Rider_Restart(g_Riders[i], rec, 0, 0);
@@ -140,7 +140,7 @@ void Race_SetUp(s32 mode, s32 back, s16 trickNames, s32 snow, s32 play) {
         s32 b = back;
 
         if (i == 1) {
-            b = -(D_80010CE4[((s16 *)g_Race)[*(s32 *)(g_Riders[1] + 0xCC8) == 1 ? 5 : 0]] != 0);
+            b = -(g_GoofyRiders[((s16 *)g_Race)[*(s32 *)(g_Riders[1] + 0xCC8) == 1 ? 5 : 0]] != 0);
         }
         Rider_Init(g_Riders[i], RS_CAMS[i], b, 6, 1, play);
         Rider_Restart(g_Riders[i], rec, 0, 0);
@@ -153,11 +153,11 @@ void Race_SetUp(s32 mode, s32 back, s16 trickNames, s32 snow, s32 play) {
     /* rider 2 is drawn from record 3, or from record 2 with rider 1's
        tables of 101 words copied */
     if (*(s32 *)(g_Riders[1] + 0xCC8) == 1) {
-        Rider_Restart(g_Riders[1], sd_comb_8009FFC4 + 3 * 0x1288, 0, 0);
+        Rider_Restart(g_Riders[1], g_RiderStarts + 3 * 0x1288, 0, 0);
     } else {
         s32 *from, *to;
 
-        Rider_Restart(g_Riders[1], sd_comb_8009FFC4 + 2 * 0x1288, 0, 0);
+        Rider_Restart(g_Riders[1], g_RiderStarts + 2 * 0x1288, 0, 0);
         from = (s32 *)(g_Riders[0] + 0x200);
         to = (s32 *)(g_Riders[1] + 0x200);
         to[0x65] = from[0x65];
@@ -168,8 +168,8 @@ void Race_SetUp(s32 mode, s32 back, s16 trickNames, s32 snow, s32 play) {
         }
     }
 #endif
-    talk = sd_comb_80099ED8 + mode * 0x1E;
-    sd_comb_800A4A34 = talk;
+    talk = g_CourseTalks + mode * 0x1E;
+    g_CourseTalk = talk;
     for (i = 0; i < 10; i++) {
         talk[i * 3 + 2] = ~talk[i * 3] >> 31;
     }
@@ -177,40 +177,40 @@ void Race_SetUp(s32 mode, s32 back, s16 trickNames, s32 snow, s32 play) {
     g_ScreenDarkness = 0;
     FADE(&g_FadeTile)
     SetDrawMode((DR_MODE *)&g_FadeMode, 0, 0, GetTPage(0, 1, 0, 0), 0);
-    sd_comb_800A5D58 = 0;
+    g_EndDarkness = 0;
     FADE(&g_LateFadeTile)
     SetDrawMode((DR_MODE *)&g_LateFadeMode, 0, 0, GetTPage(0, 2, 0, 0), 0);
     for (i = 5; i >= 0; i--) {
-        sd_comb_800A5EE0[i] = NULL;
+        g_PauseLines[i] = NULL;
     }
 #ifdef OVL_TM
-    sd_comb_800A5EE0[2] = sd_comb_800980F8;
-    sd_comb_800A5EE0[5] = sd_bp_800958F4;
-    sd_comb_800A5EE0[3] = sd_bp_800958FC;
+    g_PauseLines[2] = sd_comb_800980F8;
+    g_PauseLines[5] = sd_bp_800958F4;
+    g_PauseLines[3] = sd_bp_800958FC;
 #else
-    sd_comb_800A5EE0[2] = sd_comb_800980EC;
+    g_PauseLines[2] = sd_comb_800980EC;
 #ifdef OVL_COMB
-    sd_comb_800A5EE0[3] = sd_comb_800980F8;
+    g_PauseLines[3] = sd_comb_800980F8;
 #else
-    sd_comb_800A5EE0[5] = sd_comb_800980F8;
+    g_PauseLines[5] = sd_comb_800980F8;
 #endif
 #if defined(OVL_FREE) || defined(OVL_HP) || defined(OVL_OMT) || defined(OVL_BP)
-    sd_comb_800A5EE0[3] = sd_bp_800958F4;
-    sd_comb_800A5EE0[4] = sd_bp_800958FC;
+    g_PauseLines[3] = sd_bp_800958F4;
+    g_PauseLines[4] = sd_bp_800958FC;
 #endif
 #endif
     g_ShowTrickNames = trickNames;
-    sd_omt_8009ACA8 = snow;
+    g_SnowFalls = snow;
 #if defined(OVL_HP) || defined(OVL_OMT)
-    sd_comb_800A5D64 = 0x12;
+    g_PiecesAhead = 0x12;
 #elif defined(OVL_TM)
-    sd_comb_800A5D64 = 8;
+    g_PiecesAhead = 8;
 #else
-    sd_comb_800A5D64 = mode == 2 ? 6 : mode == 8 ? 0xA : 0xC;
+    g_PiecesAhead = mode == 2 ? 6 : mode == 8 ? 0xA : 0xC;
 #endif
     for (i = 0; i < 3; i++) {
-        ((s16 *)sd_comb_8009FF78)[i] = 0x1000;
-        ((s16 *)sd_comb_8009FF80)[i] = 0x1000 >> sd_comb_80099ED0;
+        ((s16 *)g_NearScale)[i] = 0x1000;
+        ((s16 *)g_FarScale)[i] = 0x1000 >> g_DepthShift;
     }
 #ifndef OVL_SBC1
     for (i = 0; i < RIDERS; i++) {
@@ -221,7 +221,7 @@ void Race_SetUp(s32 mode, s32 back, s16 trickNames, s32 snow, s32 play) {
         (&RS_LAP4)[i - 4] = 0;
     }
 #if defined(OVL_COMB)
-    sd_comb_8009FFA4 = 0;
+    g_LastCheckpoint = 0;
     switch (g_Race->rule) {
     case 0:
         g_ScoreKind = 2;

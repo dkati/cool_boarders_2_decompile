@@ -1,6 +1,6 @@
 #ifdef NON_MATCHING
 /* A w x 16 picture scaled (8 = 1) around (cx, cy) */
-static void s_comb_8007C8E8_q(u32 *ot, POLY_FT4 *p, s32 cx, s32 cy, s32 w, s32 u, s32 v, s32 scale) {
+static void s_GrowingQuad(u32 *ot, POLY_FT4 *p, s32 cx, s32 cy, s32 w, s32 u, s32 v, s32 scale) {
     s32 sw = scale * w >> 3;
     s32 sh = scale * 16 >> 3;
 
@@ -34,7 +34,7 @@ POLY_FT4 *JumpPoints_DrawGrowing(u32 *ot, POLY_FT4 *p, s32 val, s32 t) {
         d = n < 6 ? 6 - n : 0;
         setPolyFT4(p);
         setSemiTrans(p, 1);
-        s_comb_8007C8E8_q(ot, p++, 0x18 + d * d * 4, d * d * 2 - 0x18, 0x18, 0x90, 0x2C, d * 6 + 8);
+        s_GrowingQuad(ot, p++, 0x18 + d * d * 4, d * d * 2 - 0x18, 0x18, 0x90, 0x2C, d * 6 + 8);
     }
     do {
         start -= 2;
@@ -42,7 +42,7 @@ POLY_FT4 *JumpPoints_DrawGrowing(u32 *ot, POLY_FT4 *p, s32 val, s32 t) {
         if (n >= 0) {
             d = n < 6 ? 6 - n : 0;
             setPolyFT4(p);
-            s_comb_8007C8E8_q(ot, p++, x + x * (d * d * 2) / 12, d * d * 2 - 0x18, 0xC, val % 10 * 0xC + 0x80,
+            s_GrowingQuad(ot, p++, x + x * (d * d * 2) / 12, d * d * 2 - 0x18, 0xC, val % 10 * 0xC + 0x80,
                               0xB0, d * 6 + 8);
         }
         val /= 10;

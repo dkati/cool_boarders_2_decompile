@@ -1,23 +1,23 @@
 /* What differs between the overlays in the start of a race */
 #ifdef OVL_COMB
-#define RS_SET sd_comb_800A5D50
-#define RS_B18 sd_comb_800A5B18
+#define RS_SET g_DebugSwitches
+#define RS_B18 g_StartLightLane
 #elif defined(OVL_VS)
-#define RS_SET sd_comb_800A5D50
-#define RS_B18 sd_comb_800A5B18
+#define RS_SET g_DebugSwitches
+#define RS_B18 g_StartLightLane
 #else
-#define RS_SET sd_bp_8009FC88
-#define RS_B18 sd_omt_8009BD3C
+#define RS_SET g_DebugSwitches2
+#define RS_B18 g_StartLightLane2
 #endif
 #if defined(OVL_HP) || defined(OVL_OMT)
-#define RS_TMD sd_hp_8009A860
+#define RS_TMD g_FlyerModel2
 #else
-#define RS_TMD sd_comb_800A4B20
+#define RS_TMD g_FlyerModel
 #endif
 #ifdef OVL_FREE
-#define RS_LOADED D_80098374
+#define RS_LOADED g_FlyerReady2
 #else
-#define RS_LOADED sd_comb_8009A490
+#define RS_LOADED g_FlyerReady
 #endif
 #if OVL_RIDER == 0
 #define RS_START RunRecord_Start
@@ -25,17 +25,17 @@
 #define RS_START RunRecord_Start2
 #endif
 #if defined(OVL_HP) || defined(OVL_TM)
-#define RS_CLEAR s_comb_8007891C
+#define RS_CLEAR Race_ClearEvent
 #else
-#define RS_CLEAR s_comb_80065BA0
+#define RS_CLEAR Race_ClearSpare
 #endif
 #ifdef OVL_SBC2
 #define RS_HUD 1
 #else
 #define RS_HUD 0
 #endif
-extern s16 D_80010CE4[];
-extern S80063E24_L sd_comb_800A5CD8[3];
+extern s16 g_GoofyRiders[];
+extern SceneLight g_Lights[3];
 extern s32 g_Mirrored;
 extern s16 *RS_SET; /* the two switches of Race_Start */
 extern s16 RS_B18;
@@ -48,21 +48,21 @@ extern void SoundQueue_Clear(void);
 extern void Race_SetUp(s32 mode, s32 back, s16 halfpipe, s32 snow, s32 play);
 extern void Walls_Init(void);
 #ifdef OVL_FREE
-extern s32 func_8001E968();
+extern s32 File_Load();
 extern s32 Heap_Free(void *ptr);
-extern s32 sd_bp_8009EA3C;             /* the file of the demo */
+extern s32 g_DemoFile;             /* the file of the demo */
 extern ShBlock3BF4 *g_GhostRun;  /* the saved run to race against */
 #endif
 #ifdef OVL_TM
 extern void Park_Start();
-extern s32 sd_comb_800A5D2C;
+extern s32 g_CoursePictures;
 #endif
 #include "ovl/shared/race_calls.inc"
 
 /* Everything that starts afresh with a race: state = see Race_Run,
    demo = nobody plays, half = one-lane course. */
 static void Race_StartCommon(ShRace *race, s32 state, s32 demo, s32 half) {
-    s32 snow = D_80010CE4[race->rider] != 0 ? -1 : 0;
+    s32 snow = g_GoofyRiders[race->rider] != 0 ? -1 : 0;
     s16 mode = race->course;
     s32 a, b, i, play = -1;
 
@@ -73,9 +73,9 @@ static void Race_StartCommon(ShRace *race, s32 state, s32 demo, s32 half) {
 #endif
     b = RS_SET[1] != 0 ? -1 : 0;
     Race_ClearFlags();
-    s_comb_80063E24(mode);
-    Anim_SetPlace((S80097074 *)&sd_comb_800A5CD8[0], (S80097074 *)&sd_comb_800A5CD8[1],
-                    (S80097074 *)&sd_comb_800A5CD8[2]);
+    Lights_Set(mode);
+    Anim_SetPlace((S80097074 *)&g_Lights[0], (S80097074 *)&g_Lights[1],
+                    (S80097074 *)&g_Lights[2]);
     switch (state) {
     case 2:
     case 3:
@@ -110,7 +110,7 @@ static void Race_StartCommon(ShRace *race, s32 state, s32 demo, s32 half) {
     } else if (state == 8) {
         ShBlock3BF4 *run;
 
-        func_8001E968(sd_bp_8009EA3C, &run, 0);
+        File_Load(g_DemoFile, &run, 0);
         *(ShBlock3BF4 *)((u8 *)g_Riders[0] + RIDER_RECORD) = *run;
         Heap_Free(run);
         play = 0;
@@ -124,15 +124,15 @@ static void Race_StartCommon(ShRace *race, s32 state, s32 demo, s32 half) {
     RespawnSpots_Select(mode);
     RacePads_Clear();
 #ifdef OVL_TM
-    Park_Start(sd_comb_800A5D2C);
+    Park_Start(g_CoursePictures);
 #endif
     RS_B18 = RS_HUD;
-    s_comb_80080938(RS_HUD);
+    StartLights_ShowReady(RS_HUD);
     if (mode >= 3 && mode < 5 && RS_TMD != NULL) {
-        s_comb_80080AB0(RS_TMD, mode, (s16)RS_LOADED, (s16)g_Mirrored);
+        Flyer_SetUp(RS_TMD, mode, (s16)RS_LOADED, (s16)g_Mirrored);
         RS_LOADED = 1;
     }
-    s_comb_8007FAB8(g_Mirrored);
+    Waterfall_SetUp(g_Mirrored);
 }
 #undef RS_SET
 #undef RS_B18

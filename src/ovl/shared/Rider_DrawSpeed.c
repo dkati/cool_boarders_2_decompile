@@ -18,7 +18,7 @@ extern void Hud_DrawSpeedUnit();
 s32 Rider_DrawSpeed(ShWidget *w, S8006A9EC *p, s32 show, s32 x, s32 y) {
     u32 *ot = (u32 *)(w->unk4 + 0x10);
     s32 yy = y + 0x50;
-    s32 d = s_comb_80095588((s16)(p->x - p->sx), (s16)(p->z - p->sz));
+    s32 d = Vector_LengthRounded((s16)(p->x - p->sx), (s16)(p->z - p->sz));
     s32 v = d * 108000 / 170500 * 100 / 110 * 100 / 160;
 
     if (show) {

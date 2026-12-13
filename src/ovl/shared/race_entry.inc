@@ -9,9 +9,9 @@
 #define RACE_SAVES   /* the memory card is checked at the end */
 #endif
 #if defined(OVL_COMB) || defined(OVL_VS)
-#define RACE_NAMES sd_comb_800A5D50
+#define RACE_NAMES g_DebugSwitches
 #else
-#define RACE_NAMES sd_bp_8009FC88
+#define RACE_NAMES g_DebugSwitches2
 #endif
 #if OVL_RIDER == 0
 #define RACE_RUN g_GhostRun
@@ -32,7 +32,7 @@ extern s32 DrawSync();
 extern void Link_Close();
 extern void Screen_SetSize();
 extern void Sound_PlayEffectOn();
-extern s32 func_8001EC78();
+extern s32 Image_LoadTim();
 extern s32 State_GoRace();
 extern s32 State_GoRaceMenu();
 extern s32 Race_Run();
@@ -40,7 +40,7 @@ extern s32 Race_Run();
 extern void func_8001827C();
 #endif
 #ifdef RACE_OPENING
-extern u8 s_comb_80091424(u8 *h);
+extern u8 Pack_Open(u8 *h);
 #endif
 #ifdef OVL_SBC2
 extern s32 State_GoEnding();
@@ -74,7 +74,7 @@ s32 RACE_ENTRY(GameState *state) {
     if (g_SetupBlock.mode == 0) {
 #ifdef RACE_OPENING
         head = (u32 *)state->unkC[4];
-        s_comb_80091424((u8 *)head);
+        Pack_Open((u8 *)head);
 #endif
         state->unk8 = 0;
     }
@@ -139,19 +139,19 @@ s32 RACE_ENTRY(GameState *state) {
         g_SetupBlock.mode = 1;
         Sound_PlayEffectOn(0xDC9, 0x800000, 12, 0xC0);
         if (head != 0) { /* the original always does this, also without a block */
-            func_8001EC78(head[3]);
+            Image_LoadTim(head[3]);
             DrawSync(0);
-            func_8001EC78(head[4]);
+            Image_LoadTim(head[4]);
             DrawSync(0);
         }
-        s_comb_8005AEA4((u32 *)state);
+        State_FreeFiles((u32 *)state);
         return State_GoRace(state, 2);
     } else if (g_SetupBlock.mode == 1) {
         Sound_PlayEffectOn(0xDC9, 0x800000, 12, 0xC0);
         g_SetupBlock.mode = 0;
         g_SetupBlock.stage++;
         if (end == 2) {
-            s_comb_8005AEA4((u32 *)state);
+            State_FreeFiles((u32 *)state);
             ret = State_GoRace(state, 1);
             state->unk8 = 0;
             return ret;

@@ -14,7 +14,7 @@ typedef struct {
     s32 count;
     s32 max;
 } S80096FA8;
-extern void s_comb_800968B4();
+extern void Model_SetUpPackets();
 
 #ifdef NON_MATCHING
 /* Set up a list of n objects for a model and link them to it */
@@ -40,7 +40,7 @@ void Parts_Init(S80096FA8 *l, S80096FA8_E *items, S80096FA8_D *data, s32 v, s32 
     GsLinkObject3(model, items);
     for (i = 0; i < n; i++) {
         if (items->unk8 != 0) {
-            s_comb_800968B4(items);
+            Model_SetUpPackets(items);
         }
         items++;
     }

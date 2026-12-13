@@ -1,0 +1,125 @@
+extern s16 g_GoofyRiders[];
+extern s32 Image_LoadTimAt(u16 *p, s32 cx, s32 cy, s32 x, s32 y);
+extern s32 Image_LoadAt(u16 *p, s32 x, s32 y, s32 cx, s32 cy);
+extern s32 Heap_Free(void *ptr);
+extern u8 Pack_Open(u8 *h);
+extern s32 Anim_Relocate();
+extern void Walls_Set();
+extern s32 Course_AllocParts(void);
+extern void GsMapModelingData();
+extern u8 *g_CourseFile;
+extern s32 g_PieceModels2, g_CourseHead2;
+extern u8 *g_FlyerModel;
+extern s32 g_CoursePictures;
+extern void GsLinkObject4();
+extern u32 g_ArrowObject2[];
+extern u8 g_ArrowPlace2[];
+extern s32 Image_Load();
+extern void Rider_MirrorBoard(); /* called with both values, uses the first */
+extern void Racer_LoadBoard(s32 slot, s32 board, u32 *t, s32 a);
+extern void Track_Set();
+extern void ***D_8009A550;
+extern s32 D_8009A554;
+extern s32 D_8009A564;
+extern u8 **D_8009A568;
+extern u8 *D_8009A56C, *D_8009A570, *D_8009A578, *D_8009B93C;
+
+#ifdef NON_MATCHING
+/* Course start-up, like the HP and OMT one in Course_Load2.c, but
+   rider 1's colours go to a place of their own and the boards of the other
+   seven riders are loaded too */
+s32 Course_Load2(u8 *f, s16 *pl) {
+    s32 course = pl[10];
+    s32 board = pl[4] + 4;
+    s32 alt1 = -(g_GoofyRiders[pl[0]] != 0);
+    s32 alt2 = -(g_GoofyRiders[pl[5]] != 0);
+    u32 *t;
+    u8 *h;
+    s32 i, n;
+    RECT r;
+
+    Image_LoadAt(*(u16 **)(f + 0x24), 0x300, 0x1ED + pl[0] * 2, 0x200 + pl[0] * 0x20, 0);
+    DrawSync(0);
+    Heap_Free(*(void **)(f + 0x24));
+    *(void **)(f + 0x24) = NULL;
+    Image_Load(*(void **)(f + 0x28));
+    DrawSync(0);
+    Heap_Free(*(void **)(f + 0x28));
+    *(void **)(f + 0x28) = NULL;
+    t = *(u32 **)(f + 0x20);
+    Pack_Open((u8 *)t);
+    Image_LoadTimAt((u16 *)t[board], 0x300, 0x1FD, 0x140, 0);
+    DrawSync(0);
+    for (i = 0; i < 8; i++) {
+        if (i != pl[0]) {
+            Racer_LoadBoard(i, *(s16 *)((u8 *)g_Contest + i * 0xA8 + 0xC), t, alt1);
+        }
+    }
+    Heap_Free(*(void **)(f + 0x20));
+    *(void **)(f + 0x20) = NULL;
+    if (pl[4] == 0x17) {
+        r.x = 0x300;
+        r.y = 0x1FD;
+        r.w = 0x100;
+        r.h = 1;
+        LoadImage(&r, (u_long *)0x801F1E00);
+        r.x = 0x140;
+        r.y = 0;
+        r.w = 0x40;
+        r.h = 0x40;
+        LoadImage(&r, (u_long *)0x801F2000);
+    }
+    Rider_MirrorBoard(alt1, alt2);
+    D_8009A568 = *(u8 ***)(f + 0x10);
+    Pack_Open((u8 *)D_8009A568);
+    D_8009A56C = *(u8 **)(f + 0x14);
+    Pack_Open(D_8009A56C);
+    D_8009A554 = 0;
+    D_8009A550 = (void ***)D_8009A56C;
+    if (D_8009A56C != NULL) {
+        n = D_8009A56C[3];
+        for (i = 1; i <= n; i++) {
+            Anim_Relocate(((void **)D_8009A550)[i]);
+        }
+    }
+    g_CourseFile = *(u8 **)(f + 0xC);
+    Pack_Open(g_CourseFile);
+    h = g_CourseFile;
+    g_PieceModels2 = *(s32 *)(h + 4);
+    g_CourseHead2 = *(s32 *)(h + 8);
+    D_8009A564 = *(s32 *)(h + 0xC);
+    Walls_Set(g_CourseHead2, D_8009A564);
+    D_8009A570 = *(u8 **)(g_CourseFile + 0x18);
+    GsMapModelingData(D_8009A570 + 4);
+    GsLinkObject4(D_8009A570 + 0xC, g_ArrowObject2, 0);
+    D_8009A578 = g_ArrowPlace2;
+    g_ArrowObject2[0] = 0;
+    D_8009B93C = *(u8 **)(g_CourseFile + 0x14);
+    GsMapModelingData(D_8009B93C + 4);
+    h = NULL;
+    switch (course) {
+    case 9:
+        g_CoursePictures = *(s32 *)(g_CourseFile + 0x10);
+        break;
+    case 13:
+        g_CoursePictures = *(s32 *)(g_CourseFile + 0x6C);
+        break;
+    case 3:
+    case 4:
+        g_CoursePictures = 0;
+        h = *(u8 **)(g_CourseFile + 0x10);
+        break;
+    default:
+        g_CoursePictures = 0;
+        break;
+    }
+    g_FlyerModel = h;
+    if (g_FlyerModel != NULL) {
+        GsMapModelingData(g_FlyerModel + 4);
+    }
+    Track_Set(*(void **)(f + 0x18));
+    return Course_AllocParts();
+}
+#else
+INCLUDE_ASM(OVL_ASM_DIR, Course_Load2);
+#endif

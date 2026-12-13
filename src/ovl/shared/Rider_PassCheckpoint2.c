@@ -2,7 +2,7 @@
 #define H(o) (*(s16 *)(r + (o)))
 #define W(o) (*(s32 *)(r + (o)))
 extern s32 g_RaceEnd;    /* state of the race */
-extern s32 sd_bp_8009E998[];  /* times of the leader */
+extern s32 g_LeaderSplits2[];  /* times of the leader */
 extern s32 *g_BestSplits;   /* best split times */
 
 #ifdef NON_MATCHING
@@ -20,7 +20,7 @@ s32 Rider_PassCheckpoint2(s32 left, s32 now) {
         if (lap < 4) {
             W(RIDER_SPLITS + prev * 4) = now;
             if (H(RIDER_PLACE) == 1) {
-                sd_bp_8009E998[prev] = now;
+                g_LeaderSplits2[prev] = now;
             }
         }
         if (lap >= 2 && prev < lap) {
@@ -32,7 +32,7 @@ s32 Rider_PassCheckpoint2(s32 left, s32 now) {
             if (i == 0) {
                 if (lap < 4) {
                     W(RIDER_SPLITS + lap * 4) = now;
-                    left += ((s32 *)sd_comb_800A5AE0)[lap - 1];
+                    left += ((s32 *)g_SectionTimes)[lap - 1];
                 } else {
                     g_RaceEnd = 5; /* finished */
                 }

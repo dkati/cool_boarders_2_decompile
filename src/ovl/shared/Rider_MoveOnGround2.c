@@ -204,7 +204,7 @@ s32 Rider_MoveOnGround2(u8 *r, s32 fast) {
 #ifdef OVL_TM
     if (*(s16 *)(q + 0x14) == 7 && *(s16 *)(nq + 0x14) == 0) { /* into the next part */
         g_ParkPart++;
-        Walls_Set(D_8009DD18[g_ParkPartModel[g_ParkPart]].head, NULL);
+        Walls_Set(g_ParkCourses[g_ParkPartModel[g_ParkPart]].head, NULL);
     }
 #else
     WALK_REC(r, q + 4, nq + 4);

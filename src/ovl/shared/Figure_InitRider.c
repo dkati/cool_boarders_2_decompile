@@ -1,5 +1,5 @@
 extern void Figure_Init();
-extern void func_800651EC();
+extern void Model_ScaleColours();
 
 #ifdef NON_MATCHING
 /* Set up the figure of rider i (its own model each) and make its parts
@@ -13,7 +13,7 @@ void Figure_InitRider(u8 *r, s32 i, s32 alt) {
     for (n = 0; n < 32; n++) {
         part = (u8 *)o->items + n * 0x18;
         if (*(s32 *)(part + 8) != 0) {
-            func_800651EC(part, 0x999);
+            Model_ScaleColours(part, 0x999);
         }
     }
 }

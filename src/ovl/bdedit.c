@@ -55,7 +55,7 @@ extern s32 func_80017DE8(void);
 extern s32 func_8001A900(u32 slot, s16 kind, u16 *clut, u8 *pixels);
 extern s32 func_8001AE14(s16 *out);
 extern s32 func_8001AFD0(s32 slot, u16 *clut, u8 *pixels);
-extern s32 func_8001EB28();
+extern s32 Image_LoadFile();
 extern s32 GetGraphType();
 
 void func_8005AC10(void);
@@ -1779,8 +1779,8 @@ void func_8005FB54(u8 *mask) {
     RECT r;
     s32 i, k;
 
-    func_8001EB28(D_800630C8);
-    func_8001EB28(D_800630DC);
+    Image_LoadFile(D_800630C8);
+    Image_LoadFile(D_800630DC);
     for (i = 0; i < 3; i++) {
         r.x = at[i][0];
         r.y = at[i][1];

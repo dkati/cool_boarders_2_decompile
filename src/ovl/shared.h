@@ -76,12 +76,12 @@ extern VECTOR *ApplyMatrixLV(MATRIX *m, VECTOR *v0, VECTOR *v1);
 extern int strlen();
 extern int sprintf();
 extern void *memset();
-s32 s_comb_80095588(s16 x, s16 y);
+s32 Vector_LengthRounded(s16 x, s16 y);
 struct S800702F4;
-void s_comb_800966A8(SVECTOR *r);
+void World_SetTurn(SVECTOR *r);
 s32 Ground_SlopeTowards(struct S800702F4 *q, s16 ang);
 
-/* The world rotation (s_comb_800966A8 sets it): g_WorldMatrix rotates by
+/* The world rotation (World_SetTurn sets it): g_WorldMatrix rotates by
    it, g_WorldInverse by its inverse; g_MatrixTurn is the angle they
    were last made from. */
 extern SVECTOR g_WorldTurn;
@@ -117,7 +117,7 @@ extern ShPointSet *g_RespawnSpots;
 typedef struct {
     u8 b[0xC];
 } ShSet12;
-extern ShSet12 *sd_comb_800A5AE0;
+extern ShSet12 *g_SectionTimes;
 
 /* 8 coloured entries of 0x34 bytes */
 typedef struct {
@@ -293,8 +293,8 @@ typedef struct {
     (q)->x0 = (q)->x2 = (X0), (q)->x1 = (q)->x3 = (X1), \
     (q)->y0 = (q)->y1 = (Y0), (q)->y2 = (q)->y3 = (Y1)
 /* Per player (1 here) and per display buffer */
-extern ShGsOT sd_comb_800A49E4[1][2];
-extern ShGsOT *sd_comb_800A5D0C[1];
+extern ShGsOT g_DrawTables[1][2];
+extern ShGsOT *g_DrawTable[1];
 
 /* A 16-byte TILE primitive */
 typedef struct {
@@ -304,15 +304,15 @@ typedef struct {
 } ShTile;
 
 /* Two palette rows saved from VRAM (16 colours each), next to each other */
-extern u32 sd_comb_800A5088[16];
-extern u32 sd_comb_800A50C8[16];
+extern u32 g_StartLightReady[16];
+extern u32 g_StartLightGo[16];
 
-/* Counters of the VRAM animations (s_comb_80080808, s_comb_80080FD8) */
+/* Counters of the VRAM animations (Scenery_ScrollStrip, Scenery_ScrollDown) */
 typedef struct {
-    s16 c0; /* s_comb_80080808 */
-    s16 c1; /* s_comb_80080FD8 */
+    s16 c0; /* Scenery_ScrollStrip */
+    s16 c1; /* Scenery_ScrollDown */
 } ShAnimCount;
-extern ShAnimCount sd_comb_8009C5C4;
+extern ShAnimCount g_ScrollWait;
 
 /* Screen size (main program) */
 extern s32 D_80058E10, D_80058E18;
@@ -334,8 +334,8 @@ extern ShTrack *g_Track;
 extern s32 g_Mirrored;
 extern s32 g_TextFont; /* text colour entries */
 extern s32 g_BigTextFont;
-extern SVECTOR *sd_comb_800A4D50;
-void s_comb_80078D80(u8 r, u8 g, u8 b, s32 a, s32 el);
+extern SVECTOR *g_SkyPoints;
+void Sky_Create(u8 r, u8 g, u8 b, s32 a, s32 el);
 struct S800607B4;
 void Camera_Clear(struct S800607B4 *cam, s16 a1, s32 a2, s32 a3, s32 a4, s32 a5); /* sky dome points (160) */
 /* Text drawing (shared files) */
@@ -369,8 +369,8 @@ extern u16 GetClut(int x, int y);
 extern void SetDrawMode(DR_MODE *p, int dfe, int dtd, int tpage, RECT *tw);
 extern void SetPolyFT4(POLY_FT4 *p);
 
-/* a light and a 16-byte setting of a course (s_comb_80063E24, Anim_SetPlace) */
-typedef struct { s32 x, y, z; u8 r, g, b, pad; } S80063E24_L; /* GsF_LIGHT */
+/* a light and a 16-byte setting of a course (Lights_Set, Anim_SetPlace) */
+typedef struct { s32 x, y, z; u8 r, g, b, pad; } SceneLight; /* GsF_LIGHT */
 typedef struct {
     s32 w[4];
 } S80097074;

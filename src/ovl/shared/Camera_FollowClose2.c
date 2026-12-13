@@ -1,6 +1,6 @@
 /* for: bp hp omt sbc1 sbc2 tm */
-extern s32 s_comb_80095530(s16 x, s16 y);
-extern void s_comb_800962A0(VECTOR *v0, VECTOR *v1);
+extern s32 Vector_Length(s16 x, s16 y);
+extern void World_TurnBackLong(VECTOR *v0, VECTOR *v1);
 extern long catan();
 
 #ifdef NON_MATCHING
@@ -29,8 +29,8 @@ s32 Camera_FollowClose2(u8 *r, s32 bounce, s32 hold) {
         v.vx = *(s32 *)(r + RIDER_POS) - pt[0];
         v.vy = *(s32 *)(r + 0x30) - pt[1];
         v.vz = *(s32 *)(r + 0x34) - pt[2];
-        s_comb_800962A0(&v, &v);
-        dist = s_comb_80095530((s16)v.vx, (s16)v.vz);
+        World_TurnBackLong(&v, &v);
+        dist = Vector_Length((s16)v.vx, (s16)v.vz);
         if (v.vz > 0) {
             dist = -dist;
         }

@@ -1,12 +1,12 @@
 /* for: comb free sbc2 vs */
 #ifdef OVL_SBC2
 #define RACE_BLOCKS g_Cameras2
-#define RACE_BUF0 sd_bp_8009E928
-#define RACE_BUF1 sd_bp_8009E92C
+#define RACE_BUF0 g_DrawTableMemory2
+#define RACE_BUF1 g_DrawTableMemoryB2
 #else
-#define RACE_BLOCKS sd_comb_8009FFB8
-#define RACE_BUF0 sd_comb_800A4A0C
-#define RACE_BUF1 sd_comb_800A4A10
+#define RACE_BLOCKS g_Cameras
+#define RACE_BUF0 g_DrawTableMemory
+#define RACE_BUF1 g_DrawTableMemoryB
 #endif
 #ifdef OVL_VS
 #define RACE_BUFS 2
@@ -16,9 +16,9 @@
 extern void *RACE_BLOCKS[RIDERS];
 extern void *RACE_BUF0[RACE_BUFS][2];
 extern void *RACE_BUF1[RACE_BUFS][2];
-extern void *sd_comb_800A4A2C;
+extern void *g_PiecesDrawn;
 extern void SnowSpray_Free();
-extern void s_comb_80079B90();
+extern void Sky_Free();
 
 /* Free the riders' memory and the race's blocks */
 void Race_Free(void) {
@@ -33,8 +33,8 @@ void Race_Free(void) {
         Heap_Free(RACE_BUF0[i][0]);
         Heap_Free(RACE_BUF1[i][0]);
     }
-    Heap_Free(sd_comb_800A4A2C);
-    s_comb_80079B90();
+    Heap_Free(g_PiecesDrawn);
+    Sky_Free();
 }
 #undef RACE_BLOCKS
 #undef RACE_BUF0

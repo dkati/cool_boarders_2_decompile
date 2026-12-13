@@ -1,6 +1,6 @@
 #ifdef NON_MATCHING
 /* A w x 16 picture scaled around (cx, -24) */
-static void s_comb_8007C550_q(u32 *ot, POLY_FT4 *p, s32 cx, s32 w, s32 u, s32 v, s32 scale) {
+static void s_ScaledQuad(u32 *ot, POLY_FT4 *p, s32 cx, s32 w, s32 u, s32 v, s32 scale) {
     s32 sw = scale * w >> 12;
     s32 sh = scale * 16 >> 12;
 
@@ -31,13 +31,13 @@ POLY_FT4 *JumpPoints_DrawScaled(u32 *ot, POLY_FT4 *p, s32 val, s32 t) {
     s32 start = 8, x = 6, n = t - 8;
 
     if (n >= 0) {
-        s_comb_8007C550_q(ot, p++, 0x18, 0x18, 0x90, 0x2C, n < 4 ? n * 0x780 : 0x1000);
+        s_ScaledQuad(ot, p++, 0x18, 0x18, 0x90, 0x2C, n < 4 ? n * 0x780 : 0x1000);
     }
     do {
         start -= 2;
         n = t - start;
         if (n >= 0) {
-            s_comb_8007C550_q(ot, p++, x, 0xC, val % 10 * 0xC + 0x80, 0xB0, n < 4 ? n << 11 : 0x1000);
+            s_ScaledQuad(ot, p++, x, 0xC, val % 10 * 0xC + 0x80, 0xB0, n < 4 ? n << 11 : 0x1000);
         }
         val /= 10;
         x -= 0xC;

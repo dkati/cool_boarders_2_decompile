@@ -1,7 +1,7 @@
 /* for: bp hp omt sbc1 tm */
 extern s32 g_CoursePieces;
 extern u8 *g_Riders[3];
-extern s32 s_comb_8007DBB8();
+extern s32 Course_Progress();
 
 #ifdef NON_MATCHING
 /* Race places: by progress along the course, and when two riders are on
@@ -16,7 +16,7 @@ void Race_SetPlaces2(void) {
     for (i = 0; i < 1; i++) {
         rank[i] = i + 1;
         tri[i] = *(s16 *)(g_Riders[i] + 0x94);
-        prog[i] = s_comb_8007DBB8(course, tri[i]);
+        prog[i] = Course_Progress(course, tri[i]);
     }
     for (i = 0; i < 1; i++) {
         for (j = 0; j < 1; j++) {

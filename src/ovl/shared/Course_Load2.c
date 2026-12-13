@@ -1,0 +1,143 @@
+extern s16 g_GoofyRiders[];
+extern s32 Image_LoadTimAt(u16 *p, s32 cx, s32 cy, s32 x, s32 y);
+extern s32 Image_LoadAt(u16 *p, s32 x, s32 y, s32 cx, s32 cy);
+extern s32 Heap_Free(void *ptr);
+extern u8 Pack_Open(u8 *h);
+extern void Rider_MirrorPictures(s32 a, s32 b);
+extern s32 Anim_Relocate();
+extern void Walls_Set();
+extern s32 Course_AllocParts2();
+extern void GsMapModelingData();
+extern void GsLinkObject4();
+extern u8 *g_RiderModel;
+extern u8 *g_AnimationsFile2;
+extern u8 *g_Animations2nd;
+extern u8 *g_Animations;
+extern u8 *g_CourseFile2;
+extern s32 g_PieceModels2, g_CourseHead2, g_CourseWalls2;
+extern u8 *g_ArrowModel2;
+extern u8 *sd_hp_8009BC18;
+extern u8 *g_FlyerModel2;
+extern u32 g_ArrowObject2[];
+extern u8 g_ArrowPlace2[];
+extern u8 *g_ArrowPlaceUsed2;
+extern s32 g_CoursePictures;
+
+#ifdef NON_MATCHING
+/* Course start-up: upload both riders' board textures and palettes to
+   VRAM (rider 2 into the lower rows), free the loaded files, relocate the
+   course packs (objects, effects, model data), link the course model and
+   pick what else the course has (a flying object, pictures that change). pl = {rider 1 [0..4], rider 2
+   [5..9], course [10]} as s16. */
+s32 Course_Load2(u8 *f, s16 *pl) {
+    s32 course = pl[10];
+    s32 b1 = pl[4] + 4;
+    s32 b2 = pl[9] + 4;
+    s32 c1 = (s16)(pl[1] / 3) + 1;
+    s32 c2 = (s16)(pl[6] / 3) + 1;
+    s32 alt1 = -(g_GoofyRiders[pl[0]] != 0);
+    s32 alt2 = -(g_GoofyRiders[pl[5]] != 0);
+    u32 *t;
+    u8 *h, *l;
+    s32 i, n;
+    RECT r;
+
+    Image_LoadAt(*(u16 **)(f + 0x20), 0x300, 0x1ED, 0x240, 0);
+    DrawSync(0);
+    Heap_Free(*(void **)(f + 0x20));
+    t = *(u32 **)(f + 0x1C);
+    *(void **)(f + 0x20) = NULL;
+    Pack_Open((u8 *)t);
+    if (pl[0] != 5) {
+        Image_LoadTimAt((u16 *)t[b1], 0x300, 0x1EF, 0x200, 0);
+        DrawSync(0);
+        if (c1 < 4) {
+            Image_LoadTimAt((u16 *)t[c1], 0x300, 0x1F0, 0x200, 0x80);
+            DrawSync(0);
+        }
+    }
+    if (pl[5] != 5) {
+        Image_LoadTimAt((u16 *)t[b2], 0x300, 0x1F6, 0x200, 0x40);
+        DrawSync(0);
+        if (c2 < 4) {
+            Image_LoadTimAt((u16 *)t[c2], 0x300, 0x1F7, 0x220, 0x80);
+            DrawSync(0);
+        }
+    }
+    Heap_Free(*(void **)(f + 0x1C));
+    *(void **)(f + 0x1C) = NULL;
+    if (pl[4] == 0x17) {
+        r.x = 0x300;
+        r.y = 0x1EF;
+        r.w = 0x100;
+        r.h = 1;
+        LoadImage(&r, (u_long *)0x801F1E00);
+        r.x = 0x200;
+        r.y = 0;
+        r.w = 0x40;
+        r.h = 0x40;
+        LoadImage(&r, (u_long *)0x801F2000);
+    }
+    Rider_MirrorPictures(alt1, alt2);
+    g_RiderModel = *(u8 **)(f + 0x10);
+    Pack_Open(g_RiderModel);
+    g_AnimationsFile2 = *(u8 **)(f + 0x14);
+    if (g_AnimationsFile2 != NULL) {
+        Pack_Open(g_AnimationsFile2);
+    }
+    g_Animations2nd = *(u8 **)(f + 0x18);
+    if (g_Animations2nd != NULL) {
+        Pack_Open(g_Animations2nd);
+    }
+    g_Animations = g_AnimationsFile2;
+    if (g_Animations != NULL && (n = g_Animations[3]) != 0) {
+        for (i = 1; i <= n; i++) {
+            Anim_Relocate(((void **)g_Animations)[i]);
+        }
+    }
+    if (g_Animations2nd != NULL && (n = g_Animations2nd[3]) != 0) {
+        for (i = 1; i <= n; i++) {
+            Anim_Relocate(((void **)g_Animations2nd)[i]);
+        }
+    }
+    g_CourseFile2 = *(u8 **)(f + 0xC);
+    Pack_Open(g_CourseFile2);
+    h = g_CourseFile2;
+    g_PieceModels2 = *(s32 *)(h + 4);
+    g_CourseHead2 = *(s32 *)(h + 8);
+    g_CourseWalls2 = *(s32 *)(h + 0xC);
+    Walls_Set(*(s32 *)(h + 8), *(void **)(h + 0xC));
+    g_ArrowModel2 = *(u8 **)(g_CourseFile2 + 0x18);
+    GsMapModelingData(g_ArrowModel2 + 4);
+    GsLinkObject4(g_ArrowModel2 + 0xC, g_ArrowObject2, 0);
+    h = g_CourseFile2;
+    g_ArrowPlaceUsed2 = g_ArrowPlace2;
+    g_ArrowObject2[0] = 0;
+    sd_hp_8009BC18 = *(u8 **)(h + 0x14);
+    GsMapModelingData(sd_hp_8009BC18 + 4);
+    l = NULL;
+    switch (course) {
+    case 9:
+        g_CoursePictures = *(s32 *)(g_CourseFile2 + 0x10);
+        break;
+    case 13:
+        g_CoursePictures = *(s32 *)(g_CourseFile2 + 0x6C);
+        break;
+    case 3:
+    case 4:
+        g_CoursePictures = 0;
+        l = *(u8 **)(g_CourseFile2 + 0x10);
+        break;
+    default:
+        g_CoursePictures = 0;
+        break;
+    }
+    g_FlyerModel2 = l;
+    if (g_FlyerModel2 != NULL) {
+        GsMapModelingData(g_FlyerModel2 + 4);
+    }
+    return Course_AllocParts2();
+}
+#else
+INCLUDE_ASM(OVL_ASM_DIR, Course_Load2);
+#endif

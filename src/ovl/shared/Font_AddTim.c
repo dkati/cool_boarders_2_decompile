@@ -1,4 +1,4 @@
-extern void s_comb_80096DE8();
+extern void Image_LoadSprite();
 
 #ifdef NON_MATCHING
 /* Add a coloured entry from a TIM image; returns its index or -1 */
@@ -9,7 +9,7 @@ s32 Font_AddTim(u32 *tim, s16 x, s16 y, s16 a3, u16 a4, s32 a5) {
 
     if (g_FontCount < 8) {
         c = &g_Fonts[g_FontCount];
-        s_comb_80096DE8(tim, c, &c->prim, a5);
+        Image_LoadSprite(tim, c, &c->prim, a5);
         p = tim + 1;
         c->unk10 = x;
         c->unk12 = y;

@@ -31,7 +31,7 @@ void Rider_PutBack(u8 *r, s32 pad, s32 i) {
         Camera_SetView(r, 0);
         *(s16 *)(r + RIDER_ROLL) = 0;
         *(s16 *)(r + RIDER_PITCH) = 0;
-        s_comb_800966A8((SVECTOR *)(r + RIDER_ROLL));
+        World_SetTurn((SVECTOR *)(r + RIDER_ROLL));
         if (((s8 *)&g_RespawnSpots->p[i])[5] != 0) {
             BACK_TURN(r, 0);
             BACK_TURN(r, 0);

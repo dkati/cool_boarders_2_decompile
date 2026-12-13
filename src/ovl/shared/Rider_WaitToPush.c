@@ -16,7 +16,7 @@ void Rider_WaitToPush(void *p, s32 pad) {
 
     H(RIDER_ROLL) = 0;
     H(RIDER_PITCH) = 0;
-    s_comb_800966A8((SVECTOR *)((u8 *)p + 0x1D8));
+    World_SetTurn((SVECTOR *)((u8 *)p + 0x1D8));
 
     if (btn & (g_Buttons[3] << pad * 16)) {
         H(RIDER_YAW) += 0x28;

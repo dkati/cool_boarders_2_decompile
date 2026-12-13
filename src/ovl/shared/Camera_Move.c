@@ -7,16 +7,16 @@
 #define TURN_DIST(d) ((d) << 7)
 #endif
 #if defined(OVL_FREE) || defined(OVL_HP)
-#define CAM_5 s_comb_800812E4
+#define CAM_5 TrackCamera_Move
 #elif defined(OVL_OMT)
-#define CAM_5 s_bp_8007F4C8
+#define CAM_5 TrackCamera_Move2
 #endif
 #define CAM_START BY_RIDER(Camera_MoveAtStart, Camera_MoveAtStart2, Camera_MoveAtStart2, Camera_MoveAtStart2)
 #define CAM_CLOSE BY_RIDER(Camera_FollowClose, Camera_FollowClose2, Camera_FollowClose2, Camera_FollowClose2)
 #define CAM_FAR BY_RIDER(Camera_FollowFar, Camera_FollowFar2, Camera_FollowFar2, Camera_FollowFar2)
 
 extern void Camera_SetView();
-extern void s_comb_800966A8(SVECTOR *r);
+extern void World_SetTurn(SVECTOR *r);
 extern long SquareRoot12();
 
 extern void GsSetRefView2L();
@@ -104,7 +104,7 @@ s32 Camera_Move(u8 *r, s32 hold) {
             ang[1] = ang[1] << 20 >> 20;
             ang[0] = ang[1];
 #if OVL_RIDER == 0 || OVL_RIDER == 2
-            s_comb_800966A8((SVECTOR *)(r + RIDER_ROLL));
+            World_SetTurn((SVECTOR *)(r + RIDER_ROLL));
             *(u16 *)(r + RIDER_ROLL) = tilt0;
             *(u16 *)(r + RIDER_PITCH) = tilt1;
 #endif

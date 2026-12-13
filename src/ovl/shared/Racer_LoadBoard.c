@@ -1,5 +1,5 @@
 /* for: sbc2 */
-extern s32 func_8001ED74(u16 *p, s32 cx, s32 cy, s32 x, s32 y);
+extern s32 Image_LoadTimAt(u16 *p, s32 cx, s32 cy, s32 x, s32 y);
 extern void func_80013A20(u8 *buf);
 
 #ifdef NON_MATCHING
@@ -16,7 +16,7 @@ void Racer_LoadBoard(s32 slot, s32 board, u32 *t, s32 a) {
     RECT r;
 
     for (i = 0; i < 2; i++) {
-        func_8001ED74((u16 *)t[first + i], cx[i], row * 2 + 0x1EE, x, y[i]);
+        Image_LoadTimAt((u16 *)t[first + i], cx[i], row * 2 + 0x1EE, x, y[i]);
         DrawSync(0);
     }
     if (a == -1) {

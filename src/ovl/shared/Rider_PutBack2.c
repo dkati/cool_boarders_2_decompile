@@ -29,7 +29,7 @@ void Rider_PutBack2(void *p, s32 pad, s32 k) {
         Camera_SetView(p, pad);
         H(RIDER_ROLL) = 0;
         H(RIDER_PITCH) = 0;
-        s_comb_800966A8((SVECTOR *)((u8 *)p + 0x1D8));
+        World_SetTurn((SVECTOR *)((u8 *)p + 0x1D8));
         if (((s8 *)((u8 *)g_RespawnSpots + k * 12))[5] != 0) {
             Rider_PushCopy2(p, 0);
             Rider_PushCopy2(p, 0);

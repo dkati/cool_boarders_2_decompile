@@ -61,24 +61,24 @@
 #endif
 extern s32 g_RaceStage;   /* what is running: 2 = the race, 6 to 9 = watching */
 extern s32 g_RaceEnd;    /* why the loop ends, 0 = it goes on */
-extern ShSet12 *sd_comb_800A5AE0;
+extern ShSet12 *g_SectionTimes;
 extern u32 g_TimeLimit;  /* time limit */
-extern u8 *sd_comb_800A4A20[2]; /* packet buffers */
+extern u8 *g_PacketBuffers[2]; /* packet buffers */
 extern void *g_Camera;
 extern u8 g_ScreenDarkness;   /* how far faded out, 0..0xFF */
 extern ShTile g_FadeTile;
 extern ShPrim3 g_FadeMode;
-extern s16 *sd_bp_8009FC88;
+extern s16 *g_DebugSwitches2;
 extern s32 g_ShowTrickDebug;
 extern s16 g_ShowTrickNames;
 extern s32 g_PadUnplugged;  /* the controller was pulled out */
 extern s32 sd_comb_800A5D3C;
 extern s32 g_BigTextFont;
 extern char sd_comb_80098104[], sd_comb_8009810C[];
-extern s16 sd_comb_800980D8, sd_comb_800980DA; /* place of the pause menu */
-extern u8 *sd_comb_800A5EE0[6];
-extern s16 *sd_comb_800A4A34; /* 10 spots: cross section, voice, still to say */
-extern s16 sd_comb_8009A298[][2];
+extern s16 g_PauseX, g_PauseY; /* place of the pause menu */
+extern u8 *g_PauseLines[6];
+extern s16 *g_CourseTalk; /* 10 spots: cross section, voice, still to say */
+extern s16 g_WindPieces[][2];
 extern s32 g_RaceClock;  /* screen refreshes since the last frame */
 extern s32 g_LinkState;
 extern u8 *g_Riders[3];
@@ -177,16 +177,16 @@ static void _race_buffers(void) {
     s32 buf = GsGetActiveBuff();
     s32 i;
 
-    GsSetWorkBase(sd_comb_800A4A20[buf]);
+    GsSetWorkBase(g_PacketBuffers[buf]);
     for (i = 0; i < 1; i++) {
-        sd_comb_800A5D0C[i] = &sd_comb_800A49E4[i][buf];
-        ClearOTagR(sd_comb_800A5D0C[i]->org, 0x800);
+        g_DrawTable[i] = &g_DrawTables[i][buf];
+        ClearOTagR(g_DrawTable[i]->org, 0x800);
     }
 }
 
 /* Darken the whole screen by v */
 static void _race_darken(s32 v) {
-    u32 *entry = sd_comb_800A5D0C[0]->org + 3;
+    u32 *entry = g_DrawTable[0]->org + 3;
     ShTile *pk = (ShTile *)g_NextPrim;
 
     g_FadeTile.r = v;
@@ -305,7 +305,7 @@ s32 Race_Loop(s32 mode, s32 time) {
     g_RaceStage = mode;
     Sound_PlayEffectOn(0x5CE, 0x100000, 0x21, 0);
     BoardSound_Start(4, 0);
-    g_TimeLimit = I32(r, RIDER_SPLITS) + *(s32 *)sd_comb_800A5AE0;
+    g_TimeLimit = I32(r, RIDER_SPLITS) + *(s32 *)g_SectionTimes;
 #ifdef OVL_SBC2
     {
         u32 more = I32((u8 *)g_Contest + race->rider * 0xA8, 0x9C);
@@ -335,9 +335,9 @@ s32 Race_Loop(s32 mode, s32 time) {
     Contest_LetOthersJump(-1);
     Contest_ShowResults(1, g_Contest, g_ContestOrder, race->rider);
 #endif
-    sd_comb_800A4A20[0] = Heap_Alloc(PACKETS);
-    if (sd_comb_800A4A20[0] != 0) {
-        sd_comb_800A4A20[1] = Heap_Alloc(PACKETS);
+    g_PacketBuffers[0] = Heap_Alloc(PACKETS);
+    if (g_PacketBuffers[0] != 0) {
+        g_PacketBuffers[1] = Heap_Alloc(PACKETS);
     }
     Link_SwapByte(-1, 2);
     if (time == 0) {
@@ -433,10 +433,10 @@ s32 Race_Loop(s32 mode, s32 time) {
 
         if (g_RaceStage == 2) {
             if (pad & 0x20) {
-                if (sd_bp_8009FC88[1] != 0 && (hit & 1)) {
+                if (g_DebugSwitches2[1] != 0 && (hit & 1)) {
                     g_ShowTrickDebug = -(g_ShowTrickDebug == 0);
                 }
-                if (sd_bp_8009FC88[0] != 0 && (hit & 2)) {
+                if (g_DebugSwitches2[0] != 0 && (hit & 2)) {
                     g_ShowTrickNames = -(g_ShowTrickNames != -1);
                 }
             }
@@ -583,12 +583,12 @@ s32 Race_Loop(s32 mode, s32 time) {
             break;
         case 2:
             Font_SetColorMode(g_BigTextFont, 0, 0x80, 0x80, 0x80);
-            Text_DrawInGrid(sd_comb_800A5D0C[0]->org + 3, g_BigTextFont, sd_comb_80098104, -1, 0xD, 0);
+            Text_DrawInGrid(g_DrawTable[0]->org + 3, g_BigTextFont, sd_comb_80098104, -1, 0xD, 0);
             if (who == -1) {
-                choice = TextMenu_Run(sd_comb_800A5D0C[0], sd_comb_800A5EE0, 6, sd_comb_800980D8,
-                                         sd_comb_800980DA, pad, old_pad);
+                choice = TextMenu_Run(g_DrawTable[0], g_PauseLines, 6, g_PauseX,
+                                         g_PauseY, pad, old_pad);
             } else if (who == 0) {
-                choice = TextMenu_Run(0, sd_comb_800A5EE0, 6, sd_comb_800980D8, sd_comb_800980DA, pad2, old_pad2);
+                choice = TextMenu_Run(0, g_PauseLines, 6, g_PauseX, g_PauseY, pad2, old_pad2);
             }
             switch (choice) {
             case -1:
@@ -683,7 +683,7 @@ s32 Race_Loop(s32 mode, s32 time) {
                 }
             }
             for (i = 0; i < 10; i++) {
-                s16 *spot = &sd_comb_800A4A34[i * 3];
+                s16 *spot = &g_CourseTalk[i * 3];
                 s16 say;
 
                 if (spot[2] != 0 && I16(r, RIDER_LAST_PIECE) == spot[0] && I16(r, 0xEC) != I16(r, RIDER_LAST_PIECE)) {
@@ -713,7 +713,7 @@ s32 Race_Loop(s32 mode, s32 time) {
             /* a background sound along part of two courses */
             if (race->course == 2 || race->course == 9) {
                 s32 at = I16(r, 0x3C);
-                s16 *part = sd_comb_8009A298[race->course];
+                s16 *part = g_WindPieces[race->course];
 
                 if (at >= part[0] && at <= part[1]) {
                     wind++;
@@ -744,8 +744,8 @@ s32 Race_Loop(s32 mode, s32 time) {
             Font_SetColorMode(g_BigTextFont, 0, 0x80, 0x80, 0x80);
             if (I32(r, RIDER_TIME) & 0x30) {
                 Font_SetColorMode(g_BigTextFont, 0, 0x40, 0x40, 0x80);
-                Hud_DrawDemoPicture(sd_comb_800A5D0C[0]);
-                Text_DrawInGrid(sd_comb_800A5D0C[0]->org + 3, g_BigTextFont, sd_comb_8009810C, -1, 0xE, 0);
+                Hud_DrawDemoPicture(g_DrawTable[0]);
+                Text_DrawInGrid(g_DrawTable[0]->org + 3, g_BigTextFont, sd_comb_8009810C, -1, 0xE, 0);
                 Font_SetColorMode(g_BigTextFont, 0, 0x80, 0x80, 0x80);
             }
             break;
@@ -842,8 +842,8 @@ s32 Race_Loop(s32 mode, s32 time) {
         Trick_Clear(*(u8 **)(r + RIDER_TRICK_LIST) + I16(r, RIDER_TRICK_COUNT) * TRICK_SIZE);
     }
     DrawSync(0);
-    Heap_Free(sd_comb_800A4A20[0]);
-    Heap_Free(sd_comb_800A4A20[1]);
+    Heap_Free(g_PacketBuffers[0]);
+    Heap_Free(g_PacketBuffers[1]);
     Music_Stop();
     SpuSetKey(0, 0x7F0000);
 #ifdef OVL_FREE

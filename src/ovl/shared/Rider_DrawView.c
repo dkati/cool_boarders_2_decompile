@@ -10,27 +10,27 @@
 #define VIEW_RIDER Rider_Draw2
 #endif
 extern u16 g_ButtonView;   /* the "change view" buttons */
-extern u8 sd_comb_8009FF78[];
-extern s32 sd_omt_8009ACA8;    /* draw the snow particles */
-extern s32 sd_comb_80099ED4;
+extern u8 g_NearScale[];
+extern s32 g_SnowFalls;    /* draw the snow particles */
+extern s32 g_ScratchUsed;
 extern void GsScaleScreen();
-extern void s_comb_80078FAC();
-extern void s_comb_80079C84();
+extern void Sky_Draw();
+extern void Snowfall_Draw();
 extern void VIEW_NEXT();
 extern s32 Camera_Move(u8 *r, s32 hold);
 extern void Camera_SetView();
 extern void SnowSpray_Draw(u8 *ot, s32 *tr, void *coord);
 extern void Hud_Draw(s32 ot, void *p, s32 a2, s32 a3);
-extern s32 s_comb_8005DEE4(s32 kind, s32 id);
-extern void s_comb_8005DF88(s32 a0, s32 a1, s32 a2, s32 a3, s32 idx);
+extern s32 Course_HidesSky(s32 kind, s32 id);
+extern void Course_Draw(s32 a0, s32 a1, s32 a2, s32 a3, s32 idx);
 extern void VIEW_RIDER(ShGsOT *ot, u8 *r, s32 size);
 #if RIDERS > 1 && !defined(OVL_FREE)
 #define VIEW_MARKS
-extern s32 sd_comb_80099ED0;
+extern s32 g_DepthShift;
 extern s32 Rider_IsOnScreen();
 extern void Hud_BlinkRiderMark();
 #endif
-extern void s_comb_8005EB18(ShWidget *w, u8 *rider);
+extern void Flyer_Update(ShWidget *w, u8 *rider);
 
 #if defined(OVL_BP) || defined(OVL_HP)
 #define VIEW_SKY 3
@@ -101,23 +101,23 @@ s32 Rider_DrawView(s32 ot, s32 who, s32 paused, s32 mode, s32 draw) {
     }
     Camera_Move(r, frozen);
 #ifdef OVL_TM
-    s_comb_8005DF88((s32)r, ot, (s32)(b + 4), VIEW_SKY, *(s32 *)((u8 *)cam + 0x1A4));
+    Course_Draw((s32)r, ot, (s32)(b + 4), VIEW_SKY, *(s32 *)((u8 *)cam + 0x1A4));
 #else
-    s_comb_8005DF88(ot, (s32)cam, (s32)(b + 4), VIEW_SKY, *(s32 *)((u8 *)cam + 0x1A4));
+    Course_Draw(ot, (s32)cam, (s32)(b + 4), VIEW_SKY, *(s32 *)((u8 *)cam + 0x1A4));
 #endif
-    GsScaleScreen(sd_comb_8009FF78);
-    res = s_comb_8005DEE4(g_Race->course, *(s16 *)(b + 0x14));
+    GsScaleScreen(g_NearScale);
+    res = Course_HidesSky(g_Race->course, *(s16 *)(b + 0x14));
     if (res == -1) {
-        s_comb_80078FAC(ot, sd_comb_80099ED4 * 4 + 0x1F800000, mode != 3 ? -1 : 0x96);
+        Sky_Draw(ot, g_ScratchUsed * 4 + 0x1F800000, mode != 3 ? -1 : 0x96);
     }
-    if (sd_omt_8009ACA8 != 0) {
+    if (g_SnowFalls != 0) {
         if (view != 3 && view != 5) {
-            s_comb_80079C84(ot, *(s32 *)(b + 0x5C) - *(s32 *)(b + 0xB4),
+            Snowfall_Draw(ot, *(s32 *)(b + 0x5C) - *(s32 *)(b + 0xB4),
                             *(s32 *)(b + 0x60) - *(s32 *)(b + 0xB8),
                             *(s32 *)(b + 0x64) - *(s32 *)(b + 0xBC),
-                            1, sd_comb_80099ED4 * 4 + 0x1F800000, paused != mode);
+                            1, g_ScratchUsed * 4 + 0x1F800000, paused != mode);
         } else {
-            s_comb_80079C84(ot, 0, 0, 0, 1, sd_comb_80099ED4 * 4 + 0x1F800000, 0);
+            Snowfall_Draw(ot, 0, 0, 0, 1, g_ScratchUsed * 4 + 0x1F800000, 0);
         }
     }
     for (i = 0; i < RIDERS; i++) {
@@ -159,7 +159,7 @@ s32 Rider_DrawView(s32 ot, s32 who, s32 paused, s32 mode, s32 draw) {
         VIEW_RIDER((ShGsOT *)ot, o, i);
 #ifdef VIEW_MARKS
         /* a rider behind the camera: the arrow at the edge towards him */
-        if (mode == 0 && i != who && Rider_IsOnScreen(ot, o, sd_comb_80099ED0 + 3, -0x20) == 0) {
+        if (mode == 0 && i != who && Rider_IsOnScreen(ot, o, g_DepthShift + 3, -0x20) == 0) {
             mark = (s32 *)(r + 0x7FC + (who < i ? i - 1 : i) * 8);
             Hud_BlinkRiderMark(ot, mark, frozen, ((s16 *)mark)[2],
                             ((*(s32 *)((u8 *)cam + 0x118)
@@ -171,7 +171,7 @@ s32 Rider_DrawView(s32 ot, s32 who, s32 paused, s32 mode, s32 draw) {
         *(s32 *)(o + 0x1A4) = 0;
         *(s32 *)(o + 0x1A8) = 0;
     }
-    s_comb_8005EB18((ShWidget *)ot, r);
+    Flyer_Update((ShWidget *)ot, r);
 #ifdef OVL_TM
     if (*(s16 *)(*(u8 **)(r + RIDER_START) + 0x64) >= 0) {
         (*(s16 *)(*(u8 **)(r + RIDER_START) + 0x64))--;

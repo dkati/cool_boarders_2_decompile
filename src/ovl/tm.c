@@ -2,7 +2,7 @@
 #include "ovl/shared.h"
 #define OVL_ASM_DIR "asm/ovl/tm/nonmatchings/tm"
 
-extern void s_comb_8005AEA4(u32 *h);
+extern void State_FreeFiles(u32 *h);
 #ifdef NON_MATCHING
 #define RACE_ENTRY ovl_tm_entry
 #include "ovl/shared/race_entry.inc"
@@ -11,7 +11,7 @@ extern void s_comb_8005AEA4(u32 *h);
 INCLUDE_ASM(OVL_ASM_DIR, ovl_tm_entry);
 #endif
 
-#include "ovl/shared/s_comb_8005AEA4.c"
+#include "ovl/shared/State_FreeFiles.c"
 
 #include "ovl/shared/Race_SetUp.c"
 
@@ -43,17 +43,17 @@ INCLUDE_ASM(OVL_ASM_DIR, ovl_tm_entry);
 
 #include "ovl/shared/Screen_DrawBox.c"
 
-#include "ovl/shared/s_comb_8005DEE4.c"
+#include "ovl/shared/Course_HidesSky.c"
 
-#include "ovl/shared/s_comb_8005E0D8.c"
+#include "ovl/shared/Course_DrawPiece.c"
 
 #include "ovl/shared/Rider_Draw2.c"
 
-#include "ovl/shared/s_comb_8005E9E0.c"
+#include "ovl/shared/Scenery_Move.c"
 
-#include "ovl/shared/s_comb_8005EB18.c"
+#include "ovl/shared/Flyer_Update.c"
 
-#include "ovl/shared/s_comb_8005EC58.c"
+#include "ovl/shared/Course_IsInFront.c"
 
 #include "ovl/shared/Rider_RefreshParts2.c"
 
@@ -147,22 +147,22 @@ INCLUDE_ASM(OVL_ASM_DIR, Park_MoveTrail);
 
 #include "ovl/shared/Race_Start2.c"
 
-#include "ovl/shared/s_bp_8006268C__tm.c"
+#include "ovl/shared/Course_Load2__tm.c"
 
-#include "ovl/shared/s_comb_80063D2C.c"
+#include "ovl/shared/Course_AllocParts.c"
 
-void s_comb_80065BA0(s32 demo) {
+void Race_ClearSpare(s32 demo) {
 }
 
 #include "ovl/shared/Race_ClearFlags.c"
 
-#include "ovl/shared/s_comb_80063E24.c"
+#include "ovl/shared/Lights_Set.c"
 
-#include "ovl/shared/s_comb_8006406C.c"
+#include "ovl/shared/DrawTable_Init.c"
 
 #include "ovl/shared/Camera_Init.c"
 
-#include "ovl/shared/s_bp_80063080.c"
+#include "ovl/shared/Course_SetUpParts.c"
 
 #include "ovl/shared/Rider_PutAtStart.c"
 
@@ -180,13 +180,13 @@ void s_comb_80065BA0(s32 demo) {
 
 #include "ovl/shared/Rider_MirrorPictures.c"
 
-#include "ovl/shared/s_sbc2_8006684C.c"
+#include "ovl/shared/RaceSound_LoadForCourse.c"
 
 #include "ovl/shared/RaceSound_LoadFiles.c"
 
 #include "ovl/shared/Figure_Play.c"
 
-void s_comb_8007891C(s32 demo) {
+void Race_ClearEvent(s32 demo) {
 }
 
 #include "ovl/shared/Board_SetSpeeds.c"
@@ -351,7 +351,7 @@ INCLUDE_ASM(OVL_ASM_DIR, Hud_DrawRightInRow);
 
 #include "ovl/shared/Walls_ClearSeenPosts.c"
 
-#include "ovl/shared/s_comb_80072194.c"
+#include "ovl/shared/Line_CrossLine.c"
 
 #include "ovl/shared/Lines_Cross.c"
 
@@ -662,10 +662,10 @@ void Park_CountTrick(s32 ok, s32 pad) {
 INCLUDE_ASM(OVL_ASM_DIR, Park_CountTrick);
 #endif
 
-#include "ovl/shared/s_comb_8005DF88__tm.c"
+#include "ovl/shared/Course_Draw__tm.c"
 
 extern void func_80032908();   /* GsSortObject4 */
-extern void s_comb_800915B0();
+extern void NearModel_Draw();
 void Park_DrawObject(s32 *obj, ShGsOT *ot, s32 shift, u32 *scr, s32 deep, s32 cut, s32 attr);
 
 #ifdef NON_MATCHING
@@ -674,10 +674,10 @@ void Park_DrawObject(s32 *obj, ShGsOT *ot, s32 shift, u32 *scr, s32 deep, s32 cu
 void Park_DrawPiece(ShGsOT *ot, s32 *cam, s32 piece, s32 model, s32 other, s32 near) {
     static const s8 order[6] = {1, 2, 3, 4, 5, 0};
     static const s16 deep[6] = {8, 0x30, 8, 0x18, 8, 0x18};
-    s32 **obj = (s32 **)(D_8009DD18[model].parts + piece * 0x38 + 0x20);
+    s32 **obj = (s32 **)(g_ParkCourses[model].parts + piece * 0x38 + 0x20);
     s32 *pos = (s32 *)obj[0][1];
-    u32 *scr = (u32 *)(sd_comb_80099ED4 * 4 + 0x1F800000);
-    s32 attr = sd_comb_800A5F00 != 0 ? 8 : 0;
+    u32 *scr = (u32 *)(g_ScratchUsed * 4 + 0x1F800000);
+    s32 attr = g_CourseFog != 0 ? 8 : 0;
     MATRIX m;
     s32 i;
 
@@ -712,7 +712,7 @@ void Park_DrawObject(s32 *obj, ShGsOT *ot, s32 shift, u32 *scr, s32 deep, s32 cu
     if (cut == 0) {
         func_80032908(obj, ot, shift, scr);
     } else if (cut == 1) {
-        s_comb_800915B0(obj, ot, shift, scr);
+        NearModel_Draw(obj, ot, shift, scr);
     }
     ot->org -= deep;
 }
@@ -773,7 +773,7 @@ void Park_MoveOn(u8 *r) {
 INCLUDE_ASM(OVL_ASM_DIR, Park_MoveOn);
 #endif
 
-void Park_PlacePiece(S80061FB0_T *m, s32 piece, s32 part);
+void Park_PlacePiece(ParkCourse *m, s32 piece, s32 part);
 
 #ifdef NON_MATCHING
 /* Put the models of the four parts where they belong, the rider's part is at 0 */
@@ -782,10 +782,10 @@ void Park_PlaceParts(void) {
 
     for (i = 0; i < 4; i++) {
         for (k = 0; k < 8; k++) {
-            Park_PlacePiece(&D_8009DD18[g_ParkPartModel[i]], k, i - 1);
+            Park_PlacePiece(&g_ParkCourses[g_ParkPartModel[i]], k, i - 1);
         }
         if (i == g_ParkPart) {
-            Walls_Set(D_8009DD18[g_ParkPartModel[i]].head, NULL);
+            Walls_Set(g_ParkCourses[g_ParkPartModel[i]].head, NULL);
         }
     }
 }
@@ -795,7 +795,7 @@ INCLUDE_ASM(OVL_ASM_DIR, Park_PlaceParts);
 
 #ifdef NON_MATCHING
 /* Move piece of model m by part parts down the hill */
-void Park_PlacePiece(S80061FB0_T *m, s32 piece, s32 part) {
+void Park_PlacePiece(ParkCourse *m, s32 piece, s32 part) {
     s32 *at = (s32 *)(m->parts + piece * 0x38);
     s32 *pos = (s32 *)(m->coords + piece * 0x50);
 
@@ -1022,17 +1022,17 @@ INCLUDE_ASM(OVL_ASM_DIR, Park_DrawPanel);
 
 #include "ovl/shared/BigText_DrawLetter.c"
 
-#include "ovl/shared/s_comb_80078D80.c"
+#include "ovl/shared/Sky_Create.c"
 
-#include "ovl/shared/s_comb_80078FAC.c"
+#include "ovl/shared/Sky_Draw.c"
 
-#include "ovl/shared/s_comb_80079B90.c"
+#include "ovl/shared/Sky_Free.c"
 
-#include "ovl/shared/s_comb_80079BB8.c"
+#include "ovl/shared/Snowfall_Create.c"
 
-#include "ovl/shared/s_comb_80079C84.c"
+#include "ovl/shared/Snowfall_Draw.c"
 
-#include "ovl/shared/s_comb_8007A0DC.c"
+#include "ovl/shared/Snowfall_Free.c"
 
 #include "ovl/shared/SnowSpray_Create.c"
 
@@ -1070,15 +1070,15 @@ INCLUDE_ASM(OVL_ASM_DIR, Park_DrawPanel);
 
 #include "ovl/shared/Checkpoint_DrawGap.c"
 
-#include "ovl/shared/s_comb_8007DBB8.c"
+#include "ovl/shared/Course_Progress.c"
 
-#include "ovl/shared/s_comb_8007DCE0.c"
+#include "ovl/shared/Course_Progress5.c"
 
-#include "ovl/shared/s_comb_8007DD6C.c"
+#include "ovl/shared/Course_Progress6.c"
 
-#include "ovl/shared/s_comb_8007DE04.c"
+#include "ovl/shared/Course_Progress8.c"
 
-#include "ovl/shared/s_comb_8007DE98.c"
+#include "ovl/shared/Course_Progress9.c"
 
 #include "ovl/shared/BoardSound_Start.c"
 
@@ -1102,39 +1102,39 @@ INCLUDE_ASM(OVL_ASM_DIR, Park_DrawPanel);
 
 #include "ovl/shared/Track_Direction.c"
 
-#include "ovl/shared/s_comb_8007F2D4.c"
+#include "ovl/shared/Waterfall_Draw.c"
 
-#include "ovl/shared/s_comb_8007FAB8.c"
+#include "ovl/shared/Waterfall_SetUp.c"
 
-#include "ovl/shared/s_comb_80080068.c"
+#include "ovl/shared/Course_Mirror.c"
 
-#include "ovl/shared/s_comb_800800B8.c"
+#include "ovl/shared/Model_Mirror.c"
 
-#include "ovl/shared/s_comb_80080770.c"
+#include "ovl/shared/Course_MirrorPieces.c"
 
-#include "ovl/shared/s_comb_800807B4.c"
+#include "ovl/shared/Course_MirrorWalls.c"
 
-#include "ovl/shared/s_comb_80080808.c"
+#include "ovl/shared/Scenery_ScrollStrip.c"
 
-#include "ovl/shared/s_comb_800808C8.c"
+#include "ovl/shared/StartLights_Save.c"
 
-#include "ovl/shared/s_comb_80080938.c"
+#include "ovl/shared/StartLights_ShowReady.c"
 
-#include "ovl/shared/s_comb_800809F4.c"
+#include "ovl/shared/StartLights_ShowGo.c"
 
-#include "ovl/shared/s_comb_80080AB0.c"
+#include "ovl/shared/Flyer_SetUp.c"
 
-#include "ovl/shared/s_comb_80080D78.c"
+#include "ovl/shared/Flyer_Draw.c"
 
-#include "ovl/shared/s_comb_80080FD8.c"
+#include "ovl/shared/Scenery_ScrollDown.c"
 
-#include "ovl/shared/s_comb_800810C4.c"
+#include "ovl/shared/Scenery_ScrollLeft.c"
 
-#include "ovl/shared/s_comb_80081184.c"
+#include "ovl/shared/Scenery_NextPicture.c"
 
-#include "ovl/shared/s_comb_80081270.c"
+#include "ovl/shared/TrackCamera_Start.c"
 
-#include "ovl/shared/s_bp_8007F4C8.c"
+#include "ovl/shared/TrackCamera_Move2.c"
 
 /* The buttons of the wanted trick: 0 to 9 pictures, then the words + / TO 3D SPIN
    FLIP */
@@ -1357,7 +1357,7 @@ extern char D_80093770[];      /* the file of the name entry */
 extern void Music_Play();
 extern void Music_Stop();
 extern void Sound_PlayPhraseOn();
-extern s32 func_8001E968();
+extern s32 File_Load();
 extern s32 Heap_Free(void *ptr);
 extern void RunName_Enter();
 extern void Ranking_Run(s32 mark);
@@ -1387,7 +1387,7 @@ s32 Park_Finish(s32 grade, s32 made, s32 missed, s32 time) {
         for (i = 0; i < 4; i++) {
             e->name[i] = '@';
         }
-        func_8001E968(D_80093770, &pictures, 0);
+        File_Load(D_80093770, &pictures, 0);
         Music_Play(0x12, 2);
         Sound_PlayPhraseOn(0x20000, 0x19);
         RunName_Enter(pictures, e, rank);
@@ -1521,47 +1521,47 @@ INCLUDE_ASM(OVL_ASM_DIR, Park_DrawGradeBar);
 
 #include "ovl/shared/Records_DrawArrows.c"
 
-#include "ovl/shared/s_comb_800910E0.c"
+#include "ovl/shared/Vector_FromAngles.c"
 
-#include "ovl/shared/s_comb_80091188.c"
+#include "ovl/shared/Vector_ToAngles.c"
 
 #include "ovl/shared/s_comb_80091220.c"
 
-#include "ovl/shared/s_comb_80091424.c"
+#include "ovl/shared/Pack_Open.c"
 
 #include "ovl/shared/s_comb_80091480.c"
 
-#include "ovl/shared/s_comb_800915B0.c"
+#include "ovl/shared/NearModel_Draw.c"
 
-#include "ovl/shared/s_comb_80092084.c"
+#include "ovl/shared/NearModel_ClipCode.c"
 
-#include "ovl/shared/s_comb_800920FC.c"
+#include "ovl/shared/NearModel_IsSmall.c"
 
-#include "ovl/shared/s_comb_800922A8.c"
+#include "ovl/shared/NearModel_DrawTF3L.c"
 
-#include "ovl/shared/s_comb_80092DCC.c"
+#include "ovl/shared/NearModel_DrawTG3L.c"
 
-#include "ovl/shared/s_comb_80093894.c"
+#include "ovl/shared/NearModel_DrawNG3.c"
 
-#include "ovl/shared/s_comb_80093F20.c"
+#include "ovl/shared/NearModel_DrawTNG3.c"
 
-#include "ovl/shared/s_comb_80094A30.c"
+#include "ovl/shared/NearModel_DrawTNF3.c"
 
-#include "ovl/shared/s_comb_80095448.c"
+#include "ovl/shared/NearModel_SetClip.c"
 
-#include "ovl/shared/s_comb_80095510.c"
+#include "ovl/shared/NearModel_SetNearest.c"
 
 #include "ovl/shared/s_comb_80095520.c"
 
-#include "ovl/shared/s_comb_80095530.c"
+#include "ovl/shared/Vector_Length.c"
 
-#include "ovl/shared/s_comb_80095588.c"
+#include "ovl/shared/Vector_LengthRounded.c"
 
-#include "ovl/shared/s_comb_800955F0.c"
+#include "ovl/shared/Vector_Between.c"
 
-#include "ovl/shared/s_comb_800956FC.c"
+#include "ovl/shared/Line_CrossPlane.c"
 
-#include "ovl/shared/s_comb_80095AEC.c"
+#include "ovl/shared/Text_FromNumber.c"
 
 #include "ovl/shared/Text_SetPage.c"
 
@@ -1579,23 +1579,23 @@ INCLUDE_ASM(OVL_ASM_DIR, Park_DrawGradeBar);
 
 #include "ovl/shared/Font_SetColorMode.c"
 
-#include "ovl/shared/s_comb_800962A0.c"
+#include "ovl/shared/World_TurnBackLong.c"
 
-#include "ovl/shared/s_comb_80096410.c"
+#include "ovl/shared/World_TurnBack.c"
 
-#include "ovl/shared/s_comb_80096580.c"
+#include "ovl/shared/World_Turn.c"
 
-#include "ovl/shared/s_comb_800966A8.c"
+#include "ovl/shared/World_SetTurn.c"
 
 #include "ovl/shared/RacePads_SetButtons.c"
 
-#include "ovl/shared/s_comb_800968B4.c"
+#include "ovl/shared/Model_SetUpPackets.c"
 
 #include "ovl/shared/Draw_AddSprite.c"
 
 #include "ovl/shared/Draw_AddMode.c"
 
-#include "ovl/shared/s_comb_80096DE8.c"
+#include "ovl/shared/Image_LoadSprite.c"
 
 #include "ovl/shared/Parts_Init.c"
 

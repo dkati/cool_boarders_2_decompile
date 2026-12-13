@@ -1,19 +1,19 @@
 /* for: bp comb free hp omt sbc1 sbc2 tm */
 #if OVL_RIDER == 0
-#define RL_LOAD s_comb_80063714
-#define RL_TMD sd_comb_800A4AA4
-#define RL_HEAD sd_comb_800A4AA8
+#define RL_LOAD Course_Load
+#define RL_TMD g_PieceModels
+#define RL_HEAD g_CourseHead
 #else
-#define RL_LOAD s_bp_8006268C
-#define RL_TMD sd_bp_8009E9BC
-#define RL_HEAD sd_bp_8009E9C0
+#define RL_LOAD Course_Load2
+#define RL_TMD g_PieceModels2
+#define RL_HEAD g_CourseHead2
 #endif
 #ifdef OVL_COMB
-#define RL_SET sd_comb_800A5D50
-#define RL_FLAG sd_comb_8009A500
+#define RL_SET g_DebugSwitches
+#define RL_FLAG g_HardMode
 #else
-#define RL_SET sd_bp_8009FC88
-#define RL_FLAG sd_bp_80097BA8
+#define RL_SET g_DebugSwitches2
+#define RL_FLAG g_HardMode2
 #endif
 #if defined(OVL_COMB) || defined(OVL_SBC2)
 #define RL_START Race_Start
@@ -26,16 +26,16 @@
 #define RL_FREE Race_Free2
 #endif
 #if defined(OVL_SBC2) || defined(OVL_TM)
-#define RL_MUSIC s_sbc2_8006684C
+#define RL_MUSIC RaceSound_LoadForCourse
 #else
 #define RL_MUSIC RaceSound_Load
 #endif
 extern s32 D_80047D58;
 extern s32 RL_FLAG;
-extern s32 sd_bp_8009EA3C;
+extern s32 g_DemoFile;
 extern s16 *RL_SET;
 extern s32 RL_TMD, RL_HEAD;
-extern s32 sd_comb_800A5EF8;
+extern s32 g_NearestWanted;
 extern s32 g_CoursePieces;
 extern s32 g_Mirrored;
 extern s32 RL_LOAD(u8 *f, s16 *pl);
@@ -51,16 +51,16 @@ typedef struct {
     u8 models[0x200];
     u8 coords[0x280];
     s32 corner[8][3]; /* first point of the first 8 triangles */
-} S80061FB0_T; /* 0x4F4 */
-extern S80061FB0_T D_8009DD18[13];
-extern void *D_8009C8CC;
-extern void *sd_comb_800A5B04;
-extern void *sd_comb_800A5D18;
+} ParkCourse; /* 0x4F4 */
+extern ParkCourse g_ParkCourses[13];
+extern void *g_ParkWalls;
+extern void *g_CourseObjects;
+extern void *g_CourseCoords;
 extern void Walls_Set();
 #elif defined(OVL_FREE)
-extern void s_free_80063850(void);
+extern void Course_FreePartsAndCopies(void);
 #else
-extern void s_bp_80062D38(void);
+extern void Course_FreeParts(void);
 #endif
 #ifdef OVL_FREE
 extern u8 *sd_comb_800A5B1C;
@@ -71,7 +71,7 @@ extern void Figure_InitRider();
 extern s32 g_LinkState;
 #endif
 extern void Hud_FreePictures(void);
-extern void s_bp_80063080();
+extern void Course_SetUpParts();
 extern void Hud_SetPictures();
 extern s32 Race_Loop();
 extern void RL_MUSIC();
@@ -90,7 +90,7 @@ s32 Race_Run(u8 *f, s32 n) {
 
     SetDispMask(1);
     if (n < 0) {
-        sd_bp_8009EA3C = (&D_80047D58)[-n];
+        g_DemoFile = (&D_80047D58)[-n];
     }
 #ifndef OVL_FREE
     RL_SET[0] = 0;
@@ -110,7 +110,7 @@ s32 Race_Run(u8 *f, s32 n) {
     ok &= Race_Alloc();
     ok &= Hud_AllocPictures();
     ok &= Hud_AllocDigits();
-    s_comb_800808C8();
+    StartLights_Save();
     RL_MUSIC();
     Hud_SetPictures();
     Hud_SetFonts();
@@ -122,13 +122,13 @@ s32 Race_Run(u8 *f, s32 n) {
     if ((s16)ok != 0) {
 #ifdef OVL_TM
         for (i = 0; i < 13; i++) {
-            sd_comb_800A5D18 = D_8009DD18[i].coords;
-            sd_comb_800A5B04 = D_8009DD18[i].models;
-            s_bp_80063080(D_8009DD18[i].tmd, D_8009DD18[i].parts, *(u16 *)(D_8009DD18[i].head + 4));
+            g_CourseCoords = g_ParkCourses[i].coords;
+            g_CourseObjects = g_ParkCourses[i].models;
+            Course_SetUpParts(g_ParkCourses[i].tmd, g_ParkCourses[i].parts, *(u16 *)(g_ParkCourses[i].head + 4));
         }
-        Walls_Set(RL_TMD, D_8009C8CC);
+        Walls_Set(RL_TMD, g_ParkWalls);
 #else
-        s_bp_80063080(RL_TMD, g_CoursePieces, *(u16 *)(RL_HEAD + 4));
+        Course_SetUpParts(RL_TMD, g_CoursePieces, *(u16 *)(RL_HEAD + 4));
 #endif
         state = n == 0 ? 4 : n < 0 ? 8 : n == 2 ? 9 : 7;
     }
@@ -138,8 +138,8 @@ s32 Race_Run(u8 *f, s32 n) {
 
         half = race->course == 1 || race->course == 6 || race->course == 0xF ? -1 : 0;
         RL_START(race, state, 0, half);
-        s_comb_80095448(sd_comb_800A5EF8, 400);
-        s_comb_80079BB8(300);
+        NearModel_SetClip(g_NearestWanted, 400);
+        Snowfall_Create(300);
         if (state < 6) {
             state = Race_Loop(2, 0);
         }
@@ -173,7 +173,7 @@ s32 Race_Run(u8 *f, s32 n) {
             }
             g_Race->pad16 = saved;
         }
-        s_comb_8007A0DC();
+        Snowfall_Free();
 #ifdef OVL_COMB
         if (g_LinkState == -1) {
             state = 0;
@@ -184,9 +184,9 @@ s32 Race_Run(u8 *f, s32 n) {
     SpuSetKey(0, 0x7F80FF);
     RL_FREE();
 #if defined(OVL_FREE)
-    s_free_80063850();
+    Course_FreePartsAndCopies();
 #elif !defined(OVL_TM)
-    s_bp_80062D38();
+    Course_FreeParts();
 #endif
     Hud_FreeDigits();
     Hud_FreePictures();

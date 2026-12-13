@@ -1,26 +1,26 @@
 /* for: bp comb free hp omt sbc1 sbc2 tm vs */
 #if OVL_RIDER == 0
-#define RA_BLOCKS sd_comb_8009FFB8
-#define RA_BUFS sd_comb_800A4A0C
+#define RA_BLOCKS g_Cameras
+#define RA_BUFS g_DrawTableMemory
 #else
 #define RA_BLOCKS g_Cameras2
-#define RA_BUFS sd_bp_8009E928
+#define RA_BUFS g_DrawTableMemory2
 #endif
 #ifdef OVL_SBC1
-#define RA_LIST_COL D_8008A6BC
+#define RA_SPRAY_COL D_8008A6BC
 #define RA_STRIPS D_8008E6F8
-#define RA_LIGHT_COL D_8008C2F4
+#define RA_SKY_COL D_8008C2F4
 #else
-#define RA_LIST_COL sd_bp_80095904
+#define RA_SPRAY_COL g_DarkSprayColour
 #define RA_STRIPS sd_bp_8009D6F8
-#define RA_LIGHT_COL sd_bp_80097984
+#define RA_SKY_COL g_SkyColours
 #endif
 #if defined(OVL_SBC1)
-#define RA_LIGHT_DIR D_8008C370
+#define RA_SKY_TURN D_8008C370
 #elif defined(OVL_SBC2)
-#define RA_LIGHT_DIR D_8008EC78
+#define RA_SKY_TURN D_8008EC78
 #else
-#define RA_LIGHT_DIR sd_bp_80097A00
+#define RA_SKY_TURN g_SkyTurns
 #endif
 #if defined(OVL_SBC1) || defined(OVL_SBC2)
 #define RA_COURSE g_SetupStage
@@ -45,19 +45,19 @@ extern s32 g_MatchRule, g_MatchWinner;
 typedef struct {
     u8 r, g, b, pad;
     u8 pad4[4];
-} S8005B4A4_C;
+} SkyColour;
 typedef struct {
     s16 a, el;
-} S8005B4A4_L;
-extern CVECTOR RA_LIST_COL;       /* list colour for mode 6 */
+} SkyTurn;
+extern CVECTOR RA_SPRAY_COL;       /* colour of the snow spray on course 6 */
 extern void *RA_BLOCKS[RIDERS];       /* per rider: 0x1B8-byte block */
 extern u8 RA_STRIPS[];          /* per rider: three 0x300/0xA00 buffers */
 extern void *RA_BUFS[RA_VIEWS][2];   /* per rider: two 0x20C0-byte buffers */
-extern S8005B4A4_C RA_LIGHT_COL[]; /* per course: light colour */
-extern S8005B4A4_L RA_LIGHT_DIR[]; /* per course: light direction */
+extern SkyColour RA_SKY_COL[]; /* per course: colour of the sky */
+extern SkyTurn RA_SKY_TURN[]; /* per course: which way the sky is turned */
 extern u8 *g_Riders[3];     /* the riders (RIDER_SIZE bytes each) */
-extern void *sd_comb_800A4A2C;
-extern s16 sd_comb_800A4A3C;
+extern void *g_PiecesDrawn;
+extern s16 g_BackCourse;
 extern void *Heap_Alloc();
 extern void *SnowSpray_Create();
 extern void SnowSpray_Clear();
@@ -65,11 +65,11 @@ extern void Figure_Init();
 
 #ifdef NON_MATCHING
 /* Allocate the race: the rider and its blocks and buffers, its list, the
-   work area, then set the course light. 0 when memory runs out, else -1. */
+   work area, then make the sky. 0 when memory runs out, else -1. */
 s32 Race_Alloc(void) {
     s16 mode = g_Race->rider;
     s16 course = RA_COURSE;
-    CVECTOR col = RA_LIST_COL;
+    CVECTOR col = RA_SPRAY_COL;
     u8 *r;
     s32 i;
 
@@ -115,13 +115,13 @@ s32 Race_Alloc(void) {
         return 0;
     }
 #endif
-    sd_comb_800A4A2C = Heap_Alloc(0x50);
-    if (sd_comb_800A4A2C == NULL) {
+    g_PiecesDrawn = Heap_Alloc(0x50);
+    if (g_PiecesDrawn == NULL) {
         return 0;
     }
-    sd_comb_800A4A3C = course;
-    s_comb_80078D80(RA_LIGHT_COL[course].r, RA_LIGHT_COL[course].g, RA_LIGHT_COL[course].b,
-                    RA_LIGHT_DIR[course].a, RA_LIGHT_DIR[course].el);
+    g_BackCourse = course;
+    Sky_Create(RA_SKY_COL[course].r, RA_SKY_COL[course].g, RA_SKY_COL[course].b,
+                    RA_SKY_TURN[course].a, RA_SKY_TURN[course].el);
 #if defined(OVL_COMB) || defined(OVL_VS)
     g_MatchWinner = 0;
     g_MatchRule = *(s16 *)((u8 *)g_Race + 0x1C);
@@ -133,10 +133,10 @@ INCLUDE_ASM(OVL_ASM_DIR, Race_Alloc);
 #endif
 #undef RA_BLOCKS
 #undef RA_BUFS
-#undef RA_LIST_COL
+#undef RA_SPRAY_COL
 #undef RA_STRIPS
-#undef RA_LIGHT_COL
-#undef RA_LIGHT_DIR
+#undef RA_SKY_COL
+#undef RA_SKY_TURN
 #undef RA_COURSE
 #undef RA_LIST
 #undef RA_VIEWS

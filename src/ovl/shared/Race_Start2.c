@@ -4,7 +4,7 @@
 #ifdef OVL_BP
 extern void Combo_Clear();
 #elif !defined(OVL_SBC1) && !defined(OVL_TM)
-extern void s_comb_80081270(s16 arg0);
+extern void TrackCamera_Start(s16 arg0);
 #endif
 
 void Race_Start2(ShRace *race, s32 state, s32 demo, s32 half) {
@@ -12,7 +12,7 @@ void Race_Start2(ShRace *race, s32 state, s32 demo, s32 half) {
 #ifdef OVL_BP
     Combo_Clear();
 #elif !defined(OVL_SBC1) && !defined(OVL_TM)
-    s_comb_80081270(demo == 0 ? 0 : g_Mirrored == -1 ? -1 : 1);
+    TrackCamera_Start(demo == 0 ? 0 : g_Mirrored == -1 ? -1 : 1);
 #endif
     Speech_Clear();
     SoundQueue_Clear();

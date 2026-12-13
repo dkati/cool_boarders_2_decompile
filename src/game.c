@@ -11,7 +11,7 @@ extern FileEntry g_FileTable[];
 
 #include "game.h"
 
-/* 12-byte record searched by func_8001DA98 / func_8001DAD4 (3 entries) */
+/* 12-byte record searched by Records_FindTimePlace / Records_FindPointsPlace (3 entries) */
 typedef struct {
     u32 unk0;
     s32 unk4;
@@ -122,7 +122,7 @@ extern RgbPair D_80010258;
 extern char D_80010260[], D_80010270[], D_80010280[], D_800102A4[];
 extern char D_800102B4[], D_800102C4[], D_800102D4[];
 extern s32 func_80013C70(void);
-extern s32 func_8001EC78(u16 *tim); /* upload a TIM image */
+extern s32 Image_LoadTim(u16 *tim); /* upload a TIM image */
 extern void func_80013FB8(s32 slot);
 extern void *LoadScreen_ShowRandom(void); /* load a random loading screen */
 extern s32 Image_LoadAt(u16 *img, s32 x, s32 y, s32 cx, s32 cy); /* image upload at given places */
@@ -141,11 +141,11 @@ extern OverlayTable g_OverlayFileIds; /* File_Read index per game mode */
 extern OverlayTable g_OverlayEnds;    /* end of each overlay = start of free heap */
 extern void *g_OverlayLoadAddr;
 extern s32 func_800195F8(u8 *data, u8 *out);
-extern void func_8001F150(s32 start, s32 end);
+extern void Heap_Init(s32 start, s32 end);
 extern u8 D_80010514[]; /* "bu00:BASCUS-94358SAVE0" */
 extern u8 D_800104F0[]; /* card file name of the second save */
-extern char *D_80047D5C[3];
-extern s32 D_80047D68;
+extern char *g_DemoFiles[3];
+extern s32 g_NextDemo;
 extern s16 g_SetupCourse;
 typedef struct Blob5C { s32 v[23]; } Blob5C;
 typedef struct Blob14 { s16 v[10]; } Blob14;
@@ -171,12 +171,12 @@ extern void func_8001B64C(void);
 extern void func_8001263C(void);
 extern void func_80044938(void);
 extern void *Heap_Alloc(u32 size); /* heap alloc */
-extern void *func_8001F28C(s32 size);
-extern void *func_8001F4A8(void *ptr, u32 size);
+extern void *Heap_AllocHigh(s32 size);
+extern void *Heap_Resize(void *ptr, u32 size);
 extern s32 func_80018768(u8 *data);
 extern void func_8001B228(void);
 extern void func_8001F824(void);
-extern void func_8001E8C0(void);
+extern void File_InitCd(void);
 extern void func_800140A0(u8 intr, u8 *result); /* CD ready callback */
 extern s16 func_8001AEE0(s32 slot);
 extern void func_8003D0D4(void);
@@ -192,9 +192,9 @@ extern void func_800143E0(s32 mode, s32 *info);
 extern void func_800178AC(void);
 extern void Link_Close(void);
 extern void func_8003D10C(void);
-extern s32 func_8001E968(char *name, void **out, s32 high);
+extern s32 File_Load(char *name, void **out, s32 high);
 extern s32 Image_Load(u16 *img);
-extern void *func_8001EA54(char *name, void *buf, s32 sector, s32 count);
+extern void *File_LoadPart(char *name, void *buf, s32 sector, s32 count);
 extern u32 func_800181D4(u8 *data, u32 size);
 extern s32 File_Read(s32 index, void *dest, void *arg2, s32 arg3);
 
@@ -245,7 +245,7 @@ extern s32 func_80019920(char *name, u8 *buf, u32 slot, s32 kind);
 extern void func_8001A3DC(u8 *dst, u8 *src, u32 size);
 extern s32 func_8001B1AC(u8 *data);
 extern CardName D_80010A00;
-extern s32 func_8001E6F4(char *name, s32 x, s32 y, s32 w, s32 h, u8 *buf);
+extern s32 Screenshot_Save(char *name, s32 x, s32 y, s32 w, s32 h, u8 *buf);
 extern int func_80044860(int fd, void *buf, int len); /* PCwrite */
 extern s32 func_80018968(char *name, u8 *buf);
 extern void func_80018CC0(u8 *body);
@@ -271,8 +271,8 @@ extern FileIds8 D_80010CB4;
 extern FileIds8 D_80010CC4;
 typedef struct FileIds7 { s32 v[7]; } FileIds7;
 extern FileIds7 D_80011158; /* course file per course */
-extern s16 D_80010CE4[];    /* first variant (x4) per course */
-/* Race setup passed to func_8001D5C8 */
+extern s16 g_GoofyRiders[];    /* first variant (x4) per course */
+/* Race setup passed to RaceFiles_Load */
 typedef struct {
     s16 course;
     s16 unk2;
@@ -397,7 +397,7 @@ void func_8001228C(void) {
     D_80058C0E = 239;
     GsDefDispBuff(0, 0, 0, 240);
     GsInit3D();
-    func_8001E8C0();
+    File_InitCd();
     ExitCriticalSection();
     SetDispMask(1);
 }
@@ -426,7 +426,7 @@ s32 Overlay_Load(s32 mode, s32 size) {
 
     File_Read(ids.v[mode], g_OverlayLoadAddr, NULL, 1);
     heapEnd = 0x801F1E00 - size;
-    func_8001F150(ends.v[mode], heapEnd);
+    Heap_Init(ends.v[mode], heapEnd);
     return heapEnd;
 }
 
@@ -966,7 +966,7 @@ void func_80013C24(void) {
 }
 
 /* Service the file queue once: finish the current slot (bit 0 = still reading;
-   bit 1 / bit 2 = upload as image with func_8001EC78 / Image_Load, bit 8 =
+   bit 1 / bit 2 = upload as image with Image_LoadTim / Image_Load, bit 8 =
    free the buffer afterwards), then start the next slot. Returns the number of
    busy slots, 0 when the queue is empty or -2 when out of memory */
 s32 func_80013C70(void) {
@@ -975,7 +975,7 @@ s32 func_80013C70(void) {
 
     if (!(D_800502E8[D_80045368].flags & 1)) {
         if (D_800502E8[D_80045368].flags & 2) {
-            func_8001EC78(D_800502E8[D_80045368].dest);
+            Image_LoadTim(D_800502E8[D_80045368].dest);
             DrawSync(0);
             if (D_800502E8[D_80045368].flags & 0x100) {
                 Heap_Free(D_800502E8[D_80045368].dest);
@@ -998,7 +998,7 @@ s32 func_80013C70(void) {
         if (D_800502E8[count].dest == NULL) {
             if (D_800502E8[count].flags & 0x106) {
                 D_800502E8[D_80045368].dest = D_800502E8[D_80045368].cur =
-                    func_8001F28C(g_FileTable[D_800502E8[count].index].size);
+                    Heap_AllocHigh(g_FileTable[D_800502E8[count].index].size);
             } else {
                 D_800502E8[D_80045368].dest = D_800502E8[D_80045368].cur =
                     Heap_Alloc(g_FileTable[D_800502E8[count].index].size);
@@ -1518,7 +1518,7 @@ void func_80015508(void) {
 void *LoadScreen_ShowRandom(void) {
     s32 screen = rand() % 11;
 
-    return func_8001EA54(D_80010200, 0, screen * 0x26, 0x26);
+    return File_LoadPart(D_80010200, 0, screen * 0x26, 0x26);
 }
 
 #include "game/sound.c"
@@ -3301,398 +3301,7 @@ s32 Link_CountDown(s32 which) {
 
 #include "game/state.c"
 
-#ifdef NON_MATCHING
-/* NON_MATCHING: works like the original (used by the PC build) but does not yet
-   compile to the same bytes; the matching build uses the assembly. */
-/* func_8001CC14 - race file loader. NEAR MATCH: 2 words differ (same size, 310).
- * The only difference is scheduling: the original computes board + 0x12D and
- * board + 0x137 before &r1, while GCC here puts &r1 (StoreImage's argument) first.
- * Keys that got it this far:
- *  - read setup[10], setup[2]*3 + setup[3] and setup[0] into separate temporaries
- *    first; the table copies are single insns until final, so sched moves across them
- *  - size `r2.w * 2 * r2.h * 2`; set file `course * 9 + 0xB4 + raw23`
- *  - mode test `if (mode < 0) goto other; if (mode < 2) {...} else { other: ... }`
- *    (a plain && is folded to sltiu; the original has bltz + slti)
- *  - one RECT pointer shared by both branches
- * The types/externs block at the top must go into game.c with it. */
-/* Race file loader (func_8001CC14) */
-typedef struct { char *p[10]; } NameTbl10;
-typedef struct { s32 v[6]; } IdTbl6;
-typedef struct { s32 v[4]; } IdTbl4;
-typedef struct {
-    u8 pad0[0xC];
-    void *f0C;
-    void *f10;
-    void *f14; /* overlay/data load address */
-    void *f18;
-    u_long *f1C;
-    void *f20;
-    void *f24;
-    void *f28;
-} RaceFiles;
-extern NameTbl10 D_80010E90;
-extern NameTbl10 D_80010FA8;
-extern NameTbl10 D_800110C0;
-extern IdTbl6 D_800110E8;
-extern IdTbl4 D_80011100;
-extern RECT D_80011110;
-extern RECT D_80011118;
-extern char D_80011120[];
-extern char D_8001113C[];
-extern s32 func_8001EB28(char *name);
-extern s32 func_8001E8E0(char *name, u_long *buf);
-
-/* Queue the files for a race: course, board textures (patched into VRAM through a
-   temporary copy), and the mode's extra files. mode 0/1/2 */
-void func_8001CC14(RaceFiles *rf, s16 *setup, s32 board, s32 mode) {
-    NameTbl10 boardTex;
-    NameTbl10 boardTex2;
-    NameTbl10 boardImg;
-    IdTbl6 courseIds;
-    IdTbl4 courseIds2;
-    RECT r1;
-    RECT r2;
-    s32 course;
-    s32 courseFile;
-    s32 setFile;
-    s32 extraFile;
-    u_long *buf;
-    RECT *rect;
-    u_long *img;
-    s32 raw23;
-    s32 tex2File;
-    s32 tex3File;
-    s32 raw10;
-
-    raw10 = setup[10];
-    raw23 = setup[2] * 3 + setup[3];
-    course = setup[0];
-    boardTex = D_80010E90;
-    boardTex2 = D_80010FA8;
-    boardImg = D_800110C0;
-    courseIds = D_800110E8;
-    courseIds2 = D_80011100;
-    r1 = D_80011110;
-    r2 = D_80011118;
-    courseFile = raw10 + 0xEF;
-    setFile = course * 9 + 0xB4 + raw23;
-    extraFile = D_80010CE4[course] * 4 + 0xE8;
-    tex3File = board + 0x137;
-    tex2File = board + 0x12D;
-    buf = Heap_Alloc(r2.w * 2 * r2.h * 2);
-    if (mode < 0) {
-        goto other;
-    }
-    if (mode < 2) {
-        rect = &r1;
-        StoreImage(rect, buf);
-        DrawSync(0);
-        func_8001EB28(boardTex.p[board]);
-        func_8001EB28(D_80011120);
-        func_8001EB28(D_8001113C);
-        LoadImage(rect, buf);
-        DrawSync(0);
-    } else {
-    other:
-        rect = &r2;
-        StoreImage(rect, buf);
-        DrawSync(0);
-        func_8001EB28(boardTex2.p[board]);
-        LoadImage(rect, buf);
-        DrawSync(0);
-        File_Read(0x90, NULL, NULL, 0x104);
-    }
-    Heap_Free(buf);
-    rf->f14 = (void *)0x80195394;
-    File_Read(courseFile, NULL, &rf->f0C, 1);
-    switch (mode) {
-    case 0:
-        File_Read(extraFile, rf->f14, NULL, 1);
-    case 1:
-        File_Read(courseIds.v[course], NULL, &rf->f10, 1);
-        rf->f1C = (u_long *)((u8 *)rf->f14 - 0xF000);
-        func_8001E8E0(boardImg.p[board], rf->f1C);
-        if (mode == 1) {
-            DrawSync(0);
-            img = rf->f1C;
-            func_8001EC78((u16 *)(img + img[1]));
-            func_8001EC78((u16 *)(img + img[2]));
-            DrawSync(0);
-        }
-        break;
-    case 2:
-        File_Read(courseIds2.v[course], NULL, &rf->f10, 1);
-        File_Read(g_SetupHardMode != 0 ? tex3File : tex2File, NULL, &rf->f18, 1);
-        break;
-    }
-    File_Read(setFile, NULL, &rf->f24, 1);
-    File_Read(0xE4, NULL, &rf->f20, 1);
-    if (mode == 2) {
-        File_Read(0x91, NULL, &rf->f28, 1);
-    }
-}
-#else
-INCLUDE_ASM("asm/nonmatchings/game", func_8001CC14);
-#endif
-
-#ifdef NON_MATCHING
-/* NON_MATCHING: works like the original (used by the PC build) but does not yet
-   compile to the same bytes; the matching build uses the assembly. */
-/* func_8001D0EC - two-player race file loader. NEAR MATCH: same size (311) and
- * frame; the instruction order matches almost everywhere. Left (115 words, nearly
- * all register numbers): the original puts rf in s1, ch1/ch2 in s2/s3 and setup in
- * s4; GCC here gives ch1/ch2 s1/s2, setup s3, rf s4. Also small delay-slot
- * differences in the "default" character case.
- * Keys found: read all setup fields into temps first; compute the three course
- * file numbers BEFORE rand() (they live in saved registers across the call);
- * `D_80010CE4[ch1] * 4 + 0xE5 + r % 4`; who = (x == 0 || x == 1) ? 0 : x != 3
- * (folds to sltiu). The types/externs block must go into game.c with it. */
-/* Two-player race file loader (func_8001D0EC) */
-typedef struct { s32 v[5]; } FileIds5;
-typedef struct {
-    s16 ch;    /* character */
-    s16 pad2;
-    s16 board;
-    s16 color;
-    s16 pad8;
-} RacePlayer;
-typedef struct {
-    RacePlayer p[2];
-    s16 course;
-    s16 pad16;
-    s32 mode;
-} RaceSetup2;
-typedef struct {
-    u8 pad0[0xC];
-    void *f0C;
-    void *f10;
-    void *f14;
-    void *f18;
-    void *f1C;
-    void *f20;
-    void *f24;
-    void *f28;
-    u32 f2C;
-} RaceFiles2;
-extern FileIds5 D_80011174;
-
-/* Queue the files for a two-player race: course, both characters and boards,
-   and each player's character voice/extra file */
-void func_8001D0EC(RaceFiles2 *rf, RaceSetup2 *setup) {
-    FileIds7 ids7;
-    FileIds5 ids5;
-    s32 set1;
-    s32 set2;
-    s32 course;
-    s32 ch1;
-    s32 ch2;
-    s32 r;
-    s32 f;
-    s32 who;
-    s32 c;
-    s32 courseFile;
-    s32 course3File;
-    s32 courseMusic;
-    s32 extraFile;
-    s32 b1, c1, b2, c2;
-
-    course = setup->course;
-    ch1 = setup->p[0].ch;
-    b1 = setup->p[0].board;
-    c1 = setup->p[0].color;
-    ch2 = setup->p[1].ch;
-    b2 = setup->p[1].board;
-    c2 = setup->p[1].color;
-    ids7 = D_80011158;
-    ids5 = D_80011174;
-    set1 = ch1 * 9 + 0xB4 + (b1 * 3 + c1);
-    set2 = ch2 * 9 + 0xB4 + (b2 * 3 + c2);
-    courseFile = course + 0xEF;
-    course3File = course + 0x11B;
-    courseMusic = course + 0x101;
-    r = rand();
-    extraFile = D_80010CE4[ch1] * 4 + 0xE5 + r % 4;
-    if (setup->mode == 3 && (course == 0 || course == 9)) {
-        f = course == 0 ? 0x125 : 0x126;
-    } else {
-        f = courseMusic;
-    }
-    File_Read(f, NULL, NULL, 0x104);
-    File_Read(0x129, NULL, NULL, 0x104);
-    if (setup->mode == 3) {
-        File_Read(course3File, NULL, &rf->f0C, 1);
-        File_Read(ch1 < 5 ? ids5.v[ch1] : ids7.v[ch1], NULL, &rf->f10, 1);
-        File_Read(ch2 < 5 ? ids5.v[ch2] + 5 : ids7.v[ch2] + 7, NULL, &rf->f14, 1);
-        f = 0xEE;
-    } else {
-        File_Read(courseFile, NULL, &rf->f0C, 1);
-        File_Read(ids7.v[ch1], NULL, &rf->f10, 1);
-        File_Read(ids7.v[ch2] + 7, NULL, &rf->f14, 1);
-        f = extraFile;
-    }
-    File_Read(f, NULL, &rf->f18, 1);
-    File_Read(0xED, NULL, &rf->f1C, 1);
-
-    who = (g_LinkState == 0 || g_LinkState == 1) ? 0 : g_LinkState != 3;
-    switch (ch1) {
-    case 4:
-        f = who + 0xD8;
-        break;
-    case 5:
-        f = who + 0xDA;
-        break;
-    case 6:
-        f = who + 0xDC;
-        break;
-    default:
-        f = set1;
-        if (rf->f2C < 2 && g_SetupExtraClothes != 0) {
-            c = who != 0 ? ch2 : ch1;
-            switch (c) {
-            case 2:
-                f = setup->p[who].board + 0xDE;
-                break;
-            case 3:
-                f = setup->p[who].board + 0xE1;
-                break;
-            }
-        }
-        break;
-    }
-    File_Read(f, NULL, &rf->f24, 1);
-
-    who = g_LinkState != 2;
-    switch (ch2) {
-    case 4:
-        f = who + 0xD8;
-        break;
-    case 5:
-        f = who + 0xDA;
-        break;
-    case 6:
-        f = who + 0xDC;
-        break;
-    default:
-        f = set2;
-        if (rf->f2C < 2 && g_SetupExtraClothes != 0) {
-            c = who != 0 ? ch2 : ch1;
-            switch (c) {
-            case 2:
-                f = setup->p[who].board + 0xDE;
-                break;
-            case 3:
-                f = setup->p[who].board + 0xE1;
-                break;
-            }
-        }
-        break;
-    }
-    File_Read(f, NULL, &rf->f28, 1);
-    File_Read(0xE4, NULL, &rf->f20, 1);
-}
-#else
-INCLUDE_ASM("asm/nonmatchings/game", func_8001D0EC);
-#endif
-
-#ifdef NON_MATCHING
-/* NON_MATCHING: works like the original (used by the PC build) but does not yet
-   compile to the same bytes; the matching build uses the assembly. */
-/* func_8001D5C8 - race file loader. NEAR MATCH (same size; 23 words differ).
- * Only register allocation differs: in the original, setup->unk4 is loaded into
- * v1 and the u4*3+u6 sum is built in v0; here it is the other way round.
- * Lessons found while matching: each switch case calls File_Read itself, the
- * sums are grouped as course*9 + (...) and table*4 + (rand()%4 + 0xE5), the
- * constant 0xED needs its own variable (kept in s5), and the last switch needs
- * its own variable. Needs RaceSetup / FileIds7 / D_80010CE4 from src/game.c. */
-/* Load the files for a race: rider `rider`, the course and mode in `setup` */
-void func_8001D5C8(GameState *state, RaceSetup *setup, s32 rider) {
-    s32 course;
-    s32 u4;
-    s32 u6;
-    FileIds7 tbl;
-    s32 riderFile;
-    s32 id;
-    s32 extra;
-    s32 variant;
-    s32 base;
-    s32 last;
-
-    course = setup->course;
-    u4 = setup->unk4;
-    u6 = setup->unk6;
-    tbl = D_80011158;
-    riderFile = rider + 0xEF;
-    id = rider + 0x101;
-    extra = u4 * 3 + u6 + 0xB4 + course * 9;
-    variant = D_80010CE4[course] * 4 + (rand() % 4 + 0xE5);
-    File_Read(id, 0, NULL, 0x104);
-    base = 0xED;
-    switch (setup->mode) {
-        case 5:
-            File_Read(0x128, 0, NULL, 0x104);
-            File_Read(0x127, 0, NULL, 0x104);
-            break;
-        case 6:
-            File_Read(0x12A, 0, NULL, 0x104);
-            break;
-        case 7:
-            File_Read(0x12B, 0, NULL, 0x104);
-            break;
-        case 8:
-            File_Read(0x12C, 0, NULL, 0x104);
-            break;
-        default:
-            File_Read(0x129, 0, NULL, 0x104);
-            break;
-    }
-    File_Read(riderFile, 0, &state->unkC[0], 1);
-    File_Read(tbl.v[course], 0, &state->unkC[1], 1);
-    switch (setup->mode) {
-        case 6:
-            File_Read(variant, 0, &state->unkC[2], 1);
-            break;
-        case 8:
-            if (course < 6) {
-                File_Read(variant, 0, &state->unkC[2], 1);
-                break;
-            }
-            File_Read(base, 0, &state->unkC[3], 1);
-            break;
-        default:
-            File_Read(variant, 0, &state->unkC[2], 1);
-            File_Read(base, 0, &state->unkC[3], 1);
-            break;
-    }
-    switch (course) {
-        case 4:
-            last = 0xD8;
-            break;
-        case 5:
-            last = 0xDA;
-            break;
-        case 6:
-            last = 0xDC;
-            break;
-        default:
-            last = extra;
-            if (g_SetupExtraClothes != 0) {
-                switch (course) {
-                    case 2:
-                        last = setup->unk4 + 0xDE;
-                        break;
-                    case 3:
-                        last = setup->unk4 + 0xE1;
-                        break;
-                }
-            }
-            break;
-    }
-    File_Read(last, 0, &state->unkC[5], 1);
-    File_Read(0xE4, 0, &state->unkC[4], 1);
-}
-#else
-INCLUDE_ASM("asm/nonmatchings/game", func_8001D5C8);
-#endif
+#include "game/race_files.c"
 
 #ifdef NON_MATCHING
 /* NON_MATCHING: works like the original (used by the PC build) but does not yet
@@ -3736,7 +3345,7 @@ INCLUDE_ASM("asm/nonmatchings/game", func_8001D8B4);
 #ifdef NON_MATCHING
 /* NON_MATCHING: works like the original (used by the PC build) but does not yet
    compile to the same bytes; the matching build uses the assembly. */
-/* func_8001D968 - load the next of 3 rotating race files. NEAR MATCH (75 vs 76).
+/* Demo_LoadNext - load the next of 3 rotating race files. NEAR MATCH (75 vs 76).
  * Same problem as func_8001D8B4: the original keeps &g_SetupBlock in s0 (set at the
  * very top) and stores through it at offsets 0 and 8, while the other setup
  * globals (CA, CC, CE) are addressed directly. GCC folds the pointer away.
@@ -3744,13 +3353,13 @@ INCLUDE_ASM("asm/nonmatchings/game", func_8001D8B4);
 /* Load the next of the 3 rotating race files: take its course/mode values into
    the race setup (and derive the course slot), then advance the rotation.
    Returns the rotation index used */
-s16 func_8001D968(void) {
+s16 Demo_LoadNext(void) {
     s16 *setup = (s16 *)&g_SetupBlock;
     u8 *hdr;
     s16 a, c;
     s32 idx;
 
-    if (func_8001E968(D_80047D5C[D_80047D68], (void **)&hdr, 0) > 0) {
+    if (File_Load(g_DemoFiles[g_NextDemo], (void **)&hdr, 0) > 0) {
         g_SetupCourse = hdr[9];
         a = *(s16 *)(hdr + 0xA);
         setup[0] = a;
@@ -3768,15 +3377,15 @@ s16 func_8001D968(void) {
             setup[4] = a + 0x10;
         }
     }
-    idx = D_80047D68;
-    D_80047D68 = (idx + 1) % 3;
+    idx = g_NextDemo;
+    g_NextDemo = (idx + 1) % 3;
     return idx;
 }
 #else
-INCLUDE_ASM("asm/nonmatchings/game", func_8001D968);
+INCLUDE_ASM("asm/nonmatchings/game", Demo_LoadNext);
 #endif
 
-s32 func_8001DA98(Unk12 *arg0, u32 arg1) {
+s32 Records_FindTimePlace(Unk12 *arg0, u32 arg1) {
     s32 result = -1;
     s32 i;
 
@@ -3789,7 +3398,7 @@ s32 func_8001DA98(Unk12 *arg0, u32 arg1) {
     return result;
 }
 
-s32 func_8001DAD4(Unk12 *arg0, u32 arg1) {
+s32 Records_FindPointsPlace(Unk12 *arg0, u32 arg1) {
     s32 result = -1;
     s32 i;
 
@@ -4037,7 +3646,7 @@ void func_8001E560(char *str, s32 arg1) {
 }
 
 /* Debug: save a 320x240 screenshot as <D_80058D10>NNN.bmp (up to 1000) */
-s32 func_8001E5AC(s32 y) {
+s32 Screenshot_SaveNext(s32 y) {
     char name[256];
     s32 n;
     char *src;
@@ -4061,7 +3670,7 @@ s32 func_8001E5AC(s32 y) {
     dst[1] = n / 10 % 10 + '0';
     dst[0] = n / 10 / 10 + '0';
     DrawSync(0);
-    func_8001E6F4(name, 0, y << 8, 320, 240, (u8 *)D_80058C40);
+    Screenshot_Save(name, 0, y << 8, 320, 240, (u8 *)D_80058C40);
     D_8005AB54++;
     return 0;
 }
@@ -4071,7 +3680,7 @@ s32 func_8001E5AC(s32 y) {
    compile to the same bytes; the matching build uses the assembly.
    Near match (116 vs 115 instructions): in the pixel loop GCC walks the output
    row with two pointers (dst and dst + 1), the original with one. */
-/* BMP file header as func_8001E6F4 builds it, 2 bytes into its buffer so the
+/* BMP file header as Screenshot_Save builds it, 2 bytes into its buffer so the
    32-bit fields are aligned */
 typedef struct {
     u16 pad;
@@ -4093,7 +3702,7 @@ typedef struct {
 /* Debug screenshot: save the VRAM area (x, y, w, h) as a 24-bit BMP file `name`
    on the development PC (PsyQ PC link). `buf` is work memory: the header, then
    one VRAM row at buf and the converted row at buf + 0x800 */
-s32 func_8001E6F4(char *name, s32 x, s32 y, s32 w, s32 h, u8 *buf) {
+s32 Screenshot_Save(char *name, s32 x, s32 y, s32 w, s32 h, u8 *buf) {
     BmpFile *bmp;
     RECT r;
     s32 fd;
@@ -4152,492 +3761,7 @@ s32 func_8001E6F4(char *name, s32 x, s32 y, s32 w, s32 h, u8 *buf) {
     return 0;
 }
 #else
-INCLUDE_ASM("asm/nonmatchings/game", func_8001E6F4);
+INCLUDE_ASM("asm/nonmatchings/game", Screenshot_Save);
 #endif
 
-void func_8001E8C0(void) {
-    CdInit();
-}
-
-/* Read a whole file from the CD into buf; returns its size, or -1 */
-s32 func_8001E8E0(char *name, u_long *buf) {
-    CdlFILE file;
-    u_char result[8];
-
-    if (CdSearchFile(&file, name) == 0) {
-        return -1;
-    }
-    do {
-        while (CdControlB(CdlSetloc, (u_char *)&file.pos, 0) == 0) {
-        }
-        CdRead((file.size + 0x7FF) >> 11, buf, CdlModeSpeed);
-    } while (CdReadSync(0, result) != 0);
-    return file.size;
-}
-
-/* Load a whole CD file into a new heap block (from the back if `high`).
- * Returns the file size, or -1. */
-s32 func_8001E968(char *name, void **out, s32 high) {
-    CdlFILE file;
-    u_char result[8];
-    s32 size;
-    void *buf;
-
-    if (CdSearchFile(&file, name) == 0) {
-        return -1;
-    }
-    size = (file.size + 0x7FF) & ~0x7FF;
-    if (high) {
-        buf = func_8001F28C(size);
-    } else {
-        buf = Heap_Alloc(size);
-    }
-    *out = buf;
-    if (buf == NULL) {
-        return -1;
-    }
-    do {
-        while (CdControlB(CdlSetloc, (u_char *)&file.pos, 0) == 0) {
-        }
-        CdRead(size / 2048, buf, CdlModeSpeed);
-    } while (CdReadSync(0, result) != 0);
-    func_8001F4A8(buf, file.size);
-    return file.size;
-}
-
-/* Read `count` sectors of file `name` starting `offset` sectors in.
- * buf == NULL: allocate it. Returns buf, or 0. */
-void *func_8001EA54(char *name, void *buf, s32 offset, s32 count) {
-    CdlFILE file;
-    u_char result[8];
-    CdlLOC loc;
-    void *dest;
-
-    if (buf == NULL) {
-        dest = Heap_Alloc(count << 11);
-        if (dest == NULL) {
-            return NULL;
-        }
-    } else {
-        dest = buf;
-    }
-    if (CdSearchFile(&file, name) == 0) {
-        return NULL;
-    }
-    CdIntToPos(CdPosToInt(&file.pos) + offset, &loc);
-    do {
-        while (CdControlB(CdlSetloc, (u_char *)&loc, 0) == 0) {
-        }
-        CdRead(count, dest, CdlModeSpeed);
-    } while (CdReadSync(0, result) != 0);
-    return dest;
-}
-
-/* Load file `name` into the heap, process it with Image_Load, then free it */
-s32 func_8001EB28(char *name) {
-    void *buf;
-    s32 ret;
-
-    if (func_8001E968(name, &buf, 0) < 0) {
-        return -1;
-    }
-    ret = Image_Load(buf);
-    DrawSync(0);
-    Heap_Free(buf);
-    if (ret == 0) {
-        return -1;
-    }
-    return ret;
-}
-
-/* Set up the 2D sprite state for a texture at VRAM (x, y) with CLUT at
-   (cx, cy): u/v offset, CLUT id, neutral colour, 320x240, texture page */
-void func_8001EB94(s32 x, s32 y, s32 cx, s32 cy) {
-    D_8005AB28 = (x % 64) * 4;
-    D_8005AB30 = y % 256;
-    D_80058F68 = (cy << 6) | ((cx >> 4) & 0x3F);
-    D_8005A7B0 = ((y & 0x100) >> 4) | ((x & 0x3C0) >> 6);
-    D_8005AB20 = D_8005AB21 = D_8005AB22 = 0x80;
-    D_80058B14 = 320;
-    D_80058B16 = 240;
-    D_8005802C = 0;
-}
-
-void func_8001EC50(s32 arg0, s32 arg1) {
-    D_80058B14 = arg0;
-    D_80058B16 = arg1;
-}
-
-void func_8001EC68(s32 arg0) {
-    D_8005802C = arg0;
-}
-
-/* Upload a TIM image to VRAM at the places stored in it: the palette (if the
-   flags have bit 3) and then the pixels. Returns 2 if a palette was loaded, plus
-   1 for the pixels */
-s32 func_8001EC78(u16 *p) {
-    RECT r;
-    s32 n;
-    u32 flags;
-
-    n = 0;
-    p += 2;
-    flags = *(u32 *)p;
-    p += 2;
-    if (flags & 8) {
-        p += 2;
-        r.x = *p++;
-        r.y = *p++;
-        r.w = *p++;
-        r.h = *p++;
-        LoadImage(&r, (u_long *)p);
-        n = 2;
-        p += r.h * r.w;
-    }
-    p += 2;
-    r.x = *p++;
-    r.y = *p++;
-    r.w = *p++;
-    r.h = *p++;
-    if (r.w > 0 && r.h > 0) {
-        LoadImage(&r, (u_long *)p);
-        n++;
-    }
-    return n;
-}
-
-/* Like func_8001EC78, but the palette goes to (cx, cy) and the pixels to (x, y);
-   a negative coordinate keeps the one stored in the TIM */
-s32 func_8001ED74(u16 *p, s32 cx, s32 cy, s32 x, s32 y) {
-    RECT r;
-    s32 n;
-    u32 flags;
-
-    n = 0;
-    p += 2;
-    flags = *(u32 *)p;
-    p += 2;
-    if (flags & 8) {
-        p += 2;
-        r.x = *p++;
-        r.y = *p++;
-        r.w = *p++;
-        r.h = *p++;
-        r.x = (cx >= 0) ? cx : r.x;
-        r.y = (cy >= 0) ? cy : r.y;
-        LoadImage(&r, (u_long *)p);
-        n += 2;
-        p += r.h * r.w;
-    }
-    p += 2;
-    r.x = *p++;
-    r.y = *p++;
-    r.w = *p++;
-    r.h = *p++;
-    r.x = (x >= 0) ? x : r.x;
-    r.y = (y >= 0) ? y : r.y;
-    if (r.w > 0 && r.h > 0) {
-        LoadImage(&r, (u_long *)p);
-        n++;
-    }
-    return n;
-}
-
-/* Upload a packed image: a 4-byte header, two rectangles, then their pixels;
-   an empty rectangle is skipped. Returns 2 + 1 as func_8001EC78, or -1 if neither */
-s32 Image_Load(u16 *p) {
-    RECT r[2];
-    s32 n;
-
-    n = 0;
-    p += 2;
-    r[0].x = *p++;
-    r[0].y = *p++;
-    r[0].w = *p++;
-    r[0].h = *p++;
-    r[1].x = *p++;
-    r[1].y = *p++;
-    r[1].w = *p++;
-    r[1].h = *p++;
-    if (r[0].w > 0 && r[0].h > 0) {
-        LoadImage(&r[0], (u_long *)p);
-        n = 2;
-        p += r[0].w * r[0].h;
-    }
-    if (r[1].w > 0 && r[1].h > 0) {
-        LoadImage(&r[1], (u_long *)p);
-        n++;
-    }
-    if (n == 0) {
-        return -1;
-    }
-    return n;
-}
-
-/* Like Image_Load, with the first rectangle moved to (x, y) and the second
-   to (cx, cy); a negative coordinate keeps the stored one */
-s32 Image_LoadAt(u16 *p, s32 x, s32 y, s32 cx, s32 cy) {
-    RECT r[2];
-    s32 n;
-
-    n = 0;
-    p += 2;
-    r[0].x = *p++;
-    r[0].y = *p++;
-    r[0].w = *p++;
-    r[0].h = *p++;
-    r[1].x = *p++;
-    r[1].y = *p++;
-    r[1].w = *p++;
-    r[1].h = *p++;
-    r[0].x = (x >= 0) ? x : r[0].x;
-    r[0].y = (y >= 0) ? y : r[0].y;
-    r[1].x = (cx >= 0) ? cx : r[1].x;
-    r[1].y = (cy >= 0) ? cy : r[1].y;
-    if (r[0].w > 0 && r[0].h > 0) {
-        LoadImage(&r[0], (u_long *)p);
-        n += 2;
-        p += r[0].w * r[0].h;
-    }
-    if (r[1].w > 0 && r[1].h > 0) {
-        LoadImage(&r[1], (u_long *)p);
-        n++;
-    }
-    if (n == 0) {
-        return -1;
-    }
-    return n;
-}
-
-/* Set up the heap between start and end (16-byte aligned) */
-void func_8001F150(s32 start, s32 end) {
-    HeapBlock *block;
-
-    start += 15;
-    start &= ~15;
-    end &= ~15;
-    D_8005A7C0 = end;
-    D_8005AB1C = (HeapBlock *)start;
-    D_80058F7C = (HeapBlock *)start;
-    block = (HeapBlock *)start;
-    block->prev = NULL;
-    block->next = NULL;
-    block->size = end - start - 16;
-    block->used = 0;
-    D_80058C14 = 0;
-}
-
-/* the out-of-memory trap: `break 1, 7` on the PS1 (maspsx turns break N into
-   break N>>10, N&0x3FF), a crash with a call trace on the PC */
-#ifdef __mips__
-#define HEAP_TRAP() __asm__ volatile("break 0x407")
-#else
-#define HEAP_TRAP() __builtin_trap()
-#endif
-
-#ifdef NON_MATCHING
-/* NON_MATCHING: works like the original (used by the PC build) but does not yet
-   compile to the same bytes; the matching build uses the assembly. */
-/* Heap_Alloc - heap alloc from the front. NEAR MATCH (56 vs 59 instructions).
- * The out-of-memory trap is `break 1, 7`: maspsx turns `break N` into
- * `break N>>10, N&0x3FF`, so write it as __asm__ volatile("break 0x407").
- * The loop must stay a goto loop (unrotated). Left: the original reloads
- * b->size after the search, while this version keeps it in v1 from the loop test.
- * Tried: for(;;) with break and while(...): both get rotated. */
-/* Heap alloc from the front: first free block big enough, split off the rest.
-   Out of memory hits a debug trap and returns NULL */
-void *Heap_Alloc(u32 size) {
-    HeapBlock *b;
-    HeapBlock *n;
-
-    b = D_80058F7C;
-    size = (size + 15) & ~15;
-loop:
-    if (b->used != 0 || b->size < size) {
-        n = b->next;
-        if (n == NULL) {
-            goto oom;
-        }
-        b = n;
-        goto loop;
-    }
-    if (size + 0x10 < b->size) {
-        n = (HeapBlock *)((u8 *)b + size + 0x10);
-        n->prev = b;
-        n->next = b->next;
-        n->used = 0;
-        n->size = b->size - size - 0x10;
-        b->next = n;
-        b->size = size;
-        if (n->next == NULL) {
-            D_8005AB1C = n;
-        } else {
-            n->next->prev = n;
-        }
-    }
-    b->used = 1;
-    D_80058C14++;
-    return b + 1;
-oom:
-    HEAP_TRAP(); /* out of memory */
-    return NULL;
-}
-#else
-INCLUDE_ASM("asm/nonmatchings/game", Heap_Alloc);
-#endif
-
-#ifdef NON_MATCHING
-/* NON_MATCHING: works like the original (used by the PC build) but does not yet
-   compile to the same bytes; the matching build uses the assembly. */
-/* func_8001F28C - heap alloc from the back. NEAR MATCH (58 vs 59 instructions).
- * Same problem as Heap_Alloc: the original reloads b->size after the search
- * loop, while GCC reuses the value from the loop test. The original also puts the
- * out-of-memory block between the "last block" and "else" branches.
- * Needs the u32 prototype; break 1,7 is written as break 0x407. */
-/* Heap alloc from the back: walk from the last block towards the first and take
-   the first free block that fits, splitting off its tail end */
-void *func_8001F28C(s32 size) {
-    HeapBlock *b;
-    HeapBlock *n;
-
-    b = D_8005AB1C;
-    size = (size + 15) & ~15;
-loop:
-    if (b->used != 0 || b->size < size) {
-        n = b->prev;
-        if (n == NULL) {
-            goto oom;
-        }
-        b = n;
-        goto loop;
-    }
-    if (size + 0x10 < b->size) {
-        n = b;
-        b = (HeapBlock *)((u8 *)b + (b->size - size));
-        b->prev = n;
-        b->size = size;
-        b->next = n->next;
-        n->next = b;
-        n->used = 0;
-        n->size = n->size - size - 0x10;
-        if (b->next == NULL) {
-            D_8005AB1C = b;
-        } else {
-            b->next->prev = b;
-        }
-    }
-    b->used = 1;
-    D_80058C14++;
-    return b + 1;
-oom:
-    HEAP_TRAP(); /* out of memory */
-    return NULL;
-}
-#else
-INCLUDE_ASM("asm/nonmatchings/game", func_8001F28C);
-#endif
-
-/* Heap free: mark the block unused and merge it with free neighbours */
-s32 Heap_Free(void *ptr) {
-    HeapBlock *b;
-    HeapBlock *prev;
-    HeapBlock *next;
-
-    if (ptr == NULL) {
-        return -1;
-    }
-    prev = ((HeapBlock *)ptr)[-1].prev;
-    next = ((HeapBlock *)ptr)[-1].next;
-    b = (HeapBlock *)ptr - 1;
-    if (prev != NULL && prev->used == 0) {
-        if (next != NULL && next->used == 0) {
-            prev->next = next->next;
-            prev->size += 0x20 + (b->size + next->size);
-            if (next->next != NULL) {
-                next->next->prev = prev;
-            } else {
-                D_8005AB1C = prev;
-            }
-        } else {
-            prev->next = next;
-            prev->size += 0x10 + b->size;
-            if (next != NULL) {
-                next->prev = prev;
-            } else {
-                D_8005AB1C = prev;
-            }
-        }
-        prev->used = 0;
-    } else {
-        if (next != NULL && next->used == 0) {
-            b->next = next->next;
-            b->size += 0x10 + next->size;
-            if (next->next != NULL) {
-                next->next->prev = b;
-            } else {
-                D_8005AB1C = b;
-            }
-        }
-        b->used = 0;
-    }
-    D_80058C14--;
-    return 0;
-}
-
-#ifdef NON_MATCHING
-/* NON_MATCHING: works like the original (used by the PC build) but does not yet
-   compile to the same bytes; the matching build uses the assembly.
-   Near match (76 vs 77 instructions): the original computes the return value
-   b + 1 from b (t1 + 0x10) instead of reusing ptr, and stores n->used later. */
-/* Heap resize in place: shrink the block, or grow it into the free block after
-   it. Returns ptr, or NULL if the block is free or there is no room. (Like the
-   original, it does not fix the following block's `prev` link.) */
-void *func_8001F4A8(void *ptr, u32 size) {
-    HeapBlock *b;
-    HeapBlock *next;
-    HeapBlock *n;
-    HeapBlock t;
-    u32 asize;
-
-    asize = (size + 15) & ~15;
-    next = ((HeapBlock *)ptr)[-1].next;
-    b = (HeapBlock *)ptr - 1;
-    if (b->used == 0) {
-        return NULL;
-    }
-    if (size == b->size) {
-        return ptr;
-    }
-    if (next == NULL || next->used == 1) {
-        if (b->size < size) {
-            return NULL;
-        }
-        n = (HeapBlock *)((u8 *)b + asize) + 1;
-        n->prev = b;
-        n->next = b->next;
-        n->used = 0;
-        n->size = b->size - asize - 0x10;
-        b->next = n;
-        b->size = asize;
-        if (n->next == NULL) {
-            D_8005AB1C = n;
-        }
-        return b + 1;
-    }
-    t = *next;
-    t.size = b->size + (t.size + 0x10);
-    if (t.size < asize) {
-        return NULL;
-    }
-    n = (HeapBlock *)((u8 *)b + asize) + 1;
-    n->prev = b;
-    n->next = t.next;
-    n->used = 0;
-    n->size = t.size - asize - 0x10;
-    b->next = n;
-    b->size = asize;
-    return b + 1;
-}
-#else
-INCLUDE_ASM("asm/nonmatchings/game", func_8001F4A8);
-#endif
+#include "game/files.c"

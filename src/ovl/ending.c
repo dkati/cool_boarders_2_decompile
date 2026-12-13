@@ -106,8 +106,8 @@ void Menu_SetLights(struct S80069814 *lights, s16 n);
 void Parts_Init2();
 void *Anim_PlayFrame();
 void Movie_PlayNumber(s32 i);
-void s_comb_80078D80(u8 r, u8 g, u8 b, s32 a, s32 el);
-void s_comb_80078FAC();
+void Sky_Create(u8 r, u8 g, u8 b, s32 a, s32 el);
+void Sky_Draw();
 void *SmallText_Draw(u_long *ot, void *p, char *text, u16 x, u16 y);
 void func_8005AEDC(ShGsOT *ot, s32 white);
 void func_8005B158(ShGsOT *ot);
@@ -383,7 +383,7 @@ void func_8005B780(ShGsOT *ot, EndPiece *scene, EndRider *rider) {
         r.h = 0xF0;
         SetDrawArea(&full_area[i], &r);
     }
-    s_comb_80078D80(0x2A, 0x59, 0xB0, 0, 0);
+    Sky_Create(0x2A, 0x59, 0xB0, 0, 0);
     for (i = 0; i < 3; i++) {
         rider[i].pos.vx = D_80062EEC[i].vx;
         rider[i].pos.vy = D_80062EEC[i].vy;
@@ -706,7 +706,7 @@ void func_8005D390(ShGsOT *ot, EndPiece *scene) {
     for (i = 0; i < D_80075190; i++) {
         func_8005D4C4(o, i, scene);
     }
-    s_comb_80078FAC(o, 0x1F800000, 0xC0);
+    Sky_Draw(o, 0x1F800000, 0xC0);
 }
 #else
 INCLUDE_ASM(OVL_ASM_DIR, func_8005D390);
@@ -1044,11 +1044,11 @@ void *func_8005FCF0(u_long *ot, void *p, s32 what, s32 x, s32 y) {
 INCLUDE_ASM(OVL_ASM_DIR, func_8005FCF0);
 #endif
 
-#include "ovl/shared/s_comb_80078D80.c"
+#include "ovl/shared/Sky_Create.c"
 
-#include "ovl/shared/s_comb_80078FAC.c"
+#include "ovl/shared/Sky_Draw.c"
 
-#include "ovl/shared/s_comb_80079B90.c"
+#include "ovl/shared/Sky_Free.c"
 
 #include "ovl/shared/Parts_Find2.c"
 

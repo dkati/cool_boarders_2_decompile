@@ -3,7 +3,7 @@
 #define VIEW_SCALED /* SBC1 and SBC2 draw one size only */
 #endif
 #define W(o) (*(s32 *)(r + (o)))
-extern s32 sd_comb_80099ED0;      /* ordering-table shift */
+extern s32 g_DepthShift;      /* ordering-table shift */
 extern s32 g_RiderSizes2[];        /* model scale per size */
 extern void Rider_RefreshParts2();
 extern void Shadow_Draw();
@@ -30,7 +30,7 @@ void Rider_Draw2(ShGsOT *ot, u8 *r, s32 size) {
     s32 i;
     u8 *o;
 
-    shift = sd_comb_80099ED0 + 3;
+    shift = g_DepthShift + 3;
 #ifdef VIEW_SCALED
     save = *(MATRIX *)(r + RIDER_MATRIX);
     memset(&s, 0, sizeof(s));

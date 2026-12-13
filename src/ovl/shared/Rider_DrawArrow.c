@@ -4,7 +4,7 @@ typedef struct {
     MATRIX coord;
 } S_s_comb_8006AEEC_C;
 extern s32 g_CoursePieces;
-extern s32 sd_comb_80099ED4;
+extern s32 g_ScratchUsed;
 extern void GsSetProjection();
 extern void func_80032908();
 extern void GsGetLw();
@@ -110,7 +110,7 @@ s32 Rider_DrawArrow(u_long *ot, s32 *grow, s32 hold, u8 *r, u8 *obj, s32 prev, s
     c->flg = 0;
     GsGetLs(c, &m);
     GsSetLsMatrix(&m);
-    func_80032908(obj, ot, shift, sd_comb_80099ED4 * 4 + 0x1F800000);
+    func_80032908(obj, ot, shift, g_ScratchUsed * 4 + 0x1F800000);
     if (hold == 0) {
         if (dir == -1) {
             if (full == -1) {

@@ -19,7 +19,7 @@ static s32 Rider_HitWallsCommon(u8 *r, s32 *from, s32 *to, s32 h) {
     dir.vx = to[0] - from[0];
     dir.vy = 0;
     dir.vz = to[2] - from[2];
-    d = s_comb_80095588(dir.vx, dir.vz) * 108000 / 170500;
+    d = Vector_LengthRounded(dir.vx, dir.vz) * 108000 / 170500;
     if (d < WH_DIST && num <= 0) {
         WH_DIST = d;
     }

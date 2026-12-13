@@ -7,7 +7,7 @@ void Race_MeasureSpeeds(s32 mode, s32 a1) {
     s32 v;
     s32 i;
     s32 z = 0;
-    ShGsOT **ot = sd_comb_800A5D0C;
+    ShGsOT **ot = g_DrawTable;
 
     for (i = 0; i < RIDERS; i++) {
         p = g_Riders[i];
