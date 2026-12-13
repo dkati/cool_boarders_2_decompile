@@ -37,6 +37,7 @@ This repository contains **no game data**. You need your own copy of the game.
 - ✅ All game code is C, single player and two players, in a 32-bit and a 64-bit program
 - ✅ The PS1's graphics, 3D maths, disc, video, controller and sound libraries are replaced with PC code
 - ✅ Custom settings, such as no loading times
+- ✅ Reworked CUSTOM boards (supporting many boards per type) based on [The workshop](#the-workshop) tool
 
 ---
 

@@ -8,5 +8,5 @@
 - [ ] workshop -> also add an explaining text how to unlock all the riders and boards
 - [ ] boss' skeleton clothes
 - [ ] strange graphics blend, for example when on air and i see the board from below, i can see the boots . or some tiles of the white resort are disorded
-- [ ] can workshop be embedded into the game? or at least clean it up
+- [ ] can workshop clean up?
 - [ ] clean up the /release folder and add icons to our exes
