@@ -115,9 +115,9 @@ typedef struct {
     char pipeTrickName2[0x22];     /* 0xE9E */
     ParkRecord parkRec[3];         /* 0xEC0 g_ParkRecords */
     u8 padEF0[0x24];
-    s32 vsCount1;                  /* 0xF14 D_80057FDC two-player results (VsCounts_Add) */
+    s32 vsCount1;                  /* 0xF14 two-player results (VsCounts_Add) */
     S32x4 vsResults1[2];
-    s32 vsCount2;                  /* 0xF38 D_80058000 */
+    s32 vsCount2;                  /* 0xF38 */
     S32x4 vsResults2[2];
 } GameSetup; /* 0xF5C */
 extern GameSetup g_SetupBlock;

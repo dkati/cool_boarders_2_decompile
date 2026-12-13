@@ -16,7 +16,7 @@ extern u8 *g_Animations;
 extern u8 *g_CourseFile2;
 extern s32 g_PieceModels2, g_CourseHead2, g_CourseWalls2;
 extern u8 *g_ArrowModel2;
-extern u8 *sd_hp_8009BC18;
+extern u8 *g_CourseExtraModel2;
 extern u8 *g_FlyerModel2;
 extern u32 g_ArrowObject2[];
 extern u8 g_ArrowPlace2[];
@@ -113,8 +113,8 @@ s32 Course_Load2(u8 *f, s16 *pl) {
     h = g_CourseFile2;
     g_ArrowPlaceUsed2 = g_ArrowPlace2;
     g_ArrowObject2[0] = 0;
-    sd_hp_8009BC18 = *(u8 **)(h + 0x14);
-    GsMapModelingData(sd_hp_8009BC18 + 4);
+    g_CourseExtraModel2 = *(u8 **)(h + 0x14);
+    GsMapModelingData(g_CourseExtraModel2 + 4);
     l = NULL;
     switch (course) {
     case 9:

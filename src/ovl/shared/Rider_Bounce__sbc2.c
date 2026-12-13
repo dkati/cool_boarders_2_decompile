@@ -1,5 +1,5 @@
 extern s32 g_HitSoundWait; /* frames until the next hit sound */
-extern s32 sd_comb_800A4B98;
+extern s32 g_WallsMissed;
 extern s32 g_HitAngle;
 extern void Rider_Cry2();
 extern void SoundQueue_AddEffect();

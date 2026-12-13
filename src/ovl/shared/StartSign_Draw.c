@@ -1,5 +1,5 @@
-extern TexCell sd_comb_80099214; /* the picture */
-extern s16 sd_comb_8009C50C[11];
+extern TexCell g_StartSignPicture;
+extern s16 g_WordSlantSteps[11];
 extern u32 *Sprite_DrawSlanted();
 extern u32 *StartSign_DrawPieces();
 extern POLY_FT4 *StartSign_DrawTurned();
@@ -11,7 +11,7 @@ extern POLY_FT4 *StartSign_DrawTurned();
    counter: counted on unless `hold`, -1 when it is over. */
 u32 *StartSign_Draw(u8 *ot, u32 *p, s32 count, s32 hold) {
     s32 *n = (s32 *)count;
-    TexCell cell = sd_comb_80099214;
+    TexCell cell = g_StartSignPicture;
     s32 t = *n;
 
     if (t < 0) {
@@ -20,7 +20,7 @@ u32 *StartSign_Draw(u8 *ot, u32 *p, s32 count, s32 hold) {
     if (t < 5) {
         p = Sprite_DrawSlanted(ot, p, 6, (5 - t) * 0xDF / 5 - 0x3F, -0x2F, &cell);
     } else if (t < 16) {
-        p = Sprite_DrawSlanted(ot, p, sd_comb_8009C50C[t - 5], -0x3F, -0x2F, &cell);
+        p = Sprite_DrawSlanted(ot, p, g_WordSlantSteps[t - 5], -0x3F, -0x2F, &cell);
     } else if (t < 36) {
         p = Sprite_DrawSlanted(ot, p, 0, -0x3F, -0x2F, &cell);
     } else if (t < 46) {

@@ -2,9 +2,9 @@ typedef struct {
     s16 x, y, w, h;
 } S8006898C_R;
 typedef struct {
-    u32 *buf[2];      /* decoded frames */
+    u32 *buf[2];      /* run-length data */
     s32 cur;
-    u32 *vlc[2];      /* 0xC, run-length data */
+    u32 *vlc[2];      /* 0xC, decoded slices of the picture */
     s32 vcur;         /* 0x14 */
     S8006898C_R r[2];     /* 0x18, the two display areas */
     s32 dcur;         /* 0x28 */
@@ -16,10 +16,10 @@ typedef struct {
     u32 frame, size;
     u16 w, h;
 } S8006898C_H; /* StHEADER */
-extern s32 sd_mode_sel_80071BF8;
-extern s32 sd_mode_sel_80071BFC;
-extern s32 sd_mode_sel_80082C38;
-extern s32 sd_mode_sel_80082C3C;
+extern s32 g_MovieFramesLeft;
+extern s32 g_MovieFrameCount;
+extern s32 g_MovieWidth;
+extern s32 g_MovieHeight;
 extern int StGetNext();
 
 #ifdef NON_MATCHING
@@ -36,15 +36,15 @@ u32 *Movie_NextFrame(S8006898C_M *m) {
             return 0;
         }
     }
-    sd_mode_sel_80071BF8 = sd_mode_sel_80071BFC - h->frame;
-    if (sd_mode_sel_80082C38 != h->w || sd_mode_sel_80082C3C != h->h) {
+    g_MovieFramesLeft = g_MovieFrameCount - h->frame;
+    if (g_MovieWidth != h->w || g_MovieHeight != h->h) {
         r.w = 0x1E0;
         r.x = 0;
         r.y = 0;
         r.h = 0x200;
         ClearImage(&r, 0, 0, 0);
-        sd_mode_sel_80082C38 = h->w;
-        sd_mode_sel_80082C3C = h->h;
+        g_MovieWidth = h->w;
+        g_MovieHeight = h->h;
     }
     m->r[1].w = m->r[0].w = (u32)(h->w * 3) >> 1;
     m->r[1].h = m->r[0].h = h->h;

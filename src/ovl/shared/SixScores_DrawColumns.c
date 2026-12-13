@@ -11,8 +11,8 @@ typedef struct {
     u8 frame[4];
     u8 label[4];
 } S80085878_K;
-extern S80085878_T sd_omt_800933B4; /* the 6 labels */
-extern S80085878_K sd_omt_800933F0; /* colours */
+extern S80085878_T g_SixScoresLabels;
+extern S80085878_K g_SixScoresLabelColours;
 extern void *SixScores_DrawScore();
 extern void *Draw_SpriteRgb();
 extern void *Draw_TexturePage();
@@ -22,8 +22,8 @@ extern void *Draw_Panel();
 /* Six score columns (values v[5]..v[0], right to left, each with its own
    animation delay), their labels above, and a frame around it all */
 s32 SixScores_DrawColumns(u_long *ot, void *p, s32 *v, s32 x, s32 t) {
-    S80085878_T lab = sd_omt_800933B4;
-    S80085878_K col = sd_omt_800933F0;
+    S80085878_T lab = g_SixScoresLabels;
+    S80085878_K col = g_SixScoresLabelColours;
     s32 i;
 
     for (i = 5; i >= 0; i--) {

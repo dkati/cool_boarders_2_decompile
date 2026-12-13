@@ -106,7 +106,7 @@ s32 Racers_PlayersPlace(void) {
 INCLUDE_ASM(OVL_ASM_DIR, Racers_PlayersPlace);
 #endif
 
-extern s16 D_8008E7F0; /* frames until the announcer may talk about places again */
+extern s16 g_PlaceTalkWait; /* frames until the announcer may talk about places again */
 extern s32 Course_Progress();
 extern s32 Voices_AreSilent();
 extern void Speaker_Say();
@@ -228,12 +228,12 @@ void Race_SetPlaces2(void) {
         (&g_RacerInPlace)[rank[i]] = i;
     }
     if (racer[0].delay < 0) {
-        if (Voices_AreSilent(0x20000) == -1 && racer[0].place != before && D_8008E7F0 == 0) {
+        if (Voices_AreSilent(0x20000) == -1 && racer[0].place != before && g_PlaceTalkWait == 0) {
             Speaker_Say(racer[0].place < before ? (rand() & 1 ? 0xB : 0xC) : (rand() & 1 ? 0x17 : 0x18));
-            D_8008E7F0 = 60;
+            g_PlaceTalkWait = 60;
         }
-        if (D_8008E7F0 != 0) {
-            D_8008E7F0--;
+        if (g_PlaceTalkWait != 0) {
+            g_PlaceTalkWait--;
         }
     }
 }
@@ -253,7 +253,7 @@ INCLUDE_ASM(OVL_ASM_DIR, Race_SetPlaces2);
 
 #include "ovl/shared/Rider_PassCheckpoint2__sbc2.c"
 
-extern s16 *D_8008E7A8[];    /* per course: its length in triangles, for both ways */
+extern s16 *g_PathLengths[];    /* per course: its length in triangles, for both ways */
 extern void Racers_Replace();
 extern void Racers_PickNeighbours();
 
@@ -297,7 +297,7 @@ void Racers_Move(s32 paused, s32 alone) {
             total -= total * -help / 100;
             add = -1;
         }
-        w->pace = (s32)(total * 30 / (u32)D_8008E7A8[g_Race->course][w->path]) / 1000 + add;
+        w->pace = (s32)(total * 30 / (u32)g_PathLengths[g_Race->course][w->path]) / 1000 + add;
     }
     if (alone == 0) {
         for (k = 0; k < 3; k++) {
@@ -682,7 +682,7 @@ s32 Champ_FirstThree(s16 *out) {
 INCLUDE_ASM(OVL_ASM_DIR, Champ_FirstThree);
 #endif
 
-extern s16 D_8008D064[]; /* music of each rider */
+extern s16 g_ChampMusic[]; /* music of each rider */
 extern s16 g_ChampFirstThree[]; /* the first three of the championship */
 extern s32 g_RaceEnd; /* how the race ended */
 extern void RaceSound_LoadFiles();
@@ -722,7 +722,7 @@ s32 Champ_AfterRace(s32 need, s32 *places, s32 *points) {
     }
     if (res == 0) {
         next = 1;
-        RaceSound_LoadFiles(0x1B, D_8008D064[me]);
+        RaceSound_LoadFiles(0x1B, g_ChampMusic[me]);
     } else if (res == 1) {
         next = 0xA;
     } else if (res == 3) {
@@ -1219,12 +1219,12 @@ extern void *Number_DrawRight();
 extern void *Sprite_DrawTurned();
 extern void *Draw_Panel();
 extern u32 *Sprite_DrawSlanted();
-extern s16 sd_comb_8009C50C[11];
+extern s16 g_WordSlantSteps[11];
 extern u16 g_FrameCount;        /* frame counter */
-extern s32 D_80047DA0[];      /* points of each place */
-extern TexCell D_8008E220;    /* a digit, and the dot */
-extern TexCell D_8008E22C;
-extern TexCell D_8008E244[2]; /* the signs of LapSign_Draw */
+extern s32 g_PointsOfPlace[];
+extern TexCell g_BigDigit;    /* a digit, and the dot */
+extern TexCell g_BigDot;
+extern TexCell g_LapSigns[2]; /* the signs of LapSign_Draw */
 
 #ifdef NON_MATCHING
 /* A picture at (x, y), shaded grey, and its texture page */
@@ -1237,7 +1237,7 @@ static void *_res_cell(u32 *ot, void *p, s32 x, s32 y, TexCell *c, s32 shade) {
 #ifdef NON_MATCHING
 /* A number, right-aligned: two digits, a dot and up to two more in front */
 void *Champ_DrawNumber(u32 *ot, void *p, s32 value) {
-    TexCell digit = D_8008E220;
+    TexCell digit = g_BigDigit;
     s32 x = 0x16;
     s32 i;
 
@@ -1250,7 +1250,7 @@ void *Champ_DrawNumber(u32 *ot, void *p, s32 value) {
         }
         if (i == 2) {
             x -= 8;
-            p = _res_cell(ot, p, x, -0x30, &D_8008E22C, 0x80);
+            p = _res_cell(ot, p, x, -0x30, &g_BigDot, 0x80);
         } else {
             x -= 0xC;
             /* every digit has its own palette */
@@ -1271,7 +1271,7 @@ INCLUDE_ASM(OVL_ASM_DIR, Champ_DrawNumber);
 /* The lap sign: it slides in and wobbles; with `two` it slides out again while
    a second one comes in. hold: the time stands still (pause) */
 u32 *LapSign_Draw(u32 *ot, u32 *p, s32 *count, s32 two, s32 hold) {
-    TexCell *c = &D_8008E244[0];
+    TexCell *c = &g_LapSigns[0];
     s32 t = *count;
     s32 step = 0;
     s32 w;
@@ -1285,14 +1285,14 @@ u32 *LapSign_Draw(u32 *ot, u32 *p, s32 *count, s32 two, s32 hold) {
             w = c->w / 2;
             p = Sprite_DrawSlanted(ot, p, 6, -t * (w + 0xA0) / 5 - w, -0x20 - c->h / 2, c);
         }
-        c = &D_8008E244[1];
+        c = &g_LapSigns[1];
     }
     if (t < 5) {
         w = c->w / 2;
         p = Sprite_DrawSlanted(ot, p, 6, (5 - t) * (w + 0xA0) / 5 - w, -0x20 - c->h / 2, c);
     } else {
         if (t - 5 < 11) {
-            step = sd_comb_8009C50C[t - 5];
+            step = g_WordSlantSteps[t - 5];
         }
         p = Sprite_DrawSlanted(ot, p, step, -c->w / 2, -0x20 - c->h / 2, c);
     }
@@ -1348,7 +1348,7 @@ void Champ_Rank(RankList *places, RankList *points, ShContest *t, s32 me) {
         v[i] = 0;
         for (j = 0; j <= t->round; j++) {
             if (t->e[i].places[j] >= 0) {
-                v[i] += D_80047DA0[t->e[i].places[j]];
+                v[i] += g_PointsOfPlace[t->e[i].places[j]];
             }
         }
         in[i] = 1;
@@ -1511,21 +1511,21 @@ s32 Champ_ShowResults(s32 state, ShContest *t, s32 me, s32 need, RankList *place
 INCLUDE_ASM(OVL_ASM_DIR, Champ_ShowResults);
 #endif
 
-extern TexCell D_8008E258[8]; /* title, race, -, then the headings of the columns */
-extern TexCell D_8008E2A8;    /* title of the championship */
-extern TexCell D_8008E2B4[2]; /* in front of and behind the place needed */
-extern TexCell D_8008E2C8;    /* places 1 to 6 */
-extern TexCell D_8008E2D4;    /* place 7 */
-extern RECT D_8008E2E0;       /* digits */
-extern u8 D_8008E2E8[8];      /* colour of the frames */
-extern s32 D_8008E2F0[5];     /* where the headings are */
-extern TexCell D_8008E304[2]; /* buttons for cancel and ok */
-extern RECT D_80090F90;       /* the small font */
-extern u8 D_80090FA0[4];      /* its colour */
-extern s32 D_80090FA4;        /* message of the memory card, below 0 */
-extern s32 D_80090FA8;        /* look first whether there is a saved game */
-extern char D_8008E318[], D_8008E32C[], D_8008E33C[], D_8008E358[], D_8008E378[];
-extern char D_8008E390[], D_8008E3A0[], D_8008E3B0[], D_8008E3C0[];
+extern TexCell g_ResultsHeadings[8]; /* title, race, -, then the headings of the columns */
+extern TexCell g_ResultsChampTitle;
+extern TexCell g_PlaceNeededWords[2]; /* in front of and behind the place needed */
+extern TexCell g_PlaceNeededPicture;    /* places 1 to 6 */
+extern TexCell g_PlaceNeededPicture7;    /* place 7 */
+extern RECT g_ResultsRoundDigits;
+extern u8 g_ResultsFrameColour[8];
+extern s32 g_ResultsHeadingPlaces[5];
+extern TexCell g_ResultsButtons[2]; /* buttons for cancel and ok */
+extern RECT g_ResultsFont;
+extern u8 g_ResultsFontColour[4];      /* its colour */
+extern s32 g_CardMessage;        /* message of the memory card, below 0 */
+extern s32 g_CardCheckSave;        /* look first whether there is a saved game */
+extern char g_FormattingText[], g_SavingText[], g_DoNotRemoveText[], g_NotFormattedText[], g_AskFormatText[];
+extern char g_OkCancelText[], g_AskOverwriteText[], g_LoadingText[], g_UnderlineText[];
 extern s32 Card_Format();
 extern s32 ChampSave_Exists();
 extern s32 ChampSave_Write();
@@ -1602,7 +1602,7 @@ static s32 _results_next(Results *r, s32 press, RankList *places, s32 *timer, s3
             if (r->t->round < g_Setup->stages - 1) {
                 next = RES_MENU;
                 *timer = 0xF;
-                D_80090FA4 = 0;
+                g_CardMessage = 0;
             } else {
                 next = -1;
                 r->result = -1;
@@ -1683,7 +1683,7 @@ static s32 _results_next(Results *r, s32 press, RankList *places, s32 *timer, s3
             if (r->sel == 2) {
                 next = RES_SAVING;
                 *timer = 2;
-                D_80090FA8 = 1;
+                g_CardCheckSave = 1;
             } else {
                 next = RES_LEAVE;
                 *timer = 0xF;
@@ -1693,7 +1693,7 @@ static s32 _results_next(Results *r, s32 press, RankList *places, s32 *timer, s3
         break;
     case RES_SAVING:
         if (r->timer == 3 && Card_Format() != 0) { /* format the card */
-            D_80090FA4 = -6;
+            g_CardMessage = -6;
             next = RES_MENU;
             *timer = 0;
         }
@@ -1702,7 +1702,7 @@ static s32 _results_next(Results *r, s32 press, RankList *places, s32 *timer, s3
         }
         *timer = 0;
         res = 0;
-        if (D_80090FA8 != 0) {
+        if (g_CardCheckSave != 0) {
             res = ChampSave_Exists();
             if (res == 1) {
                 next = RES_OVERWRITE;
@@ -1718,29 +1718,29 @@ static s32 _results_next(Results *r, s32 press, RankList *places, s32 *timer, s3
             }
         }
         next = res == -2 ? RES_FORMAT : RES_MENU;
-        D_80090FA4 = res;
+        g_CardMessage = res;
         break;
     case RES_FORMAT:
         if (press & 0x40) {
             next = RES_SAVING;
             *timer = 5;
-            D_80090FA4 = 0;
+            g_CardMessage = 0;
         } else if (press & 0x30) {
             next = RES_MENU;
             *timer = 0;
-            D_80090FA4 = 0;
+            g_CardMessage = 0;
         }
         break;
     case RES_OVERWRITE:
         if (press & 0x40) {
             next = RES_SAVING;
             *timer = 2;
-            D_80090FA4 = 0;
-            D_80090FA8 = 0;
+            g_CardMessage = 0;
+            g_CardCheckSave = 0;
         } else if (press & 0x30) {
             next = RES_MENU;
             *timer = 0;
-            D_80090FA4 = 0;
+            g_CardMessage = 0;
         }
         break;
     }
@@ -1748,7 +1748,7 @@ static s32 _results_next(Results *r, s32 press, RankList *places, s32 *timer, s3
 }
 
 static void *_res_text(u32 *ot, void *p, s32 x, s32 y, char *s) {
-    return Draw_Text(ot, p, &D_80090F90, 0x733E, x, y, s, D_80090FA0, 0);
+    return Draw_Text(ot, p, &g_ResultsFont, 0x733E, x, y, s, g_ResultsFontColour, 0);
 }
 #endif
 
@@ -1756,7 +1756,7 @@ static void *_res_text(u32 *ot, void *p, s32 x, s32 y, char *s) {
 /* One frame of the results screen: buttons, state and the whole picture at
    (x, y). Returns the next free packet */
 void *Champ_DrawResults(u32 *ot, void *p, s32 press, Results *r, RankList *places, RankList *points, s32 x, s32 y) {
-    TexCell place = D_8008E2C8;
+    TexCell place = g_PlaceNeededPicture;
     s32 ly[8];
     u8 col[8][4];
     u8 rgb[4];
@@ -1872,36 +1872,36 @@ void *Champ_DrawResults(u32 *ot, void *p, s32 press, Results *r, RankList *place
     case RES_SAVING:
         shade = 0x30;
         if (r->timer >= 3) {
-            p = _res_text(ot, p, 0x60, 0xA0, D_8008E318);
+            p = _res_text(ot, p, 0x60, 0xA0, g_FormattingText);
         } else {
-            p = _res_text(ot, p, 0x70, 0xA0, D_8008E32C);
+            p = _res_text(ot, p, 0x70, 0xA0, g_SavingText);
         }
-        p = _res_text(ot, p, 0x3C, 0xB4, D_8008E33C);
+        p = _res_text(ot, p, 0x3C, 0xB4, g_DoNotRemoveText);
         break;
     case RES_FORMAT:
     case RES_OVERWRITE:
         shade = 0x30;
         if (r->state == RES_FORMAT) {
-            p = _res_text(ot, p, 0x2C, 0x8C, D_8008E358);
-            p = _res_text(ot, p, 0x48, 0xA0, D_8008E378);
+            p = _res_text(ot, p, 0x2C, 0x8C, g_NotFormattedText);
+            p = _res_text(ot, p, 0x48, 0xA0, g_AskFormatText);
         } else {
-            p = _res_text(ot, p, 0x6C, 0xA0, D_8008E3A0);
+            p = _res_text(ot, p, 0x6C, 0xA0, g_AskOverwriteText);
         }
-        p = _res_text(ot, p, 0x64, 0xB4, D_8008E390);
-        p = Draw_Sprite(ot, p, 0x64, 0xB2, &D_8008E304[1], 0x80);
-        p = Draw_Sprite(ot, p, 0x9C, 0xB2, &D_8008E304[0], 0x80);
-        p = Draw_TexturePage(ot, p, D_8008E304[1].tpage);
+        p = _res_text(ot, p, 0x64, 0xB4, g_OkCancelText);
+        p = Draw_Sprite(ot, p, 0x64, 0xB2, &g_ResultsButtons[1], 0x80);
+        p = Draw_Sprite(ot, p, 0x9C, 0xB2, &g_ResultsButtons[0], 0x80);
+        p = Draw_TexturePage(ot, p, g_ResultsButtons[1].tpage);
         break;
     }
 
     if (loading > 0) {
-        p = _res_text(ot, p, 0x68, 0x2B, D_8008E3B0);
+        p = _res_text(ot, p, 0x68, 0x2B, g_LoadingText);
     }
     if (ask >= 0) {
         p = Champ_DrawGameOver(ot, p, x, y, ask, r);
     }
     if (menu >= 0) {
-        p = Champ_DrawMenu(ot, p, x, y, menu, r, D_80090FA4);
+        p = Champ_DrawMenu(ot, p, x, y, menu, r, g_CardMessage);
     }
     if (line > 0 && line_y > 0) {
         p = Champ_DrawLine(ot, p, x, line_y + y, line);
@@ -1911,39 +1911,39 @@ void *Champ_DrawResults(u32 *ot, void *p, s32 press, Results *r, RankList *place
     sy = y + 0x11;
     if (titles & 1) {
         sx = slide + out + 0x10 + x;
-        p = _res_cell(ot, p, sx, sy, &D_8008E258[0], shade);
-        p = Draw_Panel(ot, p, sx, sy, D_8008E258[0].w, D_8008E258[0].h, 2, D_8008E2E8, shade, 0);
+        p = _res_cell(ot, p, sx, sy, &g_ResultsHeadings[0], shade);
+        p = Draw_Panel(ot, p, sx, sy, g_ResultsHeadings[0].w, g_ResultsHeadings[0].h, 2, g_ResultsFrameColour, shade, 0);
     }
     if (titles & 2) {
         sx = slide + in + 0x10 + x;
-        p = _res_cell(ot, p, sx, sy, &D_8008E2A8, shade);
-        p = Draw_Panel(ot, p, sx, sy, D_8008E2A8.w, D_8008E2A8.h, 2, D_8008E2E8, shade, 0);
+        p = _res_cell(ot, p, sx, sy, &g_ResultsChampTitle, shade);
+        p = Draw_Panel(ot, p, sx, sy, g_ResultsChampTitle.w, g_ResultsChampTitle.h, 2, g_ResultsFrameColour, shade, 0);
     }
     sx = slide + x + 0xB0;
-    p = _res_cell(ot, p, sx, sy, &D_8008E258[1], shade);
+    p = _res_cell(ot, p, sx, sy, &g_ResultsHeadings[1], shade);
     rgb[0] = rgb[1] = rgb[2] = shade;
     rgb[3] = 0;
-    p = Number_Draw(ot, p, &D_8008E2E0, 0x7472, slide + x + 0xE4, sy, r->t->round + 1, rgb);
-    p = Draw_Panel(ot, p, sx, sy, D_8008E258[1].w + (r->t->round < 9 ? 8 : 16) + 4, D_8008E258[1].h, 2,
-                      D_8008E2E8, shade, 0);
+    p = Number_Draw(ot, p, &g_ResultsRoundDigits, 0x7472, slide + x + 0xE4, sy, r->t->round + 1, rgb);
+    p = Draw_Panel(ot, p, sx, sy, g_ResultsHeadings[1].w + (r->t->round < 9 ? 8 : 16) + 4, g_ResultsHeadings[1].h, 2,
+                      g_ResultsFrameColour, shade, 0);
 
     /* the place needed to go on */
     if (titles & 1) {
         sx = x - slide - out;
         sy = y + 0x27;
-        p = _res_cell(ot, p, sx + 0x10, sy, &D_8008E2B4[0], shade);
+        p = _res_cell(ot, p, sx + 0x10, sy, &g_PlaceNeededWords[0], shade);
         if (r->need >= 0) {
             if (r->need < 6) {
                 place.u += r->need * 16;
                 p = _res_cell(ot, p, sx + 0x66, sy, &place, shade);
             } else {
-                p = _res_cell(ot, p, sx + 0x66, sy, &D_8008E2D4, shade);
+                p = _res_cell(ot, p, sx + 0x66, sy, &g_PlaceNeededPicture7, shade);
             }
-            p = _res_cell(ot, p, sx + 0x7C, sy, &D_8008E2B4[1], shade);
+            p = _res_cell(ot, p, sx + 0x7C, sy, &g_PlaceNeededWords[1], shade);
         } else {
-            p = _res_text(ot, p, sx + 0x66, y + 0x29, D_8008E3C0);
+            p = _res_text(ot, p, sx + 0x66, y + 0x29, g_UnderlineText);
         }
-        p = Draw_Panel(ot, p, sx + 0x10, sy, 0x7C, 0x10, 2, D_8008E2E8, shade, 0);
+        p = Draw_Panel(ot, p, sx + 0x10, sy, 0x7C, 0x10, 2, g_ResultsFrameColour, shade, 0);
     }
 
     /* the headings of the columns */
@@ -1951,10 +1951,10 @@ void *Champ_DrawResults(u32 *ot, void *p, s32 press, Results *r, RankList *place
     sy = y + 0x3D;
     n = mode == 0 ? 5 : 2;
     for (i = 0; i < n; i++) {
-        p = _res_cell(ot, p, sx + D_8008E2F0[i], sy, &D_8008E258[3 + i], shade);
+        p = _res_cell(ot, p, sx + g_ResultsHeadingPlaces[i], sy, &g_ResultsHeadings[3 + i], shade);
     }
-    p = _res_cell(ot, p, sx + D_8008E2F0[4] + hx, sy, &D_8008E258[7], shade);
-    p = Draw_Panel(ot, p, sx, sy, 0x120, 0xC, 2, D_8008E2E8, shade, 0);
+    p = _res_cell(ot, p, sx + g_ResultsHeadingPlaces[4] + hx, sy, &g_ResultsHeadings[7], shade);
+    p = Draw_Panel(ot, p, sx, sy, 0x120, 0xC, 2, g_ResultsFrameColour, shade, 0);
 
     /* the eight riders, every other line from the other side */
     for (i = 0; i < 8; i++) {
@@ -1985,17 +1985,17 @@ void *Champ_DrawResults(u32 *ot, void *p, s32 press, Results *r, RankList *place
 INCLUDE_ASM(OVL_ASM_DIR, Champ_DrawResults);
 #endif
 
-extern TexCell D_8008E470[8]; /* names of the riders */
-extern TexCell D_8008E4C0[3]; /* names of the makers of the boards */
-extern TexCell D_8008E4E0;    /* "pt" */
-extern TexCell D_8008E4EC;    /* plus */
-extern TexCell D_8008E4F8;    /* "R": retired, no place */
-extern TexCell D_8008E504;    /* a dash between two races */
-extern char *D_8008E520[4];   /* names of the boards */
-extern u8 D_8008E530[3][4];   /* colours of points, places and units */
-extern RECT D_8008E53C;       /* digits */
-extern RECT D_8008E544;       /* digits of the times */
-extern RECT D_8008E54C;       /* the font of the boards' names */
+extern TexCell g_ResultsNames[8];
+extern TexCell g_ResultsMakers[3]; /* names of the makers of the boards */
+extern TexCell g_ResultsPtMark;
+extern TexCell g_ResultsPlus;
+extern TexCell g_ResultsRetired;    /* "R": retired, no place */
+extern TexCell g_ResultsDash;    /* a dash between two races */
+extern char *g_ResultsBoardNames[4];
+extern u8 g_ResultsColours[3][4];   /* colours of points, places and units */
+extern RECT g_ResultsDigits;
+extern RECT g_ResultsTimeDigits;
+extern RECT g_ResultsBoardFont;       /* the font of the boards' names */
 extern void *Champ_DrawTime();
 
 #ifdef NON_MATCHING
@@ -2018,55 +2018,55 @@ void *Champ_DrawRow(u32 *ot, void *p, s32 x, s32 y, s32 place, s32 rank, s32 who
     s32 i, total, n;
 
     if ((mode == 0 && place >= 0) || mode == 2) {
-        _res_shade(rgb, D_8008E530[1], shade);
-        p = Number_Draw(ot, p, &D_8008E53C, 0x733E, x + 0x1C, y, (mode == 0 ? place : rank) + 1, rgb);
+        _res_shade(rgb, g_ResultsColours[1], shade);
+        p = Number_Draw(ot, p, &g_ResultsDigits, 0x733E, x + 0x1C, y, (mode == 0 ? place : rank) + 1, rgb);
     } else if (mode == 0) {
-        p = _res_cell(ot, p, x + 0x1C, y, &D_8008E4F8, shade);
+        p = _res_cell(ot, p, x + 0x1C, y, &g_ResultsRetired, shade);
     }
-    p = _res_cell(ot, p, x - (D_8008E470[who].w / 2 - 0x48), y, &D_8008E470[who], shade);
+    p = _res_cell(ot, p, x - (g_ResultsNames[who].w / 2 - 0x48), y, &g_ResultsNames[who], shade);
 
     total = 0;
     for (i = 0; i <= race; i++) {
         if (e->places[i] >= 0) {
-            total += D_80047DA0[e->places[i]];
+            total += g_PointsOfPlace[e->places[i]];
         }
     }
-    if (place >= 0 && D_80047DA0[place] >= gain) {
-        total = total - D_80047DA0[place] + gain;
+    if (place >= 0 && g_PointsOfPlace[place] >= gain) {
+        total = total - g_PointsOfPlace[place] + gain;
     }
-    _res_shade(rgb, D_8008E530[0], shade);
-    p = Number_DrawRight(ot, p, &D_8008E53C, 0x733E, dx + x + 0xDA, y, total, 2, rgb);
-    _res_shade(rgb, D_8008E530[2], shade);
-    p = Draw_SpriteRgb(ot, p, dx + x + 0xEB, y, &D_8008E4E0, rgb, 0);
-    p = Draw_TexturePage(ot, p, D_8008E4E0.tpage);
+    _res_shade(rgb, g_ResultsColours[0], shade);
+    p = Number_DrawRight(ot, p, &g_ResultsDigits, 0x733E, dx + x + 0xDA, y, total, 2, rgb);
+    _res_shade(rgb, g_ResultsColours[2], shade);
+    p = Draw_SpriteRgb(ot, p, dx + x + 0xEB, y, &g_ResultsPtMark, rgb, 0);
+    p = Draw_TexturePage(ot, p, g_ResultsPtMark.tpage);
 
     if (mode == 0) {
-        p = Champ_DrawTime(ot, p, &D_8008E544, 0x7376, x + 0x62, y, e->sum, shade);
+        p = Champ_DrawTime(ot, p, &g_ResultsTimeDigits, 0x7376, x + 0x62, y, e->sum, shade);
         n = e->board % 4;
-        _res_shade(rgb, D_80090FA0, shade);
-        p = Draw_Text(ot, p, &D_8008E54C, 0x733E, (n == 3 ? D_80090F90.w / 2 : 0) + x + 0xB0, y, D_8008E520[n],
+        _res_shade(rgb, g_ResultsFontColour, shade);
+        p = Draw_Text(ot, p, &g_ResultsBoardFont, 0x733E, (n == 3 ? g_ResultsFont.w / 2 : 0) + x + 0xB0, y, g_ResultsBoardNames[n],
                           rgb, 0);
-        p = _res_cell(ot, p, x + 0xA4, y, &D_8008E4C0[e->board / 4], shade);
-        if (place >= 0 && D_80047DA0[place] - gain > 0) {
-            _res_shade(rgb, D_8008E530[2], shade);
-            p = Draw_SpriteRgb(ot, p, x + 0xFD, y, &D_8008E4EC, rgb, 0);
-            p = Draw_TexturePage(ot, p, D_8008E4EC.tpage);
-            _res_shade(rgb, D_8008E530[0], shade);
-            p = Number_DrawRight(ot, p, &D_8008E53C, 0x733E, x + 0x107, y, D_80047DA0[place] - gain, 2, rgb);
-            _res_shade(rgb, D_8008E530[2], shade);
-            p = Draw_SpriteRgb(ot, p, x + 0x118, y, &D_8008E4E0, rgb, 0);
-            p = Draw_TexturePage(ot, p, D_8008E4E0.tpage);
+        p = _res_cell(ot, p, x + 0xA4, y, &g_ResultsMakers[e->board / 4], shade);
+        if (place >= 0 && g_PointsOfPlace[place] - gain > 0) {
+            _res_shade(rgb, g_ResultsColours[2], shade);
+            p = Draw_SpriteRgb(ot, p, x + 0xFD, y, &g_ResultsPlus, rgb, 0);
+            p = Draw_TexturePage(ot, p, g_ResultsPlus.tpage);
+            _res_shade(rgb, g_ResultsColours[0], shade);
+            p = Number_DrawRight(ot, p, &g_ResultsDigits, 0x733E, x + 0x107, y, g_PointsOfPlace[place] - gain, 2, rgb);
+            _res_shade(rgb, g_ResultsColours[2], shade);
+            p = Draw_SpriteRgb(ot, p, x + 0x118, y, &g_ResultsPtMark, rgb, 0);
+            p = Draw_TexturePage(ot, p, g_ResultsPtMark.tpage);
         }
     } else if (mode == 2) {
-        _res_shade(rgb, D_8008E530[0], shade);
+        _res_shade(rgb, g_ResultsColours[0], shade);
         for (i = 0; i <= race; i++) {
             if (e->places[i] >= 0) {
-                p = Number_DrawRight(ot, p, &D_8008E53C, 0x733E, x + 0x8A + i * 0x11, y, D_80047DA0[e->places[i]], 1, rgb);
+                p = Number_DrawRight(ot, p, &g_ResultsDigits, 0x733E, x + 0x8A + i * 0x11, y, g_PointsOfPlace[e->places[i]], 1, rgb);
             } else {
-                p = _res_cell(ot, p, x + 0x8A + i * 0x11, y, &D_8008E4F8, shade);
+                p = _res_cell(ot, p, x + 0x8A + i * 0x11, y, &g_ResultsRetired, shade);
             }
             if (i < race) {
-                p = _res_cell(ot, p, x + 0x92 + i * 0x11, y, &D_8008E504, shade);
+                p = _res_cell(ot, p, x + 0x92 + i * 0x11, y, &g_ResultsDash, shade);
             }
         }
     }
@@ -2076,7 +2076,7 @@ void *Champ_DrawRow(u32 *ot, void *p, s32 x, s32 y, s32 place, s32 rank, s32 who
 INCLUDE_ASM(OVL_ASM_DIR, Champ_DrawRow);
 #endif
 
-extern RECT D_8008E554; /* the sign in place of the digits of a missing time */
+extern RECT g_ResultsNoTime; /* the sign in place of the digits of a missing time */
 
 #ifdef NON_MATCHING
 /* Character n of a strip */
@@ -2126,27 +2126,27 @@ void *Champ_DrawTime(u32 *ot, void *p, RECT *strip, s32 clut, s32 x, s32 y, s32 
     if (time < 0) {
         for (i = 7; i >= 0; i--) {
             if (i != 1 && i != 4) {
-                p = _res_digit(ot, p, &D_8008E554, 0x733E, x + D_8008E554.w * i, y, 0, shade);
+                p = _res_digit(ot, p, &g_ResultsNoTime, 0x733E, x + g_ResultsNoTime.w * i, y, 0, shade);
             }
         }
     }
-    return Draw_TexturePage(ot, p, _res_page(&D_8008E554));
+    return Draw_TexturePage(ot, p, _res_page(&g_ResultsNoTime));
 }
 #else
 INCLUDE_ASM(OVL_ASM_DIR, Champ_DrawTime);
 #endif
 
-extern TexCell D_8008E55C;    /* "Game over" */
-extern TexCell D_8008E568[2]; /* retry, exit */
-extern TexCell D_8008E57C[2]; /* the arrows beside the selected line */
+extern TexCell g_GameOverWord;
+extern TexCell g_GameOverItems[2]; /* retry, exit */
+extern TexCell g_ResultsArrows[2]; /* the arrows beside the selected line */
 
 #ifdef NON_MATCHING
 /* The two arrows, moving to and fro */
 static void *_res_arrows(u32 *ot, void *p, s32 left, s32 right, s32 y) {
     s32 t = (g_FrameCount & 0xF) >> 1;
 
-    p = _res_cell(ot, p, left + (t >> 1), y, &D_8008E57C[0], 0x80);
-    return _res_cell(ot, p, right - ((t + 1) >> 1), y, &D_8008E57C[1], 0x80);
+    p = _res_cell(ot, p, left + (t >> 1), y, &g_ResultsArrows[0], 0x80);
+    return _res_cell(ot, p, right - ((t + 1) >> 1), y, &g_ResultsArrows[1], 0x80);
 }
 
 /* How bright the selected line is */
@@ -2163,13 +2163,13 @@ static s32 _res_blink(void) {
 void *Champ_DrawGameOver(u32 *ot, void *p, s32 x, s32 y, s32 fade, Results *r) {
     s32 i;
 
-    p = Sprite_DrawTurned(ot, p, &D_8008E55C, x + 0xA0, y + 0x60, fade * 288, fade * 19 + 0x100, 0);
+    p = Sprite_DrawTurned(ot, p, &g_GameOverWord, x + 0xA0, y + 0x60, fade * 288, fade * 19 + 0x100, 0);
     if (fade != 0) {
         return p;
     }
     for (i = 0; i < 2; i++) {
         if (r->state != RES_RETRY_OUT || r->sel == i) {
-            p = _res_cell(ot, p, 0x8C + i * 4, 0x80 + i * 0x18, &D_8008E568[i], r->sel == i ? _res_blink() : 0x60);
+            p = _res_cell(ot, p, 0x8C + i * 4, 0x80 + i * 0x18, &g_GameOverItems[i], r->sel == i ? _res_blink() : 0x60);
         }
     }
     if (r->state != RES_RETRY_OUT) {
@@ -2181,9 +2181,9 @@ void *Champ_DrawGameOver(u32 *ot, void *p, s32 x, s32 y, s32 fade, Results *r) {
 INCLUDE_ASM(OVL_ASM_DIR, Champ_DrawGameOver);
 #endif
 
-extern TexCell D_8008E590[3]; /* next round, gear select, save */
-extern s32 D_8008E5B0[3];     /* where they are */
-extern char *D_8008E638[7];   /* messages of the memory card */
+extern TexCell g_ChampMenuItems[3]; /* next round, gear select, save */
+extern s32 g_ChampMenuPlaces[3];     /* where they are */
+extern char *g_CardMessages[7];
 
 #ifdef NON_MATCHING
 /* The menu of the championship, and below it the message of the memory card
@@ -2198,7 +2198,7 @@ void *Champ_DrawMenu(u32 *ot, void *p, s32 x, s32 y, s32 fade, Results *r, s32 m
     }
     n = r->save != 0 ? 3 : 2;
     for (i = 0; i < n; i++) {
-        p = _res_cell(ot, p, D_8008E5B0[i], 0x60 + i * 0x18, &D_8008E590[i], r->sel == i ? _res_blink() : 0x60);
+        p = _res_cell(ot, p, g_ChampMenuPlaces[i], 0x60 + i * 0x18, &g_ChampMenuItems[i], r->sel == i ? _res_blink() : 0x60);
     }
     p = _res_arrows(ot, p, 0x5E, 0xD2, 0x60 + r->sel * 0x18);
     if (msg < 0) {
@@ -2209,8 +2209,8 @@ void *Champ_DrawMenu(u32 *ot, void *p, s32 x, s32 y, s32 fade, Results *r, s32 m
             rgb[2] = _res_blink();
         }
         rgb[3] = 0x20;
-        s = D_8008E638[~msg];
-        p = Draw_Text(ot, p, &D_80090F90, 0x733E, 0xA0 - (strlen(s) - 1) * 4, 0xB4, s, rgb, 0);
+        s = g_CardMessages[~msg];
+        p = Draw_Text(ot, p, &g_ResultsFont, 0x733E, 0xA0 - (strlen(s) - 1) * 4, 0xB4, s, rgb, 0);
     }
     return p;
 }
@@ -2420,7 +2420,7 @@ INCLUDE_ASM(OVL_ASM_DIR, ChampSave_Pack);
 
 #include "ovl/shared/Parts_Init.c"
 
-#include "ovl/shared/Anim_SetPlace.c"
+#include "ovl/shared/Anim_SetLights.c"
 
 #include "ovl/shared/Anim_PlayFrame.c"
 

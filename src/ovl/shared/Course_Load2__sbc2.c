@@ -18,11 +18,11 @@ extern s32 Image_Load();
 extern void Rider_MirrorBoard(); /* called with both values, uses the first */
 extern void Racer_LoadBoard(s32 slot, s32 board, u32 *t, s32 a);
 extern void Track_Set();
-extern void ***D_8009A550;
+extern void ***g_RacerAnimations;
 extern s32 D_8009A554;
-extern s32 D_8009A564;
-extern u8 **D_8009A568;
-extern u8 *D_8009A56C, *D_8009A570, *D_8009A578, *D_8009B93C;
+extern s32 g_RacerCourseWalls;
+extern u8 **g_RacerModels;
+extern u8 *g_RacerAnimationsFile, *g_RacerArrowModel, *g_RacerArrowPlace, *g_CourseExtraModel3;
 
 #ifdef NON_MATCHING
 /* Course start-up, like the HP and OMT one in Course_Load2.c, but
@@ -70,16 +70,16 @@ s32 Course_Load2(u8 *f, s16 *pl) {
         LoadImage(&r, (u_long *)0x801F2000);
     }
     Rider_MirrorBoard(alt1, alt2);
-    D_8009A568 = *(u8 ***)(f + 0x10);
-    Pack_Open((u8 *)D_8009A568);
-    D_8009A56C = *(u8 **)(f + 0x14);
-    Pack_Open(D_8009A56C);
+    g_RacerModels = *(u8 ***)(f + 0x10);
+    Pack_Open((u8 *)g_RacerModels);
+    g_RacerAnimationsFile = *(u8 **)(f + 0x14);
+    Pack_Open(g_RacerAnimationsFile);
     D_8009A554 = 0;
-    D_8009A550 = (void ***)D_8009A56C;
-    if (D_8009A56C != NULL) {
-        n = D_8009A56C[3];
+    g_RacerAnimations = (void ***)g_RacerAnimationsFile;
+    if (g_RacerAnimationsFile != NULL) {
+        n = g_RacerAnimationsFile[3];
         for (i = 1; i <= n; i++) {
-            Anim_Relocate(((void **)D_8009A550)[i]);
+            Anim_Relocate(((void **)g_RacerAnimations)[i]);
         }
     }
     g_CourseFile = *(u8 **)(f + 0xC);
@@ -87,15 +87,15 @@ s32 Course_Load2(u8 *f, s16 *pl) {
     h = g_CourseFile;
     g_PieceModels2 = *(s32 *)(h + 4);
     g_CourseHead2 = *(s32 *)(h + 8);
-    D_8009A564 = *(s32 *)(h + 0xC);
-    Walls_Set(g_CourseHead2, D_8009A564);
-    D_8009A570 = *(u8 **)(g_CourseFile + 0x18);
-    GsMapModelingData(D_8009A570 + 4);
-    GsLinkObject4(D_8009A570 + 0xC, g_ArrowObject2, 0);
-    D_8009A578 = g_ArrowPlace2;
+    g_RacerCourseWalls = *(s32 *)(h + 0xC);
+    Walls_Set(g_CourseHead2, g_RacerCourseWalls);
+    g_RacerArrowModel = *(u8 **)(g_CourseFile + 0x18);
+    GsMapModelingData(g_RacerArrowModel + 4);
+    GsLinkObject4(g_RacerArrowModel + 0xC, g_ArrowObject2, 0);
+    g_RacerArrowPlace = g_ArrowPlace2;
     g_ArrowObject2[0] = 0;
-    D_8009B93C = *(u8 **)(g_CourseFile + 0x14);
-    GsMapModelingData(D_8009B93C + 4);
+    g_CourseExtraModel3 = *(u8 **)(g_CourseFile + 0x14);
+    GsMapModelingData(g_CourseExtraModel3 + 4);
     h = NULL;
     switch (course) {
     case 9:

@@ -5,16 +5,16 @@ typedef struct {
 typedef struct {
     S8007B3A8_C c[2];
 } S8007B3A8;
-extern S8007B3A8 sd_comb_80099220;
-extern S8007B3A8 sd_comb_80099234;
+extern S8007B3A8 g_CourseSignPictures;
+extern S8007B3A8 g_CourseSignPictures2;
 extern void *Draw_Sprite();
 extern void *Draw_TexturePage();
 
 /* The sign at some places of the course: two pictures that drop in, wait and
    rise out while *t counts */
 u32 *CourseSign_Draw(u8 *ot, u32 *p, s32 *t, s32 paused) {
-    S8007B3A8 a = sd_comb_80099220;
-    S8007B3A8 b = sd_comb_80099234;
+    S8007B3A8 a = g_CourseSignPictures;
+    S8007B3A8 b = g_CourseSignPictures2;
     s32 k = *t;
     s32 x;
     s32 i;

@@ -6,9 +6,9 @@ typedef struct {
     void *cur;
 } S_8008DB08_DB;
 extern s16 g_DrawBuffer;
-extern s16 D_8005AB3C;
+extern s16 g_GsActiveBuffer;
 extern u16 g_FrameCount;
-extern s32 sd_comb_80099C40[4]; /* what each item returns */
+extern s32 g_MatchPanelCodes[4]; /* what each item returns */
 extern void Screen_InitBuffers();
 extern void Sound_PlayEffect();
 extern void Music_Play();
@@ -32,10 +32,10 @@ s32 MatchPanel_Menu(s32 a0, s32 *val, s32 a2) {
     s32 item = 0, sub = 0, pick = -1;
     s32 v, buf;
 
-    ret[0] = sd_comb_80099C40[0];
-    ret[1] = sd_comb_80099C40[1];
-    ret[2] = sd_comb_80099C40[2];
-    ret[3] = sd_comb_80099C40[3];
+    ret[0] = g_MatchPanelCodes[0];
+    ret[1] = g_MatchPanelCodes[1];
+    ret[2] = g_MatchPanelCodes[2];
+    ret[3] = g_MatchPanelCodes[3];
     Music_Play(0x12, 2);
     Screen_InitBuffers(db, 0x2000);
     db[0].ot = ot0;
@@ -47,7 +47,7 @@ s32 MatchPanel_Menu(s32 a0, s32 *val, s32 a2) {
     hit[1] = 0;
     pad[1] = -1;
     v = *val;
-    buf = (D_8005AB3C + 1) % 2;
+    buf = (g_GsActiveBuffer + 1) % 2;
     do {
         old[0] = pad[0];
         old[1] = pad[1];

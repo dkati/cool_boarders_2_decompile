@@ -2,9 +2,9 @@
 typedef struct { TexCell c[3]; } S8008A470_I;
 typedef struct { s32 xy[3][2]; } S8008A470_P;
 extern u16 g_FrameCount;
-extern S8008A470_I sd_hp_80093204;
-extern S8008A470_I sd_hp_80093224;
-extern S8008A470_P sd_hp_80093244;
+extern S8008A470_I g_AfterRunItems2;
+extern S8008A470_I g_AfterRunPictures2;
+extern S8008A470_P g_AfterRunPlaces2;
 #ifdef OVL_HP
 #define RUN_POINTS HalfPipeRecords_DrawPoints
 #else
@@ -20,9 +20,9 @@ extern void *Draw_TexturePage();
    left, moved by dx, and the menu items on the right, moved by dy, with the
    pointer at item sel (-1: none). The points glow for a first place. */
 void *AfterRun_Draw2(u_long *ot, void *p, s32 dx, s32 dy, s32 sel, s32 rank, s32 v, u8 *name0, u8 *name1) {
-    S8008A470_I items = sd_hp_80093204;
-    S8008A470_I pics = sd_hp_80093224;
-    S8008A470_P at = sd_hp_80093244;
+    S8008A470_I items = g_AfterRunItems2;
+    S8008A470_I pics = g_AfterRunPictures2;
+    S8008A470_P at = g_AfterRunPlaces2;
     TexCell *c;
     s32 i, w, y = 0x30;
 

@@ -2,9 +2,9 @@ typedef struct {
     s16 x, y, w, h;
 } S800685A8_R;
 typedef struct {
-    u32 *buf[2];      /* decoded frames */
+    u32 *buf[2];      /* run-length data */
     s32 cur;
-    u32 *vlc[2];      /* 0xC, run-length data */
+    u32 *vlc[2];      /* 0xC, decoded slices of the picture */
     s32 vcur;         /* 0x14 */
     S800685A8_R r[2];     /* 0x18, the two display areas */
     s32 dcur;         /* 0x28 */

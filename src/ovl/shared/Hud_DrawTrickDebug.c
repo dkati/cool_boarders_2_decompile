@@ -3,11 +3,11 @@ typedef struct {
     char *s[14];
 } TrickLabels;
 extern TrickLabels g_TrickDebugLabels; /* the labels */
-extern char sd_comb_80098A90[];      /* "%s%d"-style format */
+extern char g_TrickDebugFormat[];      /* "%s%d" or like it */
 extern s32 g_TextFont;
 extern int sprintf();
 #ifdef OVL_HP
-extern char D_8009229C[], D_800922A4[], D_800922AC[]; /* "Lip=%s", "LEFT", "RIGHT" */
+extern char g_LipFormat[], g_LeftText[], g_RightText[]; /* "Lip=%s", "LEFT", "RIGHT" */
 #define LINES 14
 #else
 #define LINES 12
@@ -38,7 +38,7 @@ void Hud_DrawTrickDebug(ShWidget *w, ShTrick *s) {
     v[12] = s->alleyoop;
     v[13] = s->toFakie;
     for (i = 0; i < 14; i++) {
-        sprintf(line[i], sd_comb_80098A90, lab.s[i], v[i]);
+        sprintf(line[i], g_TrickDebugFormat, lab.s[i], v[i]);
     }
     y = -0x10;
     for (i = 0; i < LINES; i++) {
@@ -46,7 +46,7 @@ void Hud_DrawTrickDebug(ShWidget *w, ShTrick *s) {
         Text_Draw(w->unk4 + 0xC, g_TextFont, line[i], -0x98, y, 0);
     }
 #ifdef OVL_HP
-    sprintf(line[0], D_8009229C, s->lip != 0 ? D_800922AC : D_800922A4);
+    sprintf(line[0], g_LipFormat, s->lip != 0 ? g_RightText : g_LeftText);
     Text_Draw(w->unk4 + 0xC, g_TextFont, line[0], -0x98, y + 8, 0);
 #endif
 }

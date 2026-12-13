@@ -3,11 +3,11 @@ typedef struct {
     u8 c[4];
 } S80088E54_C;
 #ifdef OVL_HP
-#define LINE_FONT D_800931B4
-#define LINE_RGB D_800931BC
+#define LINE_FONT g_TrickNameFont
+#define LINE_RGB g_TrickNameColour
 #else
-#define LINE_FONT sd_main_sel_8007ABF4
-#define LINE_RGB sd_main_sel_8007ABFC
+#define LINE_FONT g_MenuTrickNameFont
+#define LINE_RGB g_MenuTrickNameColour
 #endif
 #ifdef OVL_MAIN_SEL
 #define LINE_CLUT 0x73FA

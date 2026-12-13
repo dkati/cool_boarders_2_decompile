@@ -15,7 +15,7 @@ typedef struct {
     s16 unk10;
     s16 unk12;
 } S8007A104; /* 0x14 */
-extern CVECTOR sd_comb_800A5D54;
+extern CVECTOR g_SprayColour;
 
 #ifdef NON_MATCHING
 /* A new list of n entries (header and entries in one block), and the colour */
@@ -30,11 +30,11 @@ void *SnowSpray_Create(s32 n, CVECTOR *c) {
     l->unkE = 0;
     l->unk12 = 1;
     if (c == NULL) {
-        sd_comb_800A5D54.b = 0x7F;
-        sd_comb_800A5D54.g = 0x7F;
-        sd_comb_800A5D54.r = 0x7F;
+        g_SprayColour.b = 0x7F;
+        g_SprayColour.g = 0x7F;
+        g_SprayColour.r = 0x7F;
     } else {
-        sd_comb_800A5D54 = *c;
+        g_SprayColour = *c;
     }
     for (i = 0; i < l->count; i++) {
         l->items[i].unk4 = 0;

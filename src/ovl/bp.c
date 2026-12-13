@@ -242,11 +242,11 @@ INCLUDE_ASM("asm/ovl/bp/nonmatchings/bp", Speaker_Say);
 
 #include "ovl/shared/Hud_DrawTurns.c"
 
-extern RECT D_800962C4;
+extern RECT g_TrickPanelPaletteArea;
 extern s32 g_ComboSpeedNeeded;  /* speed needed for the next bonus */
-extern s32 D_8009FCD8[32];
-extern u_long D_8009FD18[];
-extern s32 D_8009FE70;
+extern s32 g_TrickPanelBlankPalette[32];
+extern u_long g_TrickPanelPalette[];
+extern s32 g_InComboZone;
 extern u32 *TrickPanel_Draw(u32 *ot, u32 *p, s16 x, s16 y, s16 bx, s16 by, s16 frame, s16 power);
 extern u32 *Combo_Draw(u32 *ot, u32 *p, s16 hold, s16 points, s16 fast, s16 fall, s16 x, s16 y);
 
@@ -255,7 +255,7 @@ extern u32 *Combo_Draw(u32 *ot, u32 *p, s16 hold, s16 points, s16 fast, s16 fall
    which shows how hard the rider flips and spins. Without the panel only the
    palette is put back. */
 void TrickPanel_Update(ShWidget *w, s16 frame, s32 flip, s32 spin, s32 on) {
-    RECT rect = D_800962C4;
+    RECT rect = g_TrickPanelPaletteArea;
     s32 power;
 
     if (on != 0) {
@@ -264,9 +264,9 @@ void TrickPanel_Update(ShWidget *w, s16 frame, s32 flip, s32 spin, s32 on) {
             power = 0xFF;
         }
         g_NextPrim = TrickPanel_Draw((u32 *)(w->unk4 + 0xC), g_NextPrim, 8, 16, 8, 112, frame, power * 100 / 255);
-        LoadImage(&rect, D_8009FD18);
+        LoadImage(&rect, g_TrickPanelPalette);
     } else {
-        LoadImage(&rect, (u_long *)D_8009FCD8);
+        LoadImage(&rect, (u_long *)g_TrickPanelBlankPalette);
     }
 }
 #else
@@ -283,7 +283,7 @@ void Combo_Update(ShWidget *w, u8 *r, s16 hold) {
         g_ComboSpeedNeeded = 0;
     }
     points = *(s32 *)(r + RIDER_JUMP + TRICK_TOTAL);
-    if (D_8009FE70 == -1 && *(s16 *)(r + RIDER_LAST_AIR) == 0 && *(s16 *)(r + 0xEE) != 0 &&
+    if (g_InComboZone == -1 && *(s16 *)(r + RIDER_LAST_AIR) == 0 && *(s16 *)(r + 0xEE) != 0 &&
         *(s32 *)(r + 0x148) == -1 && *(s32 *)(r + RIDER_SPEED) >= g_ComboSpeedNeeded) {
         points += 500;
         g_ComboSpeedNeeded = 0xE610;
@@ -1043,7 +1043,7 @@ INCLUDE_ASM(OVL_ASM_DIR, TrickPanel_DrawText);
 
 #include "ovl/shared/Parts_Init.c"
 
-#include "ovl/shared/Anim_SetPlace.c"
+#include "ovl/shared/Anim_SetLights.c"
 
 #include "ovl/shared/Anim_PlayFrame.c"
 

@@ -18,14 +18,14 @@ extern s32 AfterRun_Menu2();
 #ifdef OVL_HP
 extern u8 g_HalfPipeRecords[];        /* the ranking, best trick and its name */
 extern u16 g_SetupRidersOpen;         /* unlocked extras */
-extern char D_800931D8[];      /* name-entry screen file */
+extern char g_PipeNameEntryFile[];
 extern void Ranking_Run();
-#define NAME_FILE D_800931D8
+#define NAME_FILE g_PipeNameEntryFile
 #else
 extern u8 g_BigAirRecordsByCourse[];        /* 0x68 bytes per course */
-extern char D_80093538[];
+extern char g_BigAirNameEntryFile[];
 extern s32 BigAirRecords_Run();
-#define NAME_FILE D_80093538
+#define NAME_FILE g_BigAirNameEntryFile
 #endif
 
 #ifdef NON_MATCHING

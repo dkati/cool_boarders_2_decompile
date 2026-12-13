@@ -17,14 +17,14 @@ extern u8 *g_AnimationsFile2;
 extern u8 *g_Animations2nd;
 extern u8 *g_Animations;
 extern u8 *g_ArrowModel;
-extern u8 *sd_comb_800A5EB4;
+extern u8 *g_CourseExtraModel;
 extern void GsLinkObject4();
 extern u32 g_ArrowObject2[];
 extern u8 g_ArrowPlace2[];
 extern s32 g_CourseWalls;
 extern u8 *g_ArrowPlaceUsed;
-extern s32 D_8009FCD8[32];
-extern u_long D_8009FD18[]; /* the second half of D_8009FCD8 */
+extern s32 g_TrickPanelBlankPalette[32];
+extern u_long g_TrickPanelPalette[]; /* the second half of g_TrickPanelBlankPalette */
 
 #ifdef NON_MATCHING
 /* Course start-up, like the HP and OMT one in Course_Load2.c, and
@@ -115,8 +115,8 @@ s32 Course_Load2(u8 *f, s16 *pl) {
     GsLinkObject4(g_ArrowModel + 0xC, g_ArrowObject2, 0);
     g_ArrowPlaceUsed = g_ArrowPlace2;
     g_ArrowObject2[0] = 0;
-    sd_comb_800A5EB4 = *(u8 **)(g_CourseFile + 0x14);
-    GsMapModelingData(sd_comb_800A5EB4 + 4);
+    g_CourseExtraModel = *(u8 **)(g_CourseFile + 0x14);
+    GsMapModelingData(g_CourseExtraModel + 4);
     h = NULL;
     switch (course) {
     case 9:
@@ -139,14 +139,14 @@ s32 Course_Load2(u8 *f, s16 *pl) {
         GsMapModelingData(g_FlyerModel + 4);
     }
     for (i = 0; i < 16; i++) {
-        D_8009FCD8[i] = 0;
-        D_8009FCD8[16 + i] = 0;
+        g_TrickPanelBlankPalette[i] = 0;
+        g_TrickPanelBlankPalette[16 + i] = 0;
     }
     r.x = 0x310;
     r.y = 0x1C3;
     r.w = 0x10;
     r.h = 1;
-    StoreImage(&r, D_8009FD18);
+    StoreImage(&r, g_TrickPanelPalette);
     return Course_AllocParts();
 }
 #else

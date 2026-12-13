@@ -1916,7 +1916,7 @@ extern ModeArrows g_CourseRecordsArrows;  /* arrows left and right */
 extern TexCell g_BigAirRecordsTitle;
 extern S800896C0_F g_SmallFont2;
 extern ModeArrows g_BigAirRecordsArrows;
-extern TexCell sd_main_sel_8007AB08;
+extern TexCell g_HalfPipeRankingTitle;
 extern char *g_CourseNames[];     /* the names of the courses */
 extern char *g_BigAirNames[];     /* and of the jumps */
 extern s16 g_DrawBuffer;         /* the display buffer in use */
@@ -2302,7 +2302,7 @@ INCLUDE_ASM(OVL_ASM_DIR, HalfPipeRecords_Browse);
 #ifdef NON_MATCHING
 /* A frame of it. st: 0 state (-1 end), 1 line */
 void *HalfPipeRecords_DrawBrowse(u_long *ot, void *p, s32 hit, s32 *st, s32 x, s32 y) {
-    TexCell title = sd_main_sel_8007AB08;
+    TexCell title = g_HalfPipeRankingTitle;
     s32 state = st[0];
 
     if (hit != -1 && (hit & 0x870)) {

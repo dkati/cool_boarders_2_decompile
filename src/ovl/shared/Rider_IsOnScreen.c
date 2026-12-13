@@ -3,7 +3,7 @@ typedef struct {
     u8 pad0[RIDER_WIDTH];
     s32 h;
 } S8006BD38;
-extern MATRIX D_80058EE0;
+extern MATRIX g_GsViewMatrix;
 
 #ifdef NON_MATCHING
 /* Is the point h above the camera's target on screen? -1 if so. */
@@ -21,7 +21,7 @@ s32 Rider_IsOnScreen(s32 unused, S8006BD38 *p, s32 a2, s32 a3) {
     w = v;
     r = 0;
     PushMatrix();
-    SetRotMatrix(&D_80058EE0);
+    SetRotMatrix(&g_GsViewMatrix);
     RotTransPers(&w, (long *)&v, &z, &flag);
     if (flag >= 0) {
         z = v.vx;

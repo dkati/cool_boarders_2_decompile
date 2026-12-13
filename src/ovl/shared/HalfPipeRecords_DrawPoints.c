@@ -19,8 +19,8 @@
 #define DIG_PAGE 0x16
 #endif
 extern u16 g_FrameCount;
-extern TexCell sd_hp_800931C0;
-extern TexCell sd_hp_800931CC;
+extern TexCell g_HalfPipePointsMark;
+extern TexCell g_HalfPipePointsDot;
 extern void *Draw_TexturePage();
 
 #ifdef NON_MATCHING
@@ -28,8 +28,8 @@ extern void *Draw_TexturePage();
    decimal; hot lets the colours run through it (blue == 1: green
    stays, else blue stays) */
 void *HalfPipeRecords_DrawPoints(u_long *ot, void *p, s32 x, s32 y, s32 v, s32 hot, s32 blue) {
-    TexCell mark = sd_hp_800931C0;
-    TexCell dot = sd_hp_800931CC;
+    TexCell mark = g_HalfPipePointsMark;
+    TexCell dot = g_HalfPipePointsDot;
     s32 ph = (g_FrameCount + 0x14) % 32;
     SPRT *s;
     s32 i;

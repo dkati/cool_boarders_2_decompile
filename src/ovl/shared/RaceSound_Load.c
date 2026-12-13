@@ -1,11 +1,11 @@
 #ifdef NON_MATCHING
 #if defined(OVL_BP) || defined(OVL_FREE)
-extern s16 sd_bp_8009610C[7];
-extern s16 sd_bp_8009611C[7];
-extern s16 sd_bp_8009612C[16];
+extern s16 g_SpeakerAVoices[7];
+extern s16 g_SpeakerBVoices[7];
+extern s16 g_CourseEffects2[16];
 #else
-extern s16 sd_comb_80098908[7];  /* voices, by course */
-extern s16 sd_comb_80098918[16]; /* effects */
+extern s16 g_RiderVoices[7];  /* by rider */
+extern s16 g_CourseEffects[16]; /* by course */
 #endif
 extern void RaceSound_LoadFiles();
 extern void SoundQueue_Clear();
@@ -15,13 +15,13 @@ void RaceSound_Load(void) {
     ShRace *race = g_Race;
 
 #if defined(OVL_BP) || defined(OVL_FREE)
-    s16 *voices = rand() & 1 ? sd_bp_8009610C : sd_bp_8009611C; /* one of two speakers */
+    s16 *voices = rand() & 1 ? g_SpeakerAVoices : g_SpeakerBVoices; /* one of two speakers */
 
-    RaceSound_LoadFiles(sd_bp_8009612C[race->course], voices[race->rider]);
+    RaceSound_LoadFiles(g_CourseEffects2[race->course], voices[race->rider]);
 #elif defined(OVL_OMT)
-    RaceSound_LoadFiles(0x3D, sd_comb_80098908[race->rider]);
+    RaceSound_LoadFiles(0x3D, g_RiderVoices[race->rider]);
 #else
-    RaceSound_LoadFiles(sd_comb_80098918[race->course], sd_comb_80098908[race->rider]);
+    RaceSound_LoadFiles(g_CourseEffects[race->course], g_RiderVoices[race->rider]);
 #endif
     SoundQueue_Clear();
 }

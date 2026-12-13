@@ -16,4 +16,4 @@ extern void StartLights_Save(void);
 extern void StartLights_ShowReady(s16 mode);
 extern void Flyer_SetUp(u8 *tmd, s32 course, s32 loaded, s32 mirror);
 extern void NearModel_SetClip(s32 a0, s32 a1);
-extern void Anim_SetPlace(S80097074 *a, S80097074 *b, S80097074 *c);
+extern void Anim_SetLights(S80097074 *a, S80097074 *b, S80097074 *c);

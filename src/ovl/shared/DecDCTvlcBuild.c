@@ -1,11 +1,11 @@
-extern u8 sd_mode_sel_8007062C[];
+extern u8 g_MdecPackedVlcTable[];
 
 #ifdef NON_MATCHING
 /* Unpack the default data (bytes < 0xF0: copy n+1 bytes, from the input
    or from `back` bytes before; 0xF0: plain copy; 0xF1xx-0xFFxx: set back;
    0xFFFF ends), then undo the delta coding of the 16-bit words */
 void DecDCTvlcBuild(u8 *dst) {
-    u8 *s = sd_mode_sel_8007062C;
+    u8 *s = g_MdecPackedVlcTable;
     u8 *d = dst;
     s32 back = 0;
     u32 c;

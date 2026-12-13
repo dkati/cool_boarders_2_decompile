@@ -1,4 +1,4 @@
-extern MATRIX D_80058EE0;
+extern MATRIX g_GsViewMatrix;
 extern POLY_FT4 g_ShadowPicture; /* the shadow, set up by Shadow_Init */
 extern long RotTransPers4();
 
@@ -18,7 +18,7 @@ void Shadow_Draw(ShGsOT *w, u8 *r, s32 shift) {
         v[i].vz = i & 1 ? -0x60 : 0x60;
     }
     PushMatrix();
-    SetRotMatrix(&D_80058EE0);
+    SetRotMatrix(&g_GsViewMatrix);
     *p = g_ShadowPicture;
     if (*(s16 *)(r + RIDER_LAST_AIR) == 0) {
         gnd = y;

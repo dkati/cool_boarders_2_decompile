@@ -1,5 +1,5 @@
 extern s32 g_SeenPosts[64];
-extern s32 sd_comb_800A4B94;
+extern s32 g_NearestWall;
 extern s32 g_HitSoundWait;
 extern s32 g_SeenPostCount;
 extern s32 Rider_HitPost2();
@@ -12,7 +12,7 @@ extern void SoundQueue_AddEffect();
 #define WH_LATE -8
 #define WH_POST Rider_HitPost2
 #define WH_SEEN g_SeenPosts
-#define WH_DIST sd_comb_800A4B94
+#define WH_DIST g_NearestWall
 #define WH_WAIT g_HitSoundWait
 #define WH_SOUND
 #include "ovl/shared/Rider_HitWalls.inc"

@@ -1,4 +1,4 @@
-extern char sd_comb_80098B90[];
+extern char g_TurnsFormat[];
 extern void Text_Draw();
 
 #ifdef NON_MATCHING
@@ -14,7 +14,7 @@ void Hud_DrawTurns(ShWidget *w, s32 *t, s32 paused, s32 val, s32 a4) {
             x = 0x60;
             full = -1;
         }
-        sprintf(buf, sd_comb_80098B90, val);
+        sprintf(buf, g_TurnsFormat, val);
         Font_SetColorMode(g_BigTextFont, 0, 0x60, 0x60, 0);
         Text_Draw(w->unk4 + 0xC, g_BigTextFont, buf, x, -0x20, 0);
         Font_SetColorMode(g_BigTextFont, 0, 0x80, 0x80, 0x80);

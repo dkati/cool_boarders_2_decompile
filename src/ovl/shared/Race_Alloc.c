@@ -7,18 +7,18 @@
 #define RA_BUFS g_DrawTableMemory2
 #endif
 #ifdef OVL_SBC1
-#define RA_SPRAY_COL D_8008A6BC
-#define RA_STRIPS D_8008E6F8
-#define RA_SKY_COL D_8008C2F4
+#define RA_SPRAY_COL g_DarkSprayColour2
+#define RA_STRIPS g_RiderStrips2
+#define RA_SKY_COL g_SkyColours2
 #else
 #define RA_SPRAY_COL g_DarkSprayColour
-#define RA_STRIPS sd_bp_8009D6F8
+#define RA_STRIPS g_RiderStrips
 #define RA_SKY_COL g_SkyColours
 #endif
 #if defined(OVL_SBC1)
-#define RA_SKY_TURN D_8008C370
+#define RA_SKY_TURN g_SkyTurns2
 #elif defined(OVL_SBC2)
-#define RA_SKY_TURN D_8008EC78
+#define RA_SKY_TURN g_SkyTurns3
 #else
 #define RA_SKY_TURN g_SkyTurns
 #endif
@@ -35,7 +35,7 @@ extern s32 g_SetupStage;
 #endif
 #ifdef OVL_VS
 #define RA_VIEWS 2
-extern void *D_8009D690, *D_8009D694;
+extern void *g_ViewMemory1, *g_ViewMemory2;
 #else
 #define RA_VIEWS 1
 #endif
@@ -106,12 +106,12 @@ s32 Race_Alloc(void) {
         }
     }
 #ifdef OVL_VS
-    D_8009D690 = Heap_Alloc(0x40);
-    if (D_8009D690 == NULL) {
+    g_ViewMemory1 = Heap_Alloc(0x40);
+    if (g_ViewMemory1 == NULL) {
         return 0;
     }
-    D_8009D694 = Heap_Alloc(0x40);
-    if (D_8009D694 == NULL) {
+    g_ViewMemory2 = Heap_Alloc(0x40);
+    if (g_ViewMemory2 == NULL) {
         return 0;
     }
 #endif

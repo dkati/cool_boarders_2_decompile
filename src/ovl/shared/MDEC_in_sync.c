@@ -2,16 +2,16 @@
    recompiled original code reaches the emulated hardware, so it keeps that. */
 #ifndef PORT
 extern s32 MDEC_timeout();
-extern char sd_mode_sel_80070450[];
-extern u32 *sd_mode_sel_80070624;
+extern char g_MdecInSyncText[];
+extern u32 *g_MdecStatus;
 
 /* Wait until the MDEC input is free; -1 (and a report) on timeout */
 s32 MDEC_in_sync(void) {
     volatile s32 n = 0x100000;
 
-    while (*sd_mode_sel_80070624 & 0x20000000) {
+    while (*g_MdecStatus & 0x20000000) {
         if (--n == -1) {
-            MDEC_timeout(sd_mode_sel_80070450);
+            MDEC_timeout(g_MdecInSyncText);
             return -1;
         }
     }

@@ -19,14 +19,14 @@
 #define DIG_PAGE 0x16
 #endif
 extern u16 g_FrameCount;
-extern TexCell sd_comb_80099B48;
+extern TexCell g_PointsMark;
 extern void *Draw_TexturePage();
 
 #ifdef NON_MATCHING
 /* A score with the "pts" mark behind it, written from right to left; hot lets the colours run through it (blue == 1: green
    stays, else blue stays) */
 void *Records_DrawPoints(u_long *ot, void *p, s32 x, s32 y, s32 v, s32 hot, s32 blue) {
-    TexCell mark = sd_comb_80099B48;
+    TexCell mark = g_PointsMark;
     s32 ph = (g_FrameCount + 0x14) % 32;
     SPRT *s;
     s32 i;

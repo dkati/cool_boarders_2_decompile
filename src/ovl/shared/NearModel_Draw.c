@@ -1,6 +1,6 @@
 /* for: bp comb free hp omt sbc1 sbc2 tm vs */
 #include "ovl/shared/near_tris.h"
-extern s32 D_8005803C, D_80058040, D_80058038, D_80058024, D_8005A7A8; /* the library's drawing options */
+extern s32 g_GsObjectLightMode, g_GsOwnLightMode, g_GsLightOff, g_GsBothSides, g_GsSeeThrough; /* the library's drawing options */
 extern ShPrim3 g_NearGlassMode; /* blending for the see-through ones */
 extern int rand();
 extern void PushMatrix(void);
@@ -37,12 +37,12 @@ void NearModel_Draw(u32 *obj, ShGsOT *ot, s32 shift, u32 *scr) {
     norms = (SVECTOR *)tmd[2];
     p = (u8 *)tmd[4];
     left = tmd[5];
-    D_8005803C = (obj[0] >> 3) & 3;
-    D_80058040 = (obj[0] >> 5) & 1;
-    D_8005AB58 = (obj[0] >> 9) & 7;
-    D_80058038 = (obj[0] >> 6) & 1;
-    D_80058024 = (obj[0] >> 8) & 1;
-    D_8005A7A8 = (obj[0] >> 30) & 1;
+    g_GsObjectLightMode = (obj[0] >> 3) & 3;
+    g_GsOwnLightMode = (obj[0] >> 5) & 1;
+    g_GsHalvings = (obj[0] >> 9) & 7;
+    g_GsLightOff = (obj[0] >> 6) & 1;
+    g_GsBothSides = (obj[0] >> 8) & 1;
+    g_GsSeeThrough = (obj[0] >> 30) & 1;
     while (left != 0) {
         mode = p[3] & 0xFD;
         glass = p[3] & 2; /* see-through */

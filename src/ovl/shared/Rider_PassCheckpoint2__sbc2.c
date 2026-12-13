@@ -1,7 +1,7 @@
 #define H(o) (*(s16 *)(r + (o)))
 #define W(o) (*(s32 *)(r + (o)))
 extern s32 g_RaceEnd;    /* state of the race */
-extern s32 D_8009A52C[];      /* times of the leader */
+extern s32 g_LeaderTimes[];      /* times of the leader */
 extern void Speech_Say();
 extern int rand();
 
@@ -20,7 +20,7 @@ s32 Rider_PassCheckpoint2(s32 left, s32 now) {
         if (lap < 4) {
             W(RIDER_SPLITS + lap * 4) = now;
             if (H(RIDER_PLACE) == 1) {
-                D_8009A52C[lap] = now;
+                g_LeaderTimes[lap] = now;
             }
         }
         if (lap >= 2 && H(RIDER_LAST_CHECKPOINT) < lap) {

@@ -13,11 +13,11 @@ extern u16 g_FrameCount;
 extern char *g_CourseNames[];
 extern s16 g_SetupGhost;
 extern s16 g_SetupNoRecords;
-extern u8 sd_comb_80099B84[0xC];  /* title plate */
-extern u8 sd_comb_80099B90[8];    /* title font */
-extern u8 sd_comb_80099B98[4];    /* title colour */
-extern s32 sd_comb_80099B9C[8];   /* item codes [item][short list] */
-extern u8 sd_comb_800A5B08[];
+extern u8 g_AfterRunTitle[0xC];
+extern u8 g_AfterRunTitleFont[8];
+extern u8 g_AfterRunTitleColour[4];
+extern s32 g_AfterRunCodes[8];   /* item codes [item][short list] */
+extern u8 g_LastEnteredName[];
 extern void Screen_InitBuffers();
 extern u32 Pad_Read(s32 port, u8 *info);
 extern void Sound_PlayEffect();
@@ -59,10 +59,10 @@ s32 AfterRun_Menu(s32 kind, s32 a1, s32 t, s32 course, s32 *a4) {
     s32 full;
     s32 k;
 
-    *(S8008CEDC_8 *)font = *(S8008CEDC_8 *)sd_comb_80099B90;
-    *(S8008CEDC_C *)plate = *(S8008CEDC_C *)sd_comb_80099B84;
-    *(u32 *)rgb = *(u32 *)sd_comb_80099B98;
-    *(S8008CEDC_T *)codes = *(S8008CEDC_T *)sd_comb_80099B9C;
+    *(S8008CEDC_8 *)font = *(S8008CEDC_8 *)g_AfterRunTitleFont;
+    *(S8008CEDC_C *)plate = *(S8008CEDC_C *)g_AfterRunTitle;
+    *(u32 *)rgb = *(u32 *)g_AfterRunTitleColour;
+    *(S8008CEDC_T *)codes = *(S8008CEDC_T *)g_AfterRunCodes;
     Screen_InitBuffers(db, 0x2000);
     db[0].ot = ot0;
     db[1].ot = ot1;
@@ -99,7 +99,7 @@ s32 AfterRun_Menu(s32 kind, s32 a1, s32 t, s32 course, s32 *a4) {
                 Sound_PlayEffect(0x12, 0x80);
                 if (codes[item * 2 + full] == state) {
                     item = 0;
-                    Rider_SetName(sd_comb_800A5B08);
+                    Rider_SetName(g_LastEnteredName);
                     full = 0;
                     g_SetupGhost = 1;
                 } else {

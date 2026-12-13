@@ -1,10 +1,10 @@
 /* for: hp main_sel mode_sel tm */
 #if defined(OVL_MAIN_SEL)
-#define RANK_TITLE sd_main_sel_8007AB08
+#define RANK_TITLE g_HalfPipeRankingTitle
 #elif defined(OVL_MODE_SEL)
 #define RANK_TITLE g_ParkRecordsTitle
 #else
-#define RANK_TITLE sd_hp_800930C8
+#define RANK_TITLE g_RankingTitle
 #endif
 #if defined(OVL_TM) || defined(OVL_MODE_SEL)
 #define RANK_TABLE ParkRecords_DrawTable

@@ -14,11 +14,11 @@ void BigText_DrawInGrid(ShWidget *w, char *s, s32 col, s32 row, s32 a4) {
     if (col < 0) {
         x = -strlen(s) * c->unk10;
     } else {
-        x = col * c->unk10 - (D_80058E10 >> 1);
+        x = col * c->unk10 - (g_ScreenWidth >> 1);
     }
     y = 0;
     if (row >= 0) {
-        y = row * c->unk12 - (D_80058E18 >> 1);
+        y = row * c->unk12 - (g_ScreenHeight >> 1);
     }
     BigText_DrawLetters(ot, c, s, x, y, dx, dy, a4);
     Draw_AddMode(ot, &c->prim);

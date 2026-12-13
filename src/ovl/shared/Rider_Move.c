@@ -117,7 +117,7 @@ extern void SoundQueue_AddEffect();
 extern int rand();
 extern long SquareRoot0();
 extern s16 COMBOS[];            /* pairs of tricks that go together, 0 ends */
-extern s16 sd_comb_8009A5EC[];  /* 3 voices for a jump with a spin */
+extern s16 g_SpinVoices[];  /* 3 voices for a jump with a spin */
 extern s32 g_EdgeTurnStep;    /* turning per frame held: edge, plain */
 extern s32 g_TurnStep;
 extern s32 g_RaceFlags;
@@ -340,7 +340,7 @@ static void _rider_jump(u8 *r, S80065F5C *w) {
             }
             AIR = 2;
             if (SPIN != 0 || FLIP != 0) {
-                n = sd_comb_8009A5EC[rand() % 3];
+                n = g_SpinVoices[rand() % 3];
                 if (HEARD) {
                     SAY(n, w->voice);
                 }

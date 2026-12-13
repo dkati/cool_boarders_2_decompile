@@ -72,9 +72,9 @@ extern s16 *g_DebugSwitches2;
 extern s32 g_ShowTrickDebug;
 extern s16 g_ShowTrickNames;
 extern s32 g_PadUnplugged;  /* the controller was pulled out */
-extern s32 sd_comb_800A5D3C;
+extern s32 g_StartR1Switch;
 extern s32 g_BigTextFont;
-extern char sd_comb_80098104[], sd_comb_8009810C[];
+extern char g_PauseText[], g_PauseHintText[];
 extern s16 g_PauseX, g_PauseY; /* place of the pause menu */
 extern u8 *g_PauseLines[6];
 extern s16 *g_CourseTalk; /* 10 spots: cross section, voice, still to say */
@@ -141,7 +141,7 @@ extern void Run_PlayTune();
 #endif
 #ifdef OVL_BP
 extern u16 g_ButtonSelect;
-extern s32 sd_comb_8009FF9C;
+extern s32 g_TrickPanelOn;
 #endif
 #ifdef OVL_SBC1
 extern ShContest *g_Contest;
@@ -159,9 +159,9 @@ extern void Park_ShowFirst();
 #endif
 #ifdef OVL_SBC2
 extern ShContest *g_Contest; /* the championship's courses */
-extern s16 D_8008CDF4[];      /* skill of each rider, in quarters */
-extern u8 D_800910BA[];       /* finishing times of the 8 riders, 0x1288 apart */
-extern s32 D_800580A4;
+extern s16 g_RacerSkills[];      /* skill of each rider, in quarters */
+extern u8 g_RacerTimes[];       /* finishing times of the 8 riders, 0x1288 apart */
+extern s32 g_PlaceNeeded;
 extern s32 g_Mirrored;
 extern s32 Computer_PressButtons(s32 who, s16 node, s32 x, s32 z, s32 a4, s16 ang, s32 speed, s32 top, u16 air, s32 a9,
                            s32 side, s16 mirror);
@@ -234,8 +234,8 @@ static void _race_rider(u8 *r, s32 i) {
     s32 pose;
 
     if (i != 0) {
-        saved = sd_comb_800A5D3C;
-        sd_comb_800A5D3C = 0;
+        saved = g_StartR1Switch;
+        g_StartR1Switch = 0;
     }
     pose = I16(r, RIDER_COUNT_FALLS);
     if (view[0] == 3) {
@@ -257,7 +257,7 @@ static void _race_rider(u8 *r, s32 i) {
         }
     }
     if (i != 0) {
-        sd_comb_800A5D3C = saved;
+        g_StartR1Switch = saved;
     }
     I16(r, RIDER_COUNT_FALLS) = pose;
     /* keep the angles within -0x800..0x7FF */
@@ -407,7 +407,7 @@ s32 Race_Loop(s32 mode, s32 time) {
                 s32 back = I32(o, RIDER_START_SWITCH);
                 s32 ang = I16(o, 0x1DA);
                 s32 rank = (*(u8 **)(o + RIDER_START))[3];
-                s32 good = -(D_8008CDF4[rank] / 4 >= 2);
+                s32 good = -(g_RacerSkills[rank] / 4 >= 2);
 
                 if (back != 0) {
                     ang = (s32)((u32)(ang + 0x800) << 20) >> 20;
@@ -488,7 +488,7 @@ s32 Race_Loop(s32 mode, s32 time) {
         }
 #if defined(OVL_BP)
         if (hit & g_ButtonSelect) {
-            sd_comb_8009FF9C = -(sd_comb_8009FF9C == 0);
+            g_TrickPanelOn = -(g_TrickPanelOn == 0);
         }
 #elif defined(OVL_FREE)
         if (hit & g_ButtonSelect) {
@@ -530,7 +530,7 @@ s32 Race_Loop(s32 mode, s32 time) {
                     s32 t = I16(o, RIDER_PUSH_OFF);
 
                     if (i != 0) {
-                        sd_comb_800A5D3C = 0;
+                        g_StartR1Switch = 0;
                     }
                     if (count > 60) {
                         I16(o, RIDER_PUSH_OFF) = Rider_PushOff(o, t, -1);
@@ -583,7 +583,7 @@ s32 Race_Loop(s32 mode, s32 time) {
             break;
         case 2:
             Font_SetColorMode(g_BigTextFont, 0, 0x80, 0x80, 0x80);
-            Text_DrawInGrid(g_DrawTable[0]->org + 3, g_BigTextFont, sd_comb_80098104, -1, 0xD, 0);
+            Text_DrawInGrid(g_DrawTable[0]->org + 3, g_BigTextFont, g_PauseText, -1, 0xD, 0);
             if (who == -1) {
                 choice = TextMenu_Run(g_DrawTable[0], g_PauseLines, 6, g_PauseX,
                                          g_PauseY, pad, old_pad);
@@ -745,7 +745,7 @@ s32 Race_Loop(s32 mode, s32 time) {
             if (I32(r, RIDER_TIME) & 0x30) {
                 Font_SetColorMode(g_BigTextFont, 0, 0x40, 0x40, 0x80);
                 Hud_DrawDemoPicture(g_DrawTable[0]);
-                Text_DrawInGrid(g_DrawTable[0]->org + 3, g_BigTextFont, sd_comb_8009810C, -1, 0xE, 0);
+                Text_DrawInGrid(g_DrawTable[0]->org + 3, g_BigTextFont, g_PauseHintText, -1, 0xE, 0);
                 Font_SetColorMode(g_BigTextFont, 0, 0x80, 0x80, 0x80);
             }
             break;
@@ -802,7 +802,7 @@ s32 Race_Loop(s32 mode, s32 time) {
             s32 place = 1;
 
             for (i = 1; i < 8; i++) {
-                s32 t = I16(D_800910BA, i * 0x1288);
+                s32 t = I16(g_RacerTimes, i * 0x1288);
 
                 if (t > 0 && t < mine) {
                     place++;
@@ -880,7 +880,7 @@ s32 Race_Loop(s32 mode, s32 time) {
         res = Run_NotFinished(I32(r, RIDER_SPLITS + 0x4) - I32(r, RIDER_SPLITS));
     }
 #else
-    res = Champ_AfterRace(D_800580A4, board_a, board_b);
+    res = Champ_AfterRace(g_PlaceNeeded, board_a, board_b);
 #endif
     Music_Stop();
     Sound_ClearPaused();

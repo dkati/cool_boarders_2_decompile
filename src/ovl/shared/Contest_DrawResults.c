@@ -16,14 +16,14 @@ typedef struct { TexCell c[2]; } S800874E0_D;
 typedef struct { u8 b[8]; } S800874E0_F;
 typedef struct { u8 b[4]; } S800874E0_K;
 typedef struct { s32 x[7]; } S800874E0_X;
-extern S800874E0_C sd_comb_80099850; /* heading pictures */
-extern S800874E0_D sd_comb_800998C8; /* "1st run", "2nd run" */
-extern S800874E0_F sd_comb_800998DC; /* font of the round number */
-extern S800874E0_K sd_comb_800998E4; /* colour of the bars */
-extern S800874E0_X sd_comb_800998E8; /* places of the column headings */
-extern s16 sd_comb_8009FF4A;         /* height of a line of trick names */
-extern u8 sd_comb_8009FF44[];
-extern u8 sd_comb_8009FF54[];
+extern S800874E0_C g_ContestHeadings;
+extern S800874E0_D g_ContestRunCards; /* "1st run", "2nd run" */
+extern S800874E0_F g_ContestRoundFont;
+extern S800874E0_K g_ContestBarColour;
+extern S800874E0_X g_ContestHeadingPlaces;
+extern s16 g_ContestNameHeight;         /* height of a line of trick names */
+extern u8 g_ContestFont[];
+extern u8 g_ContestPointColour[];
 extern u16 g_FrameCount; /* frame counter */
 extern void Sound_PlayEffect();
 extern void Speech_Say();
@@ -51,11 +51,11 @@ extern void *Contest_DrawRow(u_long *ot, void *p, s32 x, s32 y, s32 rank, s16 *e
 void *Contest_DrawResults(u_long *ot, void *p, s32 pad, S800874E0 *st, s32 *order, s32 x, s32 y) {
     s32 row_y[8];
     u8 rgb[4];
-    S800874E0_C cells = sd_comb_80099850;
-    S800874E0_D cards = sd_comb_800998C8;
-    S800874E0_F font = sd_comb_800998DC;
-    S800874E0_K grey = sd_comb_800998E4;
-    S800874E0_X cols = sd_comb_800998E8;
+    S800874E0_C cells = g_ContestHeadings;
+    S800874E0_D cards = g_ContestRunCards;
+    S800874E0_F font = g_ContestRoundFont;
+    S800874E0_K grey = g_ContestBarColour;
+    S800874E0_X cols = g_ContestHeadingPlaces;
     s32 mode, time = -1;         /* what follows, -1 = no change */
     s32 scroll = -1, scroll_to = 0;
     s32 shade = 0x80;
@@ -67,11 +67,11 @@ void *Contest_DrawResults(u_long *ot, void *p, s32 pad, S800874E0 *st, s32 *orde
     s32 all, last, i, n, v;
 
     if (st->mode == 8) {
-        names = (sd_comb_8009FF4A * 2 + 6) * st->left / st->len;
+        names = (g_ContestNameHeight * 2 + 6) * st->left / st->len;
     } else if (st->mode >= 8 && st->mode < 12) {
         names = 0;
     } else {
-        names = sd_comb_8009FF4A * 2 + 6;
+        names = g_ContestNameHeight * 2 + 6;
     }
     all = 0;
     for (i = 0; i < 8; i++) {
@@ -300,15 +300,15 @@ void *Contest_DrawResults(u_long *ot, void *p, s32 pad, S800874E0 *st, s32 *orde
         v -= 16;
         if (TRICK(i)[0] != 0) {
             /* two lines, as far as they are open */
-            n = v - names + sd_comb_8009FF4A * 2 + 6;
-            if (n < 16 && sd_comb_8009FF4A < names) {
-                p = Draw_Text(ot, p, sd_comb_8009FF44, 0x733E, x + 0x10 + slide, y + 0x4E - n, TRICK(i),
-                                  sd_comb_8009FF54, 0);
+            n = v - names + g_ContestNameHeight * 2 + 6;
+            if (n < 16 && g_ContestNameHeight < names) {
+                p = Draw_Text(ot, p, g_ContestFont, 0x733E, x + 0x10 + slide, y + 0x4E - n, TRICK(i),
+                                  g_ContestPointColour, 0);
             }
-            n -= sd_comb_8009FF4A;
+            n -= g_ContestNameHeight;
             if (n < 16 && names > 0) {
-                p = Draw_Text(ot, p, sd_comb_8009FF44, 0x733E, x + 0x10 + slide, y + 0x4E - n, TRICK(i) + 0x22,
-                                  sd_comb_8009FF54, 0);
+                p = Draw_Text(ot, p, g_ContestFont, 0x733E, x + 0x10 + slide, y + 0x4E - n, TRICK(i) + 0x22,
+                                  g_ContestPointColour, 0);
             }
             v -= names;
         }

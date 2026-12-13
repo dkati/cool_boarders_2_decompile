@@ -29,7 +29,7 @@ void *NearModel_DrawTG3L(u8 *prim, SVECTOR *verts, void *pk, s32 n, s32 shift, S
         }
         entry = &ot->org[otz >> shift];
         if (kind == 1) {
-            if (D_8005AB58 != 0) {
+            if (g_GsHalvings != 0) {
                 u32 xy0 = scr[0], xy1 = scr[1], xy2 = scr[2];
 
                 near_div(d, prim, *(u32 *)rgb, entry);
@@ -58,7 +58,7 @@ void *NearModel_DrawTG3L(u8 *prim, SVECTOR *verts, void *pk, s32 n, s32 shift, S
             if (!near_left(e, m)) {
                 continue;
             }
-            if (D_8005AB58 != 0) {
+            if (g_GsHalvings != 0) {
                 for (i = 1; i < m - 1; i++) {
                     near_div(d, prim, *(u32 *)rgb, entry);
                     near_div_corner(&d->r[0], &e[i]->v, e[i]->uv, e[i]->rgb, e[i]->sxy, e[i]->sxyz.vz);

@@ -1,4 +1,4 @@
-extern u8 sd_comb_80099348[4]; /* "ces": "sec" drawn right to left */
+extern u8 g_SecBackwards[4]; /* "ces": "sec" drawn right to left */
 
 #ifdef NON_MATCHING
 /* Draw a time difference in 1/1000 s like "+0.350sec", right to left from
@@ -21,7 +21,7 @@ u32 *Checkpoint_DrawGap(u32 *ot, u32 *prim, s32 x, s32 y, s32 val) {
             u = sign;
             last = 2;
         } else if (i < 3) {
-            u = sd_comb_80099348[i] - 0x20;
+            u = g_SecBackwards[i] - 0x20;
         } else if (i == 6) {
             u = '.' - 0x20;
         } else {

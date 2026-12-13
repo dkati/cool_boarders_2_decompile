@@ -16,10 +16,10 @@ typedef struct { TexCell c[3]; } S8008AFF8_P;
 typedef struct { u8 w[7][4]; } S8008AFF8_B;   /* u, v, palette */
 typedef struct { u16 h[7]; } S8008AFF8_G;
 typedef struct { TexCell c[12]; } S8008AFF8_K;
-extern S8008AFF8_P sd_comb_80099A84;
-extern S8008AFF8_B sd_comb_80099AA4;
-extern S8008AFF8_G sd_comb_80099AC0;
-extern S8008AFF8_K sd_comb_80099AD0;
+extern S8008AFF8_P g_RecordRowPlaces;
+extern S8008AFF8_B g_RecordRowBoards;
+extern S8008AFF8_G g_RecordRowPages;
+extern S8008AFF8_K g_RecordRowKinds;
 extern void *Draw_Sprite();
 extern void *Draw_TexturePage();
 extern void *Draw_Sprite16();
@@ -28,10 +28,10 @@ extern void *Draw_Sprite16();
 /* One row of a ranking: the place, the name (4 letters), the board and, for
    the first five boards, its kind. e = {points, name, board, kind} */
 void *Records_DrawRow(u_long *ot, void *p, s32 x, s32 y, s32 place, u8 *e, s32 sel) {
-    S8008AFF8_P places = sd_comb_80099A84;
-    S8008AFF8_B boards = sd_comb_80099AA4;
-    S8008AFF8_G pages = sd_comb_80099AC0;
-    S8008AFF8_K kinds = sd_comb_80099AD0;
+    S8008AFF8_P places = g_RecordRowPlaces;
+    S8008AFF8_B boards = g_RecordRowBoards;
+    S8008AFF8_G pages = g_RecordRowPages;
+    S8008AFF8_K kinds = g_RecordRowKinds;
     SPRT_16 *s;
     TexCell *k;
     s32 i;

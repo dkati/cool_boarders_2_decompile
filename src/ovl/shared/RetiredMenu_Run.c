@@ -12,12 +12,12 @@ typedef struct { s32 x, y, z; } S8008F078_P;
 #else
 #define RT_ARGS s32 kind
 typedef struct { TexCell c[4]; } S8008F078_W;
-extern S8008F078_W sd_comb_80099D70;
+extern S8008F078_W g_RetiredWords;
 #endif
-extern TexCell sd_comb_80099D98;
-extern S8008EE7C_T sd_comb_80099D50; /* the menu items */
+extern TexCell g_RetiredPlate;
+extern S8008EE7C_T g_EndMenuItems;
 extern s16 g_DrawBuffer;
-extern s16 D_8005AB3C;
+extern s16 g_GsActiveBuffer;
 extern u16 g_FrameCount;
 extern int rand();
 extern int rsin(int a);
@@ -45,11 +45,11 @@ s32 RetiredMenu_Run(RT_ARGS) {
     S8008F078_P vel[160];
     struct { u8 r, g, b, on; } piece[160];
 #ifdef OVL_HP
-    TexCell word = sd_comb_80099D98;
+    TexCell word = g_RetiredPlate;
     s32 off = -0x20;
 #else
-    S8008F078_W words = sd_comb_80099D70;
-    TexCell plate = sd_comb_80099D98;
+    S8008F078_W words = g_RetiredWords;
+    TexCell plate = g_RetiredPlate;
     TexCell word = words.c[kind];
     s32 off = kind == 0 ? -0x20 : 0;
 #endif
@@ -83,7 +83,7 @@ s32 RetiredMenu_Run(RT_ARGS) {
         piece[i].b = rand() % 96 + 0x20;
         piece[i].on = 1;
     }
-    buf = (D_8005AB3C + 1) % 2;
+    buf = (g_GsActiveBuffer + 1) % 2;
     do {
         next = state;
         old = pad;
@@ -198,7 +198,7 @@ s32 RetiredMenu_Run(RT_ARGS) {
             d->cur = Draw_TexturePage(d->ot + 2, d->cur, plate.tpage);
         }
 #endif
-        menu = sd_comb_80099D50;
+        menu = g_EndMenuItems;
         v = g_FrameCount;
         y = 0x30;
         for (i = 0; i < 3; i++) {

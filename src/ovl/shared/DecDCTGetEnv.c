@@ -1,6 +1,6 @@
-extern u32 sd_mode_sel_800704EC[16];
-extern u32 sd_mode_sel_8007052C[16];
-extern u32 sd_mode_sel_80070570[32];
+extern u32 g_MdecQuantTableY[16];
+extern u32 g_MdecQuantTableC[16];
+extern u32 g_MdecDctTable[32];
 
 /* Copy the MDEC default tables (two quantisation tables and the DCT
    matrix) into t */
@@ -10,17 +10,17 @@ u32 *DecDCTGetEnv(u32 *t) {
     s32 i;
 
     d = t;
-    s = sd_mode_sel_800704EC;
+    s = g_MdecQuantTableY;
     for (i = 15; i != -1; i--) {
         *d++ = *s++;
     }
     d = t + 16;
-    s = sd_mode_sel_8007052C;
+    s = g_MdecQuantTableC;
     for (i = 15; i != -1; i--) {
         *d++ = *s++;
     }
     d = t + 32;
-    s = sd_mode_sel_80070570;
+    s = g_MdecDctTable;
     for (i = 31; i != -1; i--) {
         *d++ = *s++;
     }

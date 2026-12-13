@@ -17,7 +17,7 @@ extern u8 *g_AnimationsFile2;
 extern u8 *g_Animations2nd;
 extern u8 *g_Animations;
 extern u8 *g_ArrowModel;
-extern u8 *sd_comb_800A5EB4;
+extern u8 *g_CourseExtraModel;
 
 #ifdef NON_MATCHING
 /* Course start-up, like the HP and OMT one in Course_Load2.c, but the
@@ -122,8 +122,8 @@ s32 Course_Load2(u8 *f, s16 *pl) {
     g_PieceModels2 = g_ParkCourses[12].head;
     Walls_Set(g_PieceModels2, NULL);
     g_ArrowModel = NULL;
-    sd_comb_800A5EB4 = *(u8 **)(g_CourseFile + 0x14);
-    GsMapModelingData(sd_comb_800A5EB4 + 4);
+    g_CourseExtraModel = *(u8 **)(g_CourseFile + 0x14);
+    GsMapModelingData(g_CourseExtraModel + 4);
     h = NULL;
     switch (course) {
     case 9:

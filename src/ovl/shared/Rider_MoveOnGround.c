@@ -1,5 +1,5 @@
 extern s32 g_CoursePieces;
-extern s16 sd_comb_8009A6D6[];
+extern s16 g_WallCheckShiftZ[];
 extern s32 Ground_Height();
 extern void Ground_NearestPoint();
 extern s32 Rider_HitCourseEdge();
@@ -23,11 +23,11 @@ static s32 Rider_CrossesWall(u8 *r, u8 *q, u8 *nq, s32 idx, s32 gnd) {
     save = *(s32 *)r;
     *(s32 *)r = g_CoursePieces + idx * 0x38;
     a = *(S8006D510_V *)(q + 4);
-    a.x += sd_comb_8009A6D6[-1];
-    a.z += sd_comb_8009A6D6[0];
+    a.x += g_WallCheckShiftZ[-1];
+    a.z += g_WallCheckShiftZ[0];
     b = *(S8006D510_V *)(nq + 4);
-    b.x += sd_comb_8009A6D6[-1];
-    b.z += sd_comb_8009A6D6[0];
+    b.x += g_WallCheckShiftZ[-1];
+    b.z += g_WallCheckShiftZ[0];
     hit = Rider_HitWalls(r, &a, &b, gnd);
     *(s32 *)r = save;
     return hit;

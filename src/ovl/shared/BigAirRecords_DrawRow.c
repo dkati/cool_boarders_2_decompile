@@ -16,10 +16,10 @@ typedef struct { TexCell c[3]; } S800783BC_P;
 typedef struct { u8 w[7][4]; } S800783BC_B;   /* u, v, palette */
 typedef struct { u16 h[7]; } S800783BC_G;
 typedef struct { TexCell c[12]; } S800783BC_K;
-extern S800783BC_P sd_main_sel_8007AA38;
-extern S800783BC_B sd_main_sel_8007AA58;
-extern S800783BC_G sd_main_sel_8007AA74;
-extern S800783BC_K sd_main_sel_8007AA84;
+extern S800783BC_P g_BigAirRowPlaces;
+extern S800783BC_B g_BigAirRowBoards;
+extern S800783BC_G g_BigAirRowPages;
+extern S800783BC_K g_BigAirRowKinds;
 extern void *Draw_Sprite();
 extern void *Draw_TexturePage();
 extern void *Draw_Sprite16();
@@ -28,10 +28,10 @@ extern void *Draw_Sprite16();
 /* One row of a ranking: the place, the name (4 letters), the board and, for
    the first five boards, its kind. e = {points, name, board, kind} */
 void *BigAirRecords_DrawRow(u_long *ot, void *p, s32 x, s32 y, s32 place, u8 *e, s32 sel) {
-    S800783BC_P places = sd_main_sel_8007AA38;
-    S800783BC_B boards = sd_main_sel_8007AA58;
-    S800783BC_G pages = sd_main_sel_8007AA74;
-    S800783BC_K kinds = sd_main_sel_8007AA84;
+    S800783BC_P places = g_BigAirRowPlaces;
+    S800783BC_B boards = g_BigAirRowBoards;
+    S800783BC_G pages = g_BigAirRowPages;
+    S800783BC_K kinds = g_BigAirRowKinds;
     SPRT_16 *s;
     TexCell *k;
     s32 i;

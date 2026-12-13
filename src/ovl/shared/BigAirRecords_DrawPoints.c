@@ -19,14 +19,14 @@
 #define DIG_PAGE 0x16
 #endif
 extern u16 g_FrameCount;
-extern TexCell sd_main_sel_8007AAFC;
+extern TexCell g_BigAirPointsMark;
 extern void *Draw_TexturePage();
 
 #ifdef NON_MATCHING
 /* A score with the "pts" mark behind it, written from right to left; hot lets the colours run through it (blue == 1: green
    stays, else blue stays) */
 void *BigAirRecords_DrawPoints(u_long *ot, void *p, s32 x, s32 y, s32 v, s32 hot, s32 blue) {
-    TexCell mark = sd_main_sel_8007AAFC;
+    TexCell mark = g_BigAirPointsMark;
     s32 ph = (g_FrameCount + 0x14) % 32;
     SPRT *s;
     s32 i;

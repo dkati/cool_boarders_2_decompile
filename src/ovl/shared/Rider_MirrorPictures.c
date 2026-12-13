@@ -1,4 +1,4 @@
-extern RECT sd_comb_800988E8, sd_comb_800988F0, sd_comb_800988F8, sd_comb_80098900;
+extern RECT g_MirrorArea1, g_MirrorArea2, g_MirrorArea3, g_MirrorArea4;
 extern void Picture_Mirror8(u8 *buf);
 extern void Picture_Mirror4(u8 *buf);
 
@@ -8,10 +8,10 @@ void Rider_MirrorPictures(s32 a, s32 b) {
     RECT r[4];
     u8 buf[0x2000];
 
-    r[0] = sd_comb_800988E8;
-    r[1] = sd_comb_800988F0;
-    r[2] = sd_comb_800988F8;
-    r[3] = sd_comb_80098900;
+    r[0] = g_MirrorArea1;
+    r[1] = g_MirrorArea2;
+    r[2] = g_MirrorArea3;
+    r[3] = g_MirrorArea4;
     if (a == -1) {
         StoreImage(&r[0], (u_long *)buf);
         DrawSync(0);

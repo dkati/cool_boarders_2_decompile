@@ -27,6 +27,6 @@ static void Rider_SlideAlongCommon(u8 *r, u8 *late, SVECTOR *dir, SVECTOR *nrm) 
     }
     *(s16 *)(late + 0x4904) = -1;
     if ((s8)late[0x491E] <= 0) {
-        sd_comb_800A4B98 = 0;
+        g_WallsMissed = 0;
     }
 }

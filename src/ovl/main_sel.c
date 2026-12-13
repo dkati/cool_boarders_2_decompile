@@ -1766,7 +1766,7 @@ extern MsCoord g_RiderModelCoord;     /* the boarder: where he is, */
 extern s32 g_RiderModelParts[3];      /* list of his parts, */
 extern MsObj g_RiderPartObjects[30];   /* the parts */
 extern MsCoord g_RiderPartCoords[30];
-extern s32 D_8007BB78[];
+extern s32 g_RiderPartParams[];
 extern s16 g_RiderMoveLengths[7][2];   /* of each boarder two movements: length, */
 extern s16 g_RiderMoveStarts[7][2];   /* first frame, */
 extern u8 *g_RiderMoveData[7][2];   /* data */
@@ -1782,7 +1782,7 @@ void *Anim_PlayFrame();
 void RiderModel_Make(s16 who) {
     s32 i, first = 0;
 
-    Parts_Init2(g_RiderModelParts, g_RiderPartObjects, g_RiderPartCoords, D_8007BB78, 30);
+    Parts_Init2(g_RiderModelParts, g_RiderPartObjects, g_RiderPartCoords, g_RiderPartParams, 30);
     Anim_PlayFrame(0, g_RiderMoveData[who][0] + 8, g_RiderModelParts, g_RiderPartNumbers, g_RiderModels[who] + 4, 0);
     /* the part that hangs on no other one */
     for (i = 0; i < 30; i++) {
@@ -4221,7 +4221,7 @@ INCLUDE_ASM(OVL_ASM_DIR, GhostCard_DrawSlot);
 
 #include "ovl/shared/Parts_Init2.c"
 
-#include "ovl/shared/Anim_SetPlace.c"
+#include "ovl/shared/Anim_SetLights.c"
 
 #include "ovl/shared/Anim_PlayFrame.c"
 

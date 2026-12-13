@@ -280,7 +280,7 @@ INCLUDE_ASM(OVL_ASM_DIR, Trick_KeepLast);
 
 #include "ovl/shared/Hud_DrawTurns.c"
 
-extern char D_80092928[];      /* "%d Combo" */
+extern char g_ComboFormat[];      /* "%d Combo" */
 extern int sprintf();
 extern s32 g_BigTextFont;   /* a font */
 void Font_SetColorMode(s32 i, s32 on, u8 r, u8 g, u8 b);
@@ -293,7 +293,7 @@ void Hud_DrawRightInRow(s32 widget, s32 n) {
     char text[0x40];
 
     if (n >= 2) {
-        sprintf(text, D_80092928, n);
+        sprintf(text, g_ComboFormat, n);
         Font_SetColorMode(g_BigTextFont, 0, 0x40, 0x80, 0x40);
         Text_Draw((u32 *)(w->unk4 + 0xC), g_BigTextFont, (u8 *)text, 0x38, -0x5C, 0);
         Font_SetColorMode(g_BigTextFont, 0, 0x80, 0x80, 0x80);
@@ -1175,8 +1175,8 @@ void *TrickButtons_Draw(u_long *ot, void *p, s16 level, s16 n, u16 way) {
 INCLUDE_ASM(OVL_ASM_DIR, TrickButtons_Draw);
 #endif
 
-extern s16 D_8009D638;         /* frames a picture has been shown */
-extern s16 D_8009D63C, D_8009D640; /* which of two */
+extern s16 g_ParkScreenFrames;         /* frames a picture has been shown */
+extern s16 g_ParkScreenSwapA, g_ParkScreenSwapB; /* which of two */
 
 #ifdef NON_MATCHING
 /* The pictures on the screens beside the course, a new one every 11 frames. kind: 0
@@ -1191,19 +1191,19 @@ void ParkScreens_Update(s32 kind, u32 *set, u32 *image, s32 not) {
     area.y = 0x1E0;
     area.w = 0x40;
     area.h = 0x20;
-    if (D_8009D638 >= 11) {
-        D_8009D638 = 0;
+    if (g_ParkScreenFrames >= 11) {
+        g_ParkScreenFrames = 0;
     }
-    if (D_8009D638 == 0) {
+    if (g_ParkScreenFrames == 0) {
         switch (kind) {
         case 0:
         case 1:
-            D_8009D63C = (D_8009D63C + 1) % 2;
-            n = D_8009D63C != 0 ? 1 : 5 + kind;
+            g_ParkScreenSwapA = (g_ParkScreenSwapA + 1) % 2;
+            n = g_ParkScreenSwapA != 0 ? 1 : 5 + kind;
             break;
         case 2:
-            D_8009D640 = (D_8009D640 + 1) % 2;
-            n = D_8009D640 != 0 ? 2 : 5;
+            g_ParkScreenSwapB = (g_ParkScreenSwapB + 1) % 2;
+            n = g_ParkScreenSwapB != 0 ? 2 : 5;
             break;
         case 3:
             do {
@@ -1217,7 +1217,7 @@ void ParkScreens_Update(s32 kind, u32 *set, u32 *image, s32 not) {
         }
         LoadImage(&area, (u_long *)(image + 16));
     }
-    D_8009D638++;
+    g_ParkScreenFrames++;
 }
 #else
 INCLUDE_ASM(OVL_ASM_DIR, ParkScreens_Update);
@@ -1232,8 +1232,8 @@ s32 TrickButtons_Width(s16 sign) {
 INCLUDE_ASM(OVL_ASM_DIR, TrickButtons_Width);
 #endif
 
-extern s16 D_8009D644;         /* the last sign 8 or 9 */
-extern s16 D_8009D648;         /* which of its two pictures */
+extern s16 g_LastButtonSign;         /* the last sign 8 or 9 */
+extern s16 g_ButtonSignPicture;         /* which of its two pictures */
 extern s32 GetGraphType();
 
 #ifdef NON_MATCHING
@@ -1250,14 +1250,14 @@ void *TrickButtons_DrawButton(u_long *ot, void *p, s16 sign, s16 x, u16 way) {
     } else if (sign >= 0 && sign < 8) {
         n = cell[sign];
     } else if (sign == 8 || sign == 9) {
-        if (D_8009D644 != sign) {
-            D_8009D648 = rand() % 2;
+        if (g_LastButtonSign != sign) {
+            g_ButtonSignPicture = rand() % 2;
         }
-        D_8009D644 = sign;
+        g_LastButtonSign = sign;
         if ((sign == 8) == (way != 0)) {
-            n = D_8009D648 != 0 ? 11 : 8;
+            n = g_ButtonSignPicture != 0 ? 11 : 8;
         } else {
-            n = D_8009D648 != 0 ? 10 : 9;
+            n = g_ButtonSignPicture != 0 ? 10 : 9;
         }
     }
     setlen(s, 4);
@@ -1353,7 +1353,7 @@ typedef struct {
 } TmRecord;
 extern u8 g_ParkRecords[];        /* the best three */
 extern s32 g_SaveNeeded;         /* something to save */
-extern char D_80093770[];      /* the file of the name entry */
+extern char g_ParkNameEntryFile[];
 extern void Music_Play();
 extern void Music_Stop();
 extern void Sound_PlayPhraseOn();
@@ -1387,7 +1387,7 @@ s32 Park_Finish(s32 grade, s32 made, s32 missed, s32 time) {
         for (i = 0; i < 4; i++) {
             e->name[i] = '@';
         }
-        File_Load(D_80093770, &pictures, 0);
+        File_Load(g_ParkNameEntryFile, &pictures, 0);
         Music_Play(0x12, 2);
         Sound_PlayPhraseOn(0x20000, 0x19);
         RunName_Enter(pictures, e, rank);
@@ -1436,20 +1436,20 @@ INCLUDE_ASM(OVL_ASM_DIR, Park_FindPlace);
 #include "ovl/shared/AfterRun_Draw2__tm.c"
 
 typedef struct { s32 x0, y0, x1, y1, x2, y2; } TmBar;
-extern TmBar D_8009388C;       /* the bar: its thin end, its thick end's corners */
-extern TexCell D_800938A4;     /* the mark */
-extern RECT D_800938B0;        /* letters */
-extern char D_800938B8[];      /* the words at its ends */
-extern char D_800938C0[];
+extern TmBar g_GradeBar;       /* the bar: its thin end, its thick end's corners */
+extern TexCell g_GradeBarMark;
+extern RECT g_GradeBarFont;        /* letters */
+extern char g_StoolieText[];      /* the words at its ends */
+extern char g_CoolBoarderText[];
 extern void *Draw_Text();
 
 #ifdef NON_MATCHING
 /* The bar of the grade, filled up to fill (0 to 255), moved right by x */
 void *Park_DrawGradeBar(u_long *ot, void *p, s32 x, s32 fill) {
-    TmBar b = D_8009388C;
-    TexCell mark = D_800938A4;
-    RECT font = D_800938B0;
-    S8008A470_C rgb = D_80093888;
+    TmBar b = g_GradeBar;
+    TexCell mark = g_GradeBarMark;
+    RECT font = g_GradeBarFont;
+    S8008A470_C rgb = g_ParkAfterRunColour;
     POLY_F3 *f3;
     POLY_F4 *f4;
     POLY_G3 *g3;
@@ -1510,8 +1510,8 @@ void *Park_DrawGradeBar(u_long *ot, void *p, s32 x, s32 fill) {
     f4->x3 = b.x1 + x - 0xC;
     f4->y3 = b.y1 - 5;
     addPrim(ot, f4);
-    p = Draw_Text(ot, f4 + 1, &font, 0x7330, x + 0xA0, 0x72, D_800938B8, &rgb, 0);
-    return Draw_Text(ot, p, &font, 0x7330, x + 0x30, 0xD2, D_800938C0, &rgb, 0);
+    p = Draw_Text(ot, f4 + 1, &font, 0x7330, x + 0xA0, 0x72, g_StoolieText, &rgb, 0);
+    return Draw_Text(ot, p, &font, 0x7330, x + 0x30, 0xD2, g_CoolBoarderText, &rgb, 0);
 #undef BAR_X
 #undef BAR_Y
 }
@@ -1599,7 +1599,7 @@ INCLUDE_ASM(OVL_ASM_DIR, Park_DrawGradeBar);
 
 #include "ovl/shared/Parts_Init.c"
 
-#include "ovl/shared/Anim_SetPlace.c"
+#include "ovl/shared/Anim_SetLights.c"
 
 #include "ovl/shared/Anim_PlayFrame.c"
 

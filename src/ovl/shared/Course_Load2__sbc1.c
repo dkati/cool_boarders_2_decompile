@@ -17,7 +17,7 @@ extern u8 *g_AnimationsFile2;
 extern u8 *g_Animations2nd;
 extern u8 *g_Animations;
 extern u8 *g_ArrowModel;
-extern u8 *sd_comb_800A5EB4;
+extern u8 *g_CourseExtraModel;
 extern void GsLinkObject4();
 extern u32 g_ArrowObject2[];
 extern u8 g_ArrowPlace2[];
@@ -97,8 +97,8 @@ s32 Course_Load2(u8 *f, s16 *pl) {
     GsLinkObject4(g_ArrowModel + 0xC, g_ArrowObject2, 0);
     g_ArrowPlaceUsed = g_ArrowPlace2;
     g_ArrowObject2[0] = 0;
-    sd_comb_800A5EB4 = *(u8 **)(g_CourseFile + 0x14);
-    GsMapModelingData(sd_comb_800A5EB4 + 4);
+    g_CourseExtraModel = *(u8 **)(g_CourseFile + 0x14);
+    GsMapModelingData(g_CourseExtraModel + 4);
     h = NULL;
     switch (course) {
     case 9:

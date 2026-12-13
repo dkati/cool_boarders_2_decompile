@@ -74,7 +74,7 @@ static void Race_StartCommon(ShRace *race, s32 state, s32 demo, s32 half) {
     b = RS_SET[1] != 0 ? -1 : 0;
     Race_ClearFlags();
     Lights_Set(mode);
-    Anim_SetPlace((S80097074 *)&g_Lights[0], (S80097074 *)&g_Lights[1],
+    Anim_SetLights((S80097074 *)&g_Lights[0], (S80097074 *)&g_Lights[1],
                     (S80097074 *)&g_Lights[2]);
     switch (state) {
     case 2:

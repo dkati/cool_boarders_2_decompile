@@ -37,19 +37,19 @@ extern DR_TPAGE *NameEntry_DrawCell2(u_long *ot, TILE_16 *tile, s32 row, s32 col
 extern void *NameEntry_DrawCell();
 #endif
 #ifdef NE_NO_TITLE
-#define NE_PLATE (&sd_comb_80099B90)
-extern TexCell sd_comb_80099B90;
+#define NE_PLATE (&g_AfterRunTitlePicture)
+extern TexCell g_AfterRunTitlePicture;
 #else
-#define NE_PLATE sd_comb_80099B84
-extern u8 sd_comb_80099B84[0xC]; /* title plate */
-extern u8 sd_comb_80099B90[8];   /* title font */
-extern u8 sd_comb_80099B98[4];   /* title colour */
+#define NE_PLATE g_AfterRunTitle
+extern u8 g_AfterRunTitle[0xC];
+extern u8 g_AfterRunTitleFont[8];
+extern u8 g_AfterRunTitleColour[4];
 extern char *g_CourseNames[];
 extern void *Draw_Text();
 #endif
 extern s16 g_DrawBuffer;
 extern u16 g_FrameCount;
-extern u8 D_80047D6C[];   /* the characters of the wheel */
+extern u8 g_WheelLetters[];   /* the characters of the wheel */
 extern u8 g_SetupPlayerName[];   /* the last name used */
 extern void Screen_InitBuffers();
 extern u32 Pad_Read(s32 port, u8 *info);
@@ -83,8 +83,8 @@ void RunName_Enter(NE_ARGS) {
     s32 fly[4];   /* frames until each has arrived, -1: it has */
     TexCell plate = *(TexCell *)NE_PLATE;
 #ifndef NE_NO_TITLE
-    S8008C29C_F font = *(S8008C29C_F *)sd_comb_80099B90;
-    S8008C29C_K col = *(S8008C29C_K *)sd_comb_80099B98;
+    S8008C29C_F font = *(S8008C29C_F *)g_AfterRunTitleFont;
+    S8008C29C_K col = *(S8008C29C_K *)g_AfterRunTitleColour;
 #endif
     S8008C29C_DB *d;
     s32 buf, i, v, dx;
@@ -239,7 +239,7 @@ void RunName_Enter(NE_ARGS) {
                                        ((row + 1) * NE_LINE - 0x34) * v / 16 + 0x78, letter[i],
                                        fly[i] * 0xE0 + 0x200, rgb);
                 if (--fly[i] == -1) {
-                    ((u8 *)name)[i] = D_80047D6C[letter[i]];
+                    ((u8 *)name)[i] = g_WheelLetters[letter[i]];
                     glow = 0x10;
                     if (i == 3) {
                         glow = 0x20;

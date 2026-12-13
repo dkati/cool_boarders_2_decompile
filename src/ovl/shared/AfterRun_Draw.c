@@ -2,8 +2,8 @@
 typedef struct { TexCell c[9]; } S8008D5B0_T;
 typedef struct { s32 xy[5][2]; } S8008D5B0_P;
 extern u16 g_FrameCount;
-extern S8008D5B0_T sd_comb_80099BBC;
-extern S8008D5B0_P sd_comb_80099C18;
+extern S8008D5B0_T g_AfterRunPictures;
+extern S8008D5B0_P g_AfterRunPlaces;
 extern void *Records_DrawTime(u_long *ot, SPRT *p, s32 x, s32 y, s32 t, s32 flash);
 extern void *Records_DrawArrows(u32 *ot, void *p, s32 x, s32 y, s32 w);
 extern void *Draw_Sprite();
@@ -16,8 +16,8 @@ extern void *Records_DrawPoints(u_long *ot, void *p, s32 x, s32 y, s32 v, s32 ho
    at item sel (-1: none). run = {time, points, third result, their places};
    first places glow. Item 1 only appears when full. */
 void *AfterRun_Draw(u_long *ot, void *p, s32 dx, s32 dy, s32 sel, s32 *run, s32 full) {
-    S8008D5B0_T t = sd_comb_80099BBC;      /* four items, five pictures */
-    S8008D5B0_P at = sd_comb_80099C18;
+    S8008D5B0_T t = g_AfterRunPictures;      /* four items, five pictures */
+    S8008D5B0_P at = g_AfterRunPlaces;
     TexCell *c;
     s32 i, w, y = 0x30;
 

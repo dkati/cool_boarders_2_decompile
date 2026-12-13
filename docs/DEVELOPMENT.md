@@ -127,3 +127,7 @@ Saving is in `src/game/saves.c`, which also says what is where in the save file:
 `src/ovl/init.c` runs once at the start: the settings and records of a new game (`Setup_SetDefaults`), the memory card
 warning and the logos (`Logos_Show`). `src/ovl/ending.c` is the end of the competition: the awards (`End_`, `EndScene_`,
 `EndRider_`), the scrolling list of points (`EndList_`) and what has been won (`End_ShowPrize`).
+
+Variables that begin with `g_Gs` belong to the graphics library (its screen settings, the camera's matrix, the options
+of a model), `g_Mdec` to its movie decoder. Nine variables in the race and menu code keep their address: they are only
+set and never used. A number or `2` at the end of a name means the same thing for another overlay.

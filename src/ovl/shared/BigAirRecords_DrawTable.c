@@ -8,8 +8,8 @@ typedef struct { TexCell c[2]; } S800862C4_T;
 #define RANK_ROW BigAirRecords_DrawRow
 #define RANK_PTS BigAirRecords_DrawPoints
 #endif
-extern S800862C4_C sd_omt_8009344C;
-extern S800862C4_T sd_omt_80093454;
+extern S800862C4_C g_BigAirTableColumns;
+extern S800862C4_T g_BigAirTableHeadings;
 extern u8 g_BigAirRecords[];        /* 0x68 bytes per course: three entries, two name lines */
 extern void *RANK_ROW(u_long *ot, void *p, s32 x, s32 y, s32 place, u8 *e, s32 sel);
 extern void *RANK_PTS(u_long *ot, void *p, s32 x, s32 y, s32 v, s32 hot, s32 blue);
@@ -23,8 +23,8 @@ extern void *Draw_TexturePage();
    trick's name, then the second and third. Row sel stands out, glow (0 to 255)
    brightens its frame. */
 void *BigAirRecords_DrawTable(u_long *ot, void *p, s32 course, s32 x, s32 y, s32 sel, s32 glow) {
-    S800862C4_C cols = sd_omt_8009344C;
-    S800862C4_T t = sd_omt_80093454;
+    S800862C4_C cols = g_BigAirTableColumns;
+    S800862C4_T t = g_BigAirTableHeadings;
     u8 *e = g_BigAirRecords + course * 0x68;
     u8 rgb[4];
     s32 i, j, k, yy;

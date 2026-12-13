@@ -1,4 +1,4 @@
-extern s16 sd_comb_800A5DA8[4][16][2]; /* speed of each piece */
+extern s16 g_StartSignPieceSpeeds[4][16][2];
 typedef struct { u_long tag; u8 r0, g0, b0, code; s16 x0, y0; u8 u0, v0; u16 clut; } S8007B0FC_S; /* SPRT_8 */
 
 #ifdef NON_MATCHING
@@ -11,8 +11,8 @@ u32 *StartSign_DrawPieces(u32 *ot, u32 *prim, s32 t) {
     if (t == 0) {
         for (i = 0; i < 4; i++) {
             for (j = 0; j < 16; j++) {
-                sd_comb_800A5DA8[i][j][0] = rand() % 48 - 24;
-                sd_comb_800A5DA8[i][j][1] = rand() % 48 - 32;
+                g_StartSignPieceSpeeds[i][j][0] = rand() % 48 - 24;
+                g_StartSignPieceSpeeds[i][j][1] = rand() % 48 - 32;
             }
         }
     }
@@ -20,8 +20,8 @@ u32 *StartSign_DrawPieces(u32 *ot, u32 *prim, s32 t) {
         for (j = 0; j < 16; j++) {
             setlen(p, 3);
             p->code = 0x74;
-            p->x0 = j * 8 - 0x3F + sd_comb_800A5DA8[i][j][0] * t;
-            p->y0 = i * 8 - 0x2F + sd_comb_800A5DA8[i][j][1] * t + t * t / 2;
+            p->x0 = j * 8 - 0x3F + g_StartSignPieceSpeeds[i][j][0] * t;
+            p->y0 = i * 8 - 0x2F + g_StartSignPieceSpeeds[i][j][1] * t + t * t / 2;
             p->u0 = j * 8 + 0x80;
             p->v0 = i * 8;
             p->clut = 0x733F;

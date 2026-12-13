@@ -2,7 +2,7 @@
 typedef struct {
     u8 uv[2][4];
 } S8008B9DC;
-extern S8008B9DC sd_comb_80099B54;
+extern S8008B9DC g_ArrowPictures;
 extern void *Draw_Sprite16();
 extern void *Draw_TexturePage();
 
@@ -16,7 +16,7 @@ extern void *Draw_TexturePage();
 
 /* Two 16x16 sprites side by side, w apart, centred on x */
 void *Records_DrawArrows(u32 *ot, void *p, s32 x, s32 y, s32 w) {
-    S8008B9DC t = sd_comb_80099B54;
+    S8008B9DC t = g_ArrowPictures;
     s32 i;
 
     x = x - w / 2 - 8;

@@ -1,4 +1,4 @@
-extern char sd_comb_80098A98[]; /* " " */
+extern char g_SpaceText[]; /* " " */
 extern void Text_Draw();
 extern void Draw_AddMode();
 extern s32 Trick_GetName(u8 *t, char *s, s32 part);
@@ -43,7 +43,7 @@ void Hud_DrawTrickName(ShWidget *w, u8 *t, s32 *cnt, s32 hold, s32 time) {
         lines = 1;
         if (len[1] != 0) {
             if (len[0] != 0) {
-                strcat(buf[0], sd_comb_80098A98);
+                strcat(buf[0], g_SpaceText);
                 len[0]++;
             }
             len[0] += len[1];

@@ -29,55 +29,55 @@ typedef struct {
     void *f24;
     void *f28;
 } RaceFiles;
-extern NameTbl10 D_80010E90;
-extern NameTbl10 D_80010FA8;
-extern NameTbl10 D_800110C0;
-extern IdTbl6 D_800110E8;
-extern IdTbl4 D_80011100;
-extern RECT D_80011110;
-extern RECT D_80011118;
-extern char D_80011120[];
-extern char D_8001113C[];
+extern NameTbl10 g_ChampRaceCourseFiles;
+extern NameTbl10 g_OtherCourseFiles;
+extern NameTbl10 g_ChampRaceLoadFiles;
+extern IdTbl6 g_ChampRaceRiderFiles;
+extern IdTbl4 g_OtherRiderFiles;
+extern RECT g_ImageKeepArea1;
+extern RECT g_ImageKeepArea2;
+extern char g_EffectFile[];
+extern char g_EffectFileS1[];
 extern s32 Image_LoadFile(char *name);
 extern s32 File_LoadTo(char *name, u_long *buf);
 
 /* Queue the files for a race: course, board textures (patched into VRAM through a
    temporary copy), and the mode's extra files. mode 0/1/2 */
-void RaceFiles_LoadChamp(RaceFiles *rf, s16 *setup, s32 board, s32 mode) {
-    NameTbl10 boardTex;
-    NameTbl10 boardTex2;
-    NameTbl10 boardImg;
-    IdTbl6 courseIds;
-    IdTbl4 courseIds2;
+void RaceFiles_LoadChamp(RaceFiles *rf, s16 *setup, s32 stage, s32 mode) {
+    NameTbl10 courseTex;
+    NameTbl10 courseTex2;
+    NameTbl10 loadFiles;
+    IdTbl6 riderFiles;
+    IdTbl4 riderFiles2;
     RECT r1;
     RECT r2;
-    s32 course;
+    s32 rider;
     s32 courseFile;
     s32 setFile;
     s32 extraFile;
     u_long *buf;
     RECT *rect;
     u_long *img;
-    s32 raw23;
+    s32 clothes;
     s32 tex2File;
     s32 tex3File;
-    s32 raw10;
+    s32 course;
 
-    raw10 = setup[10];
-    raw23 = setup[2] * 3 + setup[3];
-    course = setup[0];
-    boardTex = D_80010E90;
-    boardTex2 = D_80010FA8;
-    boardImg = D_800110C0;
-    courseIds = D_800110E8;
-    courseIds2 = D_80011100;
-    r1 = D_80011110;
-    r2 = D_80011118;
-    courseFile = raw10 + 0xEF;
-    setFile = course * 9 + 0xB4 + raw23;
-    extraFile = g_GoofyRiders[course] * 4 + 0xE8;
-    tex3File = board + 0x137;
-    tex2File = board + 0x12D;
+    course = setup[10];
+    clothes = setup[2] * 3 + setup[3];
+    rider = setup[0];
+    courseTex = g_ChampRaceCourseFiles;
+    courseTex2 = g_OtherCourseFiles;
+    loadFiles = g_ChampRaceLoadFiles;
+    riderFiles = g_ChampRaceRiderFiles;
+    riderFiles2 = g_OtherRiderFiles;
+    r1 = g_ImageKeepArea1;
+    r2 = g_ImageKeepArea2;
+    courseFile = course + 0xEF;
+    setFile = rider * 9 + 0xB4 + clothes;
+    extraFile = g_GoofyRiders[rider] * 4 + 0xE8;
+    tex3File = stage + 0x137;
+    tex2File = stage + 0x12D;
     buf = Heap_Alloc(r2.w * 2 * r2.h * 2);
     if (mode < 0) {
         goto other;
@@ -86,9 +86,9 @@ void RaceFiles_LoadChamp(RaceFiles *rf, s16 *setup, s32 board, s32 mode) {
         rect = &r1;
         StoreImage(rect, buf);
         DrawSync(0);
-        Image_LoadFile(boardTex.p[board]);
-        Image_LoadFile(D_80011120);
-        Image_LoadFile(D_8001113C);
+        Image_LoadFile(courseTex.p[stage]);
+        Image_LoadFile(g_EffectFile);
+        Image_LoadFile(g_EffectFileS1);
         LoadImage(rect, buf);
         DrawSync(0);
     } else {
@@ -96,7 +96,7 @@ void RaceFiles_LoadChamp(RaceFiles *rf, s16 *setup, s32 board, s32 mode) {
         rect = &r2;
         StoreImage(rect, buf);
         DrawSync(0);
-        Image_LoadFile(boardTex2.p[board]);
+        Image_LoadFile(courseTex2.p[stage]);
         LoadImage(rect, buf);
         DrawSync(0);
         File_Read(0x90, NULL, NULL, 0x104);
@@ -108,9 +108,9 @@ void RaceFiles_LoadChamp(RaceFiles *rf, s16 *setup, s32 board, s32 mode) {
     case 0:
         File_Read(extraFile, rf->f14, NULL, 1);
     case 1:
-        File_Read(courseIds.v[course], NULL, &rf->f10, 1);
+        File_Read(riderFiles.v[rider], NULL, &rf->f10, 1);
         rf->f1C = (u_long *)((u8 *)rf->f14 - 0xF000);
-        File_LoadTo(boardImg.p[board], rf->f1C);
+        File_LoadTo(loadFiles.p[stage], rf->f1C);
         if (mode == 1) {
             DrawSync(0);
             img = rf->f1C;
@@ -120,7 +120,7 @@ void RaceFiles_LoadChamp(RaceFiles *rf, s16 *setup, s32 board, s32 mode) {
         }
         break;
     case 2:
-        File_Read(courseIds2.v[course], NULL, &rf->f10, 1);
+        File_Read(riderFiles2.v[rider], NULL, &rf->f10, 1);
         File_Read(g_SetupHardMode != 0 ? tex3File : tex2File, NULL, &rf->f18, 1);
         break;
     }
@@ -173,7 +173,7 @@ typedef struct {
     void *f28;
     u32 f2C;
 } RaceFiles2;
-extern FileIds5 D_80011174;
+extern FileIds5 g_RiderModelFiles2;
 
 /* Queue the files for a two-player race: course, both characters and boards,
    and each player's character voice/extra file */
@@ -202,8 +202,8 @@ void RaceFiles_LoadTwo(RaceFiles2 *rf, RaceSetup2 *setup) {
     ch2 = setup->p[1].ch;
     b2 = setup->p[1].board;
     c2 = setup->p[1].color;
-    ids7 = D_80011158;
-    ids5 = D_80011174;
+    ids7 = g_RiderModelFiles;
+    ids5 = g_RiderModelFiles2;
     set1 = ch1 * 9 + 0xB4 + (b1 * 3 + c1);
     set2 = ch2 * 9 + 0xB4 + (b2 * 3 + c2);
     courseFile = course + 0xEF;
@@ -303,27 +303,27 @@ INCLUDE_ASM("asm/nonmatchings/game", RaceFiles_LoadTwo);
  * sums are grouped as course*9 + (...) and table*4 + (rand()%4 + 0xE5), the
  * constant 0xED needs its own variable (kept in s5), and the last switch needs
  * its own variable. Needs RaceSetup / FileIds7 / g_GoofyRiders from src/game.c. */
-/* Load the files for a race: rider `rider`, the course and mode in `setup` */
-void RaceFiles_Load(GameState *state, RaceSetup *setup, s32 rider) {
-    s32 course;
+/* Load the files for a race: course `course`, the rider and mode in `setup` */
+void RaceFiles_Load(GameState *state, RaceSetup *setup, s32 course) {
+    s32 rider;
     s32 u4;
     s32 u6;
     FileIds7 tbl;
-    s32 riderFile;
+    s32 courseFile;
     s32 id;
     s32 extra;
     s32 variant;
     s32 base;
     s32 last;
 
-    course = setup->course;
+    rider = setup->rider;
     u4 = setup->unk4;
     u6 = setup->unk6;
-    tbl = D_80011158;
-    riderFile = rider + 0xEF;
-    id = rider + 0x101;
-    extra = u4 * 3 + u6 + 0xB4 + course * 9;
-    variant = g_GoofyRiders[course] * 4 + (rand() % 4 + 0xE5);
+    tbl = g_RiderModelFiles;
+    courseFile = course + 0xEF;
+    id = course + 0x101;
+    extra = u4 * 3 + u6 + 0xB4 + rider * 9;
+    variant = g_GoofyRiders[rider] * 4 + (rand() % 4 + 0xE5);
     File_Read(id, 0, NULL, 0x104);
     base = 0xED;
     switch (setup->mode) {
@@ -344,14 +344,14 @@ void RaceFiles_Load(GameState *state, RaceSetup *setup, s32 rider) {
             File_Read(0x129, 0, NULL, 0x104);
             break;
     }
-    File_Read(riderFile, 0, &state->unkC[0], 1);
-    File_Read(tbl.v[course], 0, &state->unkC[1], 1);
+    File_Read(courseFile, 0, &state->unkC[0], 1);
+    File_Read(tbl.v[rider], 0, &state->unkC[1], 1);
     switch (setup->mode) {
         case 6:
             File_Read(variant, 0, &state->unkC[2], 1);
             break;
         case 8:
-            if (course < 6) {
+            if (rider < 6) {
                 File_Read(variant, 0, &state->unkC[2], 1);
                 break;
             }
@@ -362,7 +362,7 @@ void RaceFiles_Load(GameState *state, RaceSetup *setup, s32 rider) {
             File_Read(base, 0, &state->unkC[3], 1);
             break;
     }
-    switch (course) {
+    switch (rider) {
         case 4:
             last = 0xD8;
             break;
@@ -375,7 +375,7 @@ void RaceFiles_Load(GameState *state, RaceSetup *setup, s32 rider) {
         default:
             last = extra;
             if (g_SetupExtraClothes != 0) {
-                switch (course) {
+                switch (rider) {
                     case 2:
                         last = setup->unk4 + 0xDE;
                         break;

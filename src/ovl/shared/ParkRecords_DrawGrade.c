@@ -1,6 +1,6 @@
 typedef struct { u8 b[0x6E]; } S80088A60_T;
 typedef struct { u8 b[10]; } S80088A60_R;
-extern S80088A60_T sd_tm_800936E4; /* 11 sprite rects: u, v, w, h, clut, tpage */
+extern S80088A60_T g_ParkGradePictures; /* 11 sprite rects: u, v, w, h, clut, tpage */
 extern u16 g_FrameCount;
 extern void *Draw_SpriteRgb();
 extern void *Draw_TexturePage();
@@ -9,7 +9,7 @@ extern void *Draw_TexturePage();
 /* Draw menu label `item` as 16 vertical strips; when `blink` is set the
    strips pulse in a wave (item 0 keeps its blue) */
 void *ParkRecords_DrawGrade(u_long *ot, void *p, s32 x, s32 y, s32 item, s32 blink) {
-    S80088A60_T tab = sd_tm_800936E4;
+    S80088A60_T tab = g_ParkGradePictures;
     u8 *src = tab.b + item * 10;
     S80088A60_R r = *(S80088A60_R *)src;
     s16 w = *(s16 *)(src + 2);

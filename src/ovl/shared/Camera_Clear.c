@@ -23,7 +23,7 @@ typedef struct S800607B4 {
     s32 unk18C;
     s32 unk190, unk194, unk198, unk19C, unk1A0;
 } S800607B4;
-extern long sd_comb_800A5D60, sd_comb_800A5D68;
+extern long g_ViewCentreX, g_ViewCentreY;
 
 void Camera_Clear(S800607B4 *c, s16 a1, s32 a2, s32 a3, s32 a4, s32 a5) {
     s32 i;
@@ -58,5 +58,5 @@ void Camera_Clear(S800607B4 *c, s16 a1, s32 a2, s32 a3, s32 a4, s32 a5) {
     c->unk198 = 0;
     c->unk19C = 0;
     c->unk1A0 = 0;
-    ReadGeomOffset(&sd_comb_800A5D60, &sd_comb_800A5D68);
+    ReadGeomOffset(&g_ViewCentreX, &g_ViewCentreY);
 }

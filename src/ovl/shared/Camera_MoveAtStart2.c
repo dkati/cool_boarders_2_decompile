@@ -1,5 +1,5 @@
 /* for: bp hp omt sbc1 sbc2 tm */
-extern VECTOR sd_bp_800959CC;
+extern VECTOR g_StartCameraTurn2;
 
 #ifdef NON_MATCHING
 /* Set up the rider's camera (pointer at RIDER_CAMERA): it rises and rolls with
@@ -16,7 +16,7 @@ void Camera_MoveAtStart2(u8 *r) {
     rot.vz = 0;
     rot.vy = -*(s16 *)(cam + 0x84);
     pos = rot;
-    rot = sd_bp_800959CC;
+    rot = g_StartCameraTurn2;
     *m = g_IdentityMatrix;
     if (speed > 70) {
         pos.vy -= (speed - 70) * 100;

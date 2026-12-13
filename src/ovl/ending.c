@@ -1061,7 +1061,7 @@ INCLUDE_ASM(OVL_ASM_DIR, EndPrize_DrawButtons);
 
 #include "ovl/shared/Parts_Init2.c"
 
-#include "ovl/shared/Anim_SetPlace.c"
+#include "ovl/shared/Anim_SetLights.c"
 
 #include "ovl/shared/Anim_PlayFrame.c"
 

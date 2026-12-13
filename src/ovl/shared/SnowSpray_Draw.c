@@ -1,5 +1,5 @@
 /* for: bp comb free hp omt sbc1 sbc2 tm vs */
-extern MATRIX D_80058EE0;
+extern MATRIX g_GsViewMatrix;
 extern void GsGetLs();
 extern void SetTransMatrix();
 
@@ -29,7 +29,7 @@ void SnowSpray_Draw(u8 *ot, s32 *tr, void *coord) {
 
     PushMatrix();
     GsGetLs(coord, &m);
-    SetRotMatrix(&D_80058EE0);
+    SetRotMatrix(&g_GsViewMatrix);
     SetTransMatrix(&m);
     for (i = 0; i < n - 1; i++) {
         a = (tr[2] + i + 1) % n;

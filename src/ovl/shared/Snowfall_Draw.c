@@ -19,7 +19,7 @@ void Snowfall_Draw(ShGsOT *ot, s32 x, s32 y, s32 z, s32 a4, void *work, s32 stil
     long depth, flag;
 
     PushMatrix();
-    m = D_80058EE0;
+    m = g_GsViewMatrix;
     m.t[0] = m.t[1] = m.t[2] = 0;
     SetTransMatrix(&m);
     for (i = 0; i < g_SnowflakeCount; i++, f++) {

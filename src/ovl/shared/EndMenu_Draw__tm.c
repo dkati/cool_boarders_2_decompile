@@ -2,8 +2,8 @@
 typedef struct {
     TexCell c[11];
 } S8008EBB0_T;
-extern TexCell D_80093628;
-extern S8008EBB0_T D_80093634;
+extern TexCell g_EndMenuTitle3;
+extern S8008EBB0_T g_EndMenuPictures;
 extern void *Draw_Sprite();
 extern void *Draw_TexturePage();
 extern void *Sprite_DrawTurned();
@@ -13,8 +13,8 @@ extern void *Sprite_DrawTurned();
    the picture turns and shrinks into place from frame 0x2F with three fading
    copies after it. *step is -1 after 300 frames. */
 u32 *EndMenu_Draw(u_long *ot, u32 *p, s32 sel, s32 *step) {
-    TexCell title = D_80093628;
-    S8008EBB0_T set = D_80093634;
+    TexCell title = g_EndMenuTitle3;
+    S8008EBB0_T set = g_EndMenuPictures;
     TexCell *c;
     POLY_G4 *g;
     TILE *tile;

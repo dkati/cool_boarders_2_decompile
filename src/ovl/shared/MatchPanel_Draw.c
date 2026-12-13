@@ -1,10 +1,10 @@
-extern u8 sd_comb_80099C50[0x28]; /* 4 pause items */
-extern u8 sd_comb_80099C78[0x28]; /* 4 setting values */
-extern u8 sd_comb_80099CA0[0x3C]; /* 6 frame pieces */
-extern s32 sd_comb_80099CDC[12];  /* their x, y */
-extern u8 sd_comb_80099D0C[0x28]; /* 2 x 2 header pieces (1P / 2P) */
-extern s32 sd_comb_80099D34[4];   /* their x, y */
-extern s32 D_80058004[];          /* the 2 x 4 score table (another one 0x24 before) */
+extern u8 g_MatchPanelItems[0x28];
+extern u8 g_MatchPanelValues[0x28];
+extern u8 g_MatchPanelFrame[0x3C];
+extern s32 g_MatchPanelFramePlaces[12];  /* their x, y */
+extern u8 g_MatchPanelHeaders[0x28]; /* 2 x 2 header pieces (1P / 2P) */
+extern s32 g_MatchPanelHeaderPlaces[4];   /* their x, y */
+extern s32 g_VsResults2[];          /* the 2 x 4 score table (another one 0x24 before) */
 extern void *Draw_Sprite();
 extern void *Draw_TexturePage();
 extern POLY_FT4 *MatchPanel_DrawNumber(u_long *ot, POLY_FT4 *p, s32 x, s32 y, s32 scale, u8 *rgb, s32 val);
@@ -35,12 +35,12 @@ void *MatchPanel_Draw(u_long *ot, void *p, s32 dx, s32 dy, s32 x, s32 y, s32 sub
     u8 *e, *list;
     TILE *tl;
 
-    *(S8008DECC_28 *)items = *(S8008DECC_28 *)sd_comb_80099C50;
-    *(S8008DECC_28 *)values = *(S8008DECC_28 *)sd_comb_80099C78;
-    *(S8008DECC_3C *)frame = *(S8008DECC_3C *)sd_comb_80099CA0;
-    *(S8008DECC_P6 *)fpos = *(S8008DECC_P6 *)sd_comb_80099CDC;
-    *(S8008DECC_28 *)head = *(S8008DECC_28 *)sd_comb_80099D0C;
-    *(S8008DECC_P2 *)hpos = *(S8008DECC_P2 *)sd_comb_80099D34;
+    *(S8008DECC_28 *)items = *(S8008DECC_28 *)g_MatchPanelItems;
+    *(S8008DECC_28 *)values = *(S8008DECC_28 *)g_MatchPanelValues;
+    *(S8008DECC_3C *)frame = *(S8008DECC_3C *)g_MatchPanelFrame;
+    *(S8008DECC_P6 *)fpos = *(S8008DECC_P6 *)g_MatchPanelFramePlaces;
+    *(S8008DECC_28 *)head = *(S8008DECC_28 *)g_MatchPanelHeaders;
+    *(S8008DECC_P2 *)hpos = *(S8008DECC_P2 *)g_MatchPanelHeaderPlaces;
     v = t % 32 - 16;
     if (v < 0) {
         v = -v;
@@ -70,7 +70,7 @@ void *MatchPanel_Draw(u_long *ot, void *p, s32 dx, s32 dy, s32 x, s32 y, s32 sub
         }
         yy += 0x10 + *(s16 *)(e + 4);
     }
-    *(S8008DECC_S *)sc = *(S8008DECC_S *)(two != 0 ? D_80058004 : D_80058004 - 9);
+    *(S8008DECC_S *)sc = *(S8008DECC_S *)(two != 0 ? g_VsResults2 : g_VsResults2 - 9);
     for (j = 0; j < 2; j++) {
         for (i = 0; i < 4; i++) {
             h = cur[0] == i && cur[1] == j;

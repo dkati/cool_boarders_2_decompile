@@ -2,34 +2,35 @@
 typedef struct {
     s16 unk0, unk2, unk4;
 } S80070CC4;
-extern S80070CC4 sd_comb_8009A890[][2];
+extern S80070CC4 g_WallTalks[][2];  /* per course: how near the wall, what is said, still to be said */
 extern s32 g_HitSoundWait;
-extern s32 sd_comb_800A4B94;
-extern s32 sd_comb_800A4B98;
-extern s32 sd_comb_800A4B9C;
-extern S80070CC4 *sd_comb_800A4BA0;
+extern s32 g_NearestWall;  /* the smallest distance to a wall since the narrow place began */
+extern s32 g_WallsMissed;  /* -1: no wall touched */
+extern s32 g_WallTalkStep;
+extern S80070CC4 *g_WallTalk;
 extern s32 g_HitAngle;
 extern s32 g_StartZone;
 extern s32 g_StartZone2;
 extern void Walls_ClearSeenPosts();
 #ifdef OVL_BP
-extern s32 D_8009FE70;
+extern s32 g_InComboZone;
 #endif
 
-/* Set up the course's two start entries and race counters */
+/* Start of a race: the two things the speaker may say when the rider gets
+   through a narrow place without touching a wall, and the zones he starts in */
 void Walls_Init(void) {
     S80070CC4 *e;
     s32 i;
 
     g_HitSoundWait = 0;
-    e = sd_comb_800A4BA0 = sd_comb_8009A890[g_Race->course];
+    e = g_WallTalk = g_WallTalks[g_Race->course];
     for (i = 0; i < 2; i++) {
         e->unk4 = ~e->unk0 >> 31;
         e++;
     }
-    sd_comb_800A4B94 = 0;
-    sd_comb_800A4B98 = -1;
-    sd_comb_800A4B9C = 0;
+    g_NearestWall = 0;
+    g_WallsMissed = -1;
+    g_WallTalkStep = 0;
     g_HitAngle = 0;
     switch (g_Race->course) {
     case 0:
@@ -54,7 +55,7 @@ void Walls_Init(void) {
         break;
     }
 #ifdef OVL_BP
-    D_8009FE70 = 0;
+    g_InComboZone = 0;
 #endif
     Walls_ClearSeenPosts();
 }

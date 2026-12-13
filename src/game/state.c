@@ -44,7 +44,7 @@ s32 State_GoMainMenu(GameState *state, s16 arg1) {
 
 /* Init game mode 2: load the mode's files and the course for g_SetupMode/g_SetupCourse */
 s32 State_GoRaceMenu(GameState *state, s16 arg1) {
-    FileIds10 ids = D_80010C58;
+    FileIds10 ids = g_RaceMenuCourseFiles;
     s32 i;
     s32 id;
     s32 *mode;
@@ -89,10 +89,10 @@ s32 State_GoRaceMenu(GameState *state, s16 arg1) {
 
 /* Init game mode 13: load its files, picked by g_SetupBlock[0] and the 3 choices */
 s32 State_GoEnding(GameState *state, s16 *choice) {
-    FileIds8 a = D_80010C94;
-    FileIds8 b = D_80010CA4;
-    FileIds8 c = D_80010CB4;
-    FileIds8 d = D_80010CC4;
+    FileIds8 a = g_EndingFilesA;
+    FileIds8 b = g_EndingFilesB;
+    FileIds8 c = g_EndingFilesC;
+    FileIds8 d = g_EndingFilesD;
     s32 i;
 
     for (i = 15; i >= 0; i--) {

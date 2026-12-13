@@ -1,6 +1,6 @@
 /* for: bp comb free main_sel vs */
 typedef struct { u8 b[10]; } S800896C0_R;
-extern S800896C0_R sd_comb_80099A20; /* the frame sprite */
+extern S800896C0_R g_CourseRecordsFrame;
 extern S800896C0_F g_SmallFont; /* font cells */
 extern S800896C0_C g_SmallFontColour; /* text colour */
 extern u16 g_FrameCount;
@@ -31,7 +31,7 @@ extern void *Records_DrawArrows(u32 *ot, void *p, s32 x, s32 y, s32 w);
    -1 = cancelled), 3 cursor, 4 animation timer, 5 cursor delay, 6 style.
    Returns the next free primitive. */
 void *CourseRecords_Draw(u_long *ot, void *p, s32 hit, s32 *st, s32 x, s32 y) {
-    S800896C0_R frame = sd_comb_80099A20;
+    S800896C0_R frame = g_CourseRecordsFrame;
     S800896C0_F font = g_SmallFont;
     S800896C0_C rgb = g_SmallFontColour;
     s32 delay = -1;

@@ -315,7 +315,7 @@ typedef struct {
 extern ShAnimCount g_ScrollWait;
 
 /* Screen size (main program) */
-extern s32 D_80058E10, D_80058E18;
+extern s32 g_ScreenWidth, g_ScreenHeight;
 
 /* The pad buttons by what they do (RacePads_SetButtons, RacePads_SetLayout) */
 extern u16 g_Buttons[16];
@@ -369,7 +369,7 @@ extern u16 GetClut(int x, int y);
 extern void SetDrawMode(DR_MODE *p, int dfe, int dtd, int tpage, RECT *tw);
 extern void SetPolyFT4(POLY_FT4 *p);
 
-/* a light and a 16-byte setting of a course (Lights_Set, Anim_SetPlace) */
+/* a light of a course, and the same as 4 words (Lights_Set, Anim_SetLights) */
 typedef struct { s32 x, y, z; u8 r, g, b, pad; } SceneLight; /* GsF_LIGHT */
 typedef struct {
     s32 w[4];

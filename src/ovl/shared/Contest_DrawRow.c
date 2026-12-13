@@ -1,13 +1,13 @@
-extern u8 sd_comb_80099964[0x50]; /* 8 rider name plates: u, v, w, h, clut, tpage */
-extern u8 sd_comb_800999B4[0xC];  /* the "pts" mark */
-extern u8 sd_comb_800999C0[0x1E]; /* 3 board kinds */
-extern char *sd_comb_800999F0[4]; /* board numbers "T-1".. */
-extern u8 sd_comb_80099A04[8];    /* two colours */
-extern char sd_comb_80099A00[];   /* "---" */
-extern s16 sd_comb_8009FF48;
-extern u8 sd_comb_8009FF44[];
-extern u8 sd_comb_8009FF4C[];
-extern u8 sd_comb_8009FF54[];
+extern u8 g_ContestNamePlates[0x50]; /* 8 rider name plates: u, v, w, h, clut, tpage */
+extern u8 g_ContestPtsMark[0xC];
+extern u8 g_ContestBoardKinds[0x1E];
+extern char *g_ContestBoardNumbers[4]; /* board numbers "T-1".. */
+extern u8 g_ContestRowColours[8];    /* two colours */
+extern char g_ContestNoValue[];   /* "---" */
+extern s16 g_ContestDigitWidth;
+extern u8 g_ContestFont[];
+extern u8 g_ContestDigits[];
+extern u8 g_ContestPointColour[];
 extern void *Draw_Sprite();
 extern void *Draw_SpriteRgb();
 extern void *Draw_TexturePage();
@@ -35,38 +35,38 @@ void *Contest_DrawRow(u_long *ot, void *p, s32 x, s32 y, s32 rank, s16 *e, s32 w
     u8 *nm;
     s32 k;
 
-    *(S80088C78_N *)names = *(S80088C78_N *)sd_comb_80099964;
-    *(S80088C78_P *)pts = *(S80088C78_P *)sd_comb_800999B4;
-    *(S80088C78_B *)kinds = *(S80088C78_B *)sd_comb_800999C0;
-    *(S80088C78_T *)nums = *(S80088C78_T *)sd_comb_800999F0;
-    *(S80088C78_C *)rgb = *(S80088C78_C *)sd_comb_80099A04;
+    *(S80088C78_N *)names = *(S80088C78_N *)g_ContestNamePlates;
+    *(S80088C78_P *)pts = *(S80088C78_P *)g_ContestPtsMark;
+    *(S80088C78_B *)kinds = *(S80088C78_B *)g_ContestBoardKinds;
+    *(S80088C78_T *)nums = *(S80088C78_T *)g_ContestBoardNumbers;
+    *(S80088C78_C *)rgb = *(S80088C78_C *)g_ContestRowColours;
     nm = names + who * 10;
-    p = Number_Draw(ot, p, sd_comb_8009FF4C, 0x733E, x + 0x1C, y, rank + 1, rgb + 4);
+    p = Number_Draw(ot, p, g_ContestDigits, 0x733E, x + 0x1C, y, rank + 1, rgb + 4);
     p = Draw_Sprite(ot, p, x - (*(s16 *)(nm + 2) / 2 - 0x48), y, nm, 0x80);
     p = Draw_TexturePage(ot, p, *(u16 *)(nm + 8));
     k = (s16)(e[0] % 4);
-    p = Draw_Text(ot, p, sd_comb_8009FF44, 0x733E, x + 0x70 + (k == 3 ? sd_comb_8009FF48 / 2 : 0), y,
-                      nums[k], sd_comb_8009FF54, 0);
+    p = Draw_Text(ot, p, g_ContestFont, 0x733E, x + 0x70 + (k == 3 ? g_ContestDigitWidth / 2 : 0), y,
+                      nums[k], g_ContestPointColour, 0);
     p = Draw_Sprite(ot, p, x + 0x64, y, kinds + (e[0] / 4) * 10, 0x80);
     p = Draw_TexturePage(ot, p, *(u16 *)(kinds + (e[0] / 4) * 10 + 8));
     if (tw == 0) {
         if (e[1] >= 0) {
-            p = Number_DrawRight(ot, p, sd_comb_8009FF4C, 0x733E, x + 0x99, y, e[1], 4, 0);
+            p = Number_DrawRight(ot, p, g_ContestDigits, 0x733E, x + 0x99, y, e[1], 4, 0);
         } else {
-            p = Draw_Text(ot, p, sd_comb_8009FF44, 0x733E, x + 0xA1, y, sd_comb_80099A00, sd_comb_8009FF54, 0);
+            p = Draw_Text(ot, p, g_ContestFont, 0x733E, x + 0xA1, y, g_ContestNoValue, g_ContestPointColour, 0);
         }
         p = Draw_TexturePage(ot, Draw_SpriteRgb(ot, p, x + 0xB9, y, pts, rgb, 0), *(u16 *)(pts + 8));
         if (e[2] >= 0) {
-            p = Number_DrawRight(ot, p, sd_comb_8009FF4C, 0x733E, x + 0xCC, y, e[2], 4, 0);
+            p = Number_DrawRight(ot, p, g_ContestDigits, 0x733E, x + 0xCC, y, e[2], 4, 0);
         } else {
-            p = Draw_Text(ot, p, sd_comb_8009FF44, 0x733E, x + 0xD4, y, sd_comb_80099A00, sd_comb_8009FF54, 0);
+            p = Draw_Text(ot, p, g_ContestFont, 0x733E, x + 0xD4, y, g_ContestNoValue, g_ContestPointColour, 0);
         }
         p = Draw_TexturePage(ot, Draw_SpriteRgb(ot, p, x + 0xEC, y, pts, rgb, 0), *(u16 *)(pts + 8));
     }
     if (e[1] >= 0 && e[2] >= 0) {
-        p = Number_DrawRight(ot, p, sd_comb_8009FF4C, 0x733E, x - (tw - 0xFF), y, e[1] + e[2], 4, 0);
+        p = Number_DrawRight(ot, p, g_ContestDigits, 0x733E, x - (tw - 0xFF), y, e[1] + e[2], 4, 0);
     } else {
-        p = Draw_Text(ot, p, sd_comb_8009FF44, 0x733E, x - (tw - 0x107), y, sd_comb_80099A00, sd_comb_8009FF54, 0);
+        p = Draw_Text(ot, p, g_ContestFont, 0x733E, x - (tw - 0x107), y, g_ContestNoValue, g_ContestPointColour, 0);
     }
     p = Draw_TexturePage(ot, Draw_SpriteRgb(ot, p, x - (tw - 0x11F), y, pts, rgb, 0), *(u16 *)(pts + 8));
     if (tw > 0) {

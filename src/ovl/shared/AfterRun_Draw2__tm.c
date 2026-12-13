@@ -5,12 +5,12 @@ typedef struct { s32 xy[6][2]; } S8008A470_P;
 typedef struct { TexCell c[11]; } S8008A470_G;
 typedef struct { u8 c[4]; } S8008A470_C;
 extern u16 g_FrameCount;
-extern S8008A470_I D_80093790;
-extern S8008A470_N D_800937A4;
-extern S8008A470_P D_800937E0;
-extern S8008A470_G D_80093810;
-extern RECT D_80093880;
-extern S8008A470_C D_80093888;
+extern S8008A470_I g_ParkAfterRunItems;
+extern S8008A470_N g_ParkAfterRunPictures;
+extern S8008A470_P g_ParkAfterRunPlaces;
+extern S8008A470_G g_ParkAfterRunGrades;
+extern RECT g_ParkAfterRunDigits;
+extern S8008A470_C g_ParkAfterRunColour;
 extern void *Number_DrawRight();
 extern void *Park_DrawGradeBar();
 extern void *ParkRecords_DrawTime(u_long *ot, void *p, s32 x, s32 y, s32 t);
@@ -24,12 +24,12 @@ extern void *Draw_TexturePage();
    menu items on the right */
 void *AfterRun_Draw2(u_long *ot, void *p, s32 dx, s32 dy, s32 sel, s32 rank, s32 grade, s32 made, s32 missed,
                     s32 time, s32 fill) {
-    S8008A470_I items = D_80093790;
-    S8008A470_N pics = D_800937A4;
-    S8008A470_P at = D_800937E0;
-    S8008A470_G grades = D_80093810;
-    RECT digits = D_80093880;
-    S8008A470_C rgb = D_80093888;
+    S8008A470_I items = g_ParkAfterRunItems;
+    S8008A470_N pics = g_ParkAfterRunPictures;
+    S8008A470_P at = g_ParkAfterRunPlaces;
+    S8008A470_G grades = g_ParkAfterRunGrades;
+    RECT digits = g_ParkAfterRunDigits;
+    S8008A470_C rgb = g_ParkAfterRunColour;
     TexCell *c;
     s32 i, w, y = 0x30;
 

@@ -62,7 +62,7 @@ extern s32 g_ScoreKind; /* game mode */
 extern void Hud_DrawPlace();
 #endif
 #ifdef OVL_SBC2
-extern s32 D_800580A4;
+extern s32 g_PlaceNeeded;
 extern s32 Racers_PlayersPlace();
 extern void Hud_DrawPlace();
 #endif
@@ -153,7 +153,7 @@ void Hud_Draw(s32 ot, void *p, s32 paused, s32 mode) {
     Hud_DrawPlace(ot, H(RIDER_PLACE), 1, 0, 0);
 #endif
 #ifdef OVL_SBC2
-    Hud_DrawPlace(ot, Racers_PlayersPlace(), D_800580A4 + 1, 0, 0);
+    Hud_DrawPlace(ot, Racers_PlayersPlace(), g_PlaceNeeded + 1, 0, 0);
 #endif
 }
 #else

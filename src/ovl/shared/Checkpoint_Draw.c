@@ -1,8 +1,8 @@
 typedef struct {
     s16 v[5];
 } S8007D780_C;
-extern S8007D780_C sd_comb_8009933C;
-extern s16 sd_comb_8009C50C[11];
+extern S8007D780_C g_CheckpointWord;
+extern s16 g_WordSlantSteps[11];
 extern u32 *Sprite_DrawSlanted();
 extern u32 *Checkpoint_DrawGap();
 
@@ -10,7 +10,7 @@ extern u32 *Checkpoint_DrawGap();
 /* A sign that slides in, waits and slides out while *t counts (flags bit 0),
    plus a second picture (bit 1) */
 u32 *Checkpoint_Draw(u32 *ot, u32 *p, s32 flags, s32 *t, s32 paused, s32 a5) {
-    S8007D780_C cell = sd_comb_8009933C;
+    S8007D780_C cell = g_CheckpointWord;
     s32 k;
 
     if (*t >= 0) {
@@ -19,7 +19,7 @@ u32 *Checkpoint_Draw(u32 *ot, u32 *p, s32 flags, s32 *t, s32 paused, s32 a5) {
             if (k < 5) {
                 p = Sprite_DrawSlanted(ot, p, 6, (5 - k) * 0xDF / 5 - 0x3F, -0x40, &cell);
             } else if (k < 16) {
-                p = Sprite_DrawSlanted(ot, p, sd_comb_8009C50C[k - 5], -0x3F, -0x40, &cell);
+                p = Sprite_DrawSlanted(ot, p, g_WordSlantSteps[k - 5], -0x3F, -0x40, &cell);
             } else if (k < 36) {
                 p = Sprite_DrawSlanted(ot, p, 0, -0x3F, -0x40, &cell);
             } else if (k < 41) {

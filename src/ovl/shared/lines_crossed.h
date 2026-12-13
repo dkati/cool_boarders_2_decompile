@@ -23,18 +23,18 @@ extern u8 *g_WallPoints;  /* points: s32 x, z */
 extern u8 *g_WallLines;  /* lines: u16 point, point, number */
 extern s32 g_Mirrored;  /* -1: the course is ridden the other way round */
 extern s32 g_HitSoundWait;
-extern s32 sd_comb_800A4B94;
-extern s32 sd_comb_800A4B98;
-extern s32 sd_comb_800A4B9C;
+extern s32 g_NearestWall;
+extern s32 g_WallsMissed;
+extern s32 g_WallTalkStep;
 extern s32 g_StartZone;
 extern s32 g_StartZone2;
 extern s32 Lines_Cross();
 extern s16 Board_SetSpeeds();
 extern void Trick_Clear();
 #ifdef OVL_BP
-extern s32 D_8009FE70;
+extern s32 g_InComboZone;
 #else
-extern s16 sd_omt_80092A78[]; /* three sounds of the crowd */
+extern s16 g_CrowdSounds[]; /* three sounds of the crowd */
 extern ShRace *g_Race;
 extern void Speaker_Say();
 extern void SoundQueue_AddEffect();
@@ -185,10 +185,10 @@ void LINES_CROSSED(u8 *r, s32 *from, s32 *to) {
                 break;
 #ifdef OVL_BP
             case 0x35:
-                D_8009FE70 = -1;
+                g_InComboZone = -1;
                 break;
             case 0x36:
-                D_8009FE70 = 0;
+                g_InComboZone = 0;
                 break;
 #else
             case 0x2A:
@@ -222,7 +222,7 @@ void LINES_CROSSED(u8 *r, s32 *from, s32 *to) {
                             }
                         }
                     } else if (g_Race->course == 8) {
-                        snd = sd_omt_80092A78[rand() % 3];
+                        snd = g_CrowdSounds[rand() % 3];
                     }
                     if (snd >= 0) {
                         SoundQueue_AddEffect(snd, r[RIDER_SOUND]);
@@ -231,20 +231,20 @@ void LINES_CROSSED(u8 *r, s32 *from, s32 *to) {
                 break;
             case 0x35:
                 if (rider <= 0) {
-                    sd_comb_800A4B98 = -1;
-                    sd_comb_800A4B94 = 0x1000;
+                    g_WallsMissed = -1;
+                    g_NearestWall = 0x1000;
                 }
                 break;
             case 0x36:
                 if (rider == 0 && human != 0) {
-                    SLineTalk *e = (SLineTalk *)sd_comb_800A4BA0 + sd_comb_800A4B9C;
+                    SLineTalk *e = (SLineTalk *)g_WallTalk + g_WallTalkStep;
 
-                    if (e->unk0 < sd_comb_800A4B94 && sd_comb_800A4B98 != 0 && e->unk4 != 0) {
+                    if (e->unk0 < g_NearestWall && g_WallsMissed != 0 && e->unk4 != 0) {
                         Speaker_Say(e->unk2);
                     }
-                    ((SLineTalk *)sd_comb_800A4BA0)[sd_comb_800A4B9C].unk4 = 0;
-                    if (++sd_comb_800A4B9C >= 2) {
-                        sd_comb_800A4B9C = 1;
+                    ((SLineTalk *)g_WallTalk)[g_WallTalkStep].unk4 = 0;
+                    if (++g_WallTalkStep >= 2) {
+                        g_WallTalkStep = 1;
                     }
                 }
                 break;
@@ -259,8 +259,8 @@ void LINES_CROSSED(u8 *r, s32 *from, s32 *to) {
         } else if (side == -2) {
             switch (kind) {
             case 0x36:
-                if (rider <= 0 && --sd_comb_800A4B9C < 0) {
-                    sd_comb_800A4B9C = 0;
+                if (rider <= 0 && --g_WallTalkStep < 0) {
+                    g_WallTalkStep = 0;
                 }
                 break;
             case 0x29:

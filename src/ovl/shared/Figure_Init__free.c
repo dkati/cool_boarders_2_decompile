@@ -6,9 +6,9 @@ extern u8 *g_RiderModel; /* models */
 extern u8 *g_RiderModel2nd;
 extern u8 *g_RiderModelCopy;
 extern u8 *g_RiderModelCopy2nd;
-extern s32 sd_free_800982A8[12];
-extern s32 sd_free_800982D8[40];
-extern u8 sd_free_80098378[101];
+extern s32 g_FreePartNumbers[12];
+extern s32 g_FreePartNumbers2nd[40];
+extern u8 g_FreeAnimationOrder2nd[101];
 
 #ifdef NON_MATCHING
 #include "ovl/shared/Figure_Init.inc"
@@ -31,7 +31,7 @@ void Figure_Init(S80065428 *o, s32 pos, s32 which, s32 alt) {
         model = g_RiderModelCopy2nd;
         break;
     }
-    Figure_InitWith(o, pos, model, alt, sd_free_800982A8, sd_free_800982D8, sd_free_80098378);
+    Figure_InitWith(o, pos, model, alt, g_FreePartNumbers, g_FreePartNumbers2nd, g_FreeAnimationOrder2nd);
 }
 #else
 INCLUDE_ASM(OVL_ASM_DIR, Figure_Init);

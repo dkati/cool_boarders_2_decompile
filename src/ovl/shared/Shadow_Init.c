@@ -1,10 +1,10 @@
 typedef struct {
     u8 b[9];
 } S8006A8A8;
-extern S8006A8A8 sd_comb_8009899C;
-extern S8006A8A8 sd_comb_800A4B50;
+extern S8006A8A8 g_NoTimeText;
+extern S8006A8A8 g_NoTime;
 extern POLY_FT4 g_ShadowPicture;
-extern s32 sd_comb_800A4B60;
+extern s32 g_ShadowOn;
 extern s32 g_ShowTrickDebug;
 
 #ifdef NON_MATCHING
@@ -12,13 +12,13 @@ void Shadow_Init(s32 on) {
     s32 n = 4;
 
     if (on) {
-        sd_comb_800A4B60 = -1;
+        g_ShadowOn = -1;
     } else {
-        sd_comb_800A4B60 = 0;
+        g_ShadowOn = 0;
     }
-    sd_comb_800A4B50 = sd_comb_8009899C;
+    g_NoTime = g_NoTimeText;
     g_ShowTrickDebug = 0;
-    sd_comb_800A4B50.b[4] = 0x22;
+    g_NoTime.b[4] = 0x22;
     SetPolyFT4(&g_ShadowPicture);
     g_ShadowPicture.r0 = 0x80;
     g_ShadowPicture.g0 = 0x80;

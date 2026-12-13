@@ -2,10 +2,10 @@ typedef struct { u16 v[16]; } S8006457C_A;
 typedef struct { s32 v[2][10][8]; } S8006457C_B;
 typedef struct { s16 v[2][10][8]; } S8006457C_C;
 typedef struct { s16 v[10]; } S8006457C_D;
-extern S8006457C_A sd_comb_800984F4; /* per course */
-extern S8006457C_B sd_comb_80098514; /* base speed per set, course, rider kind */
-extern S8006457C_C sd_comb_80098794; /* per set, course, rider kind */
-extern S8006457C_D sd_comb_800988D4; /* speed percent per course */
+extern S8006457C_A g_CourseLengths; /* per course */
+extern S8006457C_B g_BaseSpeeds; /* base speed per set, course, rider kind */
+extern S8006457C_C g_RiderPaths; /* per set, course, rider kind */
+extern S8006457C_D g_CourseSpeedPercents; /* speed percent per course */
 extern u8 g_RiderSkills[];     /* 16 bytes per rider kind */
 extern s32 g_HardMode;
 extern void *Heap_Alloc(u32 size);
@@ -19,10 +19,10 @@ extern void Figure_Init();
    start `fixed` (0: none) and the start position worked out in a
    0x4F4-byte scratch block from a5..a7 */
 void Rider_FillStart(u8 *rec, s32 a1, s32 kind, s32 slot, s32 fixed, s32 a5, s32 a6, s32 a7) {
-    S8006457C_A ta = sd_comb_800984F4;
-    S8006457C_B tb = sd_comb_80098514;
-    S8006457C_C tc = sd_comb_80098794;
-    S8006457C_D td = sd_comb_800988D4;
+    S8006457C_A ta = g_CourseLengths;
+    S8006457C_B tb = g_BaseSpeeds;
+    S8006457C_C tc = g_RiderPaths;
+    S8006457C_D td = g_CourseSpeedPercents;
     s16 course = g_Race->course;
     u8 *ln = rec + 4;
     u8 *w = Heap_Alloc(0x4F4);

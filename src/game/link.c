@@ -4,8 +4,8 @@
 void Link_Init(void) {
     g_LinkReadFile = -1;
     g_LinkWriteFile = -1;
-    D_800506B0 = 500000;
-    D_800506B4 = 500000;
+    g_LinkWait1 = 500000;
+    g_LinkWait2 = 500000;
     func_8003D0D4();
     EnterCriticalSection();
     g_LinkReadFile = open(g_LinkDevice, 1);
@@ -48,10 +48,10 @@ u8 Link_Exchange(u8 n, u8 *buf, u8 tag) {
                     LINK_SEND[i] = 0;
                 }
             }
-            s = D_800506A7;
+            s = g_LinkSendEnd;
             *s = tag;
-            D_800506B0 = 500000;
-            D_800506B4 = 500000;
+            g_LinkWait1 = 500000;
+            g_LinkWait2 = 500000;
             if (g_LinkState == 1) {
                 write(g_LinkWriteFile, s - 7, 8);
                 if (g_LinkState != -1) {
@@ -87,15 +87,15 @@ u8 Link_SwapByte(s32 timeout, u8 value) {
         timeout = 5000000;
     }
     i = 7;
-    q = D_800506A7;
+    q = g_LinkSendEnd;
     do {
         *q-- = value;
         i--;
     } while (i >= 0);
-    s = D_800506A7;
+    s = g_LinkSendEnd;
     *s = 0xDD;
-    D_800506B0 = timeout;
-    D_800506B4 = timeout;
+    g_LinkWait1 = timeout;
+    g_LinkWait2 = timeout;
     if (g_LinkState < 3) {
         if (g_LinkState > 0) {
             if (g_LinkState == 1) {
@@ -193,12 +193,12 @@ s32 Link_CountDown(s32 which) {
     s32 ret = 1;
 
     if (which == 1) {
-        if (--D_800506B0 == 0) {
+        if (--g_LinkWait1 == 0) {
             g_LinkState = -1;
             ret = 0;
         }
     } else if (which == 2) {
-        if (--D_800506B4 == 0) {
+        if (--g_LinkWait2 == 0) {
             g_LinkState = -1;
             ret = 0;
         }

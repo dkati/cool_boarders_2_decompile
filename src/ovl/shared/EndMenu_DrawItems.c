@@ -7,7 +7,7 @@ typedef struct {
 typedef struct {
     S8008EE7C_C c[3];
 } S8008EE7C_T;
-extern S8008EE7C_T sd_comb_80099D50;
+extern S8008EE7C_T g_EndMenuItems;
 extern void *Draw_Sprite();
 extern void *Draw_TexturePage();
 extern void *Records_DrawArrows();
@@ -16,7 +16,7 @@ extern void *Records_DrawArrows();
 /* A 3-item menu of picture labels at x + 240, stacked from y + 48; the
    selected one gets the pulsing cursor */
 void *EndMenu_DrawItems(u_long *ot, void *p, s32 a2, s32 y, s32 x, s32 dy, s32 sel, s32 t) {
-    S8008EE7C_T tab = sd_comb_80099D50;
+    S8008EE7C_T tab = g_EndMenuItems;
     S8008EE7C_C *c;
     s32 off = 0x30;
 

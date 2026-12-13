@@ -1,6 +1,6 @@
 # Functions written once for several overlays (tools/align_shared.py)
 # name  instructions  overlays
-Anim_SetPlace 42 bp comb ending free hp main_sel omt sbc1 sbc2 tm vs
+Anim_SetLights 42 bp comb ending free hp main_sel omt sbc1 sbc2 tm vs
 Anim_PlayFrame 41 bp comb ending free hp main_sel omt sbc1 sbc2 tm vs
 Sky_Create 139 bp comb ending free hp omt sbc1 sbc2 tm vs
 Sky_Draw 761 bp comb ending free hp omt sbc1 sbc2 tm vs

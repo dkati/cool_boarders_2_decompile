@@ -1,12 +1,12 @@
 /* for: sbc2 */
-extern TexCell D_8008E238;
+extern TexCell g_EndMenuTitle2;
 extern void *Draw_TexturePage();
 extern void *Sprite_DrawTurned();
 
 #ifdef NON_MATCHING
 /* SBC2: only the title, shrinking into place over the first 15 frames */
 u32 *EndMenu_Draw(u_long *ot, u32 *p, s32 *step, s32 hold) {
-    TexCell title = D_8008E238;
+    TexCell title = g_EndMenuTitle2;
     s32 t = *step;
     s32 k;
 

@@ -5,7 +5,7 @@ extern void Sound_PlayEffect();
 #else
 #define NAME_CLUT 0x73FA
 #endif
-extern TexCell sd_omt_80093434;
+extern TexCell g_BigAirTableTitle;
 extern S800896C0_F g_SmallFont2;
 extern S800896C0_C g_SmallFont2Colour;
 extern char *g_BigAirNames[];     /* course names */
@@ -19,7 +19,7 @@ extern void *Draw_TexturePage();
    last course, result, place to show, two counters}; any button of 0x870 ends
    the screen (result -1). */
 void *BigAirRecords_Draw(u_long *ot, void *p, s32 keys, s32 *st, s32 x, s32 y) {
-    TexCell title = sd_omt_80093434;
+    TexCell title = g_BigAirTableTitle;
     S800896C0_F font = g_SmallFont2;
     S800896C0_C rgb = g_SmallFont2Colour;
     s32 result = st[2];

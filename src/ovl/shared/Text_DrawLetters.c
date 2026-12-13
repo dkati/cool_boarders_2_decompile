@@ -21,11 +21,11 @@ s32 Text_DrawLetters(u32 *ot, ShFont *c, u8 *s, s16 x, s32 y, s32 dx, s32 dy, s3
         c->u = u;
         c->v = v;
         c->x += dx;
-        if (wrap && c->x >= D_80058E10 >> 1) {
+        if (wrap && c->x >= g_ScreenWidth >> 1) {
             c->x = x;
             c->y += dy;
-            if (c->y >= D_80058E18 >> 1) {
-                c->y = -(D_80058E18 >> 1);
+            if (c->y >= g_ScreenHeight >> 1) {
+                c->y = -(g_ScreenHeight >> 1);
             }
         }
         s++;

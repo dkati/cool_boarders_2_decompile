@@ -1111,7 +1111,7 @@ INCLUDE_ASM(OVL_ASM_DIR, Judges_DrawDigit);
 
 #include "ovl/shared/Parts_Init.c"
 
-#include "ovl/shared/Anim_SetPlace.c"
+#include "ovl/shared/Anim_SetLights.c"
 
 #include "ovl/shared/Anim_PlayFrame.c"
 

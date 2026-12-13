@@ -1,7 +1,7 @@
 extern s32 g_TextMenuLine; /* the chosen line */
-extern char sd_comb_800991F4[]; /* ">" */
-extern s16 sd_comb_8009A908; /* fading in */
-extern u16 sd_comb_8009A90A; /* level */
+extern char g_MenuPointerText[]; /* ">" */
+extern s16 g_MenuBarFadingIn;
+extern u16 g_MenuBarLevel;
 extern void SoundQueue_AddEffect();
 extern void Text_DrawInGrid();
 extern void Draw_AddMode();
@@ -75,25 +75,25 @@ s32 TextMenu_Run(ShWidget *w, char **lines, s32 n, s32 col, s32 row, s32 keys, s
             Font_SetColorMode(g_BigTextFont, 0, 0, 0xFF, 0);
             Text_DrawInGrid(w->unk4 + 0xC, g_BigTextFont, lines[i], col, row, 0);
             if (col < 0) {
-                if (sd_comb_8009A908 != 0) {
-                    sd_comb_8009A90A += 10;
-                    if ((s16)sd_comb_8009A90A >= 0x100) {
-                        sd_comb_8009A90A = 0xFF;
-                        sd_comb_8009A908 = 0;
+                if (g_MenuBarFadingIn != 0) {
+                    g_MenuBarLevel += 10;
+                    if ((s16)g_MenuBarLevel >= 0x100) {
+                        g_MenuBarLevel = 0xFF;
+                        g_MenuBarFadingIn = 0;
                     }
                 } else {
-                    sd_comb_8009A90A -= 10;
-                    if ((s16)sd_comb_8009A90A < 0) {
-                        sd_comb_8009A90A = 0;
-                        sd_comb_8009A908 = -1;
+                    g_MenuBarLevel -= 10;
+                    if ((s16)g_MenuBarLevel < 0) {
+                        g_MenuBarLevel = 0;
+                        g_MenuBarFadingIn = -1;
                     }
                 }
                 t = (TILE *)g_NextPrim;
                 setlen(t, 3);
                 setcode(t, 0x62);
-                t->r0 = t->g0 = t->b0 = sd_comb_8009A90A;
+                t->r0 = t->g0 = t->b0 = g_MenuBarLevel;
                 t->x0 = -barw / 2;
-                t->y0 = row * c->unk12 - (D_80058E18 >> 1);
+                t->y0 = row * c->unk12 - (g_ScreenHeight >> 1);
                 t->w = barw;
                 t->h = c->unk12;
                 addPrim(w->unk4, t);
@@ -101,7 +101,7 @@ s32 TextMenu_Run(ShWidget *w, char **lines, s32 n, s32 col, s32 row, s32 keys, s
                 SetDrawMode(&mode, 0, 0, GetTPage(0, 1, 0, 0), 0);
                 Draw_AddMode(w->unk4, &mode);
             } else {
-                Text_DrawInGrid(w->unk4 + 0xC, g_BigTextFont, sd_comb_800991F4, col - 2, row, 0);
+                Text_DrawInGrid(w->unk4 + 0xC, g_BigTextFont, g_MenuPointerText, col - 2, row, 0);
             }
             Font_SetColorMode(g_BigTextFont, 0, 0x80, 0x80, 0x80);
         } else {

@@ -251,8 +251,8 @@ extern s16 g_ContestPoints[2][3][8]; /* points by difficulty, course and rider *
 extern s16 g_ContestPointsAsRider0[2][3][8]; /* the same when the player is rider 0 */
 extern s16 g_ContestPointsChange[2][3][8]; /* more or less points by g_SetupPlace */
 extern s16 g_ContestLandChance[2][8];    /* chance in % to land the jump */
-extern char D_8008B0A8[];       /* " " */
-extern char D_8008B0B0[];       /* "<Miss>" */
+extern char g_SpaceText2[];       /* " " */
+extern char g_MissText[];       /* "<Miss>" */
 extern s16 g_ContestFell[];        /* 0: the rider fell in the first run */
 extern s32 g_HardMode2;      /* difficulty */
 extern s32 g_GrabPoints2[];    /* points of each grab */
@@ -382,7 +382,7 @@ s32 Contest_MakeJump(s32 first, u32 i, char **name, u8 *cmd) {
         n += Trick_GetName(v, name[1], 1);
         if (n + 2 < 0x23) { /* fits on one line */
             if (name[0][0] != 0) {
-                strcat(name[0], D_8008B0A8);
+                strcat(name[0], g_SpaceText2);
             }
             if (name[1][0] != 0) {
                 strcat(name[0], name[1]);
@@ -392,7 +392,7 @@ s32 Contest_MakeJump(s32 first, u32 i, char **name, u8 *cmd) {
         g_ContestFell[i] = -1;
     } else {
         Trick_LosePoints(v);
-        strcpy(name[0], D_8008B0B0);
+        strcpy(name[0], g_MissText);
         name[1][0] = 0;
         g_ContestFell[i] = 0;
     }
@@ -839,7 +839,7 @@ void Race_ClearEvent(s32 demo) {
 
 #include "ovl/shared/Parts_Init.c"
 
-#include "ovl/shared/Anim_SetPlace.c"
+#include "ovl/shared/Anim_SetLights.c"
 
 #include "ovl/shared/Anim_PlayFrame.c"
 

@@ -4,13 +4,13 @@ typedef struct {
 } FakieWords;
 extern FakieWords g_FakieWords; /* first words of a trick name */
 extern char g_AlleyOopWord[];
-extern char sd_comb_80098B68[];      /* "%d" */
+extern char g_DegreesFormat[];      /* "%d" */
 extern char g_ToWord[];      /* joins two grab names */
 extern char *g_GrabNames[];     /* grab names */
 extern char *g_FlipNames[];     /* flip names */
 extern int sprintf();
 #ifdef OVL_TM
-extern char D_800928DC[]; /* "BackSide ", and g_AlleyOopWord is "FrontSide " */
+extern char g_BackSideWord[]; /* "BackSide ", and g_AlleyOopWord is "FrontSide " */
 #endif
 extern char *strcat();
 extern char *strcpy();
@@ -31,7 +31,7 @@ s32 Trick_GetName(u8 *t, char *s, s32 part) {
         }
         if (t[TRICK_BACKSIDE] != 0) {
 #ifdef OVL_TM
-            strcat(s, D_800928DC);
+            strcat(s, g_BackSideWord);
         } else if (*(s16 *)(t + TRICK_HALF_TURNS) != 0 && *(s16 *)(t + TRICK_FLIPS) == 0) {
             /* a spin without a flip that is not backside */
             strcat(s, g_AlleyOopWord);
@@ -54,7 +54,7 @@ s32 Trick_GetName(u8 *t, char *s, s32 part) {
             if (n < 0) {
                 n = -n;
             }
-            sprintf(num, sd_comb_80098B68, n * 180);
+            sprintf(num, g_DegreesFormat, n * 180);
             strcat(s, num);
         }
     } else {

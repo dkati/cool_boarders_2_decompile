@@ -14,10 +14,10 @@
 #define START_POSE BY_RIDER(Rider_SetPose, Rider_SetPose2, Rider_SetPose, Rider_SetPose)
 #define START_TURN BY_RIDER(Rider_Push, Rider_Push2, Rider_Push2, Rider_Push2)
 #define START_SPRAY BY_RIDER(Rider_UpdateBoardSound, Rider_UpdateBoardSound2, Rider_UpdateBoardSound2, Rider_UpdateBoardSound2)
-extern u16 g_ButtonR1;   /* buttons that switch sd_comb_800A5D3C */
+extern u16 g_ButtonR1;   /* R1 of pad 2 switches g_StartR1Switch, which nothing uses */
 extern u16 g_ButtonStart;   /* start */
 extern s16 START_LIGHT;
-extern s32 sd_comb_800A5D3C;
+extern s32 g_StartR1Switch;
 extern u32 RacePads_Read(void);
 extern s32 RacePads_Swap(u32 pad);
 extern void SoundQueue_AddEffect();
@@ -57,7 +57,7 @@ void Race_ShowStart(u8 *r, u8 *r2, s32 mode) {
                 break;
             }
             if ((pad ^ last) & pad & (g_ButtonR1 << 16)) {
-                sd_comb_800A5D3C = ~sd_comb_800A5D3C;
+                g_StartR1Switch = ~g_StartR1Switch;
             }
             for (k = 0; k < 2; k++) {
                 if (rr[k] != 0) {
@@ -79,7 +79,7 @@ void Race_ShowStart(u8 *r, u8 *r2, s32 mode) {
             RacePads_Swap(pad);
             *(u32 *)(r + RIDER_KEYS) = pad;
             if ((pad ^ last) & pad & (g_ButtonR1 << 16)) {
-                sd_comb_800A5D3C = ~sd_comb_800A5D3C;
+                g_StartR1Switch = ~g_StartR1Switch;
             }
             for (k = 0; k < 2; k++) {
                 if (rr[k] != 0) {
@@ -111,7 +111,7 @@ void Race_ShowStart(u8 *r, u8 *r2, s32 mode) {
         RacePads_Swap(pad);
         *(u32 *)(r + RIDER_KEYS) = pad;
         if ((pad ^ last) & pad & (g_ButtonR1 << 16)) {
-            sd_comb_800A5D3C = ~sd_comb_800A5D3C;
+            g_StartR1Switch = ~g_StartR1Switch;
         }
         for (k = 0; k < 2; k++) {
             if (rr[k] != 0) {

@@ -3,33 +3,33 @@
 #ifndef PORT
 extern int printf();
 extern void MDEC_in();
-extern char sd_mode_sel_80070434[];
-extern u32 sd_mode_sel_800704E8[];
-extern u32 sd_mode_sel_8007056C[];
-extern u32 *sd_mode_sel_800705F8;
-extern u32 *sd_mode_sel_80070604;
-extern u32 *sd_mode_sel_80070624;
+extern char g_MdecBadOptionText[];
+extern u32 g_MdecQuantCommand[];
+extern u32 g_MdecDctCommand[];
+extern u32 *g_MdecInControl;
+extern u32 *g_MdecOutControl;
+extern u32 *g_MdecStatus;
 
 #ifdef NON_MATCHING
 /* Reset the MDEC (mode 0 also loads the default tables) */
 void MDEC_reset(s32 mode) {
     switch (mode) {
     case 0:
-        *sd_mode_sel_80070624 = 0x80000000;
-        *sd_mode_sel_800705F8 = 0;
-        *sd_mode_sel_80070604 = 0;
-        *sd_mode_sel_80070624 = 0x60000000;
-        MDEC_in(sd_mode_sel_800704E8, 0x20);
-        MDEC_in(sd_mode_sel_8007056C, 0x20);
+        *g_MdecStatus = 0x80000000;
+        *g_MdecInControl = 0;
+        *g_MdecOutControl = 0;
+        *g_MdecStatus = 0x60000000;
+        MDEC_in(g_MdecQuantCommand, 0x20);
+        MDEC_in(g_MdecDctCommand, 0x20);
         break;
     case 1:
-        *sd_mode_sel_80070624 = 0x80000000;
-        *sd_mode_sel_800705F8 = 0;
-        *sd_mode_sel_80070604 = 0;
-        *sd_mode_sel_80070624 = 0x60000000;
+        *g_MdecStatus = 0x80000000;
+        *g_MdecInControl = 0;
+        *g_MdecOutControl = 0;
+        *g_MdecStatus = 0x60000000;
         break;
     default:
-        printf(sd_mode_sel_80070434, mode);
+        printf(g_MdecBadOptionText, mode);
         break;
     }
 }

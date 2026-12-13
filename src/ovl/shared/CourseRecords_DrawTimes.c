@@ -1,15 +1,15 @@
 /* for: bp comb free main_sel mode_sel vs */
 typedef struct { u8 c[2][4]; } S80089EB0_C;
 typedef struct { TexCell c[2]; } S80089EB0_T;
-extern S80089EB0_C sd_comb_80099A38;
-extern S80089EB0_T sd_comb_80099A40;
+extern S80089EB0_C g_TimesTableColumns;
+extern S80089EB0_T g_TimesTableHeadings;
 extern u8 g_CourseRecords[];        /* records: 0xC0 bytes per course */
 extern u16 g_FrameCount;
 extern void *Records_DrawRow(u_long *ot, void *p, s32 x, s32 y, s32 place, u8 *e, s32 sel);
 extern void *Draw_Sprite();
 extern void *Draw_TexturePage();
 extern void *Draw_Panel();
-extern char sd_comb_80099A54[]; /* "?1": which section */
+extern char g_SectionLabel[]; /* "?1": which section */
 extern void *Records_DrawTime(u_long *ot, SPRT *p, s32 x, s32 y, s32 t, s32 flash);
 extern void *Records_DrawText(u_long *ot, void *pk, s32 x, s32 y, char *text);
 
@@ -20,8 +20,8 @@ extern void *Records_DrawText(u_long *ot, void *pk, s32 x, s32 y, char *text);
    new records: they and the title flash, glow (0 to 255) brightens the frame
    of the new row. */
 void *CourseRecords_DrawTimes(u_long *ot, void *p, s32 course, s32 x, s32 y, s32 open, s32 *news, s32 glow) {
-    S80089EB0_C cols = sd_comb_80099A38;
-    S80089EB0_T t = sd_comb_80099A40;
+    S80089EB0_C cols = g_TimesTableColumns;
+    S80089EB0_T t = g_TimesTableHeadings;
     u8 *rec = g_CourseRecords + course * 0xC0;
     u8 rgb[4];
     s32 left = 0x5C * open / 256;
@@ -71,8 +71,8 @@ void *CourseRecords_DrawTimes(u_long *ot, void *p, s32 course, s32 x, s32 y, s32
     p = Draw_Panel(ot, p, x + 0x18, y, (s16)t.c[1].w, t.c[1].h, 3, cols.c[1], 0x80, 0);
     y += left < 0x16 ? left : 0x16;
     for (i = 0; i < 3; i++) {
-        sd_comb_80099A54[1] = '1' + i;
-        p = Records_DrawText(ot, p, x + 0x18 + i * 0x5E, y, sd_comb_80099A54);
+        g_SectionLabel[1] = '1' + i;
+        p = Records_DrawText(ot, p, x + 0x18 + i * 0x5E, y, g_SectionLabel);
         p = Records_DrawTime(ot, p, x + 0x2C + i * 0x5E, y, ((s32 *)rec)[i], news != 0 && news[6 + i] != 0);
     }
     p = Draw_Panel(ot, p, x + 0x18, y, 0x110, 0x10, 3, cols.c[1], 0x80, 0);

@@ -10,7 +10,7 @@
 #define WALK_REC Rider_CrossLines2
 #endif
 extern s32 g_CoursePieces;
-extern s16 sd_bp_80097D86[];
+extern s16 g_WallCheckShiftZ2[];
 extern s32 Ground_Height();
 extern void Ground_NearestPoint();
 extern s32 Rider_HitCourseEdge();
@@ -41,11 +41,11 @@ static s32 Rider_CrossesWall2(u8 *r, u8 *q, u8 *nq, s32 idx, s32 gnd) {
     save = *(s32 *)r;
     *(s32 *)r = g_CoursePieces + idx * 0x38;
     a = *(S8006BCA0_V *)(q + 4);
-    a.x += sd_bp_80097D86[-1];
-    a.z += sd_bp_80097D86[0];
+    a.x += g_WallCheckShiftZ2[-1];
+    a.z += g_WallCheckShiftZ2[0];
     b = *(S8006BCA0_V *)(nq + 4);
-    b.x += sd_bp_80097D86[-1];
-    b.z += sd_bp_80097D86[0];
+    b.x += g_WallCheckShiftZ2[-1];
+    b.z += g_WallCheckShiftZ2[0];
     hit = WALK_HITS(r, &a, &b, gnd);
     *(s32 *)r = save;
     return hit;

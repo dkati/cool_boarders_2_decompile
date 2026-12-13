@@ -27,10 +27,10 @@ void *NearModel_DrawTNF3(u8 *prim, SVECTOR *verts, SVECTOR *norms, void *pk, s32
         }
         entry = &ot->org[otz >> shift];
         if (kind == 1) {
-            if (D_8005AB58 != 0) {
-                d->ndiv = D_8005AB58;
-                d->w = D_80058E10;
-                d->h = D_80058E18;
+            if (g_GsHalvings != 0) {
+                d->ndiv = g_GsHalvings;
+                d->w = g_ScreenWidth;
+                d->h = g_ScreenHeight;
                 pk = GsTMDdivTF3L(prim, verts, norms, pk, 1, shift, ot, d);
                 continue;
             }
@@ -58,7 +58,7 @@ void *NearModel_DrawTNF3(u8 *prim, SVECTOR *verts, SVECTOR *norms, void *pk, s32
             gte_ldrgb(rgb);
             gte_nccs();
             gte_strgb(rgb);
-            if (D_8005AB58 != 0) {
+            if (g_GsHalvings != 0) {
                 for (i = 1; i < m - 1; i++) {
                     near_div(d, prim, *(u32 *)rgb, entry);
                     near_div_corner(&d->r[0], &e[i]->v, e[i]->uv, *(u32 *)rgb, e[i]->sxy, e[i]->sxyz.vz);

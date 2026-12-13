@@ -198,7 +198,7 @@ static void Rider_BounceCommon(u8 *r, u8 *mid, u8 *late, SVECTOR *dir, SVECTOR *
         HIT_WAIT = 15;
     }
     if (num <= 0) {
-        sd_comb_800A4B98 = 0;
+        g_WallsMissed = 0;
     }
     *(s16 *)(in + 0x3C) = -1;
 }

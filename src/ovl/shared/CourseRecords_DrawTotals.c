@@ -1,8 +1,8 @@
 /* for: bp comb free main_sel mode_sel vs */
 typedef struct { u8 c[1][4]; } S8008AB98_C;
 typedef struct { TexCell c[1]; } S8008AB98_T;
-extern S8008AB98_C sd_comb_80099A74;
-extern S8008AB98_T sd_comb_80099A78;
+extern S8008AB98_C g_TotalsTableColumns;
+extern S8008AB98_T g_TotalsTableHeadings;
 extern u8 g_CourseRecords[];        /* records: 0xC0 bytes per course */
 extern u16 g_FrameCount;
 extern void *Records_DrawRow(u_long *ot, void *p, s32 x, s32 y, s32 place, u8 *e, s32 sel);
@@ -17,8 +17,8 @@ extern void *Records_DrawPoints(u_long *ot, void *p, s32 x, s32 y, s32 v, s32 ho
    new records: they and the title flash, glow (0 to 255) brightens the frame
    of the new row. */
 void *CourseRecords_DrawTotals(u_long *ot, void *p, s32 course, s32 x, s32 y, s32 open, s32 *news, s32 glow) {
-    S8008AB98_C cols = sd_comb_80099A74;
-    S8008AB98_T t = sd_comb_80099A78;
+    S8008AB98_C cols = g_TotalsTableColumns;
+    S8008AB98_T t = g_TotalsTableHeadings;
     u8 *rec = g_CourseRecords + course * 0xC0;
     u8 rgb[4];
     s32 left = 0x2C * open / 256;

@@ -1,7 +1,7 @@
 extern ShContest *g_Contest;
 extern char g_NoTrickName[7];  /* the name shown for no trick */
-extern char D_8008A750[];   /* between the two parts of a name */
-extern char D_8008A754[];   /* "" */
+extern char g_NameJoinText[];   /* between the two parts of a name */
+extern char g_EmptyText[];   /* "" */
 extern s32 g_ContestOrder[8];   /* riders in order of placing */
 extern s32 g_ContestPlaces[];    /* per rider */
 extern s32 Trick_GetName(u8 *t, char *s, s32 part);
@@ -37,11 +37,11 @@ s32 Run_Finished(u8 *r) {
         }
     } else if (len[0] + len[1] + 2 < 0x23) { /* fits on one line */
         if (name[0][0] != 0) {
-            strcat(name[0], D_8008A750);
+            strcat(name[0], g_NameJoinText);
         }
         if (name[1][0] != 0) {
             strcat(name[0], name[1]);
-            name[1][0] = D_8008A754[0];
+            name[1][0] = g_EmptyText[0];
         }
     }
     for (i = 0; i < 2; i++) {

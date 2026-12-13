@@ -2,7 +2,7 @@ typedef struct {
     u32 *buf[2];
     s32 cur;
 } S800688FC;
-extern u8 sd_mode_sel_80071C38[];
+extern u8 g_MovieVlcTable[];
 extern u32 *Movie_NextFrame();
 extern void DecDCTvlc();
 extern void StFreeRing();
@@ -19,7 +19,7 @@ s32 Movie_DecodeNext(S800688FC *m) {
         n--;
         if (f != 0) {
             m->cur = m->cur == 0;
-            DecDCTvlc(f, m->buf[m->cur], sd_mode_sel_80071C38);
+            DecDCTvlc(f, m->buf[m->cur], g_MovieVlcTable);
             StFreeRing(f);
             return 0;
         }

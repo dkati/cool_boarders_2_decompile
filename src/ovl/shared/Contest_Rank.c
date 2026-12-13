@@ -11,7 +11,7 @@ typedef struct {
     s32 unk4, pad8;
     S80086EF8_E e[8];
 } S80086EF8;
-extern s32 D_80047DA0[];
+extern s32 g_PointsOfPlace[];
 
 /* Rank the 8 riders by score (mode 1: first run, 2: both runs, 3: points
    from the placings). order[k] is the rider in place k, order[8 + i] the
@@ -41,7 +41,7 @@ void Contest_Rank(s32 mode, s32 *order, S80086EF8 *t) {
             for (j = 0; j < t->n; j++) {
                 k = sc[i];
                 if (t->e[i].pts[j] >= 0) {
-                    k += D_80047DA0[t->e[i].pts[j]];
+                    k += g_PointsOfPlace[t->e[i].pts[j]];
                 }
                 sc[i] = k;
             }

@@ -28,27 +28,29 @@ extern void Rider_Restart2(u8 *r, u8 *rec, s32 reset, s32 from);
 #ifdef OVL_COMB
 extern void Rider_FillStart();
 extern s32 g_LinkState;
-extern s32 g_ScoreKind, sd_comb_8009FFA0, g_LastCheckpoint;
+extern s32 g_ScoreKind, g_CatchUpSpeed, g_LastCheckpoint;
 #else
 extern void Rider_FillStart2();
 #endif
 #ifdef OVL_SBC1
 extern ShContest *g_Contest;
-extern s16 D_8008A680[]; /* the other riders' boards */
-#define RS_LAP4 D_8008F9A8
+extern s16 g_OtherBoards[];
+#define RS_LAP4 g_LastLapTime2
 #else
 extern s32 RS_SIZE[];    /* model scale per rider */
-#define RS_LAP4 sd_comb_800A4A8C
+#define RS_LAP4 g_LastLapTime
 #endif
-#if defined(OVL_COMB) || defined(OVL_BP)
-extern s32 sd_comb_8009FF9C;
+#if defined(OVL_COMB)
+extern s32 g_CatchUpRider;  /* two players: the one behind (-1, -2) is made faster, 0 none */
+#elif defined(OVL_BP)
+extern s32 g_TrickPanelOn;
 #endif
 extern u8 g_RiderStarts[];   /* records of 0x1288 bytes */
 extern u8 *g_Riders[3]; /* the riders */
 extern s32 RS_LAP4;             /* the last of 5 lap times */
 extern s16 g_CourseTalks[];  /* 10 lines of 3 per course */
 extern s32 sd_comb_800A4A38;
-extern u8 sd_comb_800980EC[], sd_comb_800980F8[], sd_bp_800958F4[], sd_bp_800958FC[];
+extern u8 g_ContinueText[], g_RetireText[], g_RestartText[], g_SelectText[];
 extern s32 g_RaceEnd;
 extern s32 g_RaceClock;
 extern s32 g_DepthShift;
@@ -66,7 +68,7 @@ extern s32 g_SnowFalls;      /* draw the snow particles */
 extern s32 g_PiecesAhead;     /* how many pieces ahead are drawn */
 extern u8 g_NearScale[], g_FarScale[]; /* screen scales near / far */
 extern void *g_Camera;   /* the camera in use */
-extern s32 D_80058E10, D_80058E18; /* screen size */
+extern s32 g_ScreenWidth, g_ScreenHeight;
 extern u16 GetTPage(int tp, int abr, int x, int y);
 extern u32 TimeLimit_Change(u32 n, s32 mode);
 extern void Race_SetFrameRate(s32 arg0);
@@ -77,10 +79,10 @@ extern void DrawTable_Init();
     ((u8 *)&(p)->tag)[3] = 3;      \
     (p)->code = 0x62;              \
     (p)->r = (p)->g = (p)->b = 0;  \
-    (p)->x = -D_80058E10 / 2;      \
-    (p)->y = -D_80058E18 / 2;      \
-    (p)->w = D_80058E10;           \
-    (p)->h = D_80058E18;
+    (p)->x = -g_ScreenWidth / 2;      \
+    (p)->y = -g_ScreenHeight / 2;      \
+    (p)->w = g_ScreenWidth;           \
+    (p)->h = g_ScreenHeight;
 
 #ifdef NON_MATCHING
 /* Set up a race on course `mode`: drawing tables, the records the riders
@@ -103,7 +105,7 @@ void Race_SetUp(s32 mode, s32 back, s16 trickNames, s32 snow, s32 play) {
     Screen_SetLayout(0);
 #ifdef OVL_SBC1
     for (i = 0; i < 8; i++) {
-        g_Contest->e[i].board = i == me ? g_Race->board : D_8008A680[i];
+        g_Contest->e[i].board = i == me ? g_Race->board : g_OtherBoards[i];
     }
 #endif
     for (i = 0; i < RS_RECS; i++) {
@@ -184,19 +186,19 @@ void Race_SetUp(s32 mode, s32 back, s16 trickNames, s32 snow, s32 play) {
         g_PauseLines[i] = NULL;
     }
 #ifdef OVL_TM
-    g_PauseLines[2] = sd_comb_800980F8;
-    g_PauseLines[5] = sd_bp_800958F4;
-    g_PauseLines[3] = sd_bp_800958FC;
+    g_PauseLines[2] = g_RetireText;
+    g_PauseLines[5] = g_RestartText;
+    g_PauseLines[3] = g_SelectText;
 #else
-    g_PauseLines[2] = sd_comb_800980EC;
+    g_PauseLines[2] = g_ContinueText;
 #ifdef OVL_COMB
-    g_PauseLines[3] = sd_comb_800980F8;
+    g_PauseLines[3] = g_RetireText;
 #else
-    g_PauseLines[5] = sd_comb_800980F8;
+    g_PauseLines[5] = g_RetireText;
 #endif
 #if defined(OVL_FREE) || defined(OVL_HP) || defined(OVL_OMT) || defined(OVL_BP)
-    g_PauseLines[3] = sd_bp_800958F4;
-    g_PauseLines[4] = sd_bp_800958FC;
+    g_PauseLines[3] = g_RestartText;
+    g_PauseLines[4] = g_SelectText;
 #endif
 #endif
     g_ShowTrickNames = trickNames;
@@ -236,10 +238,10 @@ void Race_SetUp(s32 mode, s32 back, s16 trickNames, s32 snow, s32 play) {
         g_ScoreKind = 4;
         break;
     }
-    sd_comb_8009FFA0 = 0;
-    sd_comb_8009FF9C = ((s16 *)g_Race)[0xF] != 0;
+    g_CatchUpSpeed = 0;
+    g_CatchUpRider = ((s16 *)g_Race)[0xF] != 0;
 #elif defined(OVL_BP)
-    sd_comb_8009FF9C = 0;
+    g_TrickPanelOn = 0;
 #endif
 }
 #else

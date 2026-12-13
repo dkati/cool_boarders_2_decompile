@@ -98,23 +98,23 @@ s32 Image_LoadFile(char *name) {
 /* Set up the 2D sprite state for a texture at VRAM (x, y) with CLUT at
    (cx, cy): u/v offset, CLUT id, neutral colour, 320x240, texture page */
 void SpriteSheet_Set(s32 x, s32 y, s32 cx, s32 cy) {
-    D_8005AB28 = (x % 64) * 4;
-    D_8005AB30 = y % 256;
-    D_80058F68 = (cy << 6) | ((cx >> 4) & 0x3F);
-    D_8005A7B0 = ((y & 0x100) >> 4) | ((x & 0x3C0) >> 6);
-    D_8005AB20 = D_8005AB21 = D_8005AB22 = 0x80;
-    D_80058B14 = 320;
-    D_80058B16 = 240;
-    D_8005802C = 0;
+    g_SpriteSheetU = (x % 64) * 4;
+    g_SpriteSheetV = y % 256;
+    g_SpriteSheetClut = (cy << 6) | ((cx >> 4) & 0x3F);
+    g_SpriteSheetPage = ((y & 0x100) >> 4) | ((x & 0x3C0) >> 6);
+    g_SpriteSheetR = g_SpriteSheetG = g_SpriteSheetB = 0x80;
+    g_SpriteSheetScreenW = 320;
+    g_SpriteSheetScreenH = 240;
+    g_SpriteSheetExtra = 0;
 }
 
 void SpriteSheet_SetScreen(s32 arg0, s32 arg1) {
-    D_80058B14 = arg0;
-    D_80058B16 = arg1;
+    g_SpriteSheetScreenW = arg0;
+    g_SpriteSheetScreenH = arg1;
 }
 
 void func_8001EC68(s32 arg0) {
-    D_8005802C = arg0;
+    g_SpriteSheetExtra = arg0;
 }
 
 /* Upload a TIM image to VRAM at the places stored in it: the palette (if the

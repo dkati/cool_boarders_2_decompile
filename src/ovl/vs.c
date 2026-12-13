@@ -681,7 +681,7 @@ INCLUDE_ASM("asm/ovl/vs/nonmatchings/vs", func_80086D60);
 
 #include "ovl/shared/Parts_Init.c"
 
-#include "ovl/shared/Anim_SetPlace.c"
+#include "ovl/shared/Anim_SetLights.c"
 
 #include "ovl/shared/Anim_PlayFrame.c"
 

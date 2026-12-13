@@ -3,10 +3,10 @@ typedef struct { u16 v[16]; } S80063510_A;
 typedef struct { s32 v[2][10][8]; } S80063510_B;
 typedef struct { s16 v[2][10][8]; } S80063510_C;
 typedef struct { s16 v[10]; } S80063510_D;
-extern S80063510_A sd_bp_80095CF8; /* per course */
-extern S80063510_B sd_bp_80095D18; /* base speed per set, course, rider kind */
-extern S80063510_C sd_bp_80095F98; /* per set, course, rider kind */
-extern S80063510_D sd_bp_800960D8; /* speed percent per course */
+extern S80063510_A g_CourseLengths2; /* per course */
+extern S80063510_B g_BaseSpeeds2; /* base speed per set, course, rider kind */
+extern S80063510_C g_RiderPaths2; /* per set, course, rider kind */
+extern S80063510_D g_CourseSpeedPercents2; /* speed percent per course */
 #ifdef OVL_FREE
 #define START_KINDS g_RiderSkills
 #else
@@ -18,7 +18,7 @@ extern void *Heap_Alloc(u32 size);
 extern s16 Board_SetSpeeds();
 extern void Figure_Init();
 #ifdef OVL_SBC2
-extern s16 *D_8008E7A8[]; /* per course: length of each route */
+extern s16 *g_PathLengths[]; /* per course: length of each route */
 #endif
 
 #ifdef NON_MATCHING
@@ -28,10 +28,10 @@ extern s16 *D_8008E7A8[]; /* per course: length of each route */
    start `fixed` (0: none) and the start position worked out in a
    0x4F4-byte scratch block from a5..a7 */
 void Rider_FillStart2(u8 *rec, s32 a1, s32 kind, s32 slot, s32 fixed, s32 a5, s32 a6, s32 a7) {
-    S80063510_A ta = sd_bp_80095CF8;
-    S80063510_B tb = sd_bp_80095D18;
-    S80063510_C tc = sd_bp_80095F98;
-    S80063510_D td = sd_bp_800960D8;
+    S80063510_A ta = g_CourseLengths2;
+    S80063510_B tb = g_BaseSpeeds2;
+    S80063510_C tc = g_RiderPaths2;
+    S80063510_D td = g_CourseSpeedPercents2;
     s16 course = g_Race->course;
     u8 *ln = rec + 4;
     u8 *w = Heap_Alloc(0x4F4);
@@ -72,7 +72,7 @@ void Rider_FillStart2(u8 *rec, s32 a1, s32 kind, s32 slot, s32 fixed, s32 a5, s3
     *(s16 *)(rec + 0x62) = 0;
     *(s32 *)(rec + 0x68) = spd * td.v[course] / 100;
 #ifdef OVL_SBC2
-    *(s16 *)(rec + 0x60) = (s32)((u32)(*(s32 *)(rec + 0x68) * 30) / D_8008E7A8[course][*(s16 *)(rec + 0x5E)]) / 1000
+    *(s16 *)(rec + 0x60) = (s32)((u32)(*(s32 *)(rec + 0x68) * 30) / g_PathLengths[course][*(s16 *)(rec + 0x5E)]) / 1000
                            - 1 + rand() % 2;
 #else
     *(s16 *)(rec + 0x60) = 0x1E;

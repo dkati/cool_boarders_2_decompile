@@ -1,13 +1,13 @@
 typedef struct {
     s16 x, y, w, h;
 } S80068788_R;
-extern s32 D_80058B08;
-extern u32 *sd_mode_sel_80071C0C[2];
-extern s32 sd_mode_sel_80071C14;
-extern S80068788_R sd_mode_sel_80071C18[2];
-extern s32 sd_mode_sel_80071C28;
-extern S80068788_R sd_mode_sel_80071C2C;
-extern s32 sd_mode_sel_80071C34;
+extern s32 g_StCdWaiting;
+extern u32 *g_MovieSlices[2];
+extern s32 g_MovieSliceUsed;
+extern S80068788_R g_MovieAreas[2];
+extern s32 g_MovieAreaUsed;
+extern S80068788_R g_MovieSliceRect;
+extern s32 g_MovieFrameDone;
 extern void StCdInterrupt();
 extern void DecDCTout();
 
@@ -19,25 +19,25 @@ void Movie_OnDecoded(void) {
     S80068788_R r;
     s32 old;
 
-    if (D_80058B08 != 0) {
+    if (g_StCdWaiting != 0) {
         StCdInterrupt();
-        D_80058B08 = 0;
+        g_StCdWaiting = 0;
     }
-    r = sd_mode_sel_80071C2C;
-    old = sd_mode_sel_80071C14;
-    sd_mode_sel_80071C14 = sd_mode_sel_80071C14 == 0;
-    sd_mode_sel_80071C2C.x += sd_mode_sel_80071C2C.w;
-    if (sd_mode_sel_80071C2C.x < sd_mode_sel_80071C18[sd_mode_sel_80071C28].x
-                                 + sd_mode_sel_80071C18[sd_mode_sel_80071C28].w) {
-        DecDCTout(sd_mode_sel_80071C0C[sd_mode_sel_80071C14],
-                            sd_mode_sel_80071C2C.w * sd_mode_sel_80071C2C.h / 2);
+    r = g_MovieSliceRect;
+    old = g_MovieSliceUsed;
+    g_MovieSliceUsed = g_MovieSliceUsed == 0;
+    g_MovieSliceRect.x += g_MovieSliceRect.w;
+    if (g_MovieSliceRect.x < g_MovieAreas[g_MovieAreaUsed].x
+                                 + g_MovieAreas[g_MovieAreaUsed].w) {
+        DecDCTout(g_MovieSlices[g_MovieSliceUsed],
+                            g_MovieSliceRect.w * g_MovieSliceRect.h / 2);
     } else {
-        sd_mode_sel_80071C34 = 1;
-        sd_mode_sel_80071C28 = sd_mode_sel_80071C28 == 0;
-        sd_mode_sel_80071C2C.x = sd_mode_sel_80071C18[sd_mode_sel_80071C28].x;
-        sd_mode_sel_80071C2C.y = sd_mode_sel_80071C18[sd_mode_sel_80071C28].y;
+        g_MovieFrameDone = 1;
+        g_MovieAreaUsed = g_MovieAreaUsed == 0;
+        g_MovieSliceRect.x = g_MovieAreas[g_MovieAreaUsed].x;
+        g_MovieSliceRect.y = g_MovieAreas[g_MovieAreaUsed].y;
     }
-    LoadImage((RECT *)&r, sd_mode_sel_80071C0C[old]);
+    LoadImage((RECT *)&r, g_MovieSlices[old]);
 }
 #else
 INCLUDE_ASM(OVL_ASM_DIR, Movie_OnDecoded);

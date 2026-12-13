@@ -131,7 +131,7 @@ void *Anim_DoKey(u32 *key, void *list, s32 *ids, s32 a3, s32 mode) {
         }
         break;
     case 6:
-        l = &sd_comb_800A5AB0 + id;
+        l = &g_AnimLight1 + id;
         if (flags & 2) {
             for (i = 0; i < 3; i++) {
                 l->w[i] = (flags & 1 ? l->w[i] : 0) + *s++;

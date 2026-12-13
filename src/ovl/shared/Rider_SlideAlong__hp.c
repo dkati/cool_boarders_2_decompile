@@ -1,5 +1,5 @@
-extern s32 sd_comb_800A4B98;
-extern s16 D_80092A3C[3];
+extern s32 g_WallsMissed;
+extern s16 g_PipeSlideTalks[3];
 extern s16 g_PipeWall;
 extern void Speech_Clear(void);
 extern void Speech_Say();
@@ -15,7 +15,7 @@ static void Rider_SlideBegins(u8 *r, u8 *late) {
     SpuSetKey(0, 0x20000);
     k = rand() % 3;
     if (late[0x491E] == 0) {
-        Speech_Say(D_80092A3C[k]);
+        Speech_Say(g_PipeSlideTalks[k]);
     }
 }
 

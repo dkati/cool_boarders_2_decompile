@@ -139,16 +139,16 @@ extern s32 g_NextDemo;
 extern s16 g_SetupCourse;
 typedef struct Blob5C { s32 v[23]; } Blob5C;
 typedef struct Blob14 { s16 v[10]; } Blob14;
-extern Blob5C D_80058BA0, D_80058E68;
-extern Blob14 D_80058C00, D_80058EC8;
-extern RECT D_80058F70, D_8005AA90;
-extern s16 D_80058ADC, D_80058ADE, D_80058B00, D_80058B02;
+extern Blob5C g_GsDrawEnv, g_KeptDrawEnv;
+extern Blob14 g_GsDispEnv, g_KeptDispEnv;
+extern RECT g_GsClip, g_KeptClip;
+extern s16 g_KeptBufferX1, g_KeptBufferX2, g_KeptBufferY1, g_KeptBufferY2;
 extern s32 Save_Unpack(u8 *data, u8 *out);
 extern s32 Link_OpenAsLeader(s32 tries);
 extern s32 Link_OpenAsFollower(void);
-extern u8 D_800506A7[]; /* last byte of the 8-byte link cable send buffer */
+extern u8 g_LinkSendEnd[]; /* last byte of the 8-byte link cable send buffer */
 extern u8 g_LinkReceived[8]; /* link cable receive buffer */
-#define LINK_SEND (D_800506A7 - 7)
+#define LINK_SEND (g_LinkSendEnd - 7)
 extern s32 func_8005AB6C(GameState *state); /* entry point of the loaded overlay */
 extern void System_Init(void);
 extern void Sound_Init(void);
@@ -192,11 +192,11 @@ extern s32 File_Read(s32 index, void *dest, void *arg2, s32 arg3);
 extern u16 g_AutoSave;
 extern s32 g_SaveNeeded;
 extern s32 g_ShakeFrames[];
-extern s32 D_8005802C;
+extern s32 g_SpriteSheetExtra;
 extern u8 g_MainSaveMagic2[]; /* save magic, byte 7 = version */
 extern s32 g_SaveVersion;
-extern s32 D_80057FDC;
-extern Unk16 D_80057FE0[2];
+extern s32 g_VsCount1;
+extern Unk16 g_VsResults1[2];
 /* Analog calibration: two sticks (x/y centre, dead zone, range), then negCon */
 typedef struct {
     u16 center[2];
@@ -221,13 +221,13 @@ typedef struct {
     u8 rest[0x1A];
 } PadBuf;
 extern PadBuf g_PadReceived[2];
-extern s16 D_80058030, D_80058032, D_80058034, D_80058036;
-extern s16 D_80058BA4, D_80058BA6, D_80058BA8, D_80058BAA;
-extern u8 D_80058BB6, D_80058BB7;
-extern s16 D_80058C04, D_80058C06;
-extern u8 D_80058C10;
-extern s32 D_80058E10, D_80058E18;
-extern s16 D_80058F74, D_80058F76;
+extern s16 g_GsBufferX1, g_GsBufferX2, g_GsBufferY1, g_GsBufferY2;
+extern s16 g_GsDrawEnvWidth, g_GsDrawEnvHeight, g_GsDrawEnvCentreX, g_GsDrawEnvCentreY;
+extern u8 g_GsDrawEnvDither, g_GsDrawEnvShown;
+extern s16 g_GsDispEnvWidth, g_GsDispEnvHeight;
+extern u8 g_GsDispEnvInterlaced;
+extern s32 g_ScreenWidth, g_ScreenHeight;
+extern s16 g_GsClipWidth, g_GsClipHeight;
 extern char g_MainSaveFile[];      /* "bu00:BASCUS-94358SAVE0" */
 extern CardName g_BoardSaveFile2;
 extern CardName g_GhostSaveFile;
@@ -253,18 +253,18 @@ extern CardName g_BoardSaveFile;    /* "bu00:BASCUS-94358BOARDn" for writing */
 extern s32 BoardSave_OpenFile(char *name, u8 *buf, s32 slot);
 extern void BoardSave_Pack(Image8 *dst, u16 *clut, u8 *pixels);
 typedef struct FileIds10 { s16 v[10]; } FileIds10;
-extern FileIds10 D_80010C58; /* course file per course number */
+extern FileIds10 g_RaceMenuCourseFiles; /* course file per course number */
 typedef struct FileIds8 { s16 v[8]; } FileIds8;
-extern FileIds8 D_80010C94; /* file per choice, 4 tables used by mode 13 */
-extern FileIds8 D_80010CA4;
-extern FileIds8 D_80010CB4;
-extern FileIds8 D_80010CC4;
+extern FileIds8 g_EndingFilesA; /* file per choice, 4 tables used by mode 13 */
+extern FileIds8 g_EndingFilesB;
+extern FileIds8 g_EndingFilesC;
+extern FileIds8 g_EndingFilesD;
 typedef struct FileIds7 { s32 v[7]; } FileIds7;
-extern FileIds7 D_80011158; /* course file per course */
-extern s16 g_GoofyRiders[];    /* first variant (x4) per course */
+extern FileIds7 g_RiderModelFiles;
+extern s16 g_GoofyRiders[];    /* who stands the other way round */
 /* Race setup passed to RaceFiles_Load */
 typedef struct {
-    s16 course;
+    s16 rider;
     s16 unk2;
     s16 unk4;
     s16 unk6;
@@ -285,8 +285,8 @@ typedef struct { u8 c[4]; } Rgb4;
 extern Rgb4 g_MeshColor; /* default mesh colour */
 extern s16 g_SetupExtraClothes; /* {0, -1, -2, 1, -3}: ok, error, timeout, new card (ok), new card (error) */    /* card file name, byte 22 = slot digit */    /* "bu00:BASCUS-94358BOARDn" */
 extern char g_InitFile[]; /* "\\INIT.BIN;1" */
-extern s16 D_80058C0A;   /* GsDISPENV.screen.y? */
-extern s16 D_80058C0E;   /* GsDISPENV.screen.h? */
+extern s16 g_GsDispEnvScreenY;   /* GsDISPENV.screen.y */
+extern s16 g_GsDispEnvScreenH;   /* GsDISPENV.screen.h */
 extern s32 g_FileSectorTime;
 extern s32 g_FileNextSector;
 extern u8 g_MainSaveMagic3[]; /* "CB2ASAVE" */
@@ -301,20 +301,20 @@ extern s16 g_SetupRider2[];
 extern u16 g_SetupBoardType2;
 extern s16 g_SetupJacket2;
 extern s16 g_SetupTrousers2;
-extern s16 D_80058F68;
-extern s16 D_8005A7B0;
-extern u8 D_8005AB20;
-extern u8 D_8005AB21;
-extern u8 D_8005AB22;
-extern s32 D_8005AB28;
-extern s32 D_8005AB30;
-extern s16 D_80058B14;
-extern s16 D_80058B16;
+extern s16 g_SpriteSheetClut;
+extern s16 g_SpriteSheetPage;
+extern u8 g_SpriteSheetR;
+extern u8 g_SpriteSheetG;
+extern u8 g_SpriteSheetB;
+extern s32 g_SpriteSheetU;
+extern s32 g_SpriteSheetV;
+extern s16 g_SpriteSheetScreenW;
+extern s16 g_SpriteSheetScreenH;
 extern Unk22 g_PadSent[2];
 extern s32 g_LinkReadFile; /* the link cable, open for reading and for writing; -1 = closed */
 extern s32 g_LinkWriteFile;
-extern s32 D_800506B0;
-extern s32 D_800506B4;
+extern s32 g_LinkWait1;
+extern s32 g_LinkWait2;
 extern s16 g_SetupBoardType;
 extern s16 g_SetupJacket;
 extern s16 g_SetupTrousers;
@@ -326,8 +326,8 @@ extern s16 g_CdVolume; /* CD audio volume */
 extern s32 g_RoundInfo[];
 extern u8 g_MainSaveMagic[]; /* "CB2ASAVE" */
 extern u8 g_GhostSaveMagic2[]; /* "GHOSTDAT" */
-extern s32 D_80058000;
-extern Unk16 D_80058004[2];
+extern s32 g_VsCount2;
+extern Unk16 g_VsResults2[2];
 extern s32 g_HeapCount; /* number of allocations */
 extern s32 g_ScreenshotBuffer;
 extern char g_ScreenshotName[256];
@@ -383,8 +383,8 @@ void System_Init(void) {
     ClearImage(&rect, 0, 0, 0);
     DrawSync(0);
     GsInitGraph(320, 240, 4, 1, 0);
-    D_80058C0A = 0;
-    D_80058C0E = 239;
+    g_GsDispEnvScreenY = 0;
+    g_GsDispEnvScreenH = 239;
     GsDefDispBuff(0, 0, 0, 240);
     GsInit3D();
     File_InitCd();
@@ -422,52 +422,52 @@ s32 Overlay_Load(s32 mode, s32 size) {
 
 /* Save a copy of the current screen/GS settings */
 void Screen_KeepSettings(void) {
-    D_80058E68 = D_80058BA0;
-    D_80058EC8 = D_80058C00;
-    D_8005AA90 = D_80058F70;
-    D_80058ADC = D_80058030;
-    D_80058ADE = D_80058032;
-    D_80058B00 = D_80058034;
-    D_80058B02 = D_80058036;
+    g_KeptDrawEnv = g_GsDrawEnv;
+    g_KeptDispEnv = g_GsDispEnv;
+    g_KeptClip = g_GsClip;
+    g_KeptBufferX1 = g_GsBufferX1;
+    g_KeptBufferX2 = g_GsBufferX2;
+    g_KeptBufferY1 = g_GsBufferY1;
+    g_KeptBufferY2 = g_GsBufferY2;
 }
 
 /* Restore the screen settings saved by Screen_KeepSettings */
 void Screen_RestoreSettings(void) {
-    D_80058BA0 = D_80058E68;
-    D_80058C00 = D_80058EC8;
-    D_80058F70 = D_8005AA90;
-    D_80058030 = D_80058ADC;
-    D_80058032 = D_80058ADE;
-    D_80058034 = D_80058B00;
-    D_80058036 = D_80058B02;
+    g_GsDrawEnv = g_KeptDrawEnv;
+    g_GsDispEnv = g_KeptDispEnv;
+    g_GsClip = g_KeptClip;
+    g_GsBufferX1 = g_KeptBufferX1;
+    g_GsBufferX2 = g_KeptBufferX2;
+    g_GsBufferY1 = g_KeptBufferY1;
+    g_GsBufferY2 = g_KeptBufferY2;
 }
 
 /* Set the screen resolution (interlaced if taller than 256) */
 void Screen_SetSize(s32 w, s32 h) {
     s32 noninterlaced = h < 257;
 
-    D_80058C0E = 239;
-    D_80058BA8 = w / 2;
-    D_80058BAA = h / 2;
-    D_80058C04 = w;
-    D_80058C06 = h;
-    D_80058C0A = 0;
-    D_80058C10 = !noninterlaced;
-    D_80058BA4 = w;
-    D_80058BA6 = h;
-    D_80058BB6 = 1;
-    D_80058BB7 = 0;
-    D_80058E10 = w;
-    D_80058E18 = h;
-    D_80058F74 = w;
-    D_80058F76 = h;
-    D_80058032 = 0;
-    D_80058030 = 0;
-    D_80058034 = 0;
+    g_GsDispEnvScreenH = 239;
+    g_GsDrawEnvCentreX = w / 2;
+    g_GsDrawEnvCentreY = h / 2;
+    g_GsDispEnvWidth = w;
+    g_GsDispEnvHeight = h;
+    g_GsDispEnvScreenY = 0;
+    g_GsDispEnvInterlaced = !noninterlaced;
+    g_GsDrawEnvWidth = w;
+    g_GsDrawEnvHeight = h;
+    g_GsDrawEnvDither = 1;
+    g_GsDrawEnvShown = 0;
+    g_ScreenWidth = w;
+    g_ScreenHeight = h;
+    g_GsClipWidth = w;
+    g_GsClipHeight = h;
+    g_GsBufferX2 = 0;
+    g_GsBufferX1 = 0;
+    g_GsBufferY1 = 0;
     if (noninterlaced) {
-        D_80058036 = 256;
+        g_GsBufferY2 = 256;
     } else {
-        D_80058036 = 0;
+        g_GsBufferY2 = 0;
     }
     GsInit3D();
 }
@@ -1816,12 +1816,12 @@ INCLUDE_ASM("asm/nonmatchings/game", Draw_Panel);
 void VsCounts_Clear(void) {
     s32 i;
 
-    D_80058000 = 0;
+    g_VsCount2 = 0;
     for (i = 0; i < 2; i++) {
-        D_80058004[i].unk0 = 0;
-        D_80058004[i].unk4 = 0;
-        D_80058004[i].unk8 = 0;
-        D_80058004[i].unkC = 0;
+        g_VsResults2[i].unk0 = 0;
+        g_VsResults2[i].unk4 = 0;
+        g_VsResults2[i].unk8 = 0;
+        g_VsResults2[i].unkC = 0;
     }
 }
 
@@ -1830,11 +1830,11 @@ void VsCounts_Add(s32 player, s32 kind, s32 idx) {
     Unk16 *t;
 
     if (player == 0) {
-        t = D_80057FE0;
-        D_80057FDC++;
+        t = g_VsResults1;
+        g_VsCount1++;
     } else {
-        t = D_80058004;
-        D_80058000++;
+        t = g_VsResults2;
+        g_VsCount2++;
     }
     if (idx >= 0) {
         switch (kind) {

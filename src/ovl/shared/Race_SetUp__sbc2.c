@@ -15,7 +15,7 @@ extern s32 g_SnowFalls;      /* draw the snow particles */
 extern s32 g_PiecesAhead;     /* how many triangles ahead are drawn */
 extern u8 g_NearScale[], g_FarScale[]; /* screen scales near / far */
 extern void *g_Camera;   /* the camera in use */
-extern s32 D_80058E10, D_80058E18; /* screen size */
+extern s32 g_ScreenWidth, g_ScreenHeight;
 extern u16 GetTPage(int tp, int abr, int x, int y);
 extern u32 TimeLimit_Change(u32 n, s32 mode);
 extern void Race_SetFrameRate(s32 arg0);
@@ -26,26 +26,26 @@ extern void DrawTable_Init();
     ((u8 *)&(p)->tag)[3] = 3;      \
     (p)->code = 0x62;              \
     (p)->r = (p)->g = (p)->b = 0;  \
-    (p)->x = -D_80058E10 / 2;      \
-    (p)->y = -D_80058E18 / 2;      \
-    (p)->w = D_80058E10;           \
-    (p)->h = D_80058E18;
+    (p)->x = -g_ScreenWidth / 2;      \
+    (p)->y = -g_ScreenHeight / 2;      \
+    (p)->w = g_ScreenWidth;           \
+    (p)->h = g_ScreenHeight;
 #define RS_FFB0 -1
 #define RS_BUFS g_DrawTableMemory2
 extern ShContest *g_Contest;
-extern s16 D_8008CE1C[];     /* boards: [second half of the game][course][rider] */
+extern s16 g_ChampBoards[];     /* boards: [second half of the game][course][rider] */
 extern u8 g_Racers[];      /* the 8 riders' records of 0x1288 bytes */
 extern u8 *g_Riders[3];
 extern s32 g_HardMode2;
 extern u8 *g_PlacePace;
-extern u8 D_8008E7D0[], D_8008E7E0[];
+extern u8 g_PlacePaceEasy[], g_PlacePaceHard[];
 extern u8 *g_Forks;       /* the places where riders can meet */
 extern s32 g_ForkCount;       /* how many */
-extern u8 D_8008ECB8[], D_8008ECD0[], D_8008ECE8[], D_8008ED00[], D_8008ED10[];
-extern s16 D_8008E7F8[];     /* 10 lines of 3 per course */
+extern u8 g_ForksA[], g_ForksB[], g_ForksC[], g_ForksD[], g_ForksE[];
+extern s16 g_CourseTalks2[];     /* 10 lines of 3 per course */
 extern s32 D_8009A4E8;
-extern u8 D_8008CF5C[], D_8008CF68[], D_8008CF70[];
-extern s32 D_8009A52C[];     /* 5 lap times */
+extern u8 g_ChampContinueText[], g_ChampExitText[], g_ChampRetireText[];
+extern s32 g_LeaderTimes[];     /* times of the leader */
 extern void Rider_FillStart2();
 extern void Rider_Init(u8 *r, u8 *cam, s32 back, s16 a3, s32 side, s32 b5);
 extern void Rider_Restart2(u8 *r, u8 *rec, s32 reset, s32 from);
@@ -65,7 +65,7 @@ void Race_SetUp(s32 mode, s32 back, s16 trickNames, s32 snow, s32 play) {
     s16 *talk;
     s32 me = g_Race->rider;
 
-    memcpy(boards, D_8008CE1C, sizeof(boards));
+    memcpy(boards, g_ChampBoards, sizeof(boards));
     g_RaceEnd = 0;
     TimeLimit_Change(0, 0);
     g_RaceClock = RS_FFB0;
@@ -100,7 +100,7 @@ void Race_SetUp(s32 mode, s32 back, s16 trickNames, s32 snow, s32 play) {
         Rider_Init(g_Riders[i], g_Cameras2[i], back, 6, i == 0 ? -1 : 1, play);
         Rider_Restart2(g_Riders[i], g_Racers + i * 0x1288, 0, 0);
     }
-    g_PlacePace = g_HardMode2 != 0 ? D_8008E7E0 : D_8008E7D0;
+    g_PlacePace = g_HardMode2 != 0 ? g_PlacePaceHard : g_PlacePaceEasy;
     Race_SetPlaces2();
     Racers_PickNeighbours();
     Racers_RunAhead();
@@ -111,27 +111,27 @@ void Race_SetUp(s32 mode, s32 back, s16 trickNames, s32 snow, s32 play) {
     }
     switch (mode) {
     case 5:
-        g_Forks = D_8008ECB8;
+        g_Forks = g_ForksA;
         g_ForkCount = 3;
         break;
     case 8:
-        g_Forks = D_8008ECD0;
+        g_Forks = g_ForksB;
         g_ForkCount = 3;
         break;
     case 6:
-        g_Forks = D_8008ECE8;
+        g_Forks = g_ForksC;
         g_ForkCount = 3;
         break;
     case 0:
-        g_Forks = D_8008ED00;
+        g_Forks = g_ForksD;
         g_ForkCount = 2;
         break;
     case 9:
-        g_Forks = D_8008ED10;
+        g_Forks = g_ForksE;
         g_ForkCount = 0xB;
         break;
     }
-    talk = D_8008E7F8 + mode * 0x1E;
+    talk = g_CourseTalks2 + mode * 0x1E;
     g_CourseTalk = talk;
     for (i = 0; i < 10; i++) {
         talk[i * 3 + 2] = ~talk[i * 3] >> 31;
@@ -146,9 +146,9 @@ void Race_SetUp(s32 mode, s32 back, s16 trickNames, s32 snow, s32 play) {
     for (i = 5; i >= 0; i--) {
         g_PauseLines[i] = NULL;
     }
-    g_PauseLines[2] = D_8008CF5C;
-    g_PauseLines[5] = D_8008CF68;
-    g_PauseLines[3] = D_8008CF70;
+    g_PauseLines[2] = g_ChampContinueText;
+    g_PauseLines[5] = g_ChampExitText;
+    g_PauseLines[3] = g_ChampRetireText;
     g_ShowTrickNames = trickNames;
     g_SnowFalls = snow;
     g_PiecesAhead = mode == 2 ? 6 : mode == 8 ? 0xA : 0xC;
@@ -157,7 +157,7 @@ void Race_SetUp(s32 mode, s32 back, s16 trickNames, s32 snow, s32 play) {
         ((s16 *)g_FarScale)[i] = 0x1000 >> g_DepthShift;
     }
     for (i = 4; i >= 0; i--) {
-        D_8009A52C[i] = 0;
+        g_LeaderTimes[i] = 0;
     }
 }
 #else

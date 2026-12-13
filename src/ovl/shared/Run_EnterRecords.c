@@ -22,9 +22,9 @@ extern u16 g_SetupSignBoards;         /* bonus boards already given */
 extern s32 g_SaveNeeded;         /* save data changed */
 extern s16 g_SetupMirrorMode;
 extern s16 g_SetupNoRecords;
-extern u8 sd_comb_800A5B08[];  /* last entered name */
-extern char sd_comb_80099B5C[]; /* name-entry screen file */
-extern char sd_comb_80099B70[]; /* bonus screen file */
+extern u8 g_LastEnteredName[];
+extern char g_NameEntryFile[];
+extern char g_BonusScreenFile[];
 extern s32 Records_FindTimePlace();
 extern s32 Records_FindPointsPlace();
 extern s32 File_Load(char *name, void **out, s32 high);
@@ -55,10 +55,10 @@ s32 Run_EnterRecords(s32 who, u8 board, u8 kind, s32 v0, s32 v1, s32 v2, u32 *ti
     u8 *d;
     S8008BAC8_E *e;
 
-    sd_comb_800A5B08[3] = ' ';
-    sd_comb_800A5B08[2] = ' ';
-    sd_comb_800A5B08[1] = ' ';
-    sd_comb_800A5B08[0] = ' ';
+    g_LastEnteredName[3] = ' ';
+    g_LastEnteredName[2] = ' ';
+    g_LastEnteredName[1] = ' ';
+    g_LastEnteredName[0] = ' ';
     r.vals[0] = v0;
     r.vals[1] = v1;
     r.vals[2] = v2;
@@ -140,13 +140,13 @@ s32 Run_EnterRecords(s32 who, u8 board, u8 kind, s32 v0, s32 v1, s32 v2, u32 *ti
             e->board = board;
             e->kind = kind;
         }
-        File_Load(sd_comb_80099B5C, &file, 0);
-        File_Load(sd_comb_80099B70, &bonus, 0);
+        File_Load(g_NameEntryFile, &file, 0);
+        File_Load(g_BonusScreenFile, &bonus, 0);
         Music_Play(0x12, 2);
         Sound_PlayPhraseOn(0x20000, 0x17);
         e = &tbl[first][r.rank[first]];
         RunName_Enter(file, e->name, first, who, &r);
-        *(u32 *)sd_comb_800A5B08 = *(u32 *)e->name;
+        *(u32 *)g_LastEnteredName = *(u32 *)e->name;
         Heap_Free(file);
         for (k = first + 1; k < 3; k++) {
             if (r.rank[k] >= 0) {

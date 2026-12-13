@@ -16,7 +16,7 @@ typedef struct {
 } S80060940;
 extern void GsSetProjection();
 #ifdef OVL_VS
-extern s32 D_800A3234; /* 1: the screen is not split */
+extern s32 g_OneView; /* 1: the screen is not split */
 #define VIEW_FAR 0x190
 #define VIEW_Z 0x249
 #else
@@ -63,7 +63,7 @@ void Camera_SetView(u8 *r, u32 view) {
     }
 #ifdef OVL_VS
     if (view != 1) {
-        c->dist = D_800A3234 == 1 ? 0x190 : 0xFA;
+        c->dist = g_OneView == 1 ? 0x190 : 0xFA;
         c->back = -c->dist;
     }
 #endif

@@ -1,5 +1,5 @@
 typedef struct { s16 v[10]; } S80090920_H;
-extern s16 sd_comb_80099DB8[10]; /* height of each segment */
+extern s16 g_BoardBarHeights[10]; /* height of each segment */
 
 #ifdef NON_MATCHING
 /* A bar of n pixels at (x, y) in 9-pixel segments of growing height,
@@ -8,7 +8,7 @@ void *BoardPanel_DrawBar(u_long *ot, POLY_F4 *p, s32 x, s32 y, s32 n, u8 *c) {
     s16 h[10];
     s32 dr, dg, db, i, x0, x1, full, rem;
 
-    *(S80090920_H *)h = *(S80090920_H *)sd_comb_80099DB8;
+    *(S80090920_H *)h = *(S80090920_H *)g_BoardBarHeights;
     dr = (c[4] - c[0]) / 10;
     dg = (c[5] - c[1]) / 10;
     db = (c[6] - c[2]) / 10;

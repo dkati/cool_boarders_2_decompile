@@ -14,11 +14,11 @@ void NearModel_SetClip(s32 a0, s32 a1) {
     g_NearestDrawn = a0;
     sd_comb_800A5ED8 = a1;
     ReadGeomOffset(&ox, &oy);
-    hw = D_80058E10 / 2;
+    hw = g_ScreenWidth / 2;
     g_ClipLeft = ox - hw;
     g_ClipRight = ox + hw;
-    hh = D_80058E18 / 2;
+    hh = g_ScreenHeight / 2;
     g_ClipTop = oy - hh;
     g_ClipBottom = oy + hh;
-    InitClip(g_ClipWork, D_80058E10, D_80058E18, ReadGeomScreen(), 0, 0x7FFF);
+    InitClip(g_ClipWork, g_ScreenWidth, g_ScreenHeight, ReadGeomScreen(), 0, 0x7FFF);
 }

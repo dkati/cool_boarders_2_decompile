@@ -1,4 +1,4 @@
-extern s32 sd_comb_800A4B98;
+extern s32 g_WallsMissed;
 
 #ifdef NON_MATCHING
 #define SLIDE_FIRST 
