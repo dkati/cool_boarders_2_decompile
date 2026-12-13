@@ -164,6 +164,7 @@ static void poke_script(unsigned frames)
 }
 
 u16 read_controller(const char **name); /* controller.c */
+int cd_loading(void); /* cdrom.c */
 
 static void read_keys(void)
 {
@@ -173,6 +174,8 @@ static void read_keys(void)
     };
     static u16 old_keys, old_pad;
     static const char *shown;
+    static int told;
+    int loading = cd_loading() == 1;
     const char *name, *used = shown;
     u16 keys = 0, pad = read_controller(&name);
     if (!wnd || GetForegroundWindow() != wnd) {
@@ -189,11 +192,13 @@ static void read_keys(void)
         used = name;
     old_keys = keys;
     old_pad = pad;
-    if (wnd && used != shown) {
+    if (wnd && (used != shown || loading != told)) {
         char t[100];
-        snprintf(t, sizeof t, "Cool Boarders 2 - %s", used);
+        snprintf(t, sizeof t, "Cool Boarders 2%s%s%s", used ? " - " : "", used ? used : "",
+                 loading ? " - Loading, press cross or Start to skip" : "");
         SetWindowTextA(wnd, t);
         shown = used;
+        told = loading;
     }
     rt_pad_buttons = (u16)~(keys | pad);
 }

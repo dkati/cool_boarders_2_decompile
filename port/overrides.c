@@ -66,6 +66,7 @@ static void pad_update(void)
 /* ---- vertical blank ------------------------------------------------------- */
 static u32 vsync_count;
 static u32 vsync_callback;
+void cd_frame(void);    /* cdrom.c: loading can be skipped with a button */
 void plat_frame(void);  /* platform.c: show the picture, handle the window */
 void rt_wait_vblank(void);
 u32 rt_vblank_count_cycles(void);
@@ -75,6 +76,7 @@ void vblank_irq(CPU *c)
 {
     vsync_count++;
     pad_update();
+    cd_frame();
     plat_frame();
     if (vsync_callback)
         rt_call_guest(c, vsync_callback, 0);

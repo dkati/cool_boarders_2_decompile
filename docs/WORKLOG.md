@@ -3304,6 +3304,15 @@ functions (`_rider_jump`, `_rider_turn`, `_rider_lands`, `_rider_takes_off`,
 - Correction to step 217: the reason given there (random effects seeded from the clock) was not checked and cannot be all of it, because the picture scripts fix that clock value. What is shown: it is simulated time. A test program with the original 26 functions, taking no simulated time, gives the same 12 ride pictures as the new program. Where time enters the ride was not looked for.
 - All libgs functions that the game calls are native now. Next in stage 2: disc reading, memory card; then movies and sound.
 
+### 219. Disc image picker, program read from the image, loading can be skipped
+- New `port/disc.c`. The image is CB2_DISC, a file dropped on the exe, the one in `cb2.ini`, the one in `original_rom/`, or what the player picks in a file dialog (kept in `cb2.ini`, git-ignored). `.cue` and raw `.bin` work; a plain 2048-byte `.iso` is refused, because it lacks the movie data.
+- The program SCUS_943.58 comes from the image and its checksum is tested; the PC build no longer needs `disc/` to run.
+- Saves and settings are looked for in the current folder, then beside the exe and up to 3 folders above, so the exe can be started from anywhere.
+- Start, circle or cross during loading finishes the file reading at 100 sectors a picture; without a press nothing changes (the player wants to read the loading screens). The window title says so after a second. Movies are not touched: only reads that go to the game's own file loader are.
+- Found: loading was never PS1 speed. One sector was handed over per vertical blank, 60 a second, not 150. Left as it is.
+- comdlg32 is loaded only when the dialog opens: linked normally, its DLLs took the address of the game's stack.
+- Checked: start from the repository and from another folder, .cue, dropped file, cb2.ini, music track, text file and missing file (refused with a reason); the dialog opens in an empty folder. Free ride: loading took 1049 frames, with a press after 190 frames 204; the race that follows is normal. Not checked: picking a file by hand, the loading screens of the other events.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.

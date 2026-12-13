@@ -32,8 +32,10 @@ This repository contains **no game data**. You need your own copy of the game.
 ## Native port (Windows)
 
 Needs the matching build's ELFs (`make`, see Setup) and a clang that targets Windows
-(llvm-mingw). Build with `sh port/build.sh`, then run `build/port/cb2.exe` from the
-repository folder; it reads `disc/SCUS_943.58` and the BIN in `original_rom/`.
+(llvm-mingw). Build with `sh port/build.sh`, then run `build/port/cb2.exe`.
+It needs only your own disc image of the US version (`.cue`, or the raw `.bin` of track 1): it takes
+the one in `original_rom/`, or asks for it once and keeps the answer in `cb2.ini`. You can also drop
+the image on the exe. Start, circle or cross during a loading screen skips the wait.
 
 Keys: arrows = d-pad, Z = cross, X = circle, A = square, S = triangle,
 Enter = Start (also skips the intro movie), Space = Select, Q/W = L1/R1, 1/2 = L2/R2, Esc = quit.

@@ -350,25 +350,18 @@ u32 rt_c_to_guest(u32 addr, const u32 *args)
 }
 
 /* ---- start-up ------------------------------------------------------------- */
-static int load_exe(const char *path, u32 *pc, u32 *gp, u32 *sp)
+extern u8 disc_exe[]; /* disc.c: the game's program, from the disc image */
+int disc_start(const char *dropped);
+
+static void load_exe(u32 *pc, u32 *gp, u32 *sp)
 {
-    FILE *f = fopen(path, "rb");
-    u8 hdr[0x800];
-    if (!f)
-        return 0;
-    if (fread(hdr, 1, sizeof hdr, f) != sizeof hdr || memcmp(hdr, "PS-X EXE", 8)) {
-        fclose(f);
-        return 0;
-    }
     u32 t_addr, t_size;
-    memcpy(pc, hdr + 0x10, 4);
-    memcpy(gp, hdr + 0x14, 4);
-    memcpy(&t_addr, hdr + 0x18, 4);
-    memcpy(&t_size, hdr + 0x1C, 4);
-    memcpy(sp, hdr + 0x30, 4);
-    size_t got = fread(rt_ram + (t_addr & (RAM_SIZE - 1)), 1, t_size, f);
-    fclose(f);
-    return got == t_size;
+    memcpy(pc, disc_exe + 0x10, 4);
+    memcpy(gp, disc_exe + 0x14, 4);
+    memcpy(&t_addr, disc_exe + 0x18, 4);
+    memcpy(&t_size, disc_exe + 0x1C, 4);
+    memcpy(sp, disc_exe + 0x30, 4);
+    memcpy(rt_ram + (t_addr & (RAM_SIZE - 1)), disc_exe + 0x800, t_size);
 }
 
 /* ---- memory map and stack (see runtime.h) ---------------------------------- */
@@ -386,26 +379,30 @@ static void map_memory(void)
     }
 }
 
-static int main_argc;
-static char **main_argv;
 static int main_result;
-static int game_main(int argc, char **argv);
+static int game_main(void);
 
 static void game_main_thunk(void)
 {
-    main_result = game_main(main_argc, main_argv);
+    main_result = game_main();
 }
 
 /* run f on a stack at 0x6F000000 (inside the PC-memory window) */
-static void run_on_host_stack(void (*f)(void))
+enum { STACK = 16 << 20 };
+static u8 *host_stack;
+
+static void alloc_host_stack(void)
 {
-    enum { STACK = 16 << 20 };
-    u8 *stk = VirtualAlloc((void *)0x6E000000u, STACK, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE);
-    if (!stk) {
+    host_stack = VirtualAlloc((void *)0x6E000000u, STACK, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE);
+    if (!host_stack) {
         fprintf(stderr, "cannot allocate the stack at 0x6E000000\n");
         exit(1);
     }
-    u8 *top = stk + STACK - 64;
+}
+
+static void run_on_host_stack(void (*f)(void))
+{
+    u8 *top = host_stack + STACK - 64;
     __asm__ volatile("movl %%esp, %%esi\n\t"
                      "movl %0, %%esp\n\t"
                      "calll *%1\n\t"
@@ -464,36 +461,32 @@ int main(int argc, char **argv)
     SetUnhandledExceptionFilter(on_crash);
     AddVectoredExceptionHandler(1, on_guest_jump);
     map_memory();
-    main_argc = argc;
-    main_argv = argv;
+    alloc_host_stack(); /* before disc_start: the file dialog loads many DLLs */
+    if (!disc_start(argc > 1 ? argv[1] : NULL))
+        return 1;
     run_on_host_stack(game_main_thunk);
     return main_result;
 }
 
-static int game_main(int argc, char **argv)
+static int game_main(void)
 {
     static CPU cpu;
     CPU *c = &cpu;
     rt_cpu = c;
     u32 pc, gp, sp;
-    const char *exe = argc > 1 ? argv[1] : "disc/SCUS_943.58";
     if (getenv("CB2_WATCH"))
         rt_watch = (u32)strtoul(getenv("CB2_WATCH"), NULL, 16) & 0x1FFFFC;
     if (getenv("CB2_VERBOSE"))
         rt_verbose = atoi(getenv("CB2_VERBOSE"));
 
-    if (!load_exe(exe, &pc, &gp, &sp)) {
-        fprintf(stderr, "cannot load %s (run from the repository folder, with the game's "
-                        "files extracted to disc/)\n", exe);
-        return 1;
-    }
+    load_exe(&pc, &gp, &sp);
     void plat_init(void);
     plat_init();
     c->r[28] = gp;
     c->r[29] = sp ? sp : 0x801FFFF0;
     c->r[30] = c->r[29];
     c->r[31] = 0;
-    fprintf(stderr, "loaded %s, entry %08X (%s)\n", exe, pc, rt_func_name(pc));
+    fprintf(stderr, "entry %08X (%s)\n", pc, rt_func_name(pc));
     rt_call(c, pc);
     fprintf(stderr, "game returned from its entry point\n");
     rt_dump_trace();

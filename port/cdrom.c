@@ -33,24 +33,14 @@ static int tobcd(int v)
     return ((v / 10) << 4) | (v % 10);
 }
 
-static void open_disc(void)
+void cd_set_image(FILE *f) /* disc.c has opened and checked it */
 {
-    const char *path = getenv("CB2_DISC");
-    if (disc)
-        return;
-    if (!path)
-        path = "original_rom/Cool Boarders 2 (Track 01).bin";
-    disc = fopen(path, "rb");
-    if (!disc) {
-        fprintf(stderr, "cannot open the disc image %s (set CB2_DISC)\n", path);
-        exit(1);
-    }
+    disc = f;
 }
 
 static int read_raw(u32 lba, u8 *out)
 {
-    open_disc();
-    if (lba < 150 || fseek(disc, (long)(lba - 150) * RAW, SEEK_SET))
+    if (!disc || lba < 150 || fseek(disc, (long)(lba - 150) * RAW, SEEK_SET))
         return 0;
     return fread(out, 1, RAW, disc) == RAW;
 }
@@ -98,7 +88,7 @@ static int iso_find(const char *path, u32 *lba, u32 *size)
     u8 pvd[2048];
     char part[64];
     int is_dir = 1;
-    if (!read_data(150 + 16, pvd))
+    if (!read_data(150 + 16, pvd) || memcmp(pvd + 1, "CD001", 5))
         return 0;
     memcpy(lba, pvd + 156 + 2, 4);
     memcpy(size, pvd + 156 + 10, 4);
@@ -121,6 +111,20 @@ static int iso_find(const char *path, u32 *lba, u32 *size)
     return 1;
 }
 
+int cd_read_file(const char *name, u8 *out, u32 max) /* the size, or -1 */
+{
+    u32 lba, size;
+    u8 buf[2048];
+    if (!iso_find(name, &lba, &size) || size > max)
+        return -1;
+    for (u32 i = 0; i < size; i += 2048) {
+        if (!read_data(lba + i / 2048, buf))
+            return -1;
+        memcpy(out + i, buf, size - i < 2048 ? size - i : 2048);
+    }
+    return (int)size;
+}
+
 /* ---- libcd ---------------------------------------------------------------- */
 static void lba_to_loc(u32 lba, u32 addr)
 {
@@ -137,7 +141,6 @@ static u32 loc_to_lba(u32 addr)
 
 void ovr_CdInit(CPU *c)
 {
-    open_disc();
     c->r[2] = 1;
 }
 
@@ -373,8 +376,45 @@ void ovr_CdStatus(CPU *c)
 
 /* The "sector ready" interrupt (hw.c calls this when the next sector is due):
    hand one sector to the ready callback. A 2x drive gives 150 sectors a second.
-   CB2_FASTCD=n makes loading n times faster. */
+   CB2_FASTCD=n makes everything n times faster. While the game loads, a button press
+   makes the rest of it fast (the loading screens stay readable without one). */
 extern u64 rt_cycles, rt_next_sector;
+void rt_time_changed(void);
+
+#define SKIP_SPEED 40
+void gm_func_800140A0(void);       /* src/game.c: the file loader's callback; movies use others */
+extern u16 rt_pad_buttons;         /* active low */
+static int skip, load_frames, idle_frames = 1000;
+
+static int file_loading(void)
+{
+    return reading && ready_cb == (u32)(uintptr_t)gm_func_800140A0;
+}
+
+int cd_loading(void) /* long enough to tell the player about the button; 2 = being skipped */
+{
+    return load_frames < 60 ? 0 : skip ? 2 : 1;
+}
+
+void cd_frame(void) /* every vertical blank */
+{
+    static u16 old = 0xFFFF;
+    u16 now = rt_pad_buttons, pressed = old & ~now;
+    old = now;
+    idle_frames = file_loading() ? 0 : idle_frames + 1;
+    static u32 frame;
+    frame++;
+    if (rt_verbose && idle_frames == 31)
+        fprintf(stderr, "loading ended before frame %u, after %d frames%s\n", frame - 30, load_frames - 30, skip ? " (skipped)" : "");
+    if (idle_frames > 30) { /* between two files there are a few frames */
+        skip = load_frames = 0;
+        return;
+    }
+    if (++load_frames > 10 && !skip && (pressed & (1 << 3 | 1 << 13 | 1 << 14))) { /* start, circle, cross */
+        skip = 1;
+        schedule_next();
+    }
+}
 
 static void schedule_next(void)
 {
@@ -386,15 +426,13 @@ static void schedule_next(void)
             speedup = 1;
     }
     u32 per_sec = (cd_mode & 0x80) ? 150 : 75;
-    rt_next_sector = reading ? rt_cycles + 33868800u / per_sec / speedup : ~0ull;
-    {
-        void rt_time_changed(void);
-        rt_time_changed();
-    }
+    rt_next_sector = reading ? rt_cycles + 33868800u / per_sec / (skip && file_loading() ? SKIP_SPEED : speedup) : ~0ull;
+    rt_time_changed();
 }
 
 void cd_sector_irq(CPU *c)
 {
+    u64 due = rt_next_sector;
     for (;;) {
         if (!reading || !read_raw(cur_lba, sector)) {
             reading = 0;
@@ -422,4 +460,10 @@ void cd_sector_irq(CPU *c)
         break;
     }
     schedule_next();
+    /* Counted from now, a game that waits for the vertical blank gets one sector per picture.
+       That is slower than a PS1 (2.5), but leaves time to read the loading screens. */
+    if (skip && file_loading()) {
+        rt_next_sector = due + 33868800u / 150 / SKIP_SPEED;
+        rt_time_changed();
+    }
 }

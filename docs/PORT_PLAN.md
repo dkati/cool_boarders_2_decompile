@@ -101,8 +101,9 @@ movie player or two-player mode is C. Those three wait for the end; until then
 the recompiler covers them and the PsyQ libraries. Stage 2 has begun: libgpu's
 system functions are native (step 210, port/libgpu.c), and so are
 all libgte functions the game calls (steps 214 to 216, port/libgte.c) and
-all libgs functions it calls (steps 217 and 218, port/libgs.c). Next: disc
-reading and the memory card.
+all libgs functions it calls (steps 217 and 218, port/libgs.c). Disc
+reading and the memory card had PC versions already; the program now also comes
+from the disc image (step 219). Next: what is left of libapi, libetc and libc.
 
 Stages, each leaving the game playable:
 
