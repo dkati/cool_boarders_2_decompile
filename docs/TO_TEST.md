@@ -4,12 +4,12 @@ Changes that compile and pass the automatic checks, but that nobody has played y
 `build/port64/cb2.exe`, the 64-bit program. If something is wrong, try the same in `build/port/cb2.exe`, the 32-bit
 one. If the game stops, keep `crash_log.txt`. Delete a line here when it works.
 
-## The arrow over the rider (2026-12-13)
+## After the crash in free ride (2026-12-13)
 
-Its place was missing in the 64-bit game, which ended the game as soon as a ride began. Fixed, not played yet.
+Fixed, and played in free ride: it starts, and the arrow over the rider works. These two had the same fault:
 
-- [ ] Competition and the races against others begin (free ride does, played); when you are slow, the arrow grows over the rider
-  and points down the course
+- [ ] The competition's race against the others starts, with the arrow
+- [ ] The combined event starts, with the arrow
 
 ## The workshop (2026-12-13)
 
@@ -99,8 +99,8 @@ Widescreen (full screen or a wide window, F8 turns it on and off):
 
 ## Two players on one PC (2026-12-13)
 
-The last 24 functions were converted PS1 code until now, and there was no second controller. Nobody has played this
-mode in the new version. Try it in `build/port64/cb2.exe`.
+The last 24 functions were converted PS1 code until now, and there was no second controller. The mode
+has been played once and works; these are the details.
 
 Controllers:
 
@@ -145,14 +145,14 @@ The window is the workshop's Music tab now.
 
 ## Board editor (2026-12-13)
 
-The editor's files, picture import and window were tried on their own, its boards never in the game.
+An own board has been ridden in the game and works; these are the details.
 
 The options in the game:
 
 - [ ] There is no board editor any more; the name is at its place, with the four letters below it
 - [ ] Up, down, left and right reach sound, name, records and auto save, and each opens what it should
 
-The editor (`build/editor/cb2workshop.exe, tab Boards`):
+The editor (`cb2workshop.exe`, tab Boards):
 
 - [ ] Drawing with every tool, pen sizes, Shift, taking a colour with the right button, undo and redo
 - [ ] Import a photo: move, wheel, quarter turn, the four places, with and without mixed dots
