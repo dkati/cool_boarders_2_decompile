@@ -10,12 +10,12 @@ extern s32 s_comb_8006A230();
    the trick in each of the two hands (strongest one 1.5x), distance to
    the last mark, the power bar, and the lean/turn input. */
 s32 s_bp_80068BA0(u8 *r, u8 *v) {
-    u8 *in = r + 0x734;
-    s32 *pos = (s32 *)(r + 0x2C);
+    u8 *in = r + RIDER_FALL_KIND;
+    s32 *pos = (s32 *)(r + RIDER_POS);
     s32 d, i, k, s, dx, dz, pct;
 
-    if (*(s32 *)(r + 0x748) != 0) {
-        d = ((*(s16 *)(r + 0x1DA) - ratan2(*(s32 *)(r + RO(0x48E8)), *(s32 *)(r + RO(0x48E8) + 8))) << 20) >> 20;
+    if (*(s32 *)(r + RIDER_SPIN) != 0) {
+        d = ((*(s16 *)(r + RIDER_YAW) - ratan2(*(s32 *)(r + RIDER_VELOCITY), *(s32 *)(r + RIDER_VELOCITY + 8))) << 20) >> 20;
         if (d < 0) {
             d = -d;
         }
@@ -27,14 +27,14 @@ s32 s_bp_80068BA0(u8 *r, u8 *v) {
         v[6] = 0;
     }
     for (i = 0; i < 2; i++) {
-        s = *(s16 *)(r + RO(0xC44) + i * 4);
+        s = *(s16 *)(r + RIDER_TRICKS + 0x2 + i * 4);
         if (s == 0) {
-            s = *(s16 *)(r + RO(0xC42) + i * 4);
+            s = *(s16 *)(r + RIDER_TRICKS + i * 4);
         }
         *(s16 *)(v + 0x1C + i * 2) = -1;
         if (s >= 0) {
             for (k = 0; k < 13; k++) {
-                if (s == *(s16 *)(r + RO(0x896) + k * 0x48)) {
+                if (s == *(s16 *)(r + RIDER_COMMANDS + 0x6 + k * 0x48)) {
                     *(s16 *)(v + 0x1C + i * 2) = k;
                     break;
                 }
@@ -51,7 +51,7 @@ s32 s_bp_80068BA0(u8 *r, u8 *v) {
     dx = pos[0] - *(s32 *)(v + 0x28);
     dz = pos[2] - *(s32 *)(v + 0x2C);
     *(u16 *)(v + 0x10) = (u32)SquareRoot0(dx * dx + dz * dz) >> 8;
-    pct = *(s32 *)(v + 0x18) * 100 / *(s32 *)(r + 0x6DC + 0x20);
+    pct = *(s32 *)(v + 0x18) * 100 / *(s32 *)(r + RIDER_BOARD + 0x20);
     if (pct < 50) {
         k = pct / 10;
     } else {

@@ -13,19 +13,19 @@ INCLUDE_ASM(OVL_ASM_DIR, ovl_sbc2_entry);
 
 #include "ovl/shared/s_comb_8005AEA4.c"
 
-#include "ovl/shared/s_comb_8005AF30__sbc2.c"
+#include "ovl/shared/Race_SetUp__sbc2.c"
 
-#include "ovl/shared/s_bp_8005B4A4.c"
+#include "ovl/shared/Race_Alloc.c"
 
-#include "ovl/shared/s_comb_8005B808.c"
+#include "ovl/shared/Race_Free.c"
 
-#include "ovl/shared/s_comb_8005B8D0.c"
+#include "ovl/shared/Race_StartFrame.c"
 
 #include "ovl/shared/s_comb_8005B968.c"
 
-#include "ovl/shared/s_comb_8005B9C0.c"
+#include "ovl/shared/RaceClock_Start.c"
 
-#include "ovl/shared/s_comb_8005B9E4.c"
+#include "ovl/shared/RaceClock_Step.c"
 
 #include "ovl/shared/s_comb_8005BA08.c"
 
@@ -35,11 +35,11 @@ INCLUDE_ASM(OVL_ASM_DIR, ovl_sbc2_entry);
 
 #include "ovl/shared/s_comb_8005BBD8.c"
 
-#include "ovl/shared/s_bp_8005BCE0.c"
+#include "ovl/shared/Race_Loop.c"
 
-#include "ovl/shared/s_comb_8005D774.c"
+#include "ovl/shared/Race_DrawFrame.c"
 
-#include "ovl/shared/s_comb_8005D910.c"
+#include "ovl/shared/Rider_DrawView.c"
 
 #include "ovl/shared/s_comb_8005DE24.c"
 
@@ -49,7 +49,7 @@ INCLUDE_ASM(OVL_ASM_DIR, ovl_sbc2_entry);
 
 #include "ovl/shared/s_comb_8005E0D8.c"
 
-#include "ovl/shared/s_bp_8005E0E0.c"
+#include "ovl/shared/Rider_Draw2.c"
 
 #include "ovl/shared/s_comb_8005E9E0.c"
 
@@ -57,9 +57,9 @@ INCLUDE_ASM(OVL_ASM_DIR, ovl_sbc2_entry);
 
 #include "ovl/shared/s_comb_8005EC58.c"
 
-#include "ovl/shared/s_bp_8005E6C0.c"
+#include "ovl/shared/Rider_RefreshParts2.c"
 
-#include "ovl/shared/s_bp_8005E700.c"
+#include "ovl/shared/Rider_UpdateBoardSound2.c"
 
 #include "ovl/shared/s_omt_8005E874.c"
 
@@ -84,26 +84,26 @@ typedef struct {
     u8 rest[0x1288 - 0x6C];
 } Racer;
 
-extern u8 D_80091054[];      /* Racer[8] */
-extern u8 D_80091020[];      /* how far away each rider is, in triangles */
-extern u8 D_80091027;        /* who is in each place, from [1] */
-extern u8 *D_80091030;       /* s16 per place: % by which the others slow down (or hurry, below 0) */
-extern u8 *D_8009A540;       /* the places where the course forks: triangle, next, other way (s16) */
-extern s32 D_8009A544;       /* how many */
-extern s32 sd_comb_8009FFB0; /* frames since the start */
-extern u8 *sd_comb_800A5B10[3];
-extern s32 sd_comb_800A5AE8;
+extern u8 g_Racers[];      /* Racer[8] */
+extern u8 g_RacerDistance[];      /* how far away each rider is, in triangles */
+extern u8 g_RacerInPlace;        /* who is in each place, from [1] */
+extern u8 *g_PlacePace;       /* s16 per place: % by which the others slow down (or hurry, below 0) */
+extern u8 *g_Forks;       /* the places where the course forks: triangle, next, other way (s16) */
+extern s32 g_ForkCount;       /* how many */
+extern s32 g_RaceClock; /* frames since the start */
+extern u8 *g_Riders[3];
+extern s32 g_CoursePieces;
 extern S8005FBB0 *sd_sbc1_80090BFC; /* the championship */
-#define RACERS ((Racer *)D_80091054)
-#define RECORD(r) (*(Racer **)((r) + 0x4928))
+#define RACERS ((Racer *)g_Racers)
+#define RECORD(r) (*(Racer **)((r) + RIDER_START))
 
 #ifdef NON_MATCHING
 /* The player's place in the race, 1 to 8 */
-s32 func_8005F26C(void) {
-    return *(s16 *)(sd_comb_800A5B10[0] + 0x4924);
+s32 Racers_PlayersPlace(void) {
+    return *(s16 *)(g_Riders[0] + 0x4924);
 }
 #else
-INCLUDE_ASM(OVL_ASM_DIR, func_8005F26C);
+INCLUDE_ASM(OVL_ASM_DIR, Racers_PlayersPlace);
 #endif
 
 extern s16 D_8008E7F0; /* frames until the announcer may talk about places again */
@@ -117,11 +117,11 @@ extern int rand();
    course; on the same triangle who gets to the next one first. Two full riders
    on one triangle: who is ahead in the direction of the course. Then the
    announcer may talk about a place won or lost. */
-void s_bp_8005EA24(void) {
+void Race_SetPlaces2(void) {
     s32 tri[8], rank[8], tri1[8], delay[8], time[8], time1[8], left[8], order[8], full[3], prog[8];
     Racer *racer = RACERS;
     s32 before = racer[0].place;
-    s32 course = sd_comb_800A5D5C->unk14;
+    s32 course = g_Race->course;
     s32 i, j, k, n, a, best, p, t, d, l, x;
     u8 *ri, *rj, *c0, *c1;
 
@@ -136,7 +136,7 @@ void s_bp_8005EA24(void) {
             delay[i] = -1;
         }
         for (k = 0; k < 3; k++) {
-            if (RECORD(sd_comb_800A5B10[k]) == &racer[i]) {
+            if (RECORD(g_Riders[k]) == &racer[i]) {
                 full[k] = i;
             }
         }
@@ -186,11 +186,11 @@ void s_bp_8005EA24(void) {
             ri = NULL;
             rj = NULL;
             for (k = 0; k < 3; k++) {
-                if (RECORD(sd_comb_800A5B10[k])->delay < 0) {
+                if (RECORD(g_Riders[k])->delay < 0) {
                     if (full[k] == i) {
-                        ri = sd_comb_800A5B10[k];
+                        ri = g_Riders[k];
                     } else if (full[k] == j) {
-                        rj = sd_comb_800A5B10[k];
+                        rj = g_Riders[k];
                     }
                 }
             }
@@ -198,14 +198,14 @@ void s_bp_8005EA24(void) {
                 continue;
             }
             n = tri[i];
-            c0 = (u8 *)(sd_comb_800A5AE8 + n * 0x38);
+            c0 = (u8 *)(g_CoursePieces + n * 0x38);
             for (k = 0; k < 3; k++) {
                 x = ((s16 *)(c0 + 0xC))[k];
                 if (n < x) {
                     n = x;
                 }
             }
-            c1 = (u8 *)(sd_comb_800A5AE8 + n * 0x38);
+            c1 = (u8 *)(g_CoursePieces + n * 0x38);
             a = ratan2(*(s32 *)(rj + 0x84) - *(s32 *)(ri + 0x84), *(s32 *)(rj + 0x8C) - *(s32 *)(ri + 0x8C));
             a -= ratan2(*(s32 *)(c1 + 0) - *(s32 *)(c0 + 0), *(s32 *)(c1 + 8) - *(s32 *)(c0 + 8));
             a = (a << 20) >> 20;
@@ -219,13 +219,13 @@ void s_bp_8005EA24(void) {
     for (i = 0; i < 8; i++) {
         racer[i].place = rank[i];
         for (k = 0; k < 3; k++) {
-            if (RECORD(sd_comb_800A5B10[k]) == &racer[i]) {
-                *(s16 *)(sd_comb_800A5B10[k] + 0x4924) = rank[i];
+            if (RECORD(g_Riders[k]) == &racer[i]) {
+                *(s16 *)(g_Riders[k] + 0x4924) = rank[i];
             }
         }
     }
     for (i = 0; i < 8; i++) {
-        (&D_80091027)[rank[i]] = i;
+        (&g_RacerInPlace)[rank[i]] = i;
     }
     if (racer[0].delay < 0) {
         if (Voices_AreSilent(0x20000) == -1 && racer[0].place != before && D_8008E7F0 == 0) {
@@ -238,32 +238,32 @@ void s_bp_8005EA24(void) {
     }
 }
 #else
-INCLUDE_ASM(OVL_ASM_DIR, s_bp_8005EA24);
+INCLUDE_ASM(OVL_ASM_DIR, Race_SetPlaces2);
 #endif
 
-#include "ovl/shared/s_comb_8005F7EC.c"
+#include "ovl/shared/Race_BumpRiders.c"
 
-#include "ovl/shared/s_comb_8005FB48.c"
+#include "ovl/shared/Race_MeasureSpeeds.c"
 
 #include "ovl/shared/s_comb_8005FC1C.c"
 
-#include "ovl/shared/s_bp_8005F158.c"
+#include "ovl/shared/Rider_Restart2.c"
 
-#include "ovl/shared/s_comb_8006009C.c"
+#include "ovl/shared/Figure_PlaceAt.c"
 
-#include "ovl/shared/s_bp_8005F5BC__sbc2.c"
+#include "ovl/shared/Rider_PassCheckpoint2__sbc2.c"
 
 extern s16 *D_8008E7A8[];    /* per course: its length in triangles, for both ways */
-extern void func_80060C58();
-extern void func_8006094C();
+extern void Racers_Replace();
+extern void Racers_PickNeighbours();
 
 #ifdef NON_MATCHING
 /* The triangle after this one; where the course forks, path takes the other way */
 static s32 _racer_next(s32 tri, s32 path) {
-    s16 *fork = (s16 *)D_8009A540;
+    s16 *fork = (s16 *)g_Forks;
     s32 i;
 
-    for (i = 0; i < D_8009A544; i++, fork += 4) {
+    for (i = 0; i < g_ForkCount; i++, fork += 4) {
         if (tri == fork[0]) {
             return fork[2] < 0 || path == 0 ? fork[1] : fork[2];
         }
@@ -273,12 +273,12 @@ static s32 _racer_next(s32 tri, s32 path) {
 
 /* One frame of the race for all 8 riders. Those that are full riders are only
    copied (unless alone == -1: then everybody moves in the short form). */
-void func_800603F0(s32 paused, s32 alone) {
+void Racers_Move(s32 paused, s32 alone) {
     Racer *racer = RACERS;
-    u8 *me = sd_comb_800A5B10[0];
+    u8 *me = g_Riders[0];
     s32 place = *(s16 *)(me + 0x4924);
     s32 tri = *(s16 *)(me + 0x3C);
-    s32 help = ((s16 *)D_80091030)[place - 1];
+    s32 help = ((s16 *)g_PlacePace)[place - 1];
     s32 full[4];
     s32 i, k, n, add, count;
     u32 total;
@@ -297,20 +297,20 @@ void func_800603F0(s32 paused, s32 alone) {
             total -= total * -help / 100;
             add = -1;
         }
-        w->pace = (s32)(total * 30 / (u32)D_8008E7A8[sd_comb_800A5D5C->unk14][w->path]) / 1000 + add;
+        w->pace = (s32)(total * 30 / (u32)D_8008E7A8[g_Race->course][w->path]) / 1000 + add;
     }
     if (alone == 0) {
         for (k = 0; k < 3; k++) {
-            r = sd_comb_800A5B10[k];
+            r = g_Riders[k];
             w = RECORD(r);
             w->tri = *(s16 *)(r + 0x3C);
             w->count = w->pace / 2;
-            w->place = *(s16 *)(r + 0x4924);
+            w->place = *(s16 *)(r + RIDER_PLACE);
             full[k] = w->who;
             if ((w->time == 0 || (w->tri >= w->end && w->time < 0)) && (racer[0].time < 0 || k == 0)) {
-                w->time = sd_comb_8009FFB0;
-                if (k == 0 && *(s16 *)(r + 0xCBE) == 3) {
-                    *(s16 *)(r + 0xCBE) = 4;
+                w->time = g_RaceClock;
+                if (k == 0 && *(s16 *)(r + RIDER_CHECKPOINT) == 3) {
+                    *(s16 *)(r + RIDER_CHECKPOINT) = 4;
                 }
             }
         }
@@ -322,8 +322,8 @@ void func_800603F0(s32 paused, s32 alone) {
         }
         if (w->delay >= 0) {
             w->delay--;
-        } else if (sd_comb_8009FFB0 < 0 && w->place == 1) {
-            sd_comb_8009FFB0 = 0;
+        } else if (g_RaceClock < 0 && w->place == 1) {
+            g_RaceClock = 0;
         }
         if (alone == 0) {
             for (k = 0; k < 3; k++) {
@@ -339,7 +339,7 @@ void func_800603F0(s32 paused, s32 alone) {
             continue;
         }
         count = w->count;
-        if (alone == 0 && D_80091020[w->who] < 3) { /* too near to be seen missing: put him elsewhere */
+        if (alone == 0 && g_RacerDistance[w->who] < 3) { /* too near to be seen missing: put him elsewhere */
             if (w->place < place) {
                 n = tri + 3;
                 if (w->end < n) {
@@ -363,7 +363,7 @@ void func_800603F0(s32 paused, s32 alone) {
             n = _racer_next(w->tri, w->path);
             if (n >= w->end) {
                 if (w->time <= 0) {
-                    w->time = sd_comb_8009FFB0;
+                    w->time = g_RaceClock;
                 }
                 n = w->end;
             }
@@ -374,21 +374,21 @@ void func_800603F0(s32 paused, s32 alone) {
         }
     }
     if (racer[0].delay < 0) {
-        func_80060C58();
+        Racers_Replace();
     } else {
-        func_8006094C();
+        Racers_PickNeighbours();
     }
 }
 #else
-INCLUDE_ASM(OVL_ASM_DIR, func_800603F0);
+INCLUDE_ASM(OVL_ASM_DIR, Racers_Move);
 #endif
 
-extern void s_bp_8005F158(u8 *r, u8 *rec, s32 reset, s32 from);
+extern void Rider_Restart2(u8 *r, u8 *rec, s32 reset, s32 from);
 
 #ifdef NON_MATCHING
 /* Before the start: give the two other full riders to the neighbours of the
    rider whose turn it is, keeping those that are there already */
-void func_8006094C(void) {
+void Racers_PickNeighbours(void) {
     Racer *racer = RACERS;
     Racer *want[2] = {NULL, NULL};
     s32 slot[2] = {-1, -1};
@@ -419,7 +419,7 @@ void func_8006094C(void) {
             n = 0;
             for (k = 0; k < 3 && n < 2 && i + k < 8; k++) {
                 w = &racer[order[i + k]];
-                if (w != RECORD(sd_comb_800A5B10[0])) {
+                if (w != RECORD(g_Riders[0])) {
                     want[n] = w;
                     slot[n++] = order[i + k];
                 }
@@ -429,7 +429,7 @@ void func_8006094C(void) {
     }
     for (k = 1; k < 3; k++) {
         for (i = 0; i < 2; i++) {
-            if (want[i] == RECORD(sd_comb_800A5B10[k])) {
+            if (want[i] == RECORD(g_Riders[k])) {
                 if (k != i + 1) {
                     n = slot[0], slot[0] = slot[1], slot[1] = n;
                     w = want[0], want[0] = want[1], want[1] = w;
@@ -439,21 +439,21 @@ void func_8006094C(void) {
         }
     }
     for (k = 1; k < 3; k++) {
-        if (slot[k - 1] >= 0 && want[k - 1] != RECORD(sd_comb_800A5B10[k])) {
-            s_bp_8005F158(sd_comb_800A5B10[k], (u8 *)want[k - 1], -1, 0);
+        if (slot[k - 1] >= 0 && want[k - 1] != RECORD(g_Riders[k])) {
+            Rider_Restart2(g_Riders[k], (u8 *)want[k - 1], -1, 0);
         }
     }
 }
 #else
-INCLUDE_ASM(OVL_ASM_DIR, func_8006094C);
+INCLUDE_ASM(OVL_ASM_DIR, Racers_PickNeighbours);
 #endif
 
-extern void func_80060EB4();
+extern void Racers_TakeNearest();
 
 #ifdef NON_MATCHING
 /* In the race: when one of the two other full riders is far away, or finished
    a second ago, let him be somebody else */
-void func_80060C58(void) {
+void Racers_Replace(void) {
     s32 other[2];
     s32 i, k, n, who, done;
     Racer *w;
@@ -461,22 +461,22 @@ void func_80060C58(void) {
     for (i = 1; i < 3; i++) {
         n = 0;
         for (k = 0; k < 3; k++) {
-            w = RECORD(sd_comb_800A5B10[k]);
+            w = RECORD(g_Riders[k]);
             if (k == i) {
                 who = w->who;
             } else {
                 other[n++] = w->who;
             }
         }
-        w = RECORD(sd_comb_800A5B10[i]);
-        done = w->time >= 0 && sd_comb_8009FFB0 - w->time >= 31;
-        if (done || D_80091020[who] >= 3) {
-            func_80060EB4(sd_comb_800A5B10[i], other[0], other[1], done ? -1 : 0);
+        w = RECORD(g_Riders[i]);
+        done = w->time >= 0 && g_RaceClock - w->time >= 31;
+        if (done || g_RacerDistance[who] >= 3) {
+            Racers_TakeNearest(g_Riders[i], other[0], other[1], done ? -1 : 0);
         }
     }
 }
 #else
-INCLUDE_ASM(OVL_ASM_DIR, func_80060C58);
+INCLUDE_ASM(OVL_ASM_DIR, Racers_Replace);
 #endif
 
 #ifdef NON_MATCHING
@@ -491,40 +491,40 @@ static s32 _racer_worse(s32 me, s32 p, s32 best) {
 
 /* Let full rider r be the nearest rider who is still in the race and is not a
    or b (nothing calls this) */
-void func_80060D80(u8 *r, s32 a, s32 b) {
+void Racers_TakeNearestUnused(u8 *r, s32 a, s32 b) {
     Racer *racer = RACERS;
-    s32 me = RECORD(sd_comb_800A5B10[0])->place;
+    s32 me = RECORD(g_Riders[0])->place;
     s32 best = -1, far = 0x40, place = 8;
     s32 i, who;
 
     for (i = 0; i < 8; i++) {
         who = racer[i].who;
-        if (racer[i].time > 0 || who == a || who == b || far < D_80091020[who]) {
+        if (racer[i].time > 0 || who == a || who == b || far < g_RacerDistance[who]) {
             continue;
         }
-        if (D_80091020[who] == far && _racer_worse(me, racer[i].place, place)) {
+        if (g_RacerDistance[who] == far && _racer_worse(me, racer[i].place, place)) {
             continue;
         }
-        far = D_80091020[who];
+        far = g_RacerDistance[who];
         place = racer[i].place;
         best = i;
     }
     if (best >= 0 && RECORD(r) != &racer[best]) {
-        s_bp_8005F158(r, (u8 *)&racer[best], -1, -1);
+        Rider_Restart2(r, (u8 *)&racer[best], -1, -1);
     }
 }
 #else
-INCLUDE_ASM(OVL_ASM_DIR, func_80060D80);
+INCLUDE_ASM(OVL_ASM_DIR, Racers_TakeNearestUnused);
 #endif
 
 #ifdef NON_MATCHING
 /* Let full rider r be the nearest rider who is still in the race and is not a
    or b. One ahead of the player is put a triangle further. done: r finished;
    then the distance is counted from the player's triangle. */
-void func_80060EB4(u8 *r, s32 a, s32 b, s32 done) {
+void Racers_TakeNearest(u8 *r, s32 a, s32 b, s32 done) {
     Racer *racer = RACERS;
-    s32 me = RECORD(sd_comb_800A5B10[0])->place;
-    s32 tri = RECORD(sd_comb_800A5B10[0])->tri;
+    s32 me = RECORD(g_Riders[0])->place;
+    s32 tri = RECORD(g_Riders[0])->tri;
     s32 best = -1, place = 8;
     s32 far = done == 0 ? 0x40 : RECORD(r)->end;
     s32 i, who, d;
@@ -537,17 +537,17 @@ void func_80060EB4(u8 *r, s32 a, s32 b, s32 done) {
             continue;
         }
         if (done == 0) {
-            d = D_80091020[who];
+            d = g_RacerDistance[who];
         } else {
             d = w->tri - tri;
             if (d < 0) {
                 d = -d;
             }
         }
-        if (far < d || (D_80091020[who] == far && _racer_worse(me, w->place, place))) {
+        if (far < d || (g_RacerDistance[who] == far && _racer_worse(me, w->place, place))) {
             continue;
         }
-        far = D_80091020[who];
+        far = g_RacerDistance[who];
         place = w->place;
         best = i;
     }
@@ -556,31 +556,31 @@ void func_80060EB4(u8 *r, s32 a, s32 b, s32 done) {
         if (me < w->place) {
             w->tri = _racer_next(w->tri, w->path);
         }
-        if ((u32)(**(u16 **)(r + 0x6D8) - 3) >= 2) {
-            s_bp_8005F158(r, (u8 *)w, -1, -1);
+        if ((u32)(**(u16 **)(r + RIDER_CAMERA) - 3) >= 2) {
+            Rider_Restart2(r, (u8 *)w, -1, -1);
         }
     }
 }
 #else
-INCLUDE_ASM(OVL_ASM_DIR, func_80060EB4);
+INCLUDE_ASM(OVL_ASM_DIR, Racers_TakeNearest);
 #endif
 
-extern s32 func_80061274();
+extern s32 Racer_Time();
 
 #ifdef NON_MATCHING
 /* End of the race: let the others finish, then write everybody's time into the
    championship. state 5: the player finished too, else he has no time. */
-void func_80061130(s32 state) {
+void Racers_Finish(s32 state) {
     Racer *racer = RACERS;
     s32 place = racer[0].place;
-    s32 time = *(s32 *)(sd_comb_800A5B10[0] + 0xE24);
+    s32 time = *(s32 *)(g_Riders[0] + 0xE24);
     s32 i;
 
     do {
-        if (sd_comb_8009FFB0 >= 0) {
-            sd_comb_8009FFB0++;
+        if (g_RaceClock >= 0) {
+            g_RaceClock++;
         }
-        func_800603F0(0, -1);
+        Racers_Move(0, -1);
         for (i = 1; i < 8; i++) {
             if (racer[i].time <= 0) {
                 break;
@@ -591,17 +591,17 @@ void func_80061130(s32 state) {
         time = -1;
     }
     for (i = 0; i < 8; i++) {
-        sd_sbc1_80090BFC->e[racer[i].who].unk90 = i == 0 ? time : func_80061274(&racer[i], place, time);
+        sd_sbc1_80090BFC->e[racer[i].who].unk90 = i == 0 ? time : Racer_Time(&racer[i], place, time);
     }
 }
 #else
-INCLUDE_ASM(OVL_ASM_DIR, func_80061130);
+INCLUDE_ASM(OVL_ASM_DIR, Racers_Finish);
 #endif
 
 #ifdef NON_MATCHING
 /* A rider's time in ms: from the frame he finished (but not the player's time,
    mine), or else guessed from his place and the player's */
-s32 func_80061274(Racer *w, s32 place, s32 mine) {
+s32 Racer_Time(Racer *w, s32 place, s32 mine) {
     s32 t;
 
     if (w->time > 0) {
@@ -615,24 +615,24 @@ s32 func_80061274(Racer *w, s32 place, s32 mine) {
     return t + rand() % 2000 - 1000;
 }
 #else
-INCLUDE_ASM(OVL_ASM_DIR, func_80061274);
+INCLUDE_ASM(OVL_ASM_DIR, Racer_Time);
 #endif
 
 #ifdef NON_MATCHING
 /* Run the race until the player's start is 180 frames away */
-void func_80061364(void) {
+void Racers_RunAhead(void) {
     for (;;) {
-        func_800603F0(0, -1);
+        Racers_Move(0, -1);
         if (RACERS[0].delay == 180) {
             return;
         }
-        if (sd_comb_8009FFB0 >= 0) {
-            sd_comb_8009FFB0++;
+        if (g_RaceClock >= 0) {
+            g_RaceClock++;
         }
     }
 }
 #else
-INCLUDE_ASM(OVL_ASM_DIR, func_80061364);
+INCLUDE_ASM(OVL_ASM_DIR, Racers_RunAhead);
 #endif
 
 extern s16 D_80010CD4[]; /* points of each place */
@@ -642,8 +642,8 @@ extern s16 D_80010CD4[]; /* points of each place */
    there is returned (0 is the first) */
 s32 func_800613D0(s16 *out) {
     s32 points[8], order[8];
-    s32 races = *(s16 *)((u8 *)sd_comb_800A5D5C + 0x2A);
-    s32 me = sd_comb_800A5D5C->unk0;
+    s32 races = *(s16 *)((u8 *)g_Race + 0x2A);
+    s32 me = g_Race->rider;
     s32 place = 0;
     s32 i, k, best, who;
 
@@ -684,7 +684,7 @@ INCLUDE_ASM(OVL_ASM_DIR, func_800613D0);
 
 extern s16 D_8008D064[]; /* music of each rider */
 extern s16 D_8009B7D4[]; /* the first three of the championship */
-extern s32 sd_bp_8009D664; /* how the race ended */
+extern s32 g_RaceEnd; /* how the race ended */
 extern void RaceSound_LoadFiles();
 extern void Sound_PlayEffectOn();
 extern void SpuSetKey();
@@ -698,21 +698,21 @@ extern void s_sbc1_8005FBB0();
    screen (0xB: the last three races again), 0xC the end of all races, 0 the
    menu. need: the place that must be reached to go on. */
 s32 func_800615B0(s32 need, s32 *places, s32 *points) {
-    s32 last = *(s16 *)((u8 *)sd_comb_800A5D5C + 0x2A) - 1;
-    s32 me = sd_comb_800A5D5C->unk0;
+    s32 last = *(s16 *)((u8 *)g_Race + 0x2A) - 1;
+    s32 me = g_Race->rider;
     s32 next = 2;
     s32 res = -1;
     s32 i, k, first;
     S8005FBB0 *t;
 
-    if (sd_bp_8009D664 != 3) {
+    if (g_RaceEnd != 3) {
         RaceSound_LoadFiles(0x27, 0x28);
         Sound_PlayEffectOn(0xB9C, 0x800000, 2, 0xC0);
-        func_80061130(sd_bp_8009D664);
+        Racers_Finish(g_RaceEnd);
         func_80081D98(places, points, sd_sbc1_80090BFC, me);
         res = func_800820B8(1, sd_sbc1_80090BFC, me, need, places, points);
         if (sd_sbc1_80090BFC->unk0 >= last
-            && (need < 0 || (sd_bp_8009D664 == 5 && need >= RACERS[0].place - 1))) {
+            && (need < 0 || (g_RaceEnd == 5 && need >= RACERS[0].place - 1))) {
             next = 0xC;
         }
         if (next != 0xC) {
@@ -765,53 +765,53 @@ INCLUDE_ASM(OVL_ASM_DIR, func_800615B0);
 
 #include "ovl/shared/RaceSound_Resume.c"
 
-#include "ovl/shared/s_comb_8006076C.c"
+#include "ovl/shared/Rider_SetName.c"
 
-#include "ovl/shared/s_comb_800607B4.c"
+#include "ovl/shared/Camera_Clear.c"
 
-#include "ovl/shared/s_comb_800608D4.c"
+#include "ovl/shared/Camera_NextView.c"
 
-#include "ovl/shared/s_comb_80060940.c"
+#include "ovl/shared/Camera_SetView.c"
 
-#include "ovl/shared/s_comb_80060BD8.c"
+#include "ovl/shared/Camera_AddPoint.c"
 
-#include "ovl/shared/s_comb_80060C24.c"
+#include "ovl/shared/Camera_Smooth.c"
 
-#include "ovl/shared/s_bp_8005FE38.c"
+#include "ovl/shared/Camera_FollowClose2.c"
 
-#include "ovl/shared/s_bp_80060464.c"
+#include "ovl/shared/Camera_FollowFar2.c"
 
-#include "ovl/shared/s_bp_800607F0.c"
+#include "ovl/shared/Camera_FollowSteering2.c"
 
-#include "ovl/shared/s_comb_80061A64.c"
+#include "ovl/shared/Camera_SetOffset.c"
 
-#include "ovl/shared/s_comb_80061AB0.c"
+#include "ovl/shared/Camera_SetOffsetCopy.c"
 
-#include "ovl/shared/s_comb_80061AFC.c"
+#include "ovl/shared/Camera_LookAt.c"
 
-#include "ovl/shared/s_comb_80061B80.c"
+#include "ovl/shared/Camera_LookDown.c"
 
-#include "ovl/shared/s_bp_80060C44.c"
+#include "ovl/shared/Camera_MoveAtStart2.c"
 
-#include "ovl/shared/s_bp_80060E6C.c"
+#include "ovl/shared/Camera_Move.c"
 
-#include "ovl/shared/s_bp_800612DC.c"
+#include "ovl/shared/Rider_AddGravity2.c"
 
-#include "ovl/shared/s_bp_80061698.c"
+#include "ovl/shared/Rider_LimitSpeed2.c"
 
-#include "ovl/shared/s_bp_80061908.c"
+#include "ovl/shared/Rider_TurnSpeed2.c"
 
-#include "ovl/shared/s_bp_80061ABC.c"
+#include "ovl/shared/Rider_GetSlope2.c"
 
-#include "ovl/shared/s_bp_80061C24.c"
+#include "ovl/shared/Rider_JumpUp2.c"
 
-#include "ovl/shared/s_bp_80061C88.c"
+#include "ovl/shared/Rider_Push2.c"
 
-#include "ovl/shared/s_bp_80061E1C.c"
+#include "ovl/shared/Rider_PushCopy2.c"
 
-#include "ovl/shared/s_bp_80061FB0.c"
+#include "ovl/shared/Race_Run.c"
 
-#include "ovl/shared/s_comb_80063460.c"
+#include "ovl/shared/Race_Start.c"
 
 #include "ovl/shared/s_bp_8006268C__sbc2.c"
 
@@ -819,60 +819,60 @@ INCLUDE_ASM(OVL_ASM_DIR, func_800615B0);
 
 #include "ovl/shared/s_bp_80062D38.c"
 
-#include "ovl/shared/s_comb_80063DDC.c"
+#include "ovl/shared/Race_ClearFlags.c"
 
 #include "ovl/shared/s_comb_80063E24.c"
 
 #include "ovl/shared/s_comb_8006406C.c"
 
-#include "ovl/shared/s_comb_80064094.c"
+#include "ovl/shared/Camera_Init.c"
 
 #include "ovl/shared/s_bp_80063080.c"
 
-#include "ovl/shared/s_comb_80064418.c"
+#include "ovl/shared/Rider_PutAtStart.c"
 
-#include "ovl/shared/s_bp_80063510.c"
+#include "ovl/shared/Rider_FillStart2.c"
 
-#include "ovl/shared/s_bp_8006391C.c"
+#include "ovl/shared/Rider_ClearState2.c"
 
-#include "ovl/shared/s_comb_80064AC0.c"
+#include "ovl/shared/Rider_Init.c"
 
-#include "ovl/shared/s_comb_80065278__sbc2.c"
+#include "ovl/shared/Figure_Init__sbc2.c"
 
-#include "ovl/shared/s_comb_80065428.c"
+#include "ovl/shared/Figure_Start.c"
 
-#include "ovl/shared/s_comb_800654F0.c"
+#include "ovl/shared/Figure_TakeRoot.c"
 
-#include "ovl/shared/func_80066614.c"
+#include "ovl/shared/Rider_MirrorBoard.c"
 
-#include "ovl/shared/func_800666A4.c"
+#include "ovl/shared/Racer_LoadBoard.c"
 
 #include "ovl/shared/s_sbc2_8006684C.c"
 
 #include "ovl/shared/RaceSound_LoadFiles.c"
 
-#include "ovl/shared/s_comb_80065968.c"
+#include "ovl/shared/Figure_Play.c"
 
 void s_comb_80065BA0(s32 demo) {
 }
 
-#include "ovl/shared/s_comb_80065BA8.c"
+#include "ovl/shared/Board_SetSpeeds.c"
 
-#include "ovl/shared/s_comb_80065F5C.c"
+#include "ovl/shared/Rider_Move.c"
 
-#include "ovl/shared/s_bp_800685E4.c"
+#include "ovl/shared/Rider_SaveState2.c"
 
-#include "ovl/shared/s_bp_8006865C.c"
+#include "ovl/shared/Rider_LoadState2.c"
 
-#include "ovl/shared/s_bp_80068770.c"
+#include "ovl/shared/Rider_SetMatrices2.c"
 
-#include "ovl/shared/s_comb_80069ACC.c"
+#include "ovl/shared/Rider_PutOnGround.c"
 
 #include "ovl/shared/Voices_AreSilent.c"
 
 #include "ovl/shared/Speaker_Say.c"
 
-INCLUDE_ASM("asm/ovl/sbc2/nonmatchings/sbc2", s_omt_80068C64);
+INCLUDE_ASM("asm/ovl/sbc2/nonmatchings/sbc2", Rider_Cry2);
 
 #include "ovl/shared/s_bp_80068BA0.c"
 
@@ -882,15 +882,15 @@ INCLUDE_ASM("asm/ovl/sbc2/nonmatchings/sbc2", s_omt_80068C64);
 
 #include "ovl/shared/s_bp_80069028.c"
 
-#include "ovl/shared/s_comb_8006A4F8.c"
+#include "ovl/shared/Rider_WindSpins.c"
 
-#include "ovl/shared/s_comb_8006A740.c"
+#include "ovl/shared/Rider_WindSpin.c"
 
-#include "ovl/shared/s_comb_8006A874.c"
+#include "ovl/shared/Camera_ClearSlopes.c"
 
-#include "ovl/shared/s_comb_8006A8A8.c"
+#include "ovl/shared/Shadow_Init.c"
 
-#include "ovl/shared/s_comb_8006A9EC.c"
+#include "ovl/shared/Rider_DrawSpeed.c"
 
 #include "ovl/shared/s_comb_8006AB40.c"
 
@@ -898,9 +898,9 @@ INCLUDE_ASM("asm/ovl/sbc2/nonmatchings/sbc2", s_omt_80068C64);
 
 #include "ovl/shared/s_comb_8006AC14.c"
 
-#include "ovl/shared/s_comb_8006AC7C.c"
+#include "ovl/shared/Shadow_Draw.c"
 
-#include "ovl/shared/s_bp_80069C8C.c"
+#include "ovl/shared/Rider_DrawArrow2.c"
 
 #include "ovl/shared/s_comb_8006B528.c"
 
@@ -927,7 +927,7 @@ INCLUDE_ASM(OVL_ASM_DIR, func_8006C6C0);
 
 #include "ovl/shared/s_comb_8006BCD4.c"
 
-#include "ovl/shared/s_comb_8006BD38.c"
+#include "ovl/shared/Rider_IsOnScreen.c"
 
 #include "ovl/shared/s_comb_8006BE3C.c"
 
@@ -939,69 +939,69 @@ INCLUDE_ASM(OVL_ASM_DIR, func_8006C6C0);
 
 INCLUDE_ASM("asm/ovl/sbc2/nonmatchings/sbc2", s_comb_8006C4AC);
 
-#include "ovl/shared/s_comb_8006C8F8.c"
+#include "ovl/shared/Rails_SetUp.c"
 
-#include "ovl/shared/s_bp_8006B29C.c"
+#include "ovl/shared/Rider_Grind2.c"
 
-#include "ovl/shared/s_comb_8006D400.c"
+#include "ovl/shared/Rail_FindPart.c"
 
-#include "ovl/shared/s_bp_8006BCA0.c"
+#include "ovl/shared/Rider_MoveOnGround2.c"
 
-#include "ovl/shared/s_comb_8006E230.c"
+#include "ovl/shared/Ground_Height.c"
 
-#include "ovl/shared/s_comb_8006E534.c"
+#include "ovl/shared/Ground_FindFace.c"
 
-#include "ovl/shared/s_comb_8006F13C.c"
+#include "ovl/shared/Rider_HitCourseEdge.c"
 
-#include "ovl/shared/s_comb_8006F494.c"
+#include "ovl/shared/Wall_FindEdge.c"
 
-#include "ovl/shared/s_comb_8006FAAC.c"
+#include "ovl/shared/Rider_FindGround.c"
 
-#include "ovl/shared/s_comb_8006FB98.c"
+#include "ovl/shared/Ground_Find.c"
 
-#include "ovl/shared/s_comb_8006FC8C.c"
+#include "ovl/shared/Ground_NearestPoint.c"
 
-#include "ovl/shared/s_comb_8006FEE8.c"
+#include "ovl/shared/Ground_Reflect.c"
 
-#include "ovl/shared/s_comb_8007007C.c"
+#include "ovl/shared/Ground_Slope.c"
 
-#include "ovl/shared/s_comb_800702F4.c"
+#include "ovl/shared/Ground_SlopeTowards.c"
 
-#include "ovl/shared/s_bp_8006ECA4.c"
+#include "ovl/shared/Rider_CheckGround2.c"
 
-#include "ovl/shared/s_comb_80070760.c"
+#include "ovl/shared/Rail_PointBeside.c"
 
-#include "ovl/shared/s_comb_800709BC.c"
+#include "ovl/shared/Rail_Slide.c"
 
-#include "ovl/shared/s_comb_80070C78.c"
+#include "ovl/shared/Walls_Set.c"
 
-#include "ovl/shared/s_comb_80070CC4.c"
+#include "ovl/shared/Walls_Init.c"
 
-#include "ovl/shared/s_comb_80070E10.c"
+#include "ovl/shared/Rider_HitWalls.c"
 
-#include "ovl/shared/s_bp_8006FB10.c"
+#include "ovl/shared/Rider_CrossLines2.c"
 
-#include "ovl/shared/s_bp_8006FF34.c"
+#include "ovl/shared/Rider_HitPost2.c"
 
-#include "ovl/shared/s_comb_80072164.c"
+#include "ovl/shared/Walls_ClearSeenPosts.c"
 
 #include "ovl/shared/s_comb_80072194.c"
 
-#include "ovl/shared/s_comb_800722F8.c"
+#include "ovl/shared/Lines_Cross.c"
 
-#include "ovl/shared/s_comb_800725EC.c"
+#include "ovl/shared/Lines_Cross16.c"
 
-#include "ovl/shared/s_comb_800728EC__sbc2.c"
+#include "ovl/shared/Rider_Bounce__sbc2.c"
 
-#include "ovl/shared/s_comb_80073254__sbc2.c"
+#include "ovl/shared/Rider_SlideAlong__sbc2.c"
 
-#include "ovl/shared/s_sbc2_80073DE4.c"
+#include "ovl/shared/Rider_PushOff.c"
 
-#include "ovl/shared/s_bp_80071D78.c"
+#include "ovl/shared/Rider_SetPose2.c"
 
 INCLUDE_ASM("asm/ovl/sbc2/nonmatchings/sbc2", s_comb_80073AFC);
 
-#include "ovl/shared/s_comb_80073F68.c"
+#include "ovl/shared/Rider_PoseAtEnd.c"
 
 #include "ovl/shared/s_comb_80074230.c"
 
@@ -1011,31 +1011,31 @@ INCLUDE_ASM("asm/ovl/sbc2/nonmatchings/sbc2", s_comb_80073AFC);
 
 #include "ovl/shared/s_comb_80074750.c"
 
-#include "ovl/shared/s_comb_80074D0C.c"
+#include "ovl/shared/RespawnSpots_Select.c"
 
-#include "ovl/shared/s_comb_80074D58.c"
+#include "ovl/shared/RespawnSpots_Mirror.c"
 
-#include "ovl/shared/s_bp_80073204.c"
+#include "ovl/shared/RunRecord_Start2.c"
 
 #include "ovl/shared/s_comb_80074F6C.c"
 
-#include "ovl/shared/s_bp_80073420.c"
+#include "ovl/shared/RunRecord_Save2.c"
 
-#include "ovl/shared/s_bp_80073470.c"
+#include "ovl/shared/RunRecord_Load2.c"
 
-#include "ovl/shared/s_omt_800739F0.c"
+#include "ovl/shared/Rider_LeaveCourse2.c"
 
-#include "ovl/shared/s_bp_80073600.c"
+#include "ovl/shared/Rider_OffCourse2.c"
 
-#include "ovl/shared/s_bp_80073B2C.c"
+#include "ovl/shared/Rider_PutBack2.c"
 
-#include "ovl/shared/s_bp_80073CE4.c"
+#include "ovl/shared/Rider_WaitToPush2.c"
 
-#include "ovl/shared/s_comb_80075A48.c"
+#include "ovl/shared/RacePads_Clear.c"
 
-#include "ovl/shared/s_comb_80075A68.c"
+#include "ovl/shared/RacePads_Read.c"
 
-#include "ovl/shared/s_comb_80075AFC.c"
+#include "ovl/shared/RacePads_Swap.c"
 
 #include "ovl/shared/s_bp_80073F74.c"
 
@@ -1112,15 +1112,15 @@ void s_comb_8007891C(s32 demo) {
 
 #include "ovl/shared/s_comb_8007A0DC.c"
 
-#include "ovl/shared/s_comb_8007A104.c"
+#include "ovl/shared/SnowSpray_Create.c"
 
-#include "ovl/shared/s_comb_8007A218.c"
+#include "ovl/shared/SnowSpray_Add.c"
 
-#include "ovl/shared/s_comb_8007A648.c"
+#include "ovl/shared/SnowSpray_Draw.c"
 
-#include "ovl/shared/s_comb_8007ABC8.c"
+#include "ovl/shared/SnowSpray_Clear.c"
 
-#include "ovl/shared/s_comb_8007AC50.c"
+#include "ovl/shared/SnowSpray_Free.c"
 
 #include "ovl/shared/s_comb_8007AC70.c"
 
@@ -1172,13 +1172,13 @@ void s_comb_8007891C(s32 demo) {
 
 #include "ovl/shared/s_comb_8007E960.c"
 
-#include "ovl/shared/s_comb_8007EA70.c"
+#include "ovl/shared/Track_Set.c"
 
-#include "ovl/shared/s_comb_8007EAC8.c"
+#include "ovl/shared/Computer_PressButtons.c"
 
-#include "ovl/shared/s_comb_8007F134.c"
+#include "ovl/shared/Track_Point.c"
 
-#include "ovl/shared/s_comb_8007F280.c"
+#include "ovl/shared/Track_Direction.c"
 
 #include "ovl/shared/s_comb_8007F2D4.c"
 
@@ -2408,7 +2408,7 @@ INCLUDE_ASM(OVL_ASM_DIR, func_80085D28);
 
 #include "ovl/shared/s_comb_800966A8.c"
 
-#include "ovl/shared/s_comb_800967EC.c"
+#include "ovl/shared/RacePads_SetButtons.c"
 
 #include "ovl/shared/s_comb_800968B4.c"
 
@@ -2418,26 +2418,26 @@ INCLUDE_ASM(OVL_ASM_DIR, func_80085D28);
 
 #include "ovl/shared/s_comb_80096DE8.c"
 
-#include "ovl/shared/s_comb_80096FA8.c"
+#include "ovl/shared/Parts_Init.c"
 
-#include "ovl/shared/s_comb_80097074.c"
+#include "ovl/shared/Anim_SetPlace.c"
 
-#include "ovl/shared/s_comb_8009711C.c"
+#include "ovl/shared/Anim_PlayFrame.c"
 
-#include "ovl/shared/s_comb_800971C0.c"
+#include "ovl/shared/Anim_DoKey.c"
 
-#include "ovl/shared/s_comb_800977A8.c"
+#include "ovl/shared/Parts_Find.c"
 
-#include "ovl/shared/s_comb_80097800.c"
+#include "ovl/shared/Parts_FindListed.c"
 
-#include "ovl/shared/s_comb_800978B0.c"
+#include "ovl/shared/Parts_Take.c"
 
-#include "ovl/shared/s_comb_8009797C.c"
+#include "ovl/shared/Parts_Release.c"
 
-#include "ovl/shared/s_comb_80097A18.c"
+#include "ovl/shared/Parts_Swap.c"
 
-#include "ovl/shared/s_comb_80097B44.c"
+#include "ovl/shared/Anim_Relocate.c"
 
-#include "ovl/shared/s_comb_80097B98.c"
+#include "ovl/shared/Anim_PlayFrameBack.c"
 
-#include "ovl/shared/s_comb_80097C3C.c"
+#include "ovl/shared/Anim_DoKeyBack.c"

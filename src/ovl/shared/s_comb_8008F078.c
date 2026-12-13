@@ -26,8 +26,8 @@ extern void Screen_InitBuffers();
 extern void Sound_PlayEffect();
 extern void Music_Play();
 extern void Music_Stop();
-extern u32 s_comb_80075A68(void);
-extern s32 s_comb_80075AFC(u32 pad);
+extern u32 RacePads_Read(void);
+extern s32 RacePads_Swap(u32 pad);
 extern void *Draw_Sprite();
 extern void *Draw_TexturePage();
 extern void *func_8001DE20();
@@ -87,8 +87,8 @@ s32 s_comb_8008F078(RT_ARGS) {
     do {
         next = state;
         old = pad;
-        pad = s_comb_80075A68();
-        pad |= s_comb_80075AFC(pad);
+        pad = RacePads_Read();
+        pad |= RacePads_Swap(pad);
         hit = pad ^ (old & pad);
         switch (state) {
         case 0:

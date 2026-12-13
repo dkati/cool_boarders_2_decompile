@@ -14,16 +14,16 @@
 #define RACE_NAMES sd_bp_8009FC88
 #endif
 #if OVL_RIDER == 0
-#define RACE_RUN sd_comb_800A5D4C
+#define RACE_RUN g_GhostRun
 #else
-#define RACE_RUN sd_bp_8009FC84
+#define RACE_RUN g_GhostRun2
 #endif
 
 extern u8 *sd_comb_800A5B1C;
 extern s16 *RACE_NAMES;
 extern RACE_CHAMP *sd_sbc1_80090BFC; /* the championship */
 extern s32 *sd_bp_8009FA40;         /* best split times of the course */
-extern ShRace *sd_comb_800A5D5C;
+extern ShRace *g_Race;
 extern ShBlock3BF4 *RACE_RUN;       /* the saved run to race against */
 extern s32 g_SaveNeeded;              /* save data changed */
 extern s16 g_RandomTunes[];            /* music of each course */
@@ -35,7 +35,7 @@ extern void Sound_PlayEffectOn();
 extern s32 func_8001EC78();
 extern s32 State_GoRace();
 extern s32 State_GoRaceMenu();
-extern s32 s_bp_80061FB0();
+extern s32 Race_Run();
 #ifdef RACE_SAVES
 extern void func_8001827C();
 #endif
@@ -60,7 +60,7 @@ s32 RACE_ENTRY(GameState *state) {
     Link_Close();
     sd_comb_800A5B1C = (u8 *)&g_SetupBlock.unk2C;
     RACE_NAMES = &g_SetupBlock.unk46;
-    sd_comb_800A5D5C = (ShRace *)&g_SetupBlock;
+    g_Race = (ShRace *)&g_SetupBlock;
     sd_sbc1_80090BFC = (RACE_CHAMP *)&g_SetupBlock.stage;
     sd_bp_8009FA40 = (s32 *)&g_SetupBlock.courseRec[g_SetupBlock.course];
 #if defined(OVL_SBC2)
@@ -116,7 +116,7 @@ s32 RACE_ENTRY(GameState *state) {
         g_SetupBlock.music = g_RandomTunes[g_SetupBlock.course];
     }
 #endif
-    end = s_bp_80061FB0(state, demo);
+    end = Race_Run(state, demo);
     g_SetupBlock.music = keep;
 #ifdef OVL_FREE
     if (demo == 1 || demo < 0) {

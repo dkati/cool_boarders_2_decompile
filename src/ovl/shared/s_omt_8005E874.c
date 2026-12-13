@@ -50,11 +50,11 @@ extern s16 sd_omt_8009AC60;
 extern void s_comb_8006B528();
 #endif
 #if defined(OVL_COMB) || defined(OVL_FREE)
-#define ARROW s_comb_8006AEEC
+#define ARROW Rider_DrawArrow
 extern s32 ARROW();
 extern void s_comb_8006B2D0();
 #elif defined(OVL_SBC2)
-#define ARROW s_bp_80069C8C
+#define ARROW Rider_DrawArrow2
 extern s32 ARROW();
 #endif
 #ifdef OVL_COMB
@@ -63,7 +63,7 @@ extern void s_comb_8006BCD4();
 #endif
 #ifdef OVL_SBC2
 extern s32 D_800580A4;
-extern s32 func_8005F26C();
+extern s32 Racers_PlayersPlace();
 extern void s_comb_8006BCD4();
 #endif
 
@@ -74,18 +74,18 @@ extern void s_comb_8006BCD4();
    replay. */
 void s_omt_8005E874(s32 ot, void *p, s32 paused, s32 mode) {
     u8 *r = p;
-    u8 *q = r + 0x7C8;
+    u8 *q = r + RIDER_START_SIGN;
     s32 on = -(paused != mode);
-    s32 last = H(RO(0x88A)) - 1;
-    s32 course = **(s16 **)(r + 0x6D8);
-    s32 k = *(u16 *)(r + 0x76C);
+    s32 last = H(RIDER_TRICK_COUNT) - 1;
+    s32 course = **(s16 **)(r + RIDER_CAMERA);
+    s32 k = *(u16 *)(r + RIDER_BONUS);
     s32 n, dir;
 
     if (last < 0) {
         last = 0;
     }
-    if (course == 1 || sd_comb_800A5D5C->unk18 == 6) {
-        H(0x7BA) = s_comb_8006AC14(ot, H(0x7C0), H(0x7BA), 0, 0);
+    if (course == 1 || g_Race->mode == 6) {
+        H(0x7BA) = s_comb_8006AC14(ot, H(RIDER_FAKIE), H(0x7BA), 0, 0);
     } else {
         H(0x7BA) = 0xC8;
     }
@@ -93,24 +93,24 @@ void s_omt_8005E874(s32 ot, void *p, s32 paused, s32 mode) {
     s_comb_8006BBB4(ot, 2, q + 0x1C, on, Q(0x20));
 #endif
 #ifdef LAP_PANEL
-    LAP_PANEL(ot, Q(8), q + 4, on, H(RO(0x491C)));
+    LAP_PANEL(ot, Q(8), q + 4, on, H(RIDER_PLACE));
 #endif
 #if defined(OVL_COMB) || defined(OVL_FREE) || defined(OVL_HP) || defined(OVL_SBC2)
-    s_comb_8006C2C8(ot, q + QO(0x3C), on, H(RO(0xCD6)));
+    s_comb_8006C2C8(ot, q + QO(0x3C), on, H(RIDER_FALLS));
 #endif
 #if defined(OVL_COMB) || defined(OVL_FREE) || defined(OVL_HP)
     s_comb_8006BC98(ot, q + 0xC, on);
 #endif
 #if !defined(OVL_BP) && !defined(OVL_SBC2)
     if (sd_omt_8009AC60 != 0) {
-        s_comb_8006B528(ot, *(u8 **)(r + RO(0x850)) + last * 0x34, q + QO(0x4C), on, 0x78);
+        s_comb_8006B528(ot, *(u8 **)(r + RIDER_TRICK_LIST) + last * 0x34, q + QO(0x4C), on, 0x78);
     }
 #endif
     if (mode == 3) {
         return;
     }
 #ifndef FEW_PANELS
-    n = W(0x750) * 180;
+    n = W(RIDER_HALF_TURNS) * 180;
     if (n != 0) {
         s_comb_8006C358(ot, q + QO(0x44), on, n < 0 ? -n : n, Q(QO(0x48)));
     }
@@ -119,7 +119,7 @@ void s_omt_8005E874(s32 ot, void *p, s32 paused, s32 mode) {
     if (mode != 4) {
         dir = 0;
         if (course != 3 && course != 5 && paused != 5 && H(0x3C) >= 5) {
-            if (W(RO(0x48F8)) < W(0x704)) {
+            if (W(RIDER_SPEED) < W(RIDER_FAST)) {
                 dir = -1;
             } else if (Q(QO(0x54)) != 0) {
                 dir = -1;
@@ -133,27 +133,27 @@ void s_omt_8005E874(s32 ot, void *p, s32 paused, s32 mode) {
 #endif
 #if defined(OVL_COMB)
     if (sd_comb_8009FF98 == 4) {
-        k = H(RO(0xCD6));
+        k = H(RIDER_FALLS);
     }
-    SCORE(ot, r + RO(0xE10), H(RO(0xCB6)), *(u8 **)(r + RO(0x850)), H(RO(0x88A)), 0, 0, sd_comb_8009FF98, k);
+    SCORE(ot, r + RIDER_SPLITS, H(RIDER_CHECKPOINT), *(u8 **)(r + RIDER_TRICK_LIST), H(RIDER_TRICK_COUNT), 0, 0, sd_comb_8009FF98, k);
     if (sd_comb_8009FF98 == 1 && Q(0x10) >= 0) {
         Q(0x10) = -1;
     }
 #elif defined(OVL_TM)
-    SCORE(ot, r + RO(0xE10), H(RO(0xCB6)), *(u8 **)(r + RO(0x850)), H(RO(0x88A)), 0, -8, 5, k);
+    SCORE(ot, r + RIDER_SPLITS, H(RIDER_CHECKPOINT), *(u8 **)(r + RIDER_TRICK_LIST), H(RIDER_TRICK_COUNT), 0, -8, 5, k);
 #elif defined(OVL_FREE) || defined(OVL_SBC2)
-    SCORE(ot, r + RO(0xE10), H(RO(0xCB6)), *(u8 **)(r + RO(0x850)), H(RO(0x88A)), 0, 0, 0, k);
+    SCORE(ot, r + RIDER_SPLITS, H(RIDER_CHECKPOINT), *(u8 **)(r + RIDER_TRICK_LIST), H(RIDER_TRICK_COUNT), 0, 0, 0, k);
 #else
-    SCORE(ot, r + RO(0xE10), H(RO(0xCB6)), *(u8 **)(r + RO(0x850)), H(RO(0x88A)), 0, 0, -1, k);
+    SCORE(ot, r + RIDER_SPLITS, H(RIDER_CHECKPOINT), *(u8 **)(r + RIDER_TRICK_LIST), H(RIDER_TRICK_COUNT), 0, 0, -1, k);
 #endif
 #if defined(OVL_COMB) || defined(OVL_FREE)
-    s_comb_8006B2D0(ot, *(u8 **)(r + RO(0x850)) + last * 0x34, q + 0x10, Q(0x14), on, 0);
+    s_comb_8006B2D0(ot, *(u8 **)(r + RIDER_TRICK_LIST) + last * 0x34, q + 0x10, Q(0x14), on, 0);
 #endif
 #ifdef OVL_COMB
-    s_comb_8006BCD4(ot, H(RO(0x491C)), 1, 0, 0);
+    s_comb_8006BCD4(ot, H(RIDER_PLACE), 1, 0, 0);
 #endif
 #ifdef OVL_SBC2
-    s_comb_8006BCD4(ot, func_8005F26C(), D_800580A4 + 1, 0, 0);
+    s_comb_8006BCD4(ot, Racers_PlayersPlace(), D_800580A4 + 1, 0, 0);
 #endif
 }
 #else

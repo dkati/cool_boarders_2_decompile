@@ -103,3 +103,9 @@ them: a line `OLD NEW OVERLAY` (for example `func_8005B6C8 RaceMenu_Input main_s
 in that overlay only. `src/game/` holds the parts of `src/game.c` by topic: `sound.c` and `state.c` (what
 comes next: menus, race, ending). The menus are `src/ovl/mode_sel.c` (title, main menu, options, records)
 and `src/ovl/main_sel.c` (rider, course, board and music before a race).
+
+The race code is in `src/ovl/shared/`, one file per function: `Race_`, `Rider_`, `Camera_`, `Ground_`,
+`Wall_`, `Rail_`, `Figure_` (the moving models), `Computer_`, `RunRecord_` (ghosts and replays) and so on.
+A rider's data is laid out a little differently in some overlays, so many of these functions exist twice:
+`Rider_Grind2` is `Rider_Grind` for the other layouts. `src/ovl/rider.h` names the places in that data
+(`RIDER_SPEED`, `RIDER_FALL`, ...); they are right for every layout, so use them instead of numbers.

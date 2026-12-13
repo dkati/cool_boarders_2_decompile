@@ -22,9 +22,9 @@ s32 s_sbc1_8005FBB0(u8 *r) {
     return v == 2 ? 1 : v == 0 ? 2 : 0;
 #else
 #if defined(OVL_BP)
-    v = s_comb_8008F078(*(s16 *)(r + RO(0x491C)));
+    v = s_comb_8008F078(*(s16 *)(r + RIDER_PLACE));
 #else
-    *(s16 *)(r + RO(0xCD2)) = *(s32 *)(r + RO(0xCBC));
+    *(s16 *)(r + RIDER_FINISH) = *(s32 *)(r + RIDER_TIME);
 #ifdef OVL_FREE
     v = s_comb_8008F078(0);
 #else

@@ -5,7 +5,7 @@ extern void Music_Resume();
 /* Go on after a pause */
 void RaceSound_Resume(void) {
     Sound_ClearPaused();
-    if (sd_comb_800A5D5C->pad16 >= 0) {
+    if (g_Race->pad16 >= 0) {
         Music_Resume();
     }
 }

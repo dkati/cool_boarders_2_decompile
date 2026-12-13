@@ -17,8 +17,8 @@ void s_comb_80081270(s16 arg0) {
     sd_comb_800A57D4 = 0;
     sd_comb_800A57D8 = arg0;
     sd_comb_8009FF40++;
-    sd_comb_800A57CC = sd_comb_8009FEC4[sd_comb_800A5D5C->unk14].v;
-    sd_comb_800A57C8 = sd_comb_8009FEC0[sd_comb_800A5D5C->unk14].v;
+    sd_comb_800A57CC = sd_comb_8009FEC4[g_Race->course].v;
+    sd_comb_800A57C8 = sd_comb_8009FEC0[g_Race->course].v;
 }
 #else
 INCLUDE_ASM(OVL_ASM_DIR, s_comb_80081270);

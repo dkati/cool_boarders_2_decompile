@@ -11,8 +11,8 @@ extern void *sd_comb_800A5D18;
 #endif
 extern s32 PARTS_A, PARTS_B;
 #if defined(OVL_FREE) || defined(OVL_VS)
-extern u8 *sd_comb_800A4AB0;
-extern u8 *sd_comb_800A4AB8;
+extern u8 *g_RiderModel;
+extern u8 *g_RiderModel2nd;
 extern u8 *sd_free_800A296C;
 extern u8 *sd_free_800A2970;
 #endif
@@ -40,8 +40,8 @@ s32 s_comb_80063D2C(void) {
     }
     sd_free_800A296C = Heap_Alloc(0xABE0);
     sd_free_800A2970 = Heap_Alloc(0xABE0);
-    memcpy(sd_free_800A296C, sd_comb_800A4AB0, 0xABE0);
-    memcpy(sd_free_800A2970, sd_comb_800A4AB8, 0xABE0);
+    memcpy(sd_free_800A296C, g_RiderModel, 0xABE0);
+    memcpy(sd_free_800A2970, g_RiderModel2nd, 0xABE0);
     return -1;
 #else
     return sd_comb_800A5D18 != NULL ? -1 : 0;

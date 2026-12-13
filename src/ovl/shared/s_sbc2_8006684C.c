@@ -14,6 +14,6 @@ void s_sbc2_8006684C(void) {
     S8006684C_A a = sd_sbc2_8008D7D0;
     S8006684C_B b = sd_sbc2_8008D7D8;
 
-    RaceSound_LoadFiles(b.v[sd_comb_800A5D5C->unk14], a.v[sd_comb_800A5D5C->unk0]);
+    RaceSound_LoadFiles(b.v[g_Race->course], a.v[g_Race->rider]);
     SoundQueue_Clear();
 }

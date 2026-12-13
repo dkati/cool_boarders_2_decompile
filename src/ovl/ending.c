@@ -103,8 +103,8 @@ void Menu_ReadPads(void);
 void Menu_LoadTim(u32 *tim);
 struct S80069814;
 void Menu_SetLights(struct S80069814 *lights, s16 n);
-void s_main_sel_80074D10();
-void *s_comb_8009711C();
+void Parts_Init2();
+void *Anim_PlayFrame();
 void Movie_PlayNumber(s32 i);
 void s_comb_80078D80(u8 r, u8 g, u8 b, s32 a, s32 el);
 void s_comb_80078FAC();
@@ -605,8 +605,8 @@ void func_8005CCA8(EndRider *r, u32 *file) {
     }
     r->cur = r->move[0];
     GsInitCoordinate2(&D_80075198, &r->coord);
-    s_main_sel_80074D10(r->list, r->part, r->bone, r->param, 32);
-    s_comb_8009711C(0, r->move[0], r->list, D_800630EC, r->tmd, 0);
+    Parts_Init2(r->list, r->part, r->bone, r->param, 32);
+    Anim_PlayFrame(0, r->move[0], r->list, D_800630EC, r->tmd, 0);
     /* the part that hangs on no other one hangs on the rider */
     for (i = 0; i < 31 && (r->part[i].id == -1 || r->part[i].coord2->super != 0); i++) {
     }
@@ -742,7 +742,7 @@ s32 func_8005D63C(ShGsOT *ot, EndRider *r, s32 move) {
     s32 i;
 
     if (move) {
-        r->cur = s_comb_8009711C(r->time, r->cur, r->list, D_800630EC, r->tmd, 2);
+        r->cur = Anim_PlayFrame(r->time, r->cur, r->list, D_800630EC, r->tmd, 2);
     }
     m = g_IdentityMatrix;
     RotMatrix(&r->rot, &m);
@@ -1050,21 +1050,21 @@ INCLUDE_ASM(OVL_ASM_DIR, func_8005FCF0);
 
 #include "ovl/shared/s_comb_80079B90.c"
 
-#include "ovl/shared/s_main_sel_80074AE0.c"
+#include "ovl/shared/Parts_Find2.c"
 
-#include "ovl/shared/s_main_sel_80074B38.c"
+#include "ovl/shared/Parts_Take2.c"
 
-#include "ovl/shared/s_main_sel_80074C28.c"
+#include "ovl/shared/Parts_Release2.c"
 
-#include "ovl/shared/s_main_sel_80074CC8.c"
+#include "ovl/shared/Parts_FindListed2.c"
 
-#include "ovl/shared/s_main_sel_80074D10.c"
+#include "ovl/shared/Parts_Init2.c"
 
-#include "ovl/shared/s_comb_80097074.c"
+#include "ovl/shared/Anim_SetPlace.c"
 
-#include "ovl/shared/s_comb_8009711C.c"
+#include "ovl/shared/Anim_PlayFrame.c"
 
-#include "ovl/shared/s_comb_800971C0.c"
+#include "ovl/shared/Anim_DoKey.c"
 
 #include "ovl/shared/Movie_PlayNumber.c"
 

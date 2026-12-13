@@ -20,7 +20,7 @@ void s_comb_8005DF88(s32 r, s32 ot, s32 cam, s32 a3, s32 idx) {
     } list[26];
     s32 i, k, part, piece, near, other;
 
-    func_800752F8(ot, *(s16 *)(r + RO(0xC54)) != 0);
+    func_800752F8(ot, *(s16 *)(r + RIDER_SWITCH) != 0);
     func_8006B2F4(ot, D_8009CB50);
     /* the original leaves out the last two (the last is the picture not to
        repeat in kind 3, so it compared with whatever was in the register) */

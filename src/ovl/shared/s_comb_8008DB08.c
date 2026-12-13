@@ -13,8 +13,8 @@ extern void Screen_InitBuffers();
 extern void Sound_PlayEffect();
 extern void Music_Play();
 extern void Music_Stop();
-extern u32 s_comb_80075A68(void);
-extern s32 s_comb_80075AFC(u32 pad);
+extern u32 RacePads_Read(void);
+extern s32 RacePads_Swap(u32 pad);
 extern void *func_8001DE20();
 extern void *s_comb_8008DECC();
 
@@ -51,8 +51,8 @@ s32 s_comb_8008DB08(s32 a0, s32 *val, s32 a2) {
     do {
         old[0] = pad[0];
         old[1] = pad[1];
-        pad[0] = s_comb_80075A68();
-        pad[1] = s_comb_80075AFC(pad[0]); /* only comb and vs use it: they send it to the other console */
+        pad[0] = RacePads_Read();
+        pad[1] = RacePads_Swap(pad[0]); /* only comb and vs use it: they send it to the other console */
         hit[0] = pad[0] ^ (old[0] & pad[0]);
         hit[1] = pad[1] ^ (old[1] & pad[1]);
         if (sub == 0) {

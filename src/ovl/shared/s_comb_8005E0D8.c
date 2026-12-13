@@ -1,5 +1,5 @@
 /* for: bp comb free hp omt sbc1 sbc2 tm vs */
-extern s32 sd_comb_800A5AE8;
+extern s32 g_CoursePieces;
 extern s32 sd_comb_800A4A28;  /* triangles drawn this frame */
 extern void *sd_comb_800A4A2C; /* their list */
 extern s32 sd_comb_800A4A90;  /* the rider's triangle */
@@ -19,8 +19,8 @@ typedef struct {
     u8 slot;
     u8 pad4[0x1284];
 } S8005E0D8_R; /* 0x1288 */
-extern u8 D_80091054[];  /* 8 of these: the riders, in a short form */
-extern u8 D_80091020[];  /* how far away each slot's rider is, in triangles */
+extern u8 g_Racers[];  /* 8 of these: the riders, in a short form */
+extern u8 g_RacerDistance[];  /* how far away each slot's rider is, in triangles */
 #endif
 extern s32 s_comb_8005EC58();
 extern void s_comb_8005E9E0(s32 a0, s32 a1, s32 kind, s32 id);
@@ -34,10 +34,10 @@ extern VECTOR *ApplyMatrixLV(MATRIX *m, VECTOR *v0, VECTOR *v1);
    maxd. Past `near` steps a triangle is drawn only when it is in view;
    up to `hi` steps its objects get the lit/highlight attribute. */
 void s_comb_8005E0D8(u8 *ot, u8 *cam, s32 *off, s32 tri, s32 from, s32 depth, s32 maxd, s32 near, s32 hi) {
-    u8 *t = (u8 *)(sd_comb_800A5AE8 + tri * 0x38);
+    u8 *t = (u8 *)(g_CoursePieces + tri * 0x38);
     s32 *list = (s32 *)sd_comb_800A4A2C;
     s32 shift = 3;
-    s32 course = sd_comb_800A5D5C->unk14;
+    s32 course = g_Race->course;
     s32 i, vis, a, b, close;
     u8 *co;
     u8 *o;
@@ -59,10 +59,10 @@ void s_comb_8005E0D8(u8 *ot, u8 *cam, s32 *off, s32 tri, s32 from, s32 depth, s3
         vis = 0;
 #ifdef OVL_SBC2
         for (i = 0; i < 8; i++) {
-            S8005E0D8_R *w = (S8005E0D8_R *)D_80091054 + i;
+            S8005E0D8_R *w = (S8005E0D8_R *)g_Racers + i;
 
             if (w->tri == tri) {
-                D_80091020[w->slot] = sd_comb_800A4A90 >= 0 ? depth : depth + 1;
+                g_RacerDistance[w->slot] = sd_comb_800A4A90 >= 0 ? depth : depth + 1;
             }
         }
 #endif

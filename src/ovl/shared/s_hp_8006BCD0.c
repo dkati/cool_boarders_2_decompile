@@ -43,7 +43,7 @@ void s_hp_8006BCD0(ShWidget *w, s32 *at, s32 n, u8 *tr, s32 tricks, s32 x, s32 y
                 sum += *(s32 *)(tr + i * 0x34 + 0x14);
             }
             if (kind == 4) {
-                sum = s_comb_8005FC1C(sd_comb_800A5D5C->unk14, sum, at[laps] - at[0], v);
+                sum = s_comb_8005FC1C(g_Race->course, sum, at[laps] - at[0], v);
             }
         }
         s_comb_80078054(w, x - 0xA0, y - 0x1F, sum, -1);

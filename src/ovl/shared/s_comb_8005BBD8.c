@@ -1,7 +1,7 @@
 extern s32 D_80058E10; /* screen width */
 extern s32 D_80058E18; /* screen height */
 /* view centre and rectangles; 0x800A4A20 is also used as two buffer pointers
-   (s_comb_8005B8D0) */
+   (Race_StartFrame) */
 extern s16 sd_comb_800A4A14[10];
 
 /* Screen layout: the view centre, then the view rectangles (x, y, w, h).

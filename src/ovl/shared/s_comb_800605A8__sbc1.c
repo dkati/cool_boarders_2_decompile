@@ -19,9 +19,9 @@ extern s32 s_comb_800871EC();
    run (a second follows), 1 after the second, when points are given. */
 s32 s_comb_800605A8(u8 *r) {
     S8005FBB0 *t = sd_sbc1_80090BFC;
-    s32 who = sd_comb_800A5D5C->unk0;
+    s32 who = g_Race->rider;
     s32 run = t->unk4;
-    u8 *trick = *(u8 **)(r + RO(0x850));
+    u8 *trick = *(u8 **)(r + RIDER_TRICK_LIST);
     s32 score = *(s32 *)(trick + 0x14);
     char name[2][0x40];
     s32 len[2];

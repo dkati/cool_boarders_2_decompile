@@ -11,7 +11,7 @@ void s_comb_8005EB18(ShWidget *w, u8 *rider) {
     u8 *pos = rider + 0x2C;
     s32 at = *(s16 *)(rider + 0x3C);
 
-    switch (sd_comb_800A5D5C->unk14) {
+    switch (g_Race->course) {
     case 3:
         if (at >= 0x63 && at < 0x6F) {
             t = 0;
@@ -33,10 +33,10 @@ void s_comb_8005EB18(ShWidget *w, u8 *rider) {
         }
         break;
     }
-    if (sd_comb_800A5D5C->unk18 == 1 || sd_comb_800A5D5C->unk18 == 2) {
+    if (g_Race->mode == 1 || g_Race->mode == 2) {
         if (t >= 0) {
             w->unk4 += n * 4;
-            s_comb_80080D78(w, t, (f << 16) >> 31, *(s16 *)&sd_comb_8009A4FC, pos, k,
+            s_comb_80080D78(w, t, (f << 16) >> 31, *(s16 *)&g_Mirrored, pos, k,
                             (u8 *)0x1F800000 + sd_comb_80099ED4 * 4);
             w->unk4 -= n * 4;
         }

@@ -48,7 +48,7 @@ extern int rcos(int a);
 extern int rsin(int a);
 
 /* the rider */
-#define PX I32(r, 0x84)
+#define PX I32(r, RIDER_LAST_POS)
 #define PY I32(r, 0x88)
 #define PZ I32(r, 0x8C)
 /* the camera, seen from the rider: the eye and the point looked at */
@@ -83,12 +83,12 @@ extern int rsin(int a);
    picks the camera, its `move` and `look` say what it does. Returns the number
    of the camera + 1, or the number of cameras if none films this piece. */
 s32 CAMERA(u8 *r) {
-    u8 *cam = *(u8 **)(r + 0x6D8);
-    s16 yaw = I16(r, 0x1DA);
-    s32 piece = I16(r, 0x94);
+    u8 *cam = *(u8 **)(r + RIDER_CAMERA);
+    s16 yaw = I16(r, RIDER_YAW);
+    s32 piece = I16(r, RIDER_LAST_PIECE);
     s32 ground = I32(r, 0xCC);  /* height of the course here */
-    s32 speed = I32(r, RO(0x48F8));
-    u8 *list = *(u8 **)(r + RO(0x850));
+    s32 speed = I32(r, RIDER_SPEED);
+    u8 *list = *(u8 **)(r + RIDER_TRICK_LIST);
     s32 seed = list != 0 ? I32(list, 0x14) : 0;
     S800812E4 *c = (S800812E4 *)sd_comb_800A57CC;
     s32 i, n, k;
@@ -633,7 +633,7 @@ s32 CAMERA(u8 *r) {
     case 0xC1: /* swings round the rider, then goes to a place */
         if (piece < 0x9A) {
             n = MUL(yaw, rcos(TIME * 0xC));
-            if (I16(r, RO(0xC54)) != 0) {
+            if (I16(r, RIDER_SWITCH) != 0) {
                 n += 0x7FF;
             }
             EYE(MIRROR * 0xBB8 + MUL(c->x, rsin(n)), Y - 0x96, MUL(c->x, rcos(n)) + 0x64);

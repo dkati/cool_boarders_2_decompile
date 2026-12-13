@@ -1774,16 +1774,16 @@ extern u8 *g_RiderModels[7];      /* and his models */
 extern void *g_RiderMove;       /* the movement under way */
 extern s16 g_RiderMoveFrame;         /* and its frame */
 extern s32 D_8007AC1C[];
-void s_main_sel_80074D10();
-void *s_comb_8009711C();
+void Parts_Init2();
+void *Anim_PlayFrame();
 
 #ifdef NON_MATCHING
 /* Make the boarder who ready and start his first movement */
 void RiderModel_Make(s16 who) {
     s32 i, first = 0;
 
-    s_main_sel_80074D10(g_RiderModelParts, g_RiderPartObjects, g_RiderPartCoords, D_8007BB78, 30);
-    s_comb_8009711C(0, g_RiderMoveData[who][0] + 8, g_RiderModelParts, D_8007AC1C, g_RiderModels[who] + 4, 0);
+    Parts_Init2(g_RiderModelParts, g_RiderPartObjects, g_RiderPartCoords, D_8007BB78, 30);
+    Anim_PlayFrame(0, g_RiderMoveData[who][0] + 8, g_RiderModelParts, D_8007AC1C, g_RiderModels[who] + 4, 0);
     /* the part that hangs on no other one */
     for (i = 0; i < 30; i++) {
         if (g_RiderPartObjects[i].id != -1 && g_RiderPartObjects[i].coord2->super == 0) {
@@ -1823,7 +1823,7 @@ s16 RiderModel_Draw(ShGsOT *ot, s16 who, s16 k, s16 still, s32 *pos, s16 *rot) {
     s32 i;
 
     if (!still) {
-        g_RiderMove = s_comb_8009711C(g_RiderMoveFrame, g_RiderMove, g_RiderModelParts, D_8007AC1C, g_RiderModels[who] + 4, 2);
+        g_RiderMove = Anim_PlayFrame(g_RiderMoveFrame, g_RiderMove, g_RiderModelParts, D_8007AC1C, g_RiderModels[who] + 4, 2);
     }
     m = g_IdentityMatrix;
     RotMatrix((SVECTOR *)rot, &m);
@@ -4220,21 +4220,21 @@ void *GhostCard_DrawSlot(ShGsOT *ot, void *p, s16 slot) {
 INCLUDE_ASM(OVL_ASM_DIR, GhostCard_DrawSlot);
 #endif
 
-#include "ovl/shared/s_main_sel_80074AE0.c"
+#include "ovl/shared/Parts_Find2.c"
 
-#include "ovl/shared/s_main_sel_80074B38.c"
+#include "ovl/shared/Parts_Take2.c"
 
-#include "ovl/shared/s_main_sel_80074C28.c"
+#include "ovl/shared/Parts_Release2.c"
 
-#include "ovl/shared/s_main_sel_80074CC8.c"
+#include "ovl/shared/Parts_FindListed2.c"
 
-#include "ovl/shared/s_main_sel_80074D10.c"
+#include "ovl/shared/Parts_Init2.c"
 
-#include "ovl/shared/s_comb_80097074.c"
+#include "ovl/shared/Anim_SetPlace.c"
 
-#include "ovl/shared/s_comb_8009711C.c"
+#include "ovl/shared/Anim_PlayFrame.c"
 
-#include "ovl/shared/s_comb_800971C0.c"
+#include "ovl/shared/Anim_DoKey.c"
 
 #include "ovl/shared/CourseRecords_Run.c"
 

@@ -22,7 +22,7 @@ extern void Screen_InitBuffers();
 extern u32 Pad_Read(s32 port, u8 *info);
 extern void Sound_PlayEffect();
 extern void SetDrawOffset();
-extern void s_comb_8006076C();
+extern void Rider_SetName();
 extern void *Draw_Sprite();
 extern void *Draw_TexturePage();
 extern void *Draw_Text();
@@ -99,7 +99,7 @@ s32 s_comb_8008CEDC(s32 kind, s32 a1, s32 t, s32 course, s32 *a4) {
                 Sound_PlayEffect(0x12, 0x80);
                 if (codes[item * 2 + full] == state) {
                     item = 0;
-                    s_comb_8006076C(sd_comb_800A5B08);
+                    Rider_SetName(sd_comb_800A5B08);
                     full = 0;
                     g_SetupGhost = 1;
                 } else {

@@ -12,16 +12,16 @@ extern void SoundQueue_Clear();
 
 /* Load the sounds of the race */
 void RaceSound_Load(void) {
-    ShRace *race = sd_comb_800A5D5C;
+    ShRace *race = g_Race;
 
 #if defined(OVL_BP) || defined(OVL_FREE)
     s16 *voices = rand() & 1 ? sd_bp_8009610C : sd_bp_8009611C; /* one of two speakers */
 
-    RaceSound_LoadFiles(sd_bp_8009612C[race->unk14], voices[race->unk0]);
+    RaceSound_LoadFiles(sd_bp_8009612C[race->course], voices[race->rider]);
 #elif defined(OVL_OMT)
-    RaceSound_LoadFiles(0x3D, sd_comb_80098908[race->unk0]);
+    RaceSound_LoadFiles(0x3D, sd_comb_80098908[race->rider]);
 #else
-    RaceSound_LoadFiles(sd_comb_80098918[race->unk14], sd_comb_80098908[race->unk0]);
+    RaceSound_LoadFiles(sd_comb_80098918[race->course], sd_comb_80098908[race->rider]);
 #endif
     SoundQueue_Clear();
 }

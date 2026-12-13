@@ -1,0 +1,31 @@
+extern s32 sd_comb_800A4B98;
+extern s16 D_80092A3C[3];
+extern s16 D_8009BC0C;
+extern void Speech_Clear(void);
+extern void Speech_Say();
+
+#ifdef NON_MATCHING
+/* The first touch: stop the voice and say one of three things */
+static void Rider_SlideBegins(u8 *r, u8 *late) {
+    s32 k;
+
+    *(s32 *)(r + RIDER_IN_JUMP) = -1;
+    *(s16 *)(r + RIDER_SLIDE_WAIT) = 15;
+    Speech_Clear();
+    SpuSetKey(0, 0x20000);
+    k = rand() % 3;
+    if (late[0x491E] == 0) {
+        Speech_Say(D_80092A3C[k]);
+    }
+}
+
+#define SLIDE_FIRST Rider_SlideBegins(r, late);
+#include "ovl/shared/Rider_SlideAlong.inc"
+
+void Rider_SlideAlong(u8 *r, SVECTOR *dir, SVECTOR *nrm, s32 kind) {
+    Rider_SlideAlongCommon(r, r + 0x960, dir, nrm);
+    D_8009BC0C = kind != 0x4C;
+}
+#else
+INCLUDE_ASM(OVL_ASM_DIR, Rider_SlideAlong);
+#endif

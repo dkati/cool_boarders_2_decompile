@@ -48,6 +48,7 @@ void _port_wait(void);
 #define BY_RIDER(comb, bp, sbc2, hp) comb
 #endif
 #define RIDERS BY_RIDER(2, 1, 3, 1) /* riders in a race */
+#include "ovl/rider.h"
 
 /* small font: its place in video memory, and a text colour */
 typedef struct { u8 b[8]; } S800896C0_F;
@@ -78,15 +79,15 @@ extern void *memset();
 s32 s_comb_80095588(s16 x, s16 y);
 struct S800702F4;
 void s_comb_800966A8(SVECTOR *r);
-s32 s_comb_800702F4(struct S800702F4 *q, s16 ang);
+s32 Ground_SlopeTowards(struct S800702F4 *q, s16 ang);
 
-/* The world rotation (s_comb_800966A8 sets it): sd_comb_800A5D70 rotates by
-   it, sd_comb_800A5EB8 by its inverse; sd_comb_800A5AF8 is the angle they
+/* The world rotation (s_comb_800966A8 sets it): g_WorldMatrix rotates by
+   it, g_WorldInverse by its inverse; g_MatrixTurn is the angle they
    were last made from. */
-extern SVECTOR sd_comb_800A5D98;
-extern SVECTOR sd_comb_800A5AF8;
-extern MATRIX sd_comb_800A5D70;
-extern MATRIX sd_comb_800A5EB8;
+extern SVECTOR g_WorldTurn;
+extern SVECTOR g_MatrixTurn;
+extern MATRIX g_WorldMatrix;
+extern MATRIX g_WorldInverse;
 
 /* Primitives copied whole into the packet buffer */
 typedef struct {
@@ -111,8 +112,8 @@ typedef struct {
 typedef struct {
     ShPoint p[58];
 } ShPointSet; /* 0x2B8 */
-extern ShPointSet sd_comb_8009A910[10];
-extern ShPointSet *sd_comb_800A4CB0;
+extern ShPointSet g_AllRespawnSpots[10];
+extern ShPointSet *g_RespawnSpots;
 typedef struct {
     u8 b[0xC];
 } ShSet12;
@@ -163,17 +164,17 @@ typedef struct {
     u8 *unk4;
 } ShWidget;
 
-/* Race settings block (pointer at sd_comb_800A5D5C) */
+/* Race settings block (pointer at g_Race) */
 typedef struct {
-    s16 unk0;
-    s16 unk2;
+    s16 rider;
+    s16 board;
     u8 pad4[0x10];
-    s16 unk14;
+    s16 course;
     s16 pad16;
-    s32 unk18;
+    s32 mode;
     s16 unk1C;
 } ShRace;
-extern ShRace *sd_comb_800A5D5C;
+extern ShRace *g_Race;
 
 /* Texture cell: position in the texture page, size, palette and page */
 typedef struct {
@@ -184,7 +185,7 @@ typedef struct {
     u16 tpage;
 } TexCell;
 
-/* Entries of the part lists (s_comb_800977A8 and friends) */
+/* Entries of the part lists (Parts_Find and friends) */
 typedef struct {
     u8 pad0[0x14];
     s32 id;
@@ -213,7 +214,7 @@ typedef struct {
     s32 count;
 } S8009797C;
 
-/* An animated figure (s_comb_80065278 sets it up) */
+/* An animated figure (Figure_Init sets it up) */
 typedef struct {
     u8 pad0[0x1C];
     s32 unk1C;
@@ -221,7 +222,7 @@ typedef struct {
 typedef struct {
     u8 pad0[0xC];
     u8 *model;
-    void *items, *data; /* 0x10, s_comb_80096FA8 */
+    void *items, *data; /* 0x10, Parts_Init */
     s32 unk18;
     void **lists[101];  /* 0x1C, the animations */
     s32 *unk1B0;
@@ -296,9 +297,9 @@ extern ShAnimCount sd_comb_8009C5C4;
 /* Screen size (main program) */
 extern s32 D_80058E10, D_80058E18;
 
-/* VRAM animation settings (s_comb_800967EC, s_comb_8007E960) */
-extern u16 sd_comb_8009FF58[16];
-/* Track cross sections (s_comb_8007EA70 sets the pointer) */
+/* VRAM animation settings (RacePads_SetButtons, s_comb_8007E960) */
+extern u16 g_Buttons[16];
+/* Track cross sections (Track_Set sets the pointer) */
 typedef struct {
     /* the lines of the 8 computer riders */
     s32 x[8];
@@ -309,24 +310,24 @@ typedef struct {
     s16 speed[8]; /* 0x70, % of the top speed */
     u16 flags[8]; /* 0x80, 1 = press up, 2 = press down */
 } ShTrack; /* 0x90 */
-extern ShTrack *sd_comb_800A4D80;
-extern s32 sd_comb_8009A4FC;
+extern ShTrack *g_Track;
+extern s32 g_Mirrored;
 extern s32 sd_comb_800A5D28; /* text colour entries */
 extern s32 sd_comb_800A5D34;
 extern SVECTOR *sd_comb_800A4D50;
 void s_comb_80078D80(u8 r, u8 g, u8 b, s32 a, s32 el);
 struct S800607B4;
-void s_comb_800607B4(struct S800607B4 *cam, s16 a1, s32 a2, s32 a3, s32 a4, s32 a5); /* sky dome points (160) */
+void Camera_Clear(struct S800607B4 *cam, s16 a1, s32 a2, s32 a3, s32 a4, s32 a5); /* sky dome points (160) */
 /* Text drawing (shared files) */
 s32 s_comb_80095D20(u32 *ot, ShColor *c, u8 *s, s16 x, s32 y, s32 dx, s32 dy, s32 wrap);
 void s_comb_8009624C(s32 i, s32 on, u8 r, u8 g, u8 b);
 
-/* Status flags of the race (s_comb_80063DDC clears them) */
-extern s32 sd_comb_800A5AE4;
+/* Status flags of the race (Race_ClearFlags clears them) */
+extern s32 g_RaceFlags;
 
 /* The riders (2 slots; 1-player overlays use the first). Their structure is
    laid out differently in BP, so files cast it to their own type. */
-extern u8 *sd_comb_800A5B10[3];
+extern u8 *g_Riders[3];
 
 /* libgs / libgte functions overlays call */
 extern void GsInitCoordinate2(void *super, void *base);
@@ -348,7 +349,7 @@ extern u16 GetClut(int x, int y);
 extern void SetDrawMode(DR_MODE *p, int dfe, int dtd, int tpage, RECT *tw);
 extern void SetPolyFT4(POLY_FT4 *p);
 
-/* a light and a 16-byte setting of a course (s_comb_80063E24, s_comb_80097074) */
+/* a light and a 16-byte setting of a course (s_comb_80063E24, Anim_SetPlace) */
 typedef struct { s32 x, y, z; u8 r, g, b, pad; } S80063E24_L; /* GsF_LIGHT */
 typedef struct {
     s32 w[4];
@@ -358,12 +359,12 @@ typedef struct {
 typedef struct {
     s32 v[16][3];
 } S80064418_T;
-extern S80064418_T sd_comb_80098374;
-extern S80064418_T sd_comb_80098434;
+extern S80064418_T g_StartX;
+extern S80064418_T g_StartZ;
 
 /* the course's walls and lines: corners (8 bytes) and lines (6 bytes) */
-extern u8 *sd_comb_800A4B80;
-extern u8 *sd_comb_800A4B84;
+extern u8 *g_WallPoints;
+extern u8 *g_WallLines;
 
 /* the course's rails */
 typedef struct {
@@ -371,8 +372,8 @@ typedef struct {
     s32 x;
     u8 pad8[0xC];
 } S8006C8F8; /* 0x14 */
-extern s32 sd_comb_800A4B6C;      /* number of tables */
-extern S8006C8F8 *sd_comb_800A4B70[2];
-extern s32 sd_comb_800A4B78[2];   /* entries in each */
+extern s32 g_RailCount;      /* number of tables */
+extern S8006C8F8 *g_Rails[2];
+extern s32 g_RailLengths[2];   /* entries in each */
 
 #endif /* OVL_SHARED_H */

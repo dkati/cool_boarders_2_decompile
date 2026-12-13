@@ -21,8 +21,8 @@ extern void *sd_comb_800A5B04;
 extern void *sd_comb_800A5D18;
 extern void GsMapModelingData();
 extern void GsLinkObject4();
-extern void s_comb_8006C8F8();
-extern void s_comb_80074D58();
+extern void Rails_SetUp();
+extern void RespawnSpots_Mirror();
 extern void s_comb_80080068();
 #if defined(OVL_HP) || defined(OVL_OMT)
 #define PARTS_FILE sd_hp_8009A7E0
@@ -70,9 +70,9 @@ void s_bp_80063080(u8 *tmd, S80063080_P *parts, s32 n) {
             }
         }
     }
-    if (sd_comb_8009A4FC == -1) {
-        s_comb_8006C8F8(sd_comb_800A5D5C->unk14, -1);
-        s_comb_80074D58();
+    if (g_Mirrored == -1) {
+        Rails_SetUp(g_Race->course, -1);
+        RespawnSpots_Mirror();
         s_comb_80080068(PARTS_FILE);
         for (i = 0; i < n; i++) {
             p = &parts[i];
@@ -83,7 +83,7 @@ void s_bp_80063080(u8 *tmd, S80063080_P *parts, s32 n) {
             c->z = p->z;
         }
     } else {
-        s_comb_8006C8F8(sd_comb_800A5D5C->unk14, 0);
+        Rails_SetUp(g_Race->course, 0);
     }
 }
 #else

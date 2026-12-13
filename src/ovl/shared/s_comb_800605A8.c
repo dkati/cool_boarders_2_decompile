@@ -7,13 +7,13 @@ extern s32 s_comb_8008DB08();
 s32 s_comb_800605A8(void) {
     s32 r;
     s32 *q = &sd_comb_8009FF90;
-    s32 f = sd_comb_800A5D5C->unk18 != 3;
+    s32 f = g_Race->mode != 3;
 
-    if (*(s16 *)(sd_comb_800A5B10[0] + 0x491C) == *(s16 *)(sd_comb_800A5B10[1] + 0x491C)) {
+    if (*(s16 *)(g_Riders[0] + 0x491C) == *(s16 *)(g_Riders[1] + 0x491C)) {
         sd_comb_8009FF94 = -1;
     }
-    r = s_comb_8008DB08(sd_comb_800A5D5C->unk14, q, f);
-    sd_comb_800A5D5C->unk1C = *q;
+    r = s_comb_8008DB08(g_Race->course, q, f);
+    g_Race->unk1C = *q;
     if (r != 1) {
         if (r < 2) {
             if (r == 0) {

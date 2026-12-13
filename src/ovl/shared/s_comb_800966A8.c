@@ -1,13 +1,13 @@
 /* Set the world rotation (each angle wrapped to -2048..2047) */
 void s_comb_800966A8(SVECTOR *r) {
-    sd_comb_800A5D98.vx = 0;
-    sd_comb_800A5D98.vy = 0;
-    sd_comb_800A5D98.vz = 0;
-    sd_comb_800A5AF8 = sd_comb_800A5D98;
-    sd_comb_800A5D70 = g_IdentityMatrix;
-    sd_comb_800A5EB8 = g_IdentityMatrix;
-    sd_comb_800A5D98 = *r;
-    sd_comb_800A5D98.vx = (sd_comb_800A5D98.vx << 20) >> 20;
-    sd_comb_800A5D98.vy = (sd_comb_800A5D98.vy << 20) >> 20;
-    sd_comb_800A5D98.vz = (sd_comb_800A5D98.vz << 20) >> 20;
+    g_WorldTurn.vx = 0;
+    g_WorldTurn.vy = 0;
+    g_WorldTurn.vz = 0;
+    g_MatrixTurn = g_WorldTurn;
+    g_WorldMatrix = g_IdentityMatrix;
+    g_WorldInverse = g_IdentityMatrix;
+    g_WorldTurn = *r;
+    g_WorldTurn.vx = (g_WorldTurn.vx << 20) >> 20;
+    g_WorldTurn.vy = (g_WorldTurn.vy << 20) >> 20;
+    g_WorldTurn.vz = (g_WorldTurn.vz << 20) >> 20;
 }

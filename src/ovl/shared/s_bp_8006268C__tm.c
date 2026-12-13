@@ -3,20 +3,20 @@ extern s32 func_8001ED74(u16 *p, s32 cx, s32 cy, s32 x, s32 y);
 extern s32 Image_LoadAt(u16 *p, s32 x, s32 y, s32 cx, s32 cy);
 extern s32 Heap_Free(void *ptr);
 extern u8 s_comb_80091424(u8 *h);
-extern s32 s_comb_80097B44();
-extern void s_comb_80070C78();
+extern s32 Anim_Relocate();
+extern void Walls_Set();
 extern s32 s_comb_80063D2C(void);
 extern void GsMapModelingData();
 extern u8 *sd_comb_800A4AA0;
 extern s32 sd_bp_8009E9BC, sd_bp_8009E9C0;
 extern u8 *sd_comb_800A4B20;
 extern s32 sd_comb_800A5D2C;
-extern void s_comb_80065604(s32 a, s32 b);
-extern u8 *sd_comb_800A4AB0;
+extern void Rider_MirrorPictures(s32 a, s32 b);
+extern u8 *g_RiderModel;
 extern u8 *sd_hp_8009A7F4;
-extern u8 *sd_comb_800A4A9C;
-extern u8 *sd_comb_800A4A98;
-extern u8 *sd_comb_800A4ABC;
+extern u8 *g_Animations2nd;
+extern u8 *g_Animations;
+extern u8 *g_ArrowModel;
 extern u8 *sd_comb_800A5EB4;
 
 #ifdef NON_MATCHING
@@ -72,28 +72,28 @@ s32 s_bp_8006268C(u8 *f, s16 *pl) {
         r.h = 0x40;
         LoadImage(&r, (u_long *)0x801F2000);
     }
-    s_comb_80065604(alt1, alt2);
-    sd_comb_800A4AB0 = *(u8 **)(f + 0x10);
-    s_comb_80091424(sd_comb_800A4AB0);
+    Rider_MirrorPictures(alt1, alt2);
+    g_RiderModel = *(u8 **)(f + 0x10);
+    s_comb_80091424(g_RiderModel);
     sd_hp_8009A7F4 = *(u8 **)(f + 0x14);
     if (sd_hp_8009A7F4 != NULL) {
         s_comb_80091424(sd_hp_8009A7F4);
     }
-    sd_comb_800A4A9C = *(u8 **)(f + 0x18);
-    if (sd_comb_800A4A9C != NULL) {
-        s_comb_80091424(sd_comb_800A4A9C);
+    g_Animations2nd = *(u8 **)(f + 0x18);
+    if (g_Animations2nd != NULL) {
+        s_comb_80091424(g_Animations2nd);
     }
-    sd_comb_800A4A98 = sd_hp_8009A7F4;
+    g_Animations = sd_hp_8009A7F4;
     if (sd_hp_8009A7F4 != NULL) {
         n = sd_hp_8009A7F4[3];
         for (i = 1; i <= n; i++) {
-            s_comb_80097B44(((void **)sd_comb_800A4A98)[i]);
+            Anim_Relocate(((void **)g_Animations)[i]);
         }
     }
-    if (sd_comb_800A4A9C != NULL) {
-        n = sd_comb_800A4A9C[3];
+    if (g_Animations2nd != NULL) {
+        n = g_Animations2nd[3];
         for (i = 1; i <= n; i++) {
-            s_comb_80097B44(((void **)sd_comb_800A4A9C)[i]);
+            Anim_Relocate(((void **)g_Animations2nd)[i]);
         }
     }
     sd_comb_800A4AA0 = *(u8 **)(f + 0xC);
@@ -107,9 +107,9 @@ s32 s_bp_8006268C(u8 *f, s16 *pl) {
         m->unk10 = 0xFFFF7C2C;
         m->head = *(s32 *)(h + 8);
         m->unkC = 0x4CD2;
-        s_comb_80070C78(m->head, NULL);
-        tri = (s32 *)sd_comb_800A5AE8;
-        m->parts = sd_comb_800A5AE8;
+        Walls_Set(m->head, NULL);
+        tri = (s32 *)g_CoursePieces;
+        m->parts = g_CoursePieces;
         for (n = 0; n < 8; n++) {
             m->corner[n][0] = tri[0];
             m->corner[n][1] = tri[1];
@@ -120,8 +120,8 @@ s32 s_bp_8006268C(u8 *f, s16 *pl) {
     D_8009C8CC = NULL;
     sd_bp_8009E9C0 = D_8009DD18[12].tmd;
     sd_bp_8009E9BC = D_8009DD18[12].head;
-    s_comb_80070C78(sd_bp_8009E9BC, NULL);
-    sd_comb_800A4ABC = NULL;
+    Walls_Set(sd_bp_8009E9BC, NULL);
+    g_ArrowModel = NULL;
     sd_comb_800A5EB4 = *(u8 **)(sd_comb_800A4AA0 + 0x14);
     GsMapModelingData(sd_comb_800A5EB4 + 4);
     h = NULL;
