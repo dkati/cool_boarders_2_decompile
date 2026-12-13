@@ -7,7 +7,9 @@
  *       build/port/shot_n.bmp), CB2_WAV=file (sound.c). */
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
-#include "runtime.h"
+#include "vars.h"
+#include <stdio.h>
+void rt_dump_ram(FILE *f);
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -38,7 +40,7 @@ static DWORD WINAPI watchdog(LPVOID arg)
                 if (getenv("CB2_DUMP")) {
                     FILE *d = fopen(getenv("CB2_DUMP"), "wb");
                     if (d) {
-                        fwrite(rt_ram, 1, RAM_SIZE, d);
+                        rt_dump_ram(d);
                         fclose(d);
                     }
                 }
@@ -161,7 +163,7 @@ static void poke_script(unsigned frames)
     for (const char *t = e; t && *t; t = strchr(t, ','), t = t ? t + 1 : NULL) {
         unsigned f, a, v;
         if (sscanf(t, "%u:%x=%x", &f, &a, &v) == 3 && f == frames && a >= 0x80000000u && a < 0x80200000u)
-            *(u32 *)(uintptr_t)a = v;
+            *(u32 *)(uintptr_t)vars_find(a) = v;
     }
 }
 
@@ -284,7 +286,7 @@ void plat_frame(void)
         if (getenv("CB2_DUMP")) { /* PS1 RAM at the stop, for comparing builds */
             FILE *d = fopen(getenv("CB2_DUMP"), "wb");
             if (d) {
-                fwrite(rt_ram, 1, RAM_SIZE, d);
+                rt_dump_ram(d);
                 fclose(d);
             }
         }

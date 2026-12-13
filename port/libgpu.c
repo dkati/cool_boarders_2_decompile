@@ -4,6 +4,7 @@
  * Listed in native.txt.
  * Most functions that build primitives in memory are macros in the game; the rest are at the end. */
 #include "lib.h"
+#include "vars.h"
 #include <stdlib.h>
 
 /* gpu.c */
@@ -18,8 +19,9 @@ void gpu_store(int x, int y, int w, int h, u16 *p);
 void rt_tick(u32 cycles);
 
 enum { VRAM_W = 1024, VRAM_H = 512, GRAPH_TYPE = 3 };
-/* an empty list entry ending an ordering table; in the PS1 program's data */
-#define OT_END 0x04E10Cu
+/* an empty list entry ending an ordering table */
+static const u32 last_entry = 0xFFFFFF;
+#define OT_END ((u32)(uintptr_t)&last_entry & 0xFFFFFF)
 
 static DRAWENV draw_env;
 static DISPENV disp_env;
@@ -119,7 +121,7 @@ u32 pc_ClearOTagR(u32 ot, s32 n) /* each entry points to the one before */
 {
     u32 a = ot;
     for (s32 i = 1; i < n; i++)
-        MEM_SW(a + 4 * i, (a + 4 * (i - 1)) & 0x1FFFFF);
+        MEM_SW(a + 4 * i, (a + 4 * (i - 1)) & 0xFFFFFF);
     MEM_SW(a, OT_END);
     return a;
 }
@@ -128,11 +130,11 @@ u32 pc_ClearOTagR(u32 ot, s32 n) /* each entry points to the one before */
 static void draw_list(u32 a)
 {
     for (u32 guard = 0; guard < 0x100000; guard++) {
-        const u32 *p = (const u32 *)(rt_ram + (a & 0x1FFFFC));
+        const u32 *p = link_ptr(a);
         u32 n = p[0] >> 24;
         for (u32 i = 1; i <= n; i++)
             gpu_gp0(p[i]);
-        if (p[0] & 0x800000)
+        if ((p[0] & 0xFFFFFF) == 0xFFFFFF)
             break;
         a = p[0];
     }
@@ -265,7 +267,7 @@ DISPENV *pc_PutDispEnv(DISPENV *e)
 }
 
 /* ---- set-up of environments and primitives -------------------------------- */
-#define VIDEO_MODE 0x8004F3B4u /* 1 = PAL */
+#define VIDEO_MODE MAIN_VAR(0x8004F3B4u) /* 1 = PAL */
 
 s32 pc_SetVideoMode(s32 mode)
 {

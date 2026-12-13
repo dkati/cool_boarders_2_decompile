@@ -23,7 +23,7 @@ for o in build/port/obj/*.o; do
     esac
 done
 $CC -O2 -c tools/port/cover.c -o $O/cover.o
-$CC $objs $O/cover.o -o build/port/cb2_cov.exe -Wl,--large-address-aware -Wl,--image-base=0x60000000 -Wl,--disable-dynamicbase -Wl,--nxcompat -lgdi32 -luser32
+$CC $objs $O/cover.o -o build/port/cb2_cov.exe -Wl,--large-address-aware -Wl,--image-base=0x60200000 -Wl,--disable-dynamicbase -Wl,--nxcompat -lgdi32 -luser32
 $BIN/llvm-nm build/port/cb2_cov.exe > $O/nm.txt
 for t in results demo park pipe comp; do
     CB2_COVER=build/port/cover_raw.txt CB2_EXE=./build/port/cb2_cov.exe sh port/playtest.sh $t

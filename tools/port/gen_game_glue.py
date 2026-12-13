@@ -23,7 +23,7 @@ src/game.c itself (return types). Output, in the given directory:
                   - a wrapper ovr_NAME for every function the C code defines:
                     recompiled callers reach the C function through it.
   game_funcs.txt  names of the functions now in C (the recompiler skips them).
-  game_syms.s     every variable the C code uses, as a symbol at its PS1 address.
+  game_syms.s     every variable the C code uses, with its PS1 address (for gen_vars.py).
 """
 import os
 import re

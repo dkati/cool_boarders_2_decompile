@@ -150,6 +150,9 @@ extern u8 g_LinkSendEnd[]; /* last byte of the 8-byte link cable send buffer */
 extern u8 g_LinkReceived[8]; /* link cable receive buffer */
 #define LINK_SEND (g_LinkSendEnd - 7)
 extern s32 func_8005AB6C(GameState *state); /* entry point of the loaded overlay */
+#ifdef PORT
+extern s32 port_run_overlay(GameState *state); /* the same in port/vars.c */
+#endif
 extern void System_Init(void);
 extern void Sound_Init(void);
 extern void Music_FindTunes(void);
@@ -357,7 +360,11 @@ void main(void) {
         LoadingScreen_Show(next);
         Screen_KeepSettings();
         Pad_ClearShake();
+#ifdef PORT
+        next = port_run_overlay(&state);
+#else
         next = func_8005AB6C(&state);
+#endif
         Pad_StopShake();
         Screen_RestoreSettings();
     } while (next != -1);

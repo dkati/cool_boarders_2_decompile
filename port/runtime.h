@@ -85,6 +85,15 @@ typedef struct OverlayInfo {
 #define rt_ram ((u8 *)0x80000000u)
 #define rt_scratch ((u8 *)0x1F800000u)
 #define HOST_ADDR(a) (((a) >> 28) == 6)
+/* Packets for the GPU are linked with 24-bit addresses. The PS1's RAM is in the first 2 MB of each
+ * 16 MB; the program starts 2 MB above such a place (--image-base in build.sh), so its own
+ * variables and the RAM never have the same 24 bits. */
+#define PROGRAM_16M 0x60000000u
+static inline u32 *link_ptr(u32 link)
+{
+    link &= 0xFFFFFC;
+    return (u32 *)(uintptr_t)((link < RAM_SIZE ? 0x80000000u : PROGRAM_16M) + link);
+}
 
 u32 rt_io_read(u32 phys, int size);
 void rt_io_write(u32 phys, u32 value, int size);

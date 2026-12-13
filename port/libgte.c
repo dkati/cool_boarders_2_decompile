@@ -3,6 +3,7 @@
  * code reads them afterwards. tools/port/gtetest.sh compares them with the original code.
  * Listed in native.txt; "u32" arguments that are not numbers are addresses in PS1 memory. */
 #include "lib.h"
+#include "vars.h"
 #include <math.h>
 #include <stdio.h>
 #include "libgte_atan.h"
@@ -550,7 +551,7 @@ s32 pc_RotAverageNclip4(u32 v0, u32 v1, u32 v2, u32 v3, u32 sxy0, u32 sxy1, u32 
  * the colour(s), then 16-bit numbers of vertices (and normals, if the face is lit).
  * A face for the GPU: link, then colour, position and texture word of each corner; a flat face
  * has a colour only at its first corner. */
-#define GS_SEMI_TRANS 0x8005A7A8u /* libgs: draw see-through */
+#define GS_SEMI_TRANS MAIN_VAR(0x8005A7A8u) /* libgs: draw see-through */
 enum { FLAT = 0, LIT = 1, SMOOTH = 2, TEX = 4, FOG = 8 };
 enum { NCCS = 0x108041B };
 
@@ -1139,9 +1140,15 @@ TMD_DIV(func_80024A48, TEX | SMOOTH) /* GsTMDdivTG3L */
 
 /* GsSortObject4: draw a model. Object, ordering table, shift, work area. Kinds of faces that the
  * game's models do not have (colours that change over a face without light) are not drawn. */
-enum { GS_OBJ_LIGHT = (int)0x80058AD4, GS_OBJ_MODE = (int)0x8005803C, GS_OBJ_OWN = (int)0x80058040,
-       GS_OBJ_DARK = (int)0x80058038, GS_OBJ_DIV = (int)0x8005AB58, GS_LIGHTS = (int)0x8005AB18,
-       GS_PACKETS = (int)0x80058ACC, GS_SIZE_X = (int)0x80058E10, GS_SIZE_Y = (int)0x80058E18 };
+#define GS_OBJ_LIGHT MAIN_VAR(0x80058AD4u)
+#define GS_OBJ_MODE MAIN_VAR(0x8005803Cu)
+#define GS_OBJ_OWN MAIN_VAR(0x80058040u)
+#define GS_OBJ_DARK MAIN_VAR(0x80058038u)
+#define GS_OBJ_DIV MAIN_VAR(0x8005AB58u)
+#define GS_LIGHTS MAIN_VAR(0x8005AB18u)
+#define GS_PACKETS MAIN_VAR(0x80058ACCu)
+#define GS_SIZE_X MAIN_VAR(0x80058E10u)
+#define GS_SIZE_Y MAIN_VAR(0x80058E18u)
 void pc_func_80032908(u32 object, u32 ot, s32 shift, u32 work)
 {
     u32 attr = MEM_LW(object), level = attr >> 9 & 7;

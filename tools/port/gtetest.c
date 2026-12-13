@@ -3,6 +3,8 @@
 #include <windows.h>
 #include "../../port/gte.c"
 #include "gtetest.h"
+/* both versions use the variables at their PS1 addresses here */
+__asm__(".globl _main_vars\n.set _main_vars, 0x80010000\n");
 #include <stdio.h>
 #include <stdlib.h>
 

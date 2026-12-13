@@ -1,38 +1,37 @@
 /* libgs for the PC: PsyQ's library for models, cameras and lights: all functions the game calls. The library's
- * variables stay where the PS1 program has them, because the game reads some of them itself.
+ * variables are among the game's (vars.h), because the game reads some of them itself.
  * Listed in native.txt; tools/port/gtetest.sh compares them with the original code. */
 #include "lib.h"
+#include "vars.h"
 #include <stdio.h>
 #include <string.h>
 
-
 /* the library's variables */
-enum {
-    GS_LIGHT_WS = 0x80058B30u,    /* GsLIGHTWSMATRIX: directions of the 3 lights */
-    GS_LIGHT_COLOR = 0x80058C20u, /* their colours */
-    GS_IDENTITY2 = 0x80058AE0u,   /* GsIDMATRIX2: identity with the screen's proportions */
-    GS_IDENTITY = 0x80058E20u,    /* GsIDMATRIX */
-    GS_VIEW = 0x80058EE0u,        /* GsWSMATRIX: the camera */
-    GS_LIGHT_MODE = 0x8005AB18u,
-    GS_COORD_LIST = 0x8005AA98u,
-    GS_FRAME = 0x8005AB38u,       /* PSDCNT: counts the frames */
-    GS_ACTIVE = 0x8005AB3Cu,      /* PSDIDX: which of the 2 pictures is being drawn */
-    GS_GPU_OFFSET = 0x8005AB44u,  /* the GPU moves the picture into place, not the GTE */
-    GS_BUFFER = 0x80058030u,      /* PSDOFSX, PSDOFSY: x, x, y, y of the 2 pictures in VRAM */
-    GS_BUFFER2 = 0x8005805Cu,     /* PSDBASEX, PSDBASEY: the same for packets with an offset */
-    GS_CENTER = 0x80058AC8u,      /* POSITION: x, y */
-    GS_DRAWENV = 0x80058BA0u,
-    GS_DISPENV = 0x80058C00u,
-    GS_OFFSET = 0x80058C18u,      /* GsORGOFSX, Y: what the GTE adds */
-    GS_WIDTH = 0x80058E10u,
-    GS_HEIGHT = 0x80058E18u,
-    GS_IDENTITY3 = 0x80058F48u,   /* the start of the camera: pixels are not square */
-    GS_CLIP = 0x80058F70u,        /* x, y, w, h */
-    GS_CLEAR = 0x80054C20u,       /* the 2 packets that clear the pictures */
-    GS_WORK = 0x80058ACCu,        /* GsOUT_PACKET_P: where the next packet goes */
-    GS_3D_A = 0x8005AB24u, GS_3D_B = 0x80058F44u, /* set by GsInit3D */
-    VIDEO_MODE = 0x8004F3B4u,     /* libetc: 1 = PAL */
-};
+#define GS_LIGHT_WS MAIN_VAR(0x80058B30u) /* GsLIGHTWSMATRIX: directions of the 3 lights */
+#define GS_LIGHT_COLOR MAIN_VAR(0x80058C20u) /* their colours */
+#define GS_IDENTITY2 MAIN_VAR(0x80058AE0u) /* GsIDMATRIX2: identity with the screen's proportions */
+#define GS_IDENTITY MAIN_VAR(0x80058E20u) /* GsIDMATRIX */
+#define GS_VIEW MAIN_VAR(0x80058EE0u) /* GsWSMATRIX: the camera */
+#define GS_LIGHT_MODE MAIN_VAR(0x8005AB18u)
+#define GS_COORD_LIST MAIN_VAR(0x8005AA98u)
+#define GS_FRAME MAIN_VAR(0x8005AB38u) /* PSDCNT: counts the frames */
+#define GS_ACTIVE MAIN_VAR(0x8005AB3Cu) /* PSDIDX: which of the 2 pictures is being drawn */
+#define GS_GPU_OFFSET MAIN_VAR(0x8005AB44u) /* the GPU moves the picture into place, not the GTE */
+#define GS_BUFFER MAIN_VAR(0x80058030u) /* PSDOFSX, PSDOFSY: x, x, y, y of the 2 pictures in VRAM */
+#define GS_BUFFER2 MAIN_VAR(0x8005805Cu) /* PSDBASEX, PSDBASEY: the same for packets with an offset */
+#define GS_CENTER MAIN_VAR(0x80058AC8u) /* POSITION: x, y */
+#define GS_DRAWENV MAIN_VAR(0x80058BA0u)
+#define GS_DISPENV MAIN_VAR(0x80058C00u)
+#define GS_OFFSET MAIN_VAR(0x80058C18u) /* GsORGOFSX, Y: what the GTE adds */
+#define GS_WIDTH MAIN_VAR(0x80058E10u)
+#define GS_HEIGHT MAIN_VAR(0x80058E18u)
+#define GS_IDENTITY3 MAIN_VAR(0x80058F48u) /* the start of the camera: pixels are not square */
+#define GS_CLIP MAIN_VAR(0x80058F70u) /* x, y, w, h */
+#define GS_CLEAR MAIN_VAR(0x80054C20u) /* the 2 packets that clear the pictures */
+#define GS_WORK MAIN_VAR(0x80058ACCu) /* GsOUT_PACKET_P: where the next packet goes */
+#define GS_3D_A MAIN_VAR(0x8005AB24u)
+#define GS_3D_B MAIN_VAR(0x80058F44u) /* set by GsInit3D */
+#define VIDEO_MODE MAIN_VAR(0x8004F3B4u) /* libetc: 1 = PAL */
 /* a matrix: 3x3 numbers, then the move */
 enum { MAT_T = 20, MAT_SIZE = 32 };
 /* GsCOORDINATE2 */
@@ -613,7 +612,10 @@ void pc_GsDrawOt(u32 ot) { pc_DrawOTag(MEM_LW(ot + 16)); }
 void pc_GsSetWorkBase(u32 packets) { MEM_SW(GS_WORK, packets); }
 
 /* ---- reading a model face by face ---------------------------------------- */
-enum { TMD_VERTS = 0x80054C0Cu, TMD_NORMS = 0x80054C10u, TMD_FACE = 0x80054C14u, TMD_COUNT = 0x80054C18u };
+#define TMD_VERTS MAIN_VAR(0x80054C0Cu)
+#define TMD_NORMS MAIN_VAR(0x80054C10u)
+#define TMD_FACE MAIN_VAR(0x80054C14u)
+#define TMD_COUNT MAIN_VAR(0x80054C18u)
 
 s32 pc_OpenTMD(u32 tmd, u32 number) /* model, object number; the result is the number of faces */
 {

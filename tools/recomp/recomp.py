@@ -12,7 +12,9 @@ Usage:
 Writes main_funcs.h, main_table.c and main_NN.c into the output prefix's folder.
 """
 import argparse
+import glob
 import os
+import re
 import struct
 import sys
 
@@ -147,6 +149,8 @@ def translate(i):
         return set_reg(i.rt, f"{rs} | 0x{u:X}")
     if op == 0xE:
         return set_reg(i.rt, f"{rs} ^ 0x{u:X}")
+    if op == 0xF and i.addr in VARS:
+        return set_reg(i.rt, VARS[i.addr])
     if op == 0xF:
         return set_reg(i.rt, f"0x{u << 16:X}u")
     loads = {0x20: "(u32)(s32)(s8)MEM_LB", 0x21: "(u32)(s32)(s16)MEM_LH", 0x23: "MEM_LW",
@@ -194,6 +198,24 @@ class Func:
         self.name = name
         self.start = start
         self.end = end
+
+
+# address of an instruction that loads the upper half of a variable's address -> what to load
+VARS = {}
+
+
+def find_vars(folder, value, own, start):
+    """The variables are not at their PS1 addresses in the PC program (tools/port/gen_vars.py).
+    The disassembly says which "lui" belongs to which of them; the lower half, which other
+    instructions add, stays."""
+    for path in glob.glob(os.path.join(folder, "**", "*.s"), recursive=True):
+        for m in re.finditer(r"/\* \w+ (\w{8}) \w{8} \*/\s+lui\s+\$\w+, %hi\((\w+)(?: \+ (\w+))?\)", open(path).read()):
+            a = value[m[2]] + int(m[3] or "0", 0)
+            low = (a & 0xFFFF) - (a & 0x8000) * 2
+            if a >= start:
+                VARS[int(m[1], 16)] = f"(u32)(uintptr_t){own}_vars + 0x{a - start:X}u - {low}"
+            elif 0x80010000 <= a < 0x8005AB68:
+                VARS[int(m[1], 16)] = f"(u32)(uintptr_t)main_vars + 0x{a - 0x80010000:X}u - {low}"
 
 
 class Recompiler:
@@ -454,6 +476,7 @@ def main():
     ap.add_argument("--per-file", type=int, default=150)
     ap.add_argument("--no-code", action="store_true",
                     help="write no code: only the functions left to the runtime can be called")
+    ap.add_argument("--vars", default="", help="folder with the disassembly: variables are in the PC program")
     ap.add_argument("--skip", default="", help="file with function names left to the runtime")
     ap.add_argument("--prefix", default="", help="C name prefix (overlays: 'init_')")
     ap.add_argument("--extern", default="", help="ELF whose functions are called directly")
@@ -487,6 +510,9 @@ def main():
         rc.extern = {f.start for f in collect_functions(
             ee, ev.get("main_TEXT_START"), ev.get("main_TEXT_END"))}
 
+    if a.vars:
+        find_vars(a.vars, symval, a.overlay, te)
+
     outdir = os.path.dirname(a.out_prefix) or "."
     stem = os.path.basename(a.out_prefix)
     os.makedirs(outdir, exist_ok=True)
@@ -498,6 +524,8 @@ def main():
                 "#include \"runtime.h\"\n")
         if a.extern:
             h.write("#include \"main_funcs.h\"\n")
+        if a.vars:
+            h.write(f"extern u8 main_vars[], {a.overlay}_vars[];\n")
         for f in funcs:
             h.write(f"void {rc.cname(f.start)}(CPU *c); /* {f.name} */\n")
     with open(f"{a.out_prefix}_table.c", "w", newline="\n") as t:

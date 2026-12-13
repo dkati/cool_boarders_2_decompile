@@ -1,6 +1,7 @@
 /* CD-ROM: PC versions of the PsyQ libcd functions the game uses. Sectors come
  * from the user's own disc image (raw 2352-byte sectors, track 1). */
 #include "lib.h"
+#include "vars.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <ctype.h>
@@ -369,7 +370,7 @@ void rt_time_changed(void);
 #define SKIP_SPEED 40
 void gm_File_OnSector(void);       /* src/game.c: the file loader's callback; movies use others */
 void gm_Sound_OnSector(void);       /* the same for sound data, read before each ride and menu */
-#define SOUND_WAITING 0x80050568u  /* not 0 until that is done */
+#define SOUND_WAITING MAIN_VAR(0x80050568u)  /* not 0 until that is done */
 int skip_loading = 0;              /* cb2.ini, read by disc.c */
 static int load_frames, idle_frames = 1000;
 
@@ -383,7 +384,7 @@ static int files_waiting(void) /* sound data, or files in the game's list (g_Fil
     if (MEM_LH(SOUND_WAITING))
         return 1;
     for (int i = 0; i < 20; i++)
-        if (MEM_LW(0x800502E8u + i * 32 + 12))
+        if (MEM_LW(MAIN_VAR(0x800502E8u) + i * 32 + 12))
             return 1;
     return 0;
 }
@@ -467,7 +468,7 @@ void cd_sector_irq(CPU *c)
         if (ready_cb) {
             rt_call_guest2(c, ready_cb, 1 /* CdlDataReady */, CD_RESULT_ADDR);
             if (rt_verbose > 2) {
-                u32 slot = MEM_LW(0x800570C0);
+                u32 slot = MEM_LW(MAIN_VAR(0x800570C0u));
                 fprintf(stderr, "sector %u mode %02X pos %u: slot %08X:", cur_lba - 1, cd_mode,
                         sector_pos, slot);
                 for (int i = 0; i < 16; i += 4)

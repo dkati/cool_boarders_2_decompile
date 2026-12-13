@@ -34,7 +34,9 @@ Static recompilation, with hand-written C replacing it over time:
    into plain C automatically. The output is ugly and register-based (`r.a0 = r.s1 + 0x10;`), but a
    PC compiler builds it. Delay slots, overlays, jump tables and GTE instructions are handled.
 2. **Runtime** (`port/`): the parts of the PS1 that the game talks to, written for PC:
-   - memory: 2 MB of RAM at the PS1's addresses, and the scratchpad
+   - memory: 2 MB of RAM at the PS1's addresses, for what the game loads and allocates, and the
+     scratchpad. The game's variables are not in it: the main program and every overlay have a block
+     of their own (`tools/port/gen_vars.py`), filled from the disc when they start (`port/vars.c`)
    - GTE (3D maths) and GPU (polygons, sprites): in software
    - disc: files, music and movies are read straight from the disc image
    - controllers, window and sound output: Windows functions

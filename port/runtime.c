@@ -5,6 +5,8 @@
 #include <stdlib.h>
 
 #include "main_funcs.h"
+#include "vars.h"
+#include <windows.h>
 
 u32 rt_watch = 0xFFFFFFFF;
 void rt_dump_trace(void);
@@ -139,6 +141,16 @@ void rt_dump_trace(void)
     }
 }
 
+/* the PS1's memory, with the main program's variables where they were */
+void rt_dump_ram(FILE *f)
+{
+    const VarBlock *b = &var_blocks[0];
+    u32 at = b->start & 0x1FFFFF;
+    fwrite(rt_ram, 1, at, f);
+    fwrite(b->at, 1, b->size, f);
+    fwrite(rt_ram + at + b->size, 1, RAM_SIZE - at - b->size, f);
+}
+
 void rt_fatal(CPU *c, const char *fmt, ...)
 {
     va_list ap;
@@ -156,7 +168,7 @@ void rt_fatal(CPU *c, const char *fmt, ...)
     if (getenv("CB2_DUMP")) {
         FILE *d = fopen(getenv("CB2_DUMP"), "wb");
         if (d) {
-            fwrite(rt_ram, 1, RAM_SIZE, d);
+            rt_dump_ram(d);
             fclose(d);
         }
     }
@@ -357,14 +369,16 @@ int disc_start(const char *dropped);
 
 static void load_exe(void)
 {
-    u32 t_addr, t_size;
-    memcpy(&t_addr, disc_exe + 0x18, 4);
-    memcpy(&t_size, disc_exe + 0x1C, 4);
-    memcpy(rt_ram + (t_addr & (RAM_SIZE - 1)), disc_exe + 0x800, t_size);
+    u32 addr, size;
+    memcpy(&addr, disc_exe + 0x18, 4);
+    memcpy(&size, disc_exe + 0x1C, 4);
+    vars_start(disc_exe + 0x800, addr, size);
+    /* nothing uses the place of the main program in the PS1's memory: a mistake stops here */
+    DWORD old;
+    VirtualProtect((void *)0x80010000u, 0x40000, PAGE_NOACCESS, &old);
 }
 
 /* ---- memory map and stack (see runtime.h) ---------------------------------- */
-#include <windows.h>
 
 static void map_memory(void)
 {
@@ -467,11 +481,7 @@ int main(int argc, char **argv)
     return main_result;
 }
 
-/* the game's variables without a starting value, the place its code uses to reach small variables,
- * and the end of its memory */
-enum { BSS_START = 0x50278, BSS_END = 0x5AB68 };
-#define GLOBALS 0x80050274u
-#define STACK_TOP 0x80200000u
+#define STACK_TOP 0x80200000u /* the end of the PS1's memory */
 void ovr_main(CPU *c); /* main() of src/game.c */
 
 static int game_main(void)
@@ -487,9 +497,6 @@ static int game_main(void)
     load_exe();
     void plat_init(void);
     plat_init();
-    /* what the PS1's start-up code does */
-    memset(rt_ram + BSS_START, 0, BSS_END - BSS_START);
-    c->r[28] = GLOBALS;
     c->r[29] = c->r[30] = STACK_TOP;
     ovr_main(c);
     fprintf(stderr, "game returned from main\n");

@@ -7,7 +7,7 @@ cd "$(dirname "$0")/.."
 CC=${CC:-$HOME/.local/share/retcomm/toolchains/cmake-clang-v1/latest/bin/clang}
 # 32-bit, so PS1 RAM can sit at its real address 0x80000000 (see port/runtime.h)
 CC="$CC --target=i686-w64-mingw32"
-LDFLAGS="-Wl,--large-address-aware -Wl,--image-base=0x60000000 -Wl,--disable-dynamicbase -Wl,--nxcompat"
+LDFLAGS="-Wl,--large-address-aware -Wl,--image-base=0x60200000 -Wl,--disable-dynamicbase -Wl,--nxcompat"
 CFLAGS=${CFLAGS:--O2 -g -Wall -Wno-unused-label -Wno-unused-variable}
 GENFLAGS=${GENFLAGS:--O1 -w}   # generated code: huge functions, keep compile time sane
 OVERLAYS="init mode_sel main_sel bdedit bp comb ending free hp omt sbc1 sbc2 tm vs"
@@ -55,6 +55,10 @@ done
 cmp -s build/recomp/skip.txt.new build/recomp/skip.txt || mv build/recomp/skip.txt.new build/recomp/skip.txt
 rm -f build/recomp/skip.txt.new
 
+if [ ! -f $G/vars.s ] || [ -n "$(find $G -name '*_syms.s' -newer $G/vars.s)" ] || [ tools/port/gen_vars.py -nt $G/vars.s ]; then
+    python tools/port/gen_vars.py $G $OVERLAYS
+fi
+
 # 1. recompile (only when the ELF, the recompiler or the skip list changed)
 if [ ! -f build/recomp/main_table.c ] || [ build/scus_943.58.elf -nt build/recomp/main_table.c ] \
    || [ $R -nt build/recomp/main_table.c ] || [ build/recomp/skip.txt -nt build/recomp/main_table.c ]; then
@@ -68,7 +72,7 @@ for o in $OVERLAYS; do
        || [ $R -nt build/recomp/${o}_table.c ] || [ build/recomp/skip.txt -nt build/recomp/${o}_table.c ]; then
         rm -f build/recomp/${o}_[0-9]*.c
         # only two-player mode still has recompiled code that is reached
-        case $o in comb|vs) code="" ;; *) code=--no-code ;; esac
+        case $o in comb|vs) code="--vars asm/ovl/$o/nonmatchings" ;; *) code=--no-code ;; esac
         python $R build/ovl/$o.elf build/recomp/$o --section .$o --text-start ${o}_TEXT_START \
             --text-end ${o}_TEXT_END --prefix ${o}_ --extern build/scus_943.58.elf --overlay $o $code \
             --skip build/recomp/skip.txt
@@ -90,7 +94,7 @@ cmp -s build/recomp/overlays.c.new build/recomp/overlays.c || mv build/recomp/ov
 mkdir -p build/port/obj
 pids=""
 objs=""
-game_srcs="src/game.c $G/game_glue.c"
+game_srcs="src/game.c $G/game_glue.c $G/var_blocks.c"
 for u in $OVL_C; do game_srcs="$game_srcs src/ovl/$u.c $G/${u}_glue.c"; done
 for f in build/recomp/*.c port/*.c $game_srcs; do
     case $f in
@@ -99,7 +103,7 @@ for f in build/recomp/*.c port/*.c $game_srcs; do
         *) o=build/port/obj/$(basename "${f%.c}").o; u="" ;;
     esac
     objs="$objs $o"
-    if [ ! -f "$o" ] || [ "$f" -nt "$o" ] || [ port/runtime.h -nt "$o" ] || [ port/lib.h -nt "$o" ] || [ port/native.h -nt "$o" ] \
+    if [ ! -f "$o" ] || [ "$f" -nt "$o" ] || [ port/runtime.h -nt "$o" ] || [ port/lib.h -nt "$o" ] || [ port/native.h -nt "$o" ] || [ port/vars.h -nt "$o" ] \
        || { [ -n "$u" ] && [ $G/${u}_rename.h -nt "$o" ]; }; then
         case $f in
             src/game.c|src/ovl/*) flags="$GAMEFLAGS -include $G/${u}_rename.h" ;;
@@ -114,9 +118,7 @@ for f in build/recomp/*.c port/*.c $game_srcs; do
     fi
 done
 for p in $pids; do wait $p; done
-for u in game $OVL_C; do
-    $CC -c $G/${u}_syms.s -o build/port/obj/${u}_syms.o
-    objs="$objs build/port/obj/${u}_syms.o"
-done
+$CC -c $G/vars.s -o build/port/obj/vars_s.o
+objs="$objs build/port/obj/vars_s.o"
 $CC $objs -o build/port/cb2.exe $LDFLAGS -lgdi32 -luser32 -lwinmm -lhid -lsetupapi
 echo "built build/port/cb2.exe"
