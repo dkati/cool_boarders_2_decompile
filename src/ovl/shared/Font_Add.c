@@ -19,14 +19,14 @@ s32 Font_Add(s16 vx, s16 vy, s16 cx, s16 cy, u16 w, u16 h, u16 dx, u16 dy, s32 a
         s->w = w;
         s->h = h;
         SetDrawMode((DR_MODE *)&c->prim, 0, 0, GetTPage(0, abr, tx, vy & 0xFF00), 0);
-        c->unk2C = cx;
-        c->unk30 = cy;
-        c->unk24 = vx;
-        c->unk28 = vy;
+        c->clutX = cx;
+        c->clutY = cy;
+        c->texX = vx;
+        c->texY = vy;
         n = g_FontCount;
-        c->unk20 = dx;
+        c->stepX = dx;
         g_FontCount = n + 1;
-        c->unk22 = dy;
+        c->stepY = dy;
     } else {
         n = -1;
     }

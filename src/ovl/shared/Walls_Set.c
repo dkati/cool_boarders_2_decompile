@@ -1,9 +1,9 @@
 typedef struct {
-    u32 unk0;
-    u16 unk4;
-    u16 unk6;
-    s32 unk8; /* offset */
-    s32 unkC; /* offset */
+    u32 unused0;
+    u16 pointCount;
+    u16 lineCount;
+    s32 points; /* offset */
+    s32 lines; /* offset */
 } ParkCourseFile;
 extern u8 *g_WallPoints;
 extern u8 *g_WallLines;
@@ -20,10 +20,10 @@ void Walls_Set(u8 *arg0, ParkCourseFile *h) {
         g_WallLineCount = 0;
         return;
     }
-    g_WallPoints = (u8 *)h + h->unk8;
-    g_WallPointCount = h->unk4;
-    g_WallLineCount = h->unk6;
-    g_WallLines = (u8 *)h + h->unkC;
+    g_WallPoints = (u8 *)h + h->points;
+    g_WallPointCount = h->pointCount;
+    g_WallLineCount = h->lineCount;
+    g_WallLines = (u8 *)h + h->lines;
 }
 #else
 INCLUDE_ASM(OVL_ASM_DIR, Walls_Set);

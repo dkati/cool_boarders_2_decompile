@@ -54,6 +54,7 @@ It is now made by GCC 16 with full optimization, so anything odd that the 32-bit
 - [ ] All menus, with rider, board and course pictures; names of courses and tricks
 - [ ] Every mode once, to the end and back to the menu: free riding, competition, Big Air, half-pipe, Board Park, Boarder Cross, the two mountains' race
 - [ ] Course close to the camera (triangles cut at the screen's edges), sky, snow, waterfall
+- [ ] A race starts and the signs, numbers and menus over it are drawn (until 2026-12-13 the 64-bit races had no drawing table)
 - [ ] Several races in a row: no stop with "out of memory" (a crash when a race starts)
 - [ ] Saving, loading, replay, ghost, ending
 - [ ] `crash_log.txt` is written if it stops

@@ -92,7 +92,7 @@ void Race_SetUp(s32 mode, s32 back, s16 trickNames, s32 snow, s32 play) {
         Rider_FillStart2(rec, i, i != 0 ? ~who : who, board, g_Contest->e[who].sum * 30 / 1000 + 0x10E,
                       rec->parts, rec->coords, rec->params);
         if (i == 0) {
-            rec->unk5B = 0x80;
+            rec->sound = 0x80;
         }
     }
     g_Camera = g_Cameras2[0];

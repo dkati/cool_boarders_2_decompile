@@ -12,14 +12,14 @@ extern u16 g_Pad1Repeated, g_Pad2Repeated;   /* repeating */
 extern u16 g_Pad1Pressed, g_Pad2Pressed;   /* new presses */
 extern void Sound_PlayEffect();
 extern void Menu_LoadTim(u32 *tim);
-extern void *CourseSelect_DrawPicture(ShGsOT *ot, void *p, s32 x, s32 y, s16 sel);
-extern void *CourseSelect_DrawPanel(ShGsOT *ot, void *p, s32 x, s32 y, s16 sel);
-extern void *CourseSelect_DrawMap(ShGsOT *ot, void *p, s32 x, s32 y, s16 sel);
+extern void *CourseSelect_DrawPicture(DrawTable *ot, void *p, s32 x, s32 y, s16 sel);
+extern void *CourseSelect_DrawPanel(DrawTable *ot, void *p, s32 x, s32 y, s16 sel);
+extern void *CourseSelect_DrawMap(DrawTable *ot, void *p, s32 x, s32 y, s16 sel);
 
 #ifdef NON_MATCHING
 /* The course panel. While R1 is held in state 2, left and right change the
    course. In state 7 the first picture is bright and the rest dark. */
-void *CourseSelect_DrawMenuPart(ShGsOT *ot, void *p, s16 sel) {
+void *CourseSelect_DrawMenuPart(DrawTable *ot, void *p, s16 sel) {
     u32 held, edge;
     s16 n;
 

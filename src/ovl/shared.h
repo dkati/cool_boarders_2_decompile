@@ -98,14 +98,14 @@ typedef struct {
 /* The next free primitive in the current packet buffer (main program) */
 extern u32 *g_NextPrim;
 
-/* 10 sets of up to 58 points (0xC bytes each), ended by unk0 < 0 */
+/* 10 sets of up to 58 points (0xC bytes each), ended by piece < 0 */
 typedef struct {
-    s16 unk0;
-    s16 unk2;
-    s16 unk4;
-    s16 unk6;
-    s16 unk8;
-    s16 unkA;
+    s16 piece;   /* where he left the course */
+    s16 next;    /* where he is put */
+    s16 snow;    /* low byte: the kind of snow; high byte: not 0 = pushed off */
+    s16 angle;
+    s16 x;
+    s16 z;
 } ShPoint;
 typedef struct {
     ShPoint p[58];
@@ -127,15 +127,15 @@ typedef struct {
     u8 u;   /* 0xC, font cell */
     u8 v;
     u8 padE[2];
-    s16 unk10; /* character width */
-    s16 unk12; /* character height */
+    s16 charW; /* character width */
+    s16 charH; /* character height */
     ShPrim3 prim; /* 0x14 */
-    s16 unk20;
-    s16 unk22;
-    s32 unk24;
-    s32 unk28;
-    s32 unk2C;
-    s32 unk30;
+    s16 stepX;
+    s16 stepY;
+    s32 texX;
+    s32 texY;
+    s32 clutX;
+    s32 clutY;
 } ShFont;
 extern s32 g_FontCount;
 extern ShFont g_Fonts[8];
@@ -145,12 +145,15 @@ extern void *g_DigitSprites;
 extern void *g_DigitModes;
 extern void *g_DigitSizes;
 
-/* An ordering table header (really a GsOT: unk4 is its first entry, so
-   unk4 + 0xC is entry 3 and unk4 + 0x1FFC the last of 0x800) */
+/* A drawing table: what the 3D library calls a GsOT. org + 3 is its entry 3, org + 0x7FF
+   the last of 0x800 */
 typedef struct {
-    s32 unk0;
-    u8 *unk4;
-} ShWidget;
+    u32 length; /* 1 << length entries */
+    u32 *org;
+    u32 offset;
+    u32 point;
+    u32 *tag;   /* the last entry: what is drawn first */
+} DrawTable;
 
 /* Race settings block (pointer at g_Race) */
 typedef struct {
@@ -232,7 +235,7 @@ typedef struct {
     u32 attribute;
     s32 coord;     /* Coord2 */
     s32 model;
-    s32 unkC, unk10;
+    s32 packets, number;
     s32 id;        /* -1 = free */
 } FigurePart; /* 0x18 */
 /* The list of the parts of a figure (Parts_Find and friends) */
@@ -314,14 +317,6 @@ typedef struct {
 } ShContest;
 #endif
 
-/* A GsOT (ordering table header), 0x14 bytes */
-typedef struct {
-    u32 length;
-    u32 *org;
-    u32 offset;
-    u32 point;
-    u32 *tag;
-} ShGsOT;
 /* A rectangular picture (POLY_FT4) of the menus: texture corners, then screen
    corners */
 #define MENU_PIC(q, U0, V0, U1, V1, X0, Y0, X1, Y1) \
@@ -330,8 +325,8 @@ typedef struct {
     (q)->x0 = (q)->x2 = (X0), (q)->x1 = (q)->x3 = (X1), \
     (q)->y0 = (q)->y1 = (Y0), (q)->y2 = (q)->y3 = (Y1)
 /* Per player (1 here) and per display buffer */
-extern ShGsOT g_DrawTables[1][2];
-extern ShGsOT *g_DrawTable[1];
+extern DrawTable g_DrawTables[1][2];
+extern DrawTable *g_DrawTable[1];
 
 /* A 16-byte TILE primitive */
 typedef struct {
@@ -402,7 +397,7 @@ typedef struct {
 typedef struct {
     CoursePiece *parts;
     u8 *head, *tmd;
-    s32 unkC, unk10;
+    s32 unusedC, unused10;
     SceneObject models[32];
     Coord2 coords[8];
     s32 corner[8][3]; /* first point of the first 8 triangles */
@@ -475,21 +470,21 @@ typedef struct {
     s16 x, y, z, a, b, c, d, e;
 } SavedStep; /* what a replay keeps of a step (Rider_SaveState) */
 typedef struct {
-    u16 unk0;
+    u16 unused0;
     u16 count;
     u32 time;
 } AnimFrame; /* the keys of one frame */
 typedef struct {
-    s16 unk0;
+    s16 board;
     s16 sc[2];
     u8 pad6[0x88];
     u16 gap;          /* 0x8E */
-    s32 unk90;
+    s32 sum;
     s16 pts[10];      /* 0x94 */
 } ContestTableRider; /* 0xA8 */
 typedef struct {
     s32 n;
-    s32 unk4, pad8;
+    s32 run, pad8;
     ContestTableRider e[8];
 } ContestTable;
 typedef struct {
@@ -542,7 +537,7 @@ extern u8 *g_WallLines;
 
 /* the course's rails */
 typedef struct {
-    s32 unk0;
+    s32 piece;
     s32 x;
     u8 pad8[0xC];
 } RailEntry; /* 0x14 */

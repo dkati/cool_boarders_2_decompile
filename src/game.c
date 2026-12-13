@@ -13,10 +13,10 @@ extern FileEntry g_FileTable[];
 
 /* 12-byte record searched by Records_FindTimePlace / Records_FindPointsPlace (3 entries) */
 typedef struct {
-    u32 unk0;
-    s32 unk4;
-    s32 unk8;
-} Unk12;
+    u32 value;
+    s32 name;
+    s32 board;
+} RankEntry;
 
 /* Texture page coordinates of a 16x16 sprite (Draw_Sprite16) */
 typedef struct {
@@ -50,14 +50,14 @@ typedef struct {
 typedef struct {
     DRAWENV draw;
     DISPENV disp;
-    s32 unk70;
-    void *unk74;
-    s32 unk78;
+    u_long *ot;  /* drawing table */
+    void *pk;    /* memory for what is drawn */
+    void *cur;   /* the next free place in it */
 } DisplayBuffer;
 
 /* Image with a 256-colour palette and 8-bit pixels (BoardSave_Pack) */
 typedef struct {
-    u8 unk0[0x10];
+    u8 head[0x10];
     u16 clut[256];
     u8 pixels[0x2000];
 } Image8;
@@ -81,11 +81,11 @@ typedef struct {
 
 /* 0x22-byte record, 2 of them at g_PadSent (Pad_StopShake) */
 typedef struct {
-    u8 unk0;
-    u8 unk1;
-    u8 unk2;
+    u8 on;
+    u8 kind;
+    u8 motor;    /* 1 = shake */
     u8 pad3[0x1F];
-} Unk22;
+} PadSent;
 
 extern s32 Save_Write(void);
 /* Memory card save header pieces */
@@ -240,10 +240,10 @@ extern s16 g_GoofyRiders[];    /* who stands the other way round */
 /* Race setup passed to RaceFiles_Load */
 typedef struct {
     s16 rider;
-    s16 unk2;
-    s16 unk4;
-    s16 unk6;
-    s32 unk8[4];
+    s16 board;
+    s16 jacket;
+    s16 trousers;
+    s32 unused8[4];
     s32 mode;
 } RaceSetup;
 /* Flat 2D mesh: groups of triangles over a shared vertex list */
@@ -251,7 +251,7 @@ typedef struct { s16 first; s16 count; } MeshGroup;
 typedef struct { s16 a; s16 b; s16 c; } MeshTri;
 typedef struct { s16 x; s16 y; } MeshVert;
 typedef struct {
-    s32 unk0;
+    s32 unused0;
     s32 tris;      /* byte offset of the MeshTri list */
     s32 verts;     /* byte offset of the MeshVert list */
     MeshGroup groups[1];
@@ -278,7 +278,7 @@ extern s32 g_SpriteSheetU;
 extern s32 g_SpriteSheetV;
 extern s16 g_SpriteSheetScreenW;
 extern s16 g_SpriteSheetScreenH;
-extern Unk22 g_PadSent[2];
+extern PadSent g_PadSent[2];
 extern s32 g_LinkReadFile; /* the link cable, open for reading and for writing; -1 = closed */
 extern s32 g_LinkWriteFile;
 extern s32 g_LinkWait1;
@@ -313,7 +313,7 @@ void main(void) {
     g_FileTable[0].size = file.size;
     State_GoInit(&state, 1);
     do {
-        state.unk4 = Overlay_Load(state.mode, state.unk4);
+        state.memory = Overlay_Load(state.mode, state.memory);
         LoadingScreen_Show(next);
         Screen_KeepSettings();
         Pad_ClearShake();
@@ -449,8 +449,8 @@ void Screen_InitBuffers(DisplayBuffer *db, s32 size) {
     db[1].disp.screen.h = 239;
     db[0].disp.screen.y = 0;
     db[1].disp.screen.y = 0;
-    db[0].unk74 = Heap_Alloc(size);
-    db[1].unk74 = Heap_Alloc(size);
+    db[0].pk = Heap_Alloc(size);
+    db[1].pk = Heap_Alloc(size);
 }
 
 /* Add a free-size sprite at (x, y), shaded grey by `shade` */
@@ -1505,7 +1505,7 @@ s32 GhostRun_UseSetup(GhostInfo *e) {
     s32 ret = -1;
 
     if (e->active != 0) {
-        e->unk4 = 1;
+        e->rule = 1;
         ret = e->course;
         dst[0] = a;
         g_SetupBlock.sel[1].v[1] = c;
@@ -1570,12 +1570,12 @@ s16 Demo_LoadNext(void) {
 INCLUDE_ASM("asm/nonmatchings/game", Demo_LoadNext);
 #endif
 
-s32 Records_FindTimePlace(Unk12 *arg0, u32 arg1) {
+s32 Records_FindTimePlace(RankEntry *arg0, u32 arg1) {
     s32 result = -1;
     s32 i;
 
     for (i = 0; i < 3; i++, arg0++) {
-        if (arg1 < arg0->unk0) {
+        if (arg1 < arg0->value) {
             result = i;
             break;
         }
@@ -1583,12 +1583,12 @@ s32 Records_FindTimePlace(Unk12 *arg0, u32 arg1) {
     return result;
 }
 
-s32 Records_FindPointsPlace(Unk12 *arg0, u32 arg1) {
+s32 Records_FindPointsPlace(RankEntry *arg0, u32 arg1) {
     s32 result = -1;
     s32 i;
 
     for (i = 0; i < 3; i++, arg0++) {
-        if (arg0->unk0 < arg1) {
+        if (arg0->value < arg1) {
             result = i;
             break;
         }
@@ -1781,10 +1781,10 @@ void VsCounts_Clear(void) {
 
     g_SetupBlock.vsCount2 = 0;
     for (i = 0; i < 2; i++) {
-        g_SetupBlock.vsResults2[i].unk0 = 0;
-        g_SetupBlock.vsResults2[i].unk4 = 0;
-        g_SetupBlock.vsResults2[i].unk8 = 0;
-        g_SetupBlock.vsResults2[i].unkC = 0;
+        g_SetupBlock.vsResults2[i].wins[0] = 0;
+        g_SetupBlock.vsResults2[i].wins[1] = 0;
+        g_SetupBlock.vsResults2[i].wins[2] = 0;
+        g_SetupBlock.vsResults2[i].wins[3] = 0;
     }
 }
 
@@ -1802,16 +1802,16 @@ void VsCounts_Add(s32 player, s32 kind, s32 idx) {
     if (idx >= 0) {
         switch (kind) {
             case 0:
-                t[idx].unk0++;
+                t[idx].wins[0]++;
                 break;
             case 1:
-                t[idx].unk4++;
+                t[idx].wins[1]++;
                 break;
             case 2:
-                t[idx].unk8++;
+                t[idx].wins[2]++;
                 break;
             case 3:
-                t[idx].unkC++;
+                t[idx].wins[3]++;
                 break;
         }
     }

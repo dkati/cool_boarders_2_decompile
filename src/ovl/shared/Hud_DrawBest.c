@@ -7,8 +7,8 @@ extern s32 Text_DrawNumber();
 extern void Text_Draw();
 
 #ifdef NON_MATCHING
-void Hud_DrawBest(ShWidget *w, s32 x, s32 y, s32 a3, s32 a4, s32 a5) {
-    u32 *ot = (u32 *)(w->unk4 + 0xC);
+void Hud_DrawBest(DrawTable *w, s32 x, s32 y, s32 a3, s32 a4, s32 a5) {
+    u32 *ot = w->org + 3;
     PtsText c = g_PtsText;
 
     Text_DrawTime(w, x, y, a3);

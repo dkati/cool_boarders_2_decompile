@@ -14,7 +14,7 @@ extern POLY_FT4 *PIC_LAST;
 /* A picture in two parts side by side: bright for sel 3 and 10, else half
    transparent (darkest for 11) */
 #endif
-void *Menu_DrawItems(ShGsOT *ot, void *p, s16 sel) {
+void *Menu_DrawItems(DrawTable *ot, void *p, s16 sel) {
 #ifdef OVL_MODE_SEL
     static const MenuItemPicture t[4] = {
         { 0x200, 0, 0x330, 0x1CB, 0xB0, 0x80, -0x28, -0x3C, 0x50, 0x10 },

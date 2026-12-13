@@ -5,8 +5,8 @@ extern void Draw_AddMode();
 
 #ifdef NON_MATCHING
 /* Draw picture 13 at (x, y) */
-void Hud_DrawFakiePicture(ShWidget *w, s32 x, s32 y) {
-    u32 *ot = (u32 *)(w->unk4 + 0xC);
+void Hud_DrawFakiePicture(DrawTable *w, s32 x, s32 y) {
+    u32 *ot = w->org + 3;
     SPRT *s = g_HudSprites + 13;
 
     s->x0 = x;

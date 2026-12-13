@@ -9,7 +9,7 @@ extern void Scenery_NextPicture();
 #ifdef NON_MATCHING
 /* Piece `id` of course `kind` is drawn: move its picture on (a waterfall, a
    running strip), if the list of four has one there */
-void Scenery_Move(ShGsOT *ot, s32 a1, s32 kind, s32 id) {
+void Scenery_Move(DrawTable *ot, s32 a1, s32 kind, s32 id) {
     s32 i;
 
     for (i = 0; i < 4; i++) {

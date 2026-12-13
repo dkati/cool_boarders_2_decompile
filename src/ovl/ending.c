@@ -89,24 +89,24 @@ void Movie_PlayNumber(s32 i);
 void Sky_Create(u8 r, u8 g, u8 b, s32 a, s32 el);
 void Sky_Draw();
 void *SmallText_Draw(u_long *ot, void *p, char *text, u16 x, u16 y);
-void End_FinishFrame(ShGsOT *ot, s32 white);
-void End_SetUp(ShGsOT *ot);
+void End_FinishFrame(DrawTable *ot, s32 white);
+void End_SetUp(DrawTable *ot);
 void End_SetClothes(void);
-void End_ShowAwards(ShGsOT *ot, CoursePiece *scene, EndRider *rider);
+void End_ShowAwards(DrawTable *ot, CoursePiece *scene, EndRider *rider);
 CoursePiece *EndScene_Create(u32 *file);
 void EndRider_Create(EndRider *r, u32 *file);
-void End_ShowPrize(ShGsOT *ot);
-void EndScene_Draw(ShGsOT *ot, CoursePiece *scene);
-void EndScene_DrawPiece(ShGsOT *ot, s32 n, CoursePiece *scene);
-s32 EndRider_Draw(ShGsOT *ot, EndRider *r, s32 move);
-void *EndList_DrawTitle(ShGsOT *ot, void *p);
-void *EndList_Draw(ShGsOT *ot, void *p, s32 x, s32 y);
-void *EndList_DrawStage(ShGsOT *ot, void *p, s32 x, s32 y, s32 n, s32 place);
-void *EndList_DrawSum(ShGsOT *ot, void *p, s32 x, s32 y, s32 points);
-void *EndList_DrawPlaceTitle(ShGsOT *ot, void *p, s32 x, s32 y);
-void *EndList_DrawPlace(ShGsOT *ot, void *p, s32 x, s32 y);
+void End_ShowPrize(DrawTable *ot);
+void EndScene_Draw(DrawTable *ot, CoursePiece *scene);
+void EndScene_DrawPiece(DrawTable *ot, s32 n, CoursePiece *scene);
+s32 EndRider_Draw(DrawTable *ot, EndRider *r, s32 move);
+void *EndList_DrawTitle(DrawTable *ot, void *p);
+void *EndList_Draw(DrawTable *ot, void *p, s32 x, s32 y);
+void *EndList_DrawStage(DrawTable *ot, void *p, s32 x, s32 y, s32 n, s32 place);
+void *EndList_DrawSum(DrawTable *ot, void *p, s32 x, s32 y, s32 points);
+void *EndList_DrawPlaceTitle(DrawTable *ot, void *p, s32 x, s32 y);
+void *EndList_DrawPlace(DrawTable *ot, void *p, s32 x, s32 y);
 void End_SetLights(EndLight *light, s32 n);
-void *End_DrawFade(ShGsOT *ot, void *p, s32 shade, s32 abr);
+void *End_DrawFade(DrawTable *ot, void *p, s32 shade, s32 abr);
 void *EndPrize_DrawButtons(u_long *ot, void *p, s32 what, s32 x, s32 y);
 
 #ifdef NON_MATCHING
@@ -116,24 +116,24 @@ static u32 *_file_part(u32 *file, s32 n) {
 #endif
 
 #ifdef NON_MATCHING
-/* state: unk8 the scene, unkC[0] pictures of the boards and clothes, unkC[1] to [3]
-   the riders, unkC[4], unkC[5] sounds. Returns the next part of the game */
+/* state: file the scene, files[0] pictures of the boards and clothes, files[1] to [3]
+   the riders, files[4], files[5] sounds. Returns the next part of the game */
 s32 ovl_ending_entry(GameState *state) {
-    ShGsOT ot[2];
+    DrawTable ot[2];
     static EndRider rider[3]; /* (on the stack in the original) */
     CoursePiece *scene;
     u32 *pictures;
     s32 i, j;
 
-    Sound_LoadFromMemory(FROM32(void *, state->unkC[4]), 0x29, FROM32(void *, state->unkC[5]), 0x2A);
-    Heap_Free(FROM32(void *, state->unkC[4]));
-    Heap_Free(FROM32(void *, state->unkC[5]));
+    Sound_LoadFromMemory(FROM32(void *, state->files[4]), 0x29, FROM32(void *, state->files[5]), 0x2A);
+    Heap_Free(FROM32(void *, state->files[4]));
+    Heap_Free(FROM32(void *, state->files[5]));
     End_SetUp(ot);
-    scene = EndScene_Create(FROM32(u32 *, state->unk8));
+    scene = EndScene_Create(FROM32(u32 *, state->file));
     for (i = 0; i < 3; i++) {
-        EndRider_Create(&rider[i], FROM32(u32 *, state->unkC[1 + i]));
+        EndRider_Create(&rider[i], FROM32(u32 *, state->files[1 + i]));
     }
-    pictures = FROM32(u32 *, state->unkC[0]);
+    pictures = FROM32(u32 *, state->files[0]);
     Menu_LoadTim(_file_part(pictures, 1 + g_Setup->sel[0].v[2] * 2));
     Menu_LoadTim(_file_part(pictures, 2 + g_Setup->sel[0].v[3] * 2));
     End_SetClothes();
@@ -176,7 +176,7 @@ extern char g_TextWait[];      /* "Wait = %02d" */
 #ifdef NON_MATCHING
 /* The end of a frame. The second pad can show the times (select) and change the
    speed (L2 with up and down) */
-void End_FinishFrame(ShGsOT *ot, s32 white) {
+void End_FinishFrame(DrawTable *ot, s32 white) {
     s32 buf = GsGetActiveBuff();
     s32 c = white ? 0xFF : 0;
     s32 t;
@@ -220,7 +220,7 @@ INCLUDE_ASM(OVL_ASM_DIR, End_FinishFrame);
 
 #ifdef NON_MATCHING
 /* Make the screen, the drawing lists and the lights ready */
-void End_SetUp(ShGsOT *ot) {
+void End_SetUp(DrawTable *ot) {
     static const EndLight light[3] = {
         {{0, 1, -1}, 0x40, 0x40, 0x40, 0},
         {{1, 1, 1}, 0x40, 0x40, 0x40, 0},
@@ -306,9 +306,9 @@ extern VECTOR g_PodiumPlaces[3];   /* and on the podium */
 #ifdef NON_MATCHING
 /* A frame of the scene but for what is written over it. at: the camera; move: which
    riders move */
-static void _award_scene(ShGsOT *ot, CoursePiece *scene, EndRider *rider, EndView *view, s32 *at, s16 *move,
+static void _award_scene(DrawTable *ot, CoursePiece *scene, EndRider *rider, EndView *view, s32 *at, s16 *move,
                          s32 once) {
-    ShGsOT *o = &ot[GsGetActiveBuff()];
+    DrawTable *o = &ot[GsGetActiveBuff()];
     s32 i;
 
     view->vp[0] = at[0];
@@ -340,14 +340,14 @@ static s32 _skip(void) {
 
 #ifdef NON_MATCHING
 /* The award scene; start ends it */
-void End_ShowAwards(ShGsOT *ot, CoursePiece *scene, EndRider *rider) {
+void End_ShowAwards(DrawTable *ot, CoursePiece *scene, EndRider *rider) {
     const VECTOR *winner = &g_PodiumPlaces[g_Setup->place];
     s32 who = g_Setup->sel[0].v[0];
     struct { u32 tag, code[2]; } list_area[2], full_area[2]; /* DR_AREA */
     s16 move[3] = {0, 0, 0};
     EndView view;
     RECT r;
-    ShGsOT *o;
+    DrawTable *o;
     s32 at[3];
     s32 vol = 0, skip = 0, scroll = 0;
     s32 buf, i, t, y;
@@ -606,7 +606,7 @@ extern char g_EndTextSaving[];      /* "Now saving!" */
 extern char g_EndTextSaved[];      /* "Save Successful!" */
 
 #ifdef NON_MATCHING
-static void _prize(ShGsOT *ot, s32 what, char *below) {
+static void _prize(DrawTable *ot, s32 what, char *below) {
     u_long *org = (u_long *)&ot[GsGetActiveBuff()].org[1];
 
     if (what != 2) {
@@ -625,7 +625,7 @@ static void _prize(ShGsOT *ot, s32 what, char *below) {
 #ifdef NON_MATCHING
 /* What the place has won: 0 (after mirror mode) hard mode, 1 mirror mode and all
    courses, 2 nothing new to show, only to save */
-void End_ShowPrize(ShGsOT *ot) {
+void End_ShowPrize(DrawTable *ot) {
     s32 what = 0;
     s32 i;
 
@@ -676,8 +676,8 @@ INCLUDE_ASM(OVL_ASM_DIR, End_ShowPrize);
 
 #ifdef NON_MATCHING
 /* Draw the scene and the sky, with weak light */
-void EndScene_Draw(ShGsOT *ot, CoursePiece *scene) {
-    ShGsOT *o = &ot[GsGetActiveBuff()];
+void EndScene_Draw(DrawTable *ot, CoursePiece *scene) {
+    DrawTable *o = &ot[GsGetActiveBuff()];
     s32 i;
 
     for (i = 0; i < 3; i++) {
@@ -695,7 +695,7 @@ INCLUDE_ASM(OVL_ASM_DIR, EndScene_Draw);
 
 #ifdef NON_MATCHING
 /* Draw piece n; its models go to different depths of the list */
-void EndScene_DrawPiece(ShGsOT *ot, s32 n, CoursePiece *scene) {
+void EndScene_DrawPiece(DrawTable *ot, s32 n, CoursePiece *scene) {
     static const s16 deep[6] = {0x60, 0x60, 0x20, 4, 0x60, 0x20};
     CoursePiece *e = &scene[n];
     MATRIX lw, ls;
@@ -718,7 +718,7 @@ INCLUDE_ASM(OVL_ASM_DIR, EndScene_DrawPiece);
 
 #ifdef NON_MATCHING
 /* Draw a rider; move: go on with his movement. Returns its number */
-s32 EndRider_Draw(ShGsOT *ot, EndRider *r, s32 move) {
+s32 EndRider_Draw(DrawTable *ot, EndRider *r, s32 move) {
     MATRIX m, lw;
     s32 i;
 
@@ -769,7 +769,7 @@ typedef struct {
 
 /* Draw it moved by (x, y) in list entry n. in: 1 = its last column and row are not
    repeated */
-static void *_end_pic(ShGsOT *ot, void *p, const EndPic *c, s32 x, s32 y, s32 du, s32 in, s32 n) {
+static void *_end_pic(DrawTable *ot, void *p, const EndPic *c, s32 x, s32 y, s32 du, s32 in, s32 n) {
     POLY_FT4 *q = p;
 
     setlen(q, 9);
@@ -792,7 +792,7 @@ static void *_end_pic(ShGsOT *ot, void *p, const EndPic *c, s32 x, s32 y, s32 du
 
 #ifdef NON_MATCHING
 /* The title over the points */
-void *EndList_DrawTitle(ShGsOT *ot, void *p) {
+void *EndList_DrawTitle(DrawTable *ot, void *p) {
     static const EndPic t[2] = {
         {0x390, 0x1CC, 0, 0x60, -0x34, -0x68, 0x68, 0x18},
         {0x300, 0x1CC, 0, 0x18, -0x40, -0x40, 0xB0, 0x10},
@@ -807,7 +807,7 @@ INCLUDE_ASM(OVL_ASM_DIR, EndList_DrawTitle);
 
 #ifdef NON_MATCHING
 /* The player's places in all stages, the points, the result; what is on the screen */
-void *EndList_Draw(ShGsOT *ot, void *p, s32 x, s32 y) {
+void *EndList_Draw(DrawTable *ot, void *p, s32 x, s32 y) {
     static const s16 points[10] = {0, 9, 7, 5, 4, 3, 2, 1, 0, 0}; /* of places -1 to 8 */
     s16 *place = g_Setup->rec[g_Setup->sel[0].v[0]].places;
     s32 sum = 0;
@@ -836,7 +836,7 @@ INCLUDE_ASM(OVL_ASM_DIR, EndList_Draw);
 
 #ifdef NON_MATCHING
 /* Stage n: its number (the last one a word), the name of the course, the place */
-void *EndList_DrawStage(ShGsOT *ot, void *p, s32 x, s32 y, s32 n, s32 place) {
+void *EndList_DrawStage(DrawTable *ot, void *p, s32 x, s32 y, s32 n, s32 place) {
     static const EndPic name[10] = {
         {0x350, 0x1CD, 0, 0xC0, -0x3C, -0x78, 0x58, 0x10},
         {0x3D0, 0x1CC, 0x50, 0x80, -0x3C, -0x48, 0x70, 0x10},
@@ -891,7 +891,7 @@ INCLUDE_ASM(OVL_ASM_DIR, EndList_DrawStage);
 
 #ifdef NON_MATCHING
 /* The sum of the points */
-void *EndList_DrawSum(ShGsOT *ot, void *p, s32 x, s32 y, s32 points) {
+void *EndList_DrawSum(DrawTable *ot, void *p, s32 x, s32 y, s32 points) {
     static const EndPic t[2] = {
         {0x330, 0x1CC, 0, 0x38, -0x3C, 0x178, 0x70, 0x10},
         {0x3C0, 0x1CC, 0xC8, 0x60, 0x54, 0x178, 0x18, 0x10},
@@ -911,7 +911,7 @@ INCLUDE_ASM(OVL_ASM_DIR, EndList_DrawSum);
 
 #ifdef NON_MATCHING
 /* The heading of the final place */
-void *EndList_DrawPlaceTitle(ShGsOT *ot, void *p, s32 x, s32 y) {
+void *EndList_DrawPlaceTitle(DrawTable *ot, void *p, s32 x, s32 y) {
     static const EndPic t = {0x380, 0x1CC, 0, 0x48, -0x60, 0x1C8, 0xC0, 0x18};
 
     return _end_pic(ot, p, &t, x, y, 0, 0, 3);
@@ -922,7 +922,7 @@ INCLUDE_ASM(OVL_ASM_DIR, EndList_DrawPlaceTitle);
 
 #ifdef NON_MATCHING
 /* The final place */
-void *EndList_DrawPlace(ShGsOT *ot, void *p, s32 x, s32 y) {
+void *EndList_DrawPlace(DrawTable *ot, void *p, s32 x, s32 y) {
     static const EndPic t[4] = {
         {0x340, 0x1CC, 0x68, 0x70, -0x5C, 0x1E8, 0x58, 0x10},
         {0x340, 0x1CC, 0xD0, 0x38, 0x34, 0x1E8, 0x28, 0x10},
@@ -955,7 +955,7 @@ INCLUDE_ASM(OVL_ASM_DIR, End_SetLights);
 
 #ifdef NON_MATCHING
 /* Cover the screen with a grey that is added (abr 1) or taken away (2) */
-void *End_DrawFade(ShGsOT *ot, void *p, s32 shade, s32 abr) {
+void *End_DrawFade(DrawTable *ot, void *p, s32 shade, s32 abr) {
     POLY_F4 *q = p;
     DR_TPAGE *d;
     s32 i;

@@ -4,7 +4,7 @@ extern POLY_FT4 *g_MenuPicture;
 #ifdef NON_MATCHING
 #ifdef OVL_MODE_SEL
 /* The title picture at the top left */
-void *Menu_DrawTitleOrMark(ShGsOT *ot, void *p) {
+void *Menu_DrawTitleOrMark(DrawTable *ot, void *p) {
     POLY_FT4 *q = p;
 
     g_MenuPicture = q;
@@ -19,7 +19,7 @@ void *Menu_DrawTitleOrMark(ShGsOT *ot, void *p) {
 }
 #else
 /* A 16 x 16 mark in a list, y from the top of the screen */
-void *Menu_DrawTitleOrMark(ShGsOT *ot, void *p, s32 y) {
+void *Menu_DrawTitleOrMark(DrawTable *ot, void *p, s32 y) {
     POLY_FT4 *q = p;
 
     g_MenuPicture = q;

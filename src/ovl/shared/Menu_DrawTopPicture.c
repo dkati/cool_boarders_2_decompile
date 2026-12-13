@@ -8,7 +8,7 @@ extern POLY_FT4 *g_BackgroundPicture;
 #ifdef NON_MATCHING
 #ifdef OVL_MODE_SEL
 /* One picture of the mode menu, bright while item 3 is chosen */
-void *Menu_DrawTopPicture(ShGsOT *ot, void *p, s16 sel) {
+void *Menu_DrawTopPicture(DrawTable *ot, void *p, s16 sel) {
     POLY_FT4 *q = p;
 
     g_MenuPicture = q;
@@ -23,7 +23,7 @@ void *Menu_DrawTopPicture(ShGsOT *ot, void *p, s16 sel) {
 }
 #else
 /* The picture at the top right of the menu, brighter when on */
-void *Menu_DrawTopPicture(ShGsOT *ot, void *p, s16 on) {
+void *Menu_DrawTopPicture(DrawTable *ot, void *p, s16 on) {
     POLY_FT4 *q = p;
 
     g_BackgroundPicture = q;

@@ -4,7 +4,7 @@ extern void Flyer_Draw();
 
 /* The object that flies past on courses 3 and 4: it starts when the rider
    reaches a certain piece */
-void Flyer_Update(ShWidget *w, Rider *rider) {
+void Flyer_Update(DrawTable *w, Rider *rider) {
     s32 n = 0;
     s32 t = -1;
     s32 f = 0;
@@ -36,10 +36,10 @@ void Flyer_Update(ShWidget *w, Rider *rider) {
     }
     if (g_Race->mode == 1 || g_Race->mode == 2) {
         if (t >= 0) {
-            w->unk4 += n * 4;
+            w->org += n;
             Flyer_Draw(w, t, (f << 16) >> 31, *(s16 *)&g_Mirrored, pos, k,
                             (u8 *)0x1F800000 + g_ScratchUsed * 4);
-            w->unk4 -= n * 4;
+            w->org -= n;
         }
     }
 }

@@ -8,9 +8,9 @@
 /* Shared state passed from main() to every overlay entry */
 typedef struct {
     s32 mode;    /* overlay/mode to run next (see docs/overlays.md) */
-    s32 unk4;
-    s32 unk8;    /* -1 on the first boot (INIT shows the warning, sets up files) */
-    s32 unkC[13];
+    s32 memory;  /* kept above the heap for a recorded run: its size, then its address */
+    s32 file;    /* the first file of that mode; -1 on the first boot (INIT shows the warning, sets up files) */
+    s32 files[13]; /* the others (files[8]: which demo or ghost) */
 } GameState;
 
 /* ---- the setup and records block at g_SetupBlock (saved on the memory card) ---- */
@@ -68,10 +68,7 @@ typedef struct {
 
 /* How a player's two-player races ended, counted for each kind */
 typedef struct {
-    s32 unk0;
-    s32 unk4;
-    s32 unk8;
-    s32 unkC;
+    s32 wins[4]; /* for each kind of game (g_MatchRule) */
 } VsCounts;
 
 /* Analog calibration: two sticks (x/y centre, dead zone, range), then negCon */
@@ -160,12 +157,12 @@ extern SoundBank g_SoundBanks[2];
 /* The start of a recorded run, also in memory (a ghost or a replay) */
 typedef struct {
     s32 active;      /* 0 = nothing has been recorded */
-    s32 unk4;
+    s32 rule;
     s8 mirror;
     u8 course;
     s16 rider;
     s16 boardType;   /* 4 * style + type */
-    s16 unkE;
+    s16 finish;      /* frame he was through */
 } GhostInfo;
 
 extern void File_InitTable(char **names, s32 count);

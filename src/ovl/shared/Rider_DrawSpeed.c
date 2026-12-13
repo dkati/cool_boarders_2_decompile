@@ -9,8 +9,8 @@ extern void Hud_DrawSpeedUnit();
 #ifdef NON_MATCHING
 /* The rider's speed: how far he moved in the last two frames, shown as a number
    with its unit at (x, y + 0x50) if show. Returns the distance itself. */
-s32 Rider_DrawSpeed(ShWidget *w, Rider *p, s32 show, s32 x, s32 y) {
-    u32 *ot = (u32 *)(w->unk4 + 0x10);
+s32 Rider_DrawSpeed(DrawTable *w, Rider *p, s32 show, s32 x, s32 y) {
+    u32 *ot = w->org + 4;
     s32 yy = y + 0x50;
     s32 d = Vector_LengthRounded((s16)(p->last.pos[0] - p->last2.pos[0]), (s16)(p->last.pos[2] - p->last2.pos[2]));
     s32 v = d * 108000 / 170500 * 100 / 110 * 100 / 160;

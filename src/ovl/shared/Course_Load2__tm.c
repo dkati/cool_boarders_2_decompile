@@ -104,9 +104,9 @@ s32 Course_Load2(u8 *f, s16 *pl) {
 
         h = g_CourseFile + i * 8;
         m->tmd = FROM32(u8 *, *(s32 *)(h + 4));
-        m->unk10 = 0xFFFF7C2C;
+        m->unused10 = 0xFFFF7C2C;
         m->head = FROM32(u8 *, *(s32 *)(h + 8));
-        m->unkC = 0x4CD2;
+        m->unusedC = 0x4CD2;
         Walls_Set(m->head, NULL);
         tri = g_CoursePieces;
         m->parts = g_CoursePieces;

@@ -5,7 +5,7 @@ extern long RotTransPers4();
 #ifdef NON_MATCHING
 /* Draw the shadow flat on the ground under the rider r (the rider's own
    matrix is the current one) */
-void Shadow_Draw(ShGsOT *w, Rider *r, s32 shift) {
+void Shadow_Draw(DrawTable *w, Rider *r, s32 shift) {
     SVECTOR v[4];
     POLY_FT4 *p = (POLY_FT4 *)g_NextPrim;
     s32 y = r->last.pos[1];

@@ -40,10 +40,10 @@ static s16 s_ClockNumber(u8 *ot, SPRT *s, s32 v, s32 n, s32 pad, s32 u, s16 x, s
 
 /* Race time M'SS"mmm in green at (x, y-4): t is in milliseconds. The two
    separator glyphs sit right after the 9 on the digit strip. */
-void Hud_DrawClock(ShWidget *w, s16 x, s32 y, s32 t) {
+void Hud_DrawClock(DrawTable *w, s16 x, s32 y, s32 t) {
     SPRT *s = (SPRT *)g_DigitSprites;
     s16 adv = *(s16 *)g_DigitSizes;
-    u8 *ot = w->unk4 + 0xC;
+    u8 *ot = (u8 *)(w->org + 3);
     s32 digits = s->u0;
     s32 marks = digits + s->w * 10;
 

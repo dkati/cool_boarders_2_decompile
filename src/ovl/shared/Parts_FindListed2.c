@@ -1,5 +1,5 @@
 typedef struct {
-    s32 unk0;
+    s32 unused0;
     s32 count;
     u8 entries[1]; /* count entries of 0x1C bytes */
 } PartIdList;

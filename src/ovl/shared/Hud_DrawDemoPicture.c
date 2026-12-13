@@ -4,8 +4,8 @@ extern void Draw_AddSprite();
 extern void Draw_AddMode();
 
 /* Draw the last picture of the set (17) */
-void Hud_DrawDemoPicture(ShWidget *w) {
-    u8 *ot = (u8 *)w->unk4 + 0xC;
+void Hud_DrawDemoPicture(DrawTable *w) {
+    u8 *ot = (u8 *)(w->org + 3);
 
     Draw_AddSprite(ot, &g_HudSprites[17]);
     Draw_AddMode(ot, &g_HudModes[17]);

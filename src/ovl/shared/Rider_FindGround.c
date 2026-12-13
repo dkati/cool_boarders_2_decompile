@@ -13,8 +13,8 @@ s32 Rider_FindGround(Rider *o) {
     q.air = 2;
     q.height = 0;
     q.slope = 0;
-    q.unk54 = 0;
-    q.unk50 = 0;
+    q.face = 0;
+    q.overRail = 0;
     Ground_Find(o->last.pos, o->last.piece, &q, 0);
     if (q.piece >= 0) {
         o->now.piece = q.piece;

@@ -300,7 +300,7 @@ INCLUDE_ASM("asm/nonmatchings/game", RaceFiles_LoadTwo);
 /* NON_MATCHING: works like the original (used by the PC build) but does not yet
    compile to the same bytes; the matching build uses the assembly. */
 /* RaceFiles_Load - race file loader. NEAR MATCH (same size; 23 words differ).
- * Only register allocation differs: in the original, setup->unk4 is loaded into
+ * Only register allocation differs: in the original, setup->jacket is loaded into
  * v1 and the u4*3+u6 sum is built in v0; here it is the other way round.
  * Lessons found while matching: each switch case calls File_Read itself, the
  * sums are grouped as course*9 + (...) and table*4 + (rand()%4 + 0xE5), the
@@ -320,8 +320,8 @@ void RaceFiles_Load(GameState *state, RaceSetup *setup, s32 course) {
     s32 last;
 
     rider = setup->rider;
-    u4 = setup->unk4;
-    u6 = setup->unk6;
+    u4 = setup->jacket;
+    u6 = setup->trousers;
     tbl = g_RiderModelFiles;
     courseFile = course + 0xEF;
     id = course + 0x101;
@@ -347,22 +347,22 @@ void RaceFiles_Load(GameState *state, RaceSetup *setup, s32 course) {
             File_Read(0x129, 0, NULL, 0x104);
             break;
     }
-    File_Read(courseFile, 0, &state->unkC[0], 1);
-    File_Read(tbl.v[rider], 0, &state->unkC[1], 1);
+    File_Read(courseFile, 0, &state->files[0], 1);
+    File_Read(tbl.v[rider], 0, &state->files[1], 1);
     switch (setup->mode) {
         case 6:
-            File_Read(variant, 0, &state->unkC[2], 1);
+            File_Read(variant, 0, &state->files[2], 1);
             break;
         case 8:
             if (rider < 6) {
-                File_Read(variant, 0, &state->unkC[2], 1);
+                File_Read(variant, 0, &state->files[2], 1);
                 break;
             }
-            File_Read(base, 0, &state->unkC[3], 1);
+            File_Read(base, 0, &state->files[3], 1);
             break;
         default:
-            File_Read(variant, 0, &state->unkC[2], 1);
-            File_Read(base, 0, &state->unkC[3], 1);
+            File_Read(variant, 0, &state->files[2], 1);
+            File_Read(base, 0, &state->files[3], 1);
             break;
     }
     switch (rider) {
@@ -380,17 +380,17 @@ void RaceFiles_Load(GameState *state, RaceSetup *setup, s32 course) {
             if (g_SetupBlock.extraClothes != 0) {
                 switch (rider) {
                     case 2:
-                        last = setup->unk4 + 0xDE;
+                        last = setup->jacket + 0xDE;
                         break;
                     case 3:
-                        last = setup->unk4 + 0xE1;
+                        last = setup->jacket + 0xE1;
                         break;
                 }
             }
             break;
     }
-    File_Read(last, 0, &state->unkC[5], 1);
-    File_Read(0xE4, 0, &state->unkC[4], 1);
+    File_Read(last, 0, &state->files[5], 1);
+    File_Read(0xE4, 0, &state->files[4], 1);
 }
 #else
 INCLUDE_ASM("asm/nonmatchings/game", RaceFiles_Load);

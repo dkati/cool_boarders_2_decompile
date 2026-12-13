@@ -288,13 +288,13 @@ void Text_Draw(u32 *ot, s32 i, u8 *a2, s32 a3, s32 a4, s32 a5);
 
 #ifdef NON_MATCHING
 /* Show how many tricks in a row were right, from two on */
-void Hud_DrawRightInRow(ShWidget *w, s32 n) {
+void Hud_DrawRightInRow(DrawTable *w, s32 n) {
     char text[0x40];
 
     if (n >= 2) {
         sprintf(text, g_ComboFormat, n);
         Font_SetColorMode(g_BigTextFont, 0, 0x40, 0x80, 0x40);
-        Text_Draw((u32 *)(w->unk4 + 0xC), g_BigTextFont, (u8 *)text, 0x38, -0x5C, 0);
+        Text_Draw(w->org + 3, g_BigTextFont, (u8 *)text, 0x38, -0x5C, 0);
         Font_SetColorMode(g_BigTextFont, 0, 0x80, 0x80, 0x80);
     }
 }
@@ -665,12 +665,12 @@ INCLUDE_ASM(OVL_ASM_DIR, Park_CountTrick);
 
 extern void GsSortObject4();
 extern void NearModel_Draw();
-void Park_DrawObject(SceneObject *obj, ShGsOT *ot, s32 shift, u32 *scr, s32 deep, s32 cut, s32 attr);
+void Park_DrawObject(SceneObject *obj, DrawTable *ot, s32 shift, u32 *scr, s32 deep, s32 cut, s32 attr);
 
 #ifdef NON_MATCHING
 /* Draw the six objects of a piece of a course model, moved back by off. other: it belongs
    to another part than the rider's. near: its triangles are cut at the screen */
-void Park_DrawPiece(ShGsOT *ot, s32 *off, s32 piece, s32 model, s32 other, s32 near) {
+void Park_DrawPiece(DrawTable *ot, s32 *off, s32 piece, s32 model, s32 other, s32 near) {
     static const s8 order[6] = {1, 2, 3, 4, 5, 0};
     static const s16 deep[6] = {8, 0x30, 8, 0x18, 8, 0x18};
     s32 *obj = g_ParkCourses[model].parts[piece].objects;
@@ -702,7 +702,7 @@ INCLUDE_ASM(OVL_ASM_DIR, Park_DrawPiece);
 
 #ifdef NON_MATCHING
 /* Draw an object, deep entries further back in the list */
-void Park_DrawObject(SceneObject *obj, ShGsOT *ot, s32 shift, u32 *scr, s32 deep, s32 cut, s32 attr) {
+void Park_DrawObject(SceneObject *obj, DrawTable *ot, s32 shift, u32 *scr, s32 deep, s32 cut, s32 attr) {
     if (obj == NULL) {
         return;
     }
@@ -836,12 +836,12 @@ void *TrickButtons_Draw(u_long *ot, void *p, s16 level, s16 n, u16 way);
 #ifdef NON_MATCHING
 /* Show the wanted trick: its name, in the first levels also its buttons. way: the
    rider's stance */
-void Park_ShowTrick(ShWidget *w, s32 way) {
+void Park_ShowTrick(DrawTable *w, s32 way) {
     TmTrick *k = &g_ParkTricks[g_ParkTrickLevel][g_ParkTrick];
     ShTrick t;
 
     if (g_ParkShowButtons == -1 && g_ParkLevel < 19) {
-        g_NextPrim = TrickButtons_Draw((u_long *)(w->unk4 + 0xC), g_NextPrim, g_ParkTrickLevel, g_ParkTrick, way);
+        g_NextPrim = TrickButtons_Draw(w->org + 3, g_NextPrim, g_ParkTrickLevel, g_ParkTrick, way);
     }
     Trick_Clear(&t);
     t.grab1 = k->grab1;
@@ -945,8 +945,8 @@ static void _tm_digits(u32 *ot, SPRT *s, s32 x, s32 y, s32 n, s32 val, s32 pad, 
 
 #ifdef NON_MATCHING
 /* Draw a time (ms) as minutes:seconds.thousandths */
-void Park_DrawTime(ShWidget *w, s32 x, s32 y, u32 ms) {
-    u32 *ot = (u32 *)(w->unk4 + 0xC);
+void Park_DrawTime(DrawTable *w, s32 x, s32 y, u32 ms) {
+    u32 *ot = w->org + 3;
     SPRT *s = (SPRT *)g_DigitSprites;
     s32 adv = *(s16 *)g_DigitSizes;
     s32 u = s->u0;
@@ -995,8 +995,8 @@ INCLUDE_ASM(OVL_ASM_DIR, Park_DrawTime);
 
 #ifdef NON_MATCHING
 /* The panel: the time, tricks made (green), missed (red) */
-void Park_DrawPanel(ShWidget *w, s32 x, s32 y, s32 ms, s32 made, s32 missed) {
-    u32 *ot = (u32 *)(w->unk4 + 0xC);
+void Park_DrawPanel(DrawTable *w, s32 x, s32 y, s32 ms, s32 made, s32 missed) {
+    u32 *ot = w->org + 3;
     SPRT *s = (SPRT *)g_DigitSprites;
     s32 adv = ((s16 *)g_DigitSizes)[0];
     s32 h = ((s16 *)g_DigitSizes)[1];

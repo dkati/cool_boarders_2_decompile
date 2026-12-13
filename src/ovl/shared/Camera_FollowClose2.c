@@ -85,7 +85,7 @@ s32 Camera_FollowClose2(Rider *r, s32 bounce, s32 hold) {
             h[i] = h[i + 1];
         }
         h[3] = tg;
-        if (cam->unk1A0 != 0 && bounce != 0 && cam->unk19C < 9) {
+        if (cam->bounceState != 0 && bounce != 0 && cam->bounceWait < 9) {
             lim = 15;
             step = bounce > 0 ? 15 : 5;
         } else {
@@ -93,8 +93,8 @@ s32 Camera_FollowClose2(Rider *r, s32 bounce, s32 hold) {
             step = 5;
         }
         if (first >= pitch) {
-            if (cam->unk1A0 == -2) {
-                cam->unk1A0 = 0;
+            if (cam->bounceState == -2) {
+                cam->bounceState = 0;
             }
             if (first - pitch > lim) {
                 pitch += step;
@@ -102,8 +102,8 @@ s32 Camera_FollowClose2(Rider *r, s32 bounce, s32 hold) {
                 pitch = first;
             }
         } else {
-            if (cam->unk1A0 == -1) {
-                cam->unk1A0 = -2;
+            if (cam->bounceState == -1) {
+                cam->bounceState = -2;
             }
             if (pitch - first > lim) {
                 pitch -= step;
@@ -112,21 +112,21 @@ s32 Camera_FollowClose2(Rider *r, s32 bounce, s32 hold) {
             }
         }
         if (bounce > 0) {
-            if (cam->unk194 == 0) {
-                cam->unk198 = 100;
-                cam->unk19C = 10;
-                cam->unk1A0 = -1;
-                cam->unk194 = ~cam->unk194;
-            } else if (cam->unk19C != 0) {
-                cam->unk19C--;
+            if (cam->bouncing == 0) {
+                cam->bounceLeft = 100;
+                cam->bounceWait = 10;
+                cam->bounceState = -1;
+                cam->bouncing = ~cam->bouncing;
+            } else if (cam->bounceWait != 0) {
+                cam->bounceWait--;
             } else {
-                d = cam->unk198;
+                d = cam->bounceLeft;
                 if (d >= 11) {
                     d = 10;
                 }
-                cam->unk198 -= d;
+                cam->bounceLeft -= d;
             }
-            d = cam->unk19C;
+            d = cam->bounceWait;
             if ((u32)(d - 7) < 2) {
                 pitch += 60;
             }
@@ -135,10 +135,10 @@ s32 Camera_FollowClose2(Rider *r, s32 bounce, s32 hold) {
             }
         } else {
             bounce = 0;
-            cam->unk194 = 0;
-            cam->unk198 = 0;
-            cam->unk19C = 0;
-            cam->unk1A0 = 0;
+            cam->bouncing = 0;
+            cam->bounceLeft = 0;
+            cam->bounceWait = 0;
+            cam->bounceState = 0;
         }
         if (pitch > 800) {
             pitch = 800;

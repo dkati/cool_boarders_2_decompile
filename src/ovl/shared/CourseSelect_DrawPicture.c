@@ -8,7 +8,7 @@ extern POLY_FT4 *g_MenuPicture;
 #ifdef NON_MATCHING
 /* The course's picture at (x, y). In state 2 it grows and shrinks back every
    31 frames; bright in states 2 and 10, darkest in 11. */
-void *CourseSelect_DrawPicture(ShGsOT *ot, void *p, s32 x, s32 y, s16 sel) {
+void *CourseSelect_DrawPicture(DrawTable *ot, void *p, s32 x, s32 y, s16 sel) {
     PictureGrow grow = g_CoursePictureGrow;
     POLY_FT4 *q = p;
     s32 g;

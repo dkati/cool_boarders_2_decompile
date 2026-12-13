@@ -16,7 +16,7 @@ extern MATRIX *ScaleMatrix();
 /* Draw the rider model: scale its root matrix for the size, sort each body
    part (back to front unless switched is set), then the board and the
    rest one ordering-table step nearer; the root matrix is put back */
-void Rider_Draw2(ShGsOT *ot, Rider *r, s32 size) {
+void Rider_Draw2(DrawTable *ot, Rider *r, s32 size) {
     s32 n = r->figure.list.count;
     FigurePart *parts = r->figure.list.items;
     s16 fwd = r->switched;

@@ -13,8 +13,8 @@ extern void Draw_AddMode();
 /* Pictures of the score panel: kind 0 all in their own places (COMB draws
    these for every kind), the others one picture at x, y (kind 5: three
    below each other) */
-void Hud_DrawScoreLabels(ShWidget *w, s32 x, s32 y, u32 kind) {
-    u8 *ot = w->unk4 + 0xC;
+void Hud_DrawScoreLabels(DrawTable *w, s32 x, s32 y, u32 kind) {
+    u8 *ot = (u8 *)(w->org + 3);
 
 #ifndef OVL_COMB
     if (kind == 0)

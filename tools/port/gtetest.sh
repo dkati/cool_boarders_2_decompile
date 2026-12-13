@@ -21,7 +21,7 @@ mkdir -p $D
 if [ "$2" = 64 ]; then
     # not those that take something with pointers in it: the test makes these as they are on the PS1
     LIST=$D/list.txt
-    grep -vE "fast(N|T|F|G)|^Clip3|GsTMDdiv|80024A48|80032908|LinkObject|ClearOt|SortClear|SetRefView2|SortObject3|DrawOt|WorkBase" \
+    grep -vE "fast(N|T|F|G)|^Clip3|GsTMDdiv|SortObject4|LinkObject|ClearOt|SortClear|SetRefView2|SortObject3|DrawOt|WorkBase" \
         tools/port/gtetest.txt > $LIST
 fi
 if [ ! -f $D/orig_table.c ] || [ build/scus_943.58.elf -nt $D/orig_table.c ] || [ tools/recomp/recomp.py -nt $D/orig_table.c ]; then

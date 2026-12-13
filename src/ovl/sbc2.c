@@ -893,8 +893,8 @@ extern u32 *LapSign_Draw();
 
 #ifdef NON_MATCHING
 /* The lap sign */
-void Hud_DrawLapSign(ShWidget *w, s32 unused, s32 *count, s32 hold, s32 kind) {
-    g_NextPrim = LapSign_Draw((u32 *)(w->unk4 + 0xC), g_NextPrim, count, kind == 1, hold);
+void Hud_DrawLapSign(DrawTable *w, s32 unused, s32 *count, s32 hold, s32 kind) {
+    g_NextPrim = LapSign_Draw(w->org + 3, g_NextPrim, count, kind == 1, hold);
 }
 #else
 INCLUDE_ASM(OVL_ASM_DIR, Hud_DrawLapSign);

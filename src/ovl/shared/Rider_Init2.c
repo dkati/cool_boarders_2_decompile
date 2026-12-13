@@ -34,8 +34,8 @@ void Rider_Init2(Rider *r, Camera *cam, s32 back, s16 a3, s32 side, s32 b5) {
     r->slide.air = 2;
     r->slide.height = 0;
     r->slide.slope = 0;
-    r->slide.unk54 = 0;
-    r->slide.unk50 = 0;
+    r->slide.face = 0;
+    r->slide.overRail = 0;
     for (i = 0, s = &r->now; i < 3; i++, s++) {
         s->keys = 0;
         s->pos[0] = 0;
@@ -45,8 +45,8 @@ void Rider_Init2(Rider *r, Camera *cam, s32 back, s16 a3, s32 side, s32 b5) {
         s->air = 2;
         s->height = 0;
         s->slope = 0;
-        s->unk54 = 0;
-        s->unk50 = 0;
+        s->face = 0;
+        s->overRail = 0;
     }
     *(StartPlaces *)ang = g_StartX; /* x of the start per course: [side] */
     *(StartPlaces *)hgt = g_StartZ; /* and z */
@@ -67,10 +67,10 @@ void Rider_Init2(Rider *r, Camera *cam, s32 back, s16 a3, s32 side, s32 b5) {
     Camera_SetView(r, 0);
     GsSetRefView2(cam->from);
     Camera_Clear(cam, 0, 0, 0, 0, 0);
-    cam->unk6 = 0;
-    cam->unk8 = -1;
+    cam->viewAway = 0;
+    cam->viewStep = -1;
     cam->lastView = cam->view;
-    cam->view4 = cam->view;
+    cam->viewBack = cam->view;
     cam->eye[0] = 0;
     cam->eye[1] = 0;
     cam->eye[2] = 0;
@@ -84,17 +84,17 @@ void Rider_Init2(Rider *r, Camera *cam, s32 back, s16 a3, s32 side, s32 b5) {
     r->zone = g_StartZone;
     r->snowNow = Board_SetSpeeds(&r->speeds, r->snow);
     r->dark = 0;
-    r->unk7B6 = 0;
-    r->unk7B0 = -1;
-    r->unk7B8 = 0x400;
-    r->unk7B4 = -0x400;
+    r->unused7B6 = 0;
+    r->unused7B0 = -1;
+    r->unused7B8 = 0x400;
+    r->unused7B4 = -0x400;
     r->fakieSign = 0x400;
-    r->unk7BC = 0x400;
-    r->unk7BE = 0;
+    r->unused7BC = 0x400;
+    r->unused7BE = 0;
     r->fakie = 0;
-    r->unk7C2 = 0;
-    r->unk7C4 = 0;
-    r->unk7C6 = 0;
+    r->unused7C2 = 0;
+    r->unused7C4 = 0;
+    r->unused7C6 = 0;
     r->startSign = -1;
     r->bigWord = -1;
     r->bigWordKind = 0;
@@ -153,8 +153,8 @@ void Rider_Init2(Rider *r, Camera *cam, s32 back, s16 a3, s32 side, s32 b5) {
     r->inJump = 0;
     for (i = 0; i < 13; i++) {
         r->commands[i].done = 0;
-        r->commands[i].unk2 = 0;
-        r->commands[i].unk4 = 0;
+        r->commands[i].step = 0;
+        r->commands[i].complete = 0;
     }
     r->commands[0].frames = 0xF;
     r->commands[0].count = 1;

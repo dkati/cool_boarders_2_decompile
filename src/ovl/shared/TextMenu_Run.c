@@ -12,9 +12,9 @@ extern void Draw_AddMode();
    for back, else -1. The choice is green with a ">" before it, or with a
    fading bar if the menu is centred (col < 0). w = NULL: no drawing, no
    sound. */
-s32 TextMenu_Run(ShWidget *w, char **lines, s32 n, s32 col, s32 row, s32 keys, s32 prev) {
+s32 TextMenu_Run(DrawTable *w, char **lines, s32 n, s32 col, s32 row, s32 keys, s32 prev) {
     ShFont *c = &g_Fonts[g_BigTextFont];
-    s16 barw = c->unk10 << 5;
+    s16 barw = c->charW << 5;
     s32 hit = (keys ^ prev) & keys;
     s32 ret, i;
     TILE *t;
@@ -73,7 +73,7 @@ s32 TextMenu_Run(ShWidget *w, char **lines, s32 n, s32 col, s32 row, s32 keys, s
         }
         if (i == g_TextMenuLine) {
             Font_SetColorMode(g_BigTextFont, 0, 0, 0xFF, 0);
-            Text_DrawInGrid(w->unk4 + 0xC, g_BigTextFont, lines[i], col, row, 0);
+            Text_DrawInGrid(w->org + 3, g_BigTextFont, lines[i], col, row, 0);
             if (col < 0) {
                 if (g_MenuBarFadingIn != 0) {
                     g_MenuBarLevel += 10;
@@ -93,19 +93,19 @@ s32 TextMenu_Run(ShWidget *w, char **lines, s32 n, s32 col, s32 row, s32 keys, s
                 setcode(t, 0x62);
                 t->r0 = t->g0 = t->b0 = g_MenuBarLevel;
                 t->x0 = -barw / 2;
-                t->y0 = row * c->unk12 - (g_ScreenHeight >> 1);
+                t->y0 = row * c->charH - (g_ScreenHeight >> 1);
                 t->w = barw;
-                t->h = c->unk12;
-                addPrim(w->unk4, t);
+                t->h = c->charH;
+                addPrim(w->org, t);
                 g_NextPrim = (u32 *)(t + 1);
                 SetDrawMode(&mode, 0, 0, GetTPage(0, 1, 0, 0), 0);
-                Draw_AddMode(w->unk4, &mode);
+                Draw_AddMode(w->org, &mode);
             } else {
-                Text_DrawInGrid(w->unk4 + 0xC, g_BigTextFont, g_MenuPointerText, col - 2, row, 0);
+                Text_DrawInGrid(w->org + 3, g_BigTextFont, g_MenuPointerText, col - 2, row, 0);
             }
             Font_SetColorMode(g_BigTextFont, 0, 0x80, 0x80, 0x80);
         } else {
-            Text_DrawInGrid(w->unk4 + 0xC, g_BigTextFont, lines[i], col, row, 0);
+            Text_DrawInGrid(w->org + 3, g_BigTextFont, lines[i], col, row, 0);
         }
         row++;
     }

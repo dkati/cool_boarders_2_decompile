@@ -3,7 +3,7 @@
 
 #ifdef NON_MATCHING
 /* Draw n near triangles of one colour, a normal per corner (TMD 0x30) */
-void *NearModel_DrawNG3(u8 *prim, SVECTOR *verts, SVECTOR *norms, void *pk, s32 n, s32 shift, ShGsOT *ot, u32 *scr) {
+void *NearModel_DrawNG3(u8 *prim, SVECTOR *verts, SVECTOR *norms, void *pk, s32 n, s32 shift, DrawTable *ot, u32 *scr) {
     u8 rgb[4];
     u32 sz[3];
     NearV *e[20]; /* the corners after clipping */

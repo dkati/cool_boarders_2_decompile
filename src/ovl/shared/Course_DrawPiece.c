@@ -16,7 +16,7 @@ extern RiderStart g_Racers[8];
 extern u8 g_RacerDistance[];  /* how far away each slot's rider is, in pieces */
 #endif
 extern s32 Course_IsInFront();
-extern void Scenery_Move(ShGsOT *ot, s32 a1, s32 kind, s32 id);
+extern void Scenery_Move(DrawTable *ot, s32 a1, s32 kind, s32 id);
 extern void PushMatrix(void);
 extern void PopMatrix(void);
 extern VECTOR *ApplyMatrixLV(MATRIX *m, VECTOR *v0, VECTOR *v1);
@@ -27,7 +27,7 @@ extern VECTOR *ApplyMatrixLV(MATRIX *m, VECTOR *v0, VECTOR *v1);
    then walk on to its neighbours, `depth` steps from the start, up to
    maxd. Past `near` steps a piece is drawn only when it is in view;
    up to `hi` steps its objects get the lit/highlight attribute. */
-void Course_DrawPiece(ShGsOT *ot, Camera *cam, s32 *off, s32 piece, s32 from, s32 depth, s32 maxd, s32 near, s32 hi) {
+void Course_DrawPiece(DrawTable *ot, Camera *cam, s32 *off, s32 piece, s32 from, s32 depth, s32 maxd, s32 near, s32 hi) {
     CoursePiece *t = &g_CoursePieces[piece];
     s32 *list = (s32 *)g_PiecesDrawn;
     s32 shift = 3;

@@ -18,7 +18,7 @@ extern void PopMatrix(void);
    rings with the picture. Points behind the camera are marked NO_POINT and
    what needs them is left out. geom: distance to the screen for the sky, if
    > 0. (The original keeps its variables in the scratchpad at scr.) */
-void Sky_Draw(ShGsOT *ot, u32 *scr, s32 geom) {
+void Sky_Draw(DrawTable *ot, u32 *scr, s32 geom) {
     s32 xy[16];   /* the ring above */
     s16 u[16];    /* across the picture */
     SVECTOR top;

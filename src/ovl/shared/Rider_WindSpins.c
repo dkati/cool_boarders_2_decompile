@@ -24,8 +24,8 @@ void Rider_WindSpins(Rider *r, s32 pad) {
     x = lean[5];
     y = lean[4];
     if (jump != 0) {
-        x &= (r->winds[0][0].unk4 * x) >> 31;
-        y &= (r->winds[1][0].unk4 * y) >> 31;
+        x &= (r->winds[0][0].dir * x) >> 31;
+        y &= (r->winds[1][0].dir * y) >> 31;
     }
     b = Rider_WindSpin(&r->winds[0][1], x, l, rt, jump);
     d = Rider_WindSpin(&r->winds[1][1], y, up, dn, jump);

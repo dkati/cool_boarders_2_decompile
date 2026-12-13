@@ -22,7 +22,7 @@ void Camera_NextView(Rider *r) {
         dir += 0x800; /* riding backwards */
     }
     c->yaw = dir;
-    c->unk8 = 0;
+    c->viewStep = 0;
 }
 #else
 INCLUDE_ASM(OVL_ASM_DIR, Camera_NextView);

@@ -15,8 +15,8 @@ s32 Text_DrawLetters(u32 *ot, ShFont *c, u8 *s, s16 x, s32 y, s32 dx, s32 dy, s3
         ch = *s;
         u = c->u;
         v = c->v;
-        c->u = u + c->unk10 * (ch & 0xF);
-        c->v = c->v + c->unk12 * (s16)((ch >> 4) - 2);
+        c->u = u + c->charW * (ch & 0xF);
+        c->v = c->v + c->charH * (s16)((ch >> 4) - 2);
         Draw_AddSprite(ot, c);
         c->u = u;
         c->v = v;

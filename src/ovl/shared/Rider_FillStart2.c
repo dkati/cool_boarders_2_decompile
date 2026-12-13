@@ -43,13 +43,13 @@ void Rider_FillStart2(RiderStart *rec, s32 a1, s32 kind, s32 slot, s32 fixed, vo
     v = tc.v[g_HardMode2][course][k];
     spd = tb.v[g_HardMode2][course][k];
     rec->piece = 1;
-    rec->unk2 = 0xFF;
+    rec->unused2 = 0xFF;
     rec->skills = START_KINDS + k * 0x10;
     rec->place = neg + 1;
     rec->time = -1;
     rec->who = k;
-    rec->unk5A = neg;
-    rec->unk5B = 0;
+    rec->control = neg;
+    rec->sound = 0;
 #if !defined(OVL_SBC1) && !defined(OVL_SBC2)
     if (k == 5) {
         slot = 0xC;
@@ -64,7 +64,7 @@ void Rider_FillStart2(RiderStart *rec, s32 a1, s32 kind, s32 slot, s32 fixed, vo
     Board_SetSpeeds(ln, 0, neg);
     rec->path = v;
     *(u16 *)&rec->end = ta.v[course];
-    rec->unk6C = 0;
+    rec->unused6C = 0;
     rec->count = 0;
     rec->total = spd * td.v[course] / 100;
 #ifdef OVL_SBC2

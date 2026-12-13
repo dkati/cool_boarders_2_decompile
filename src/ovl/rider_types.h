@@ -8,15 +8,15 @@
 typedef struct {
     s32 keys;      /* the buttons */
     s32 pos[3];
-    s32 unk10;
+    s32 pad10;
     s16 piece;     /* number of the course piece, -1 = none */
     s16 air;       /* 0 = on the ground */
     s32 slope;     /* 0 = what the ground is like has not been worked out */
     SVECTOR corners[4]; /* 0x1C, of the triangle under him; the last = the first */
     s32 normal[4]; /* 0x3C, the way it faces, 0 = there is none */
     s32 height;    /* 0x4C, of the course here */
-    s32 unk50;
-    s32 unk54;
+    s32 overRail;    /* the rail here: -2 = above it, -1 = beside it, 0 = none */
+    s32 face;    /* only set */
 } RiderStep; /* 0x58 */
 
 /* What Board_SetSpeeds works out for a board, and how long he has been turning */
@@ -24,7 +24,7 @@ typedef struct {
     s32 board;
     s32 speeds[7];   /* a twelfth to eleven twelfths of the top speed */
     s32 topSpeed;    /* 0x20 */
-    s32 unk24;
+    s32 veryFast;
     s32 fast;        /* from here on he is fast */
     s32 turn[4];     /* 0x2C */
     s32 tiltMax;     /* 0x3C */
@@ -35,14 +35,14 @@ typedef struct {
 } BoardSpeeds; /* 0x50 */
 
 typedef struct {
-    s32 unk0, unk4;
-    s16 unk8, unkA;
+    s32 timer, dir;     /* frames left; what was wound up */
+    s16 state, boosted; /* -2 = wound the other way; -1 = it gave half as much more */
 } RiderWind;
 
 /* One of the button sequences of the tricks */
 typedef struct {
-    u8 done, frames, unk2, count;
-    s16 unk4;
+    u8 done, frames, step, count;
+    s16 complete;       /* -1 = every button was pressed */
     s16 trick;
     s32 keys[16];
 } RiderCommand; /* 0x48 */
@@ -76,13 +76,13 @@ typedef struct {
 /* A camera */
 typedef struct {
     s32 pos[3];
-    s16 unkC, unkE, unk10;
-    s32 unk14;
+    s16 unusedC, unusedE, unused10;
+    s32 unused14;
 } CameraPoint;
 typedef struct Camera {
     s16 view;
-    s16 lastView, view4;
-    s16 unk6, unk8;
+    s16 lastView, viewBack; /* viewBack: the one to return to after a jump */
+    s16 viewAway, viewStep; /* -1 = he is off the course; frames of changing the view, -1 = none */
     u16 projection;
     s32 from[3];        /* 0xC, GsRVIEW2 */
     s32 at[3];
@@ -100,25 +100,25 @@ typedef struct Camera {
     s32 yaw;
     s32 back;
     s32 savedPiece;     /* 0x120 */
-    s32 unk124, unk128;
+    s32 unused124, unused128; /* only cleared */
     CameraPoint points[4]; /* 0x12C, where the rider has been */
     s32 newest;
     s32 close;          /* 0x190 */
-    s32 unk194, unk198, unk19C, unk1A0;
+    s32 bouncing, bounceLeft, bounceWait, bounceState; /* the view nods after a landing */
     s32 piece;          /* 0x1A4, the course is drawn around it */
     s32 eye[3];
-    s32 unk1B4;
+    s32 pad1B4;
 } Camera; /* 0x1B8 */
 
 /* A rider at the start. The 8 riders of the championship only have this */
 typedef struct {
     s16 piece;          /* of the course */
-    u8 unk2;
+    u8 unused2;
     u8 who;
     BoardSpeeds speeds;
     u8 *skills;         /* 0x54, 16 bytes of g_RiderSkills */
     s16 place;          /* from 1 */
-    u8 unk5A, unk5B;
+    u8 control, sound;  /* Rider.who and sound */
     s16 end;            /* 0x5C, the piece of the finish */
     s16 path;           /* takes the other way where the course forks */
     s16 pace;           /* 0x60, frames per piece */
@@ -126,7 +126,7 @@ typedef struct {
     s16 delay;          /* frames until the start, below 0 in the race */
     s16 time;           /* frame of the finish; not above 0: still racing */
     s32 total;          /* 0x68, time he needs for the course, in ms */
-    s32 unk6C;
+    s32 unused6C;
     PartList list;      /* 0x70 */
     u8 *model;
     u8 parts[0x300];    /* 0x80 */
@@ -140,10 +140,10 @@ typedef struct Rider {
     /* where he is */
     CoursePiece *piece; /* the course piece he is on */
     s32 piecePos[3];
-    s32 unk10;
+    s32 pad10;
     s16 pieceTurn[3];   /* 0x14 */
     s16 jumping;        /* 0x1A, 1 = crouching, 2 = ready, 3 and 4 = off, 5 = trick */
-    s16 unk1C;
+    s16 jumpMade;       /* 0 = the jump is due, -1 = made */
     s32 roll;           /* 0x20 */
     s32 leanSide;       /* 0x24, how the ground slopes to the side */
     RiderStep now;      /* 0x28 */
@@ -189,12 +189,12 @@ typedef struct Rider {
     s32 spinAngle;      /* 0x7A4, turned in the air so far */
     s32 flipAngle;
     u8 dark;            /* how far the picture has faded out */
-    s32 unk7B0;
-    s16 unk7B4, unk7B6, unk7B8;
+    s32 unused7B0;         /* the unused ones are set but never read */
+    s16 unused7B4, unused7B6, unused7B8;
     s16 fakieSign;      /* 0x7BA, where the sign is */
-    s16 unk7BC, unk7BE;
+    s16 unused7BC, unused7BE;
     s16 fakie;          /* 0x7C0, -1 = the other way round than at the start */
-    s16 unk7C2, unk7C4, unk7C6;
+    s16 unused7C2, unused7C4, unused7C6;
 
     /* frames of the panels on the screen (-1 = not shown) */
     s32 startSign;      /* 0x7C8 */
@@ -259,12 +259,12 @@ typedef struct Rider {
     s32 outLeft;        /* frames until he is put back */
     s16 gone;           /* 0x48C0, -1 = he has left the course */
     s32 gonePos[3];     /* where */
-    s32 unk48D0;
+    s32 pad48D0;
     s32 gonePiece;
     s32 push[3];        /* 0x48D8, added to the speed in this frame */
-    s32 unk48E4;
+    s32 pad48E4;
     s32 velocity[3];    /* 0x48E8 */
-    s32 unk48F4;
+    s32 pad48F4;
     s32 speed;
     s32 fallSpeed;      /* when the fall began */
     s32 width;          /* 0x4900, for bumping into others */

@@ -9,12 +9,12 @@ extern char *strcat();
    `time` frames; on one line, or two when it is 34 letters or more. *cnt
    is the frame (nothing when < 0), counted on unless `hold`, -1 at the
    end. */
-void Hud_DrawTrickName(ShWidget *w, ShTrick *t, s32 *cnt, s32 hold, s32 time) {
+void Hud_DrawTrickName(DrawTable *w, ShTrick *t, s32 *cnt, s32 hold, s32 time) {
     char buf[2][256];
     s32 len[2];
-    u32 *ot = (u32 *)(w->unk4 + 0xC);
+    u32 *ot = w->org + 3;
     ShFont *c = &g_Fonts[g_BigTextFont];
-    s32 h = c->unk22;
+    s32 h = c->stepY;
     u8 r = c->r, g = c->g, b = c->b;
     s32 v = *cnt;
     s32 i, x, y, lines;
@@ -57,7 +57,7 @@ void Hud_DrawTrickName(ShWidget *w, ShTrick *t, s32 *cnt, s32 hold, s32 time) {
         c->r = v;
         c->g = v;
         c->b = v;
-        Text_Draw(w->unk4 + 0xC, g_BigTextFont, buf[i], x, y, 0);
+        Text_Draw(w->org + 3, g_BigTextFont, buf[i], x, y, 0);
         p = (TILE *)g_NextPrim;
         setlen(p, 3);
         setcode(p, 0x62);

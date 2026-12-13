@@ -10,17 +10,17 @@ extern void SetDrawMode();
 extern void Draw_AddMode(u32 *ot, ShPrim3 *prim);
 extern void *GsTMDfastNF3(), *GsTMDfastF4L(), *GsTMDfastNF4(), *GsTMDfastTF4L(), *GsTMDfastTNF4();
 extern void *GsTMDfastNG3(), *GsTMDfastG4L(), *GsTMDfastNG4(), *GsTMDfastTG4L(), *GsTMDfastTNG4();
-extern void *NearModel_DrawTF3L(u8 *prim, SVECTOR *verts, void *pk, s32 n, s32 shift, ShGsOT *ot, u32 *scr);
-extern void *NearModel_DrawTG3L(u8 *prim, SVECTOR *verts, void *pk, s32 n, s32 shift, ShGsOT *ot, u32 *scr);
-extern void *NearModel_DrawNG3(u8 *prim, SVECTOR *verts, SVECTOR *norms, void *pk, s32 n, s32 shift, ShGsOT *ot, u32 *scr);
-extern void *NearModel_DrawTNG3(u8 *prim, SVECTOR *verts, SVECTOR *norms, void *pk, s32 n, s32 shift, ShGsOT *ot, u32 *scr);
-extern void *NearModel_DrawTNF3(u8 *prim, SVECTOR *verts, SVECTOR *norms, void *pk, s32 n, s32 shift, ShGsOT *ot, u32 *scr);
+extern void *NearModel_DrawTF3L(u8 *prim, SVECTOR *verts, void *pk, s32 n, s32 shift, DrawTable *ot, u32 *scr);
+extern void *NearModel_DrawTG3L(u8 *prim, SVECTOR *verts, void *pk, s32 n, s32 shift, DrawTable *ot, u32 *scr);
+extern void *NearModel_DrawNG3(u8 *prim, SVECTOR *verts, SVECTOR *norms, void *pk, s32 n, s32 shift, DrawTable *ot, u32 *scr);
+extern void *NearModel_DrawTNG3(u8 *prim, SVECTOR *verts, SVECTOR *norms, void *pk, s32 n, s32 shift, DrawTable *ot, u32 *scr);
+extern void *NearModel_DrawTNF3(u8 *prim, SVECTOR *verts, SVECTOR *norms, void *pk, s32 n, s32 shift, DrawTable *ot, u32 *scr);
 
 #ifdef NON_MATCHING
 /* Draw a TMD model close to the camera: the library's GsSortObject4, but the
    triangles are clipped at the edges of the view (see near_tris.h). scr: work
    area in the scratchpad. */
-void NearModel_Draw(u32 *obj, ShGsOT *ot, s32 shift, u32 *scr) {
+void NearModel_Draw(u32 *obj, DrawTable *ot, s32 shift, u32 *scr) {
     u8 rgb[4];
     u32 sz[3];
     NearV *e[20]; /* the corners after clipping */

@@ -14,7 +14,7 @@ extern void SetTransMatrix();
    frames) is projected and drawn as a semi-transparent textured quad that
    is tall near the board and shrinks along the trail, sorted by depth into
    the ordering table. coord is the board's coordinate system. */
-void SnowSpray_Draw(ShGsOT *ot, SnowSpray *tr, void *coord) {
+void SnowSpray_Draw(DrawTable *ot, SnowSpray *tr, void *coord) {
     POLY_FT4 *p = (POLY_FT4 *)g_NextPrim;
     u8 *pts = (u8 *)tr->items;
     s32 n = tr->count;

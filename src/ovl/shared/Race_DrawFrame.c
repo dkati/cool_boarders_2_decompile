@@ -13,7 +13,7 @@ extern Rider *g_Riders[RIDERS];
 extern void Hud_DrawSigns();
 extern s32 Rider_DrawView();
 extern void Scenery_ScrollStrip();
-extern void Screen_DrawBox(ShWidget *w, s32 a1, RECT *r, u8 cr, u8 cg, u8 cb);
+extern void Screen_DrawBox(DrawTable *w, s32 a1, RECT *r, u8 cr, u8 cg, u8 cb);
 extern void GsSwapDispBuff();
 extern void GsSetOffset();
 extern void GsSetClip();
@@ -52,7 +52,7 @@ void Race_DrawFrame(s32 paused, s32 mode, s32 draw) {
         c = SKY_COLOURS[g_BackCourse].back;
         GsSortClear(c[0], c[1], c[2], g_DrawTable[0]);
     } else {
-        Screen_DrawBox((ShWidget *)g_DrawTable[0], 0, (RECT *)&g_ScreenLayout[2], 0, 0, 0);
+        Screen_DrawBox(g_DrawTable[0], 0, (RECT *)&g_ScreenLayout[2], 0, 0, 0);
     }
     DrawOTag((u_long *)(g_DrawTable[0]->org + 0x7FF));
     Speech_Update();

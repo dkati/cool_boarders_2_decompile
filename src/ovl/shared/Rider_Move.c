@@ -230,7 +230,7 @@ static void _rider_slows(Rider *r, s32 way) {
 
 /* How fast the rider can turn: less at speed. */
 static s32 _rider_turn_limit(BoardSpeeds *lim, s32 speed) {
-    s32 slow = lim->fast, fast = lim->unk24, least = lim->turn[0];
+    s32 slow = lim->fast, fast = lim->veryFast, least = lim->turn[0];
     s32 range;
 
     if (speed < slow) {
@@ -310,7 +310,7 @@ static void _rider_jump(Rider *r, RiderMoveWork *w) {
     }
     if (JUMPING == 2 && r->crouched != 0 && !(w->keys & KEY_JUMP)) {
         JUMPING = 3;
-        r->unk1C = 0;
+        r->jumpMade = 0;
     }
     switch (JUMPING) {
     case 2:
@@ -326,9 +326,9 @@ static void _rider_jump(Rider *r, RiderMoveWork *w) {
                 PUSH(r, 0);
                 PUSH(r, 0);
             }
-            if (r->unk1C == 0) {
+            if (r->jumpMade == 0) {
                 JUMP(r, 0);
-                r->unk1C = -1;
+                r->jumpMade = -1;
                 if (w->demo <= 0) {
                     SoundQueue_AddEffect(3, w->pad);
                 }
@@ -486,8 +486,8 @@ static void _rider_scores(Rider *r, RiderMoveWork *w) {
         Speaker_Say(tune);
     }
 #endif
-    r->unk7B0 = 0x5A;
-    r->unk7B4 = -0x400;
+    r->unused7B0 = 0x5A;
+    r->unused7B4 = -0x400;
     n = r->trickCount;
     list = (u8 *)r->tricks;
     if (n < r->trickMax && list != 0) {
@@ -566,7 +566,7 @@ static void _rider_lands(Rider *r, RiderMoveWork *w, s32 off, s32 way) {
     if (WAITING != 0) {
         _rider_scores(r, w);
     }
-    r->unk7C2 = 0;
+    r->unused7C2 = 0;
     r->crouched = 0;
     SPIN = 0;
     FLIP = 0;
@@ -578,7 +578,7 @@ static void _rider_lands(Rider *r, RiderMoveWork *w, s32 off, s32 way) {
     FLIP_LEFT = -1;
     for (i = 0; i < 2; i++) {
         for (j = 0; j < 2; j++) {
-            r->winds[i][j].unkA = 0;
+            r->winds[i][j].boosted = 0;
         }
     }
     r->sliding = 0;
@@ -618,24 +618,24 @@ static void _rider_takes_off(Rider *r, RiderMoveWork *w) {
     u8 *t = TRACK;
     s32 spins = 0;
 
-    r->unk7B6 = 0x3C;
-    r->unk7B8 = 0x400;
-    r->unk7C4 = 0;
+    r->unused7B6 = 0x3C;
+    r->unused7B8 = 0x400;
+    r->unused7C4 = 0;
     r->halfTurns = 0;
     r->flips = 0;
     r->trickHeld = 0;
-    if (r->winds[0][0].unkA != 0 || r->winds[0][1].unkA != 0) {
+    if (r->winds[0][0].boosted != 0 || r->winds[0][1].boosted != 0) {
         SPIN_LEFT = _rider_start_spin(&SPIN);
         spins = -1;
     }
-    if (r->winds[1][0].unkA != 0 || r->winds[1][1].unkA != 0) {
+    if (r->winds[1][0].boosted != 0 || r->winds[1][1].boosted != 0) {
         FLIP_LEFT = _rider_start_spin(&FLIP);
         spins = -1;
     }
     PLAY = 1;
     if (TURNING == 0) {
         JUMPING = 3;
-        r->unk1C = -1;
+        r->jumpMade = -1;
     }
     *((u8 *)t + TRICK_GRABS) = 0;
     *((u8 *)t + TRICK_GRABS + 1) = 0;
@@ -852,7 +852,7 @@ static void _rider_air_pose(Rider *r, RiderMoveWork *w) {
         w->pose = TRICK(slot, SECOND(slot));
     } else {
         w->pose = 6;
-        r->unk7C2 = 0;
+        r->unused7C2 = 0;
     }
 }
 
@@ -1264,7 +1264,7 @@ s32 Rider_Move(Rider *r, s32 pad, s32 scale) {
     if (w->pose == 6) {
         w->mode = 2;
     } else if (w->pose == 0x24) {
-        w->pose = 0x24 + (r->speeds.unk24 < w->speed);
+        w->pose = 0x24 + (r->speeds.veryFast < w->speed);
         w->mode = 2;
     }
     if ((u32)(w->pose - 0x26) >= 4 && (u32)(RAIL - 1) >= 2) {

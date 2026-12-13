@@ -1,5 +1,5 @@
 /* Add a centred rectangle of size r in colour (cr, cg, cb) to the last OT entry */
-void Screen_DrawBox(ShWidget *w, s32 a1, RECT *r, u8 cr, u8 cg, u8 cb) {
+void Screen_DrawBox(DrawTable *w, s32 a1, RECT *r, u8 cr, u8 cg, u8 cb) {
     ShTile *t = (ShTile *)g_NextPrim;
 
     setlen(t, 3);
@@ -11,6 +11,6 @@ void Screen_DrawBox(ShWidget *w, s32 a1, RECT *r, u8 cr, u8 cg, u8 cb) {
     t->y = -r->h / 2;
     t->w = r->w;
     t->h = r->h;
-    addPrim(w->unk4 + 0x1FFC, t);
+    addPrim(w->org + 0x7FF, t);
     g_NextPrim = (u32 *)(t + 1);
 }

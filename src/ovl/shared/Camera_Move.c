@@ -49,7 +49,7 @@ s32 Camera_Move(Rider *r, s32 hold) {
         roll = 0;
         CAM_START(r);
     } else {
-        n = cam->unk8;
+        n = cam->viewStep;
         if (n >= 0) {
             n++;
             if (n < 4) {
@@ -62,7 +62,7 @@ s32 Camera_Move(Rider *r, s32 hold) {
                 Camera_SetView(r, view);
                 n = -1;
             }
-            cam->unk8 = n;
+            cam->viewStep = n;
         }
         pose = r->figure.pose;
         if (pose >= 0x2C) {

@@ -27,7 +27,7 @@ void Rider_PutBack(Rider *r, s32 pad, s32 i) {
     u8 voice = r->sound;
     s32 t;
 
-    if (i >= 0 && g_RespawnSpots->p[i].unk0 >= 0) {
+    if (i >= 0 && g_RespawnSpots->p[i].piece >= 0) {
         Camera_SetView(r, 0);
         r->turn.vx = 0;
         r->turn.vz = 0;

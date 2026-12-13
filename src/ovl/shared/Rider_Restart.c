@@ -28,8 +28,8 @@ void Rider_Restart(Rider *r, RiderStart *rec, s32 reset, s32 from) {
     r->start = rec;
     *(s32 *)&r->skills = *(s32 *)&rec->skills;
     r->place = rec->place;
-    *(u8 *)&r->who = rec->unk5A;
-    r->sound = rec->unk5B;
+    *(u8 *)&r->who = rec->control;
+    r->sound = rec->sound;
     r->speeds.turnHeld = 0;
     r->speeds.edgeHeld = 0;
     r->snow = 0;
@@ -37,10 +37,10 @@ void Rider_Restart(Rider *r, RiderStart *rec, s32 reset, s32 from) {
     r->snowNow = Board_SetSpeeds(ln, 0);
     Camera_Init((void *)r);
     Camera_Clear(cam, 0, 0, 0, 0, 0);
-    cam->unk6 = 0;
-    cam->unk8 = -1;
+    cam->viewAway = 0;
+    cam->viewStep = -1;
     cam->lastView = 0;
-    cam->view4 = 0;
+    cam->viewBack = 0;
     cam->piece = tri;
     cam->eye[0] = 0;
     cam->eye[1] = 0;
@@ -87,8 +87,8 @@ void Rider_Restart(Rider *r, RiderStart *rec, s32 reset, s32 from) {
         r->slide.air = 2;
         r->slide.height = 0;
         r->slide.slope = 0;
-        r->slide.unk54 = 0;
-        r->slide.unk50 = 0;
+        r->slide.face = 0;
+        r->slide.overRail = 0;
         for (i = 0; i < 3; i++) {
             s = &r->now + i;
             s->keys = 0;
@@ -99,8 +99,8 @@ void Rider_Restart(Rider *r, RiderStart *rec, s32 reset, s32 from) {
             s->air = 2;
             s->height = 0;
             s->slope = 0;
-            s->unk54 = 0;
-            s->unk50 = 0;
+            s->face = 0;
+            s->overRail = 0;
         }
         if (rec->delay < 0) {
             Rider_PutOnGround(r, rec->piece, (s16)pos.vx, (s16)pos.vy, (s16)pos.vz);

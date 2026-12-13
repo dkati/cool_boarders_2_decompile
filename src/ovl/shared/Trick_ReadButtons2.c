@@ -23,14 +23,14 @@ s16 Trick_ReadButtons2(Rider *r) {
         for (i = 0; i < 13; i++) {
             e = &r->commands[i];
         again:
-            key = (u32)e->keys[e->unk2];
-            if (e->unk2 < e->count && (pressed & key)) {
+            key = (u32)e->keys[e->step];
+            if (e->step < e->count && (pressed & key)) {
                 e->done = 0;
-                if (e->unk2 == e->count - 1) {
+                if (e->step == e->count - 1) {
                     done = -1;
                     n = 1;
                     hit = e->trick;
-                    e->unk4 = -1;
+                    e->complete = -1;
                     keep[0] = hit;
                     for (k = 0; k < 5; k++) {
                         if (hit == g_GrabPairs2[k * 2]) {
@@ -42,13 +42,13 @@ s16 Trick_ReadButtons2(Rider *r) {
                         keep[n] = -1;
                     }
                 } else {
-                    e->unk2++;
+                    e->step++;
                     shoulder = g_Buttons[12] | g_Buttons[11] | g_Buttons[13] | g_Buttons[14];
-                    if (!(key & shoulder) && ((u32)e->keys[e->unk2] & shoulder)) {
+                    if (!(key & shoulder) && ((u32)e->keys[e->step] & shoulder)) {
                         goto again;
                     }
                 }
-            } else if (e->unk4 == -1) {
+            } else if (e->complete == -1) {
                 if ((key & cur) == key) {
                     hit = e->trick;
                     e->done = 0;
@@ -60,8 +60,8 @@ s16 Trick_ReadButtons2(Rider *r) {
             }
             if (e->frames < e->done) {
                 e->done = 0;
-                e->unk2 = 0;
-                e->unk4 = 0;
+                e->step = 0;
+                e->complete = 0;
             }
         }
         if (done == 0) {
@@ -77,8 +77,8 @@ s16 Trick_ReadButtons2(Rider *r) {
         }
         if (k >= 4) {
             e->done = 0;
-            e->unk2 = 0;
-            e->unk4 = 0;
+            e->step = 0;
+            e->complete = 0;
         }
     }
     return hit;

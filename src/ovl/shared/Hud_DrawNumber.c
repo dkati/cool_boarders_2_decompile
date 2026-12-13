@@ -39,7 +39,7 @@ s32 Hud_DrawNumber(u32 *ot, s32 n, s32 x, s32 y, s32 width) {
     for (i = width - 1; i >= 0; i--) {
         if (d[i] >= 0) {
             u = s->u;
-            s->u = u + s->unk10 * d[i];
+            s->u = u + s->charW * d[i];
             Draw_AddSprite(ot, s);
             cnt++;
             s->u = u;

@@ -1,6 +1,6 @@
 /* for: bp comb free hp omt sbc1 sbc2 tm vs */
 typedef struct {
-    s16 unk0, unk2, unk4;
+    s16 gap, line, waiting;
 } WallTalk;
 extern WallTalk g_WallTalks[][2];  /* per course: how near the wall, what is said, still to be said */
 extern s32 g_HitSoundWait;
@@ -25,7 +25,7 @@ void Walls_Init(void) {
     g_HitSoundWait = 0;
     e = g_WallTalk = g_WallTalks[g_Race->course];
     for (i = 0; i < 2; i++) {
-        e->unk4 = ~e->unk0 >> 31;
+        e->waiting = ~e->gap >> 31;
         e++;
     }
     g_NearestWall = 0;

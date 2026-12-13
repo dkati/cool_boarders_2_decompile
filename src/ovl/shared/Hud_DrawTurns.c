@@ -3,7 +3,7 @@ extern void Text_Draw();
 
 #ifdef NON_MATCHING
 /* How far he has turned in the air, sliding in from the right while *t counts */
-void Hud_DrawTurns(ShWidget *w, s32 *t, s32 paused, s32 val, s32 a4) {
+void Hud_DrawTurns(DrawTable *w, s32 *t, s32 paused, s32 val, s32 a4) {
     char buf[0x18];
     s32 x;
     s32 full = 0;
@@ -16,7 +16,7 @@ void Hud_DrawTurns(ShWidget *w, s32 *t, s32 paused, s32 val, s32 a4) {
         }
         sprintf(buf, g_TurnsFormat, val);
         Font_SetColorMode(g_BigTextFont, 0, 0x60, 0x60, 0);
-        Text_Draw(w->unk4 + 0xC, g_BigTextFont, buf, x, -0x20, 0);
+        Text_Draw(w->org + 3, g_BigTextFont, buf, x, -0x20, 0);
         Font_SetColorMode(g_BigTextFont, 0, 0x80, 0x80, 0x80);
     } else {
         *t = 0;

@@ -6,7 +6,7 @@ void Race_MeasureSpeeds2(s32 mode, s32 a1) {
     s32 v;
     s32 i;
     s32 z = 0;
-    ShGsOT **ot = g_DrawTable;
+    DrawTable **ot = g_DrawTable;
 
     for (i = 0; i < 1; i++) {
         p = g_Riders[i];

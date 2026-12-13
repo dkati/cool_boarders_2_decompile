@@ -4,7 +4,7 @@ typedef struct {
     s32 mode;
     u8 *table;      /* ShContest: round, run (0 or 1), then the 8 riders */
     s32 who;        /* the player */
-    s32 unkC;
+    s32 unusedC;
     s32 top;        /* first row shown */
     s32 to, from;   /* scrolling, in lines */
     s32 scroll_len, scroll_left;

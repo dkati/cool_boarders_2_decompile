@@ -20,21 +20,21 @@ extern void Music_Play();   /* music: play */
 extern s32 State_GoRace(GameState *state, s32 arg1); /* load the next part */
 extern u8 Link_SwapByte(s32 timeout, u8 value);
 s16 RaceMenu_Input(s16 item, s16 *ask);
-void Menu_Init(ShGsOT *ot);
-void RaceMenu_EndFrame(ShGsOT *ot);
-void *RaceMenu_Draw(ShGsOT *ot, void *p, s16 state);
-void *RaceMenu_DrawQuestion(ShGsOT *ot, void *p, s16 n);
+void Menu_Init(DrawTable *ot);
+void RaceMenu_EndFrame(DrawTable *ot);
+void *RaceMenu_Draw(DrawTable *ot, void *p, s16 state);
+void *RaceMenu_DrawQuestion(DrawTable *ot, void *p, s16 n);
 void Menu_LoadTim();
 void FlyingWord_ResetAll(void);
-void *RaceMenu_DrawText(ShGsOT *ot, void *p, char *s, s32 x, s32 y, s16 colour, s16 font);
-void RiderSelect_Run(ShGsOT *ot, s16 player);
+void *RaceMenu_DrawText(DrawTable *ot, void *p, char *s, s32 x, s32 y, s16 colour, s16 font);
+void RiderSelect_Run(DrawTable *ot, s16 player);
 void RiderSelect_Load(u32 *file);
-void CourseSelect_Run(ShGsOT *ot);
+void CourseSelect_Run(DrawTable *ot);
 void CourseSelect_Load(u32 *file);
-void BoardSelect_Run(ShGsOT *ot, s16 player);
+void BoardSelect_Run(DrawTable *ot, s16 player);
 void BoardSelect_Load(u32 *file);
-s16 OptionWindow_Run(ShGsOT *ot);
-void MusicSelect_Run(ShGsOT *ot);
+s16 OptionWindow_Run(DrawTable *ot);
+void MusicSelect_Run(DrawTable *ot);
 void *CourseRecords_Draw(u_long *ot, void *p, s32 hit, s32 *st, s32 x, s32 y);
 void *BigAirRecords_Draw(u_long *ot, void *p, s32 keys, s32 *st, s32 x, s32 y);
 void *Ranking_Draw(u_long *ot, void *p, s32 keys, s32 *st, s32 x, s32 y);
@@ -49,14 +49,14 @@ static void _area(RECT *r, s32 x, s32 y, s32 w, s32 h) {
 #endif
 
 #ifdef NON_MATCHING
-/* The menu before a race. state: unk4 ghost, unk8 and unkC[0] files, unkC[1] what
+/* The menu before a race. state: memory ghost, file and files[0] files, files[1] what
    to do with the ghost (2: forget it). Returns the next part of the game */
 s16 ovl_main_sel_entry(GameState *state) {
-    ShGsOT ot[2];
-    u32 *boarders = FROM32(u32 *, state->unk8);
-    u32 *courses = FROM32(u32 *, state->unkC[0]);
-    u32 *ghost = FROM32(u32 *, state->unk4);
-    s16 keep = state->unkC[1];
+    DrawTable ot[2];
+    u32 *boarders = FROM32(u32 *, state->file);
+    u32 *courses = FROM32(u32 *, state->files[0]);
+    u32 *ghost = FROM32(u32 *, state->memory);
+    s16 keep = state->files[1];
     s16 ask = 0;   /* the question on the screen; 2: ending without a race */
     s32 item = 0, last = 0;
     s32 replay = 0;
@@ -402,8 +402,8 @@ void Menu_ReadPads(void);
 #ifdef NON_MATCHING
 /* The end of a frame of the menus: read the pads, show the picture, start the
    next one; with the link cable also exchange the choices */
-void RaceMenu_EndFrame(ShGsOT *ot) {
-    ShGsOT *o = &ot[GsGetActiveBuff()];
+void RaceMenu_EndFrame(DrawTable *ot) {
+    DrawTable *o = &ot[GsGetActiveBuff()];
     s32 buf;
 
     addPrim(&o->org[14], g_MenuBlendMode);
@@ -436,16 +436,16 @@ INCLUDE_ASM(OVL_ASM_DIR, RaceMenu_EndFrame);
 
 #include "ovl/shared/Menu_ReadPads.c"
 
-void *RaceMenu_DrawBackground(ShGsOT *ot, void *p, s16 on);
-void *RiderSelect_DrawMenuPart(ShGsOT *ot, void *p, s16 state);
-void *CourseSelect_DrawMenuPart(ShGsOT *ot, void *p, s16 state);
-void *BoardSelect_DrawMenuPart(ShGsOT *ot, void *p, s16 state);
-void *MusicSelect_DrawMenuPart(ShGsOT *ot, void *p, s16 state);
+void *RaceMenu_DrawBackground(DrawTable *ot, void *p, s16 on);
+void *RiderSelect_DrawMenuPart(DrawTable *ot, void *p, s16 state);
+void *CourseSelect_DrawMenuPart(DrawTable *ot, void *p, s16 state);
+void *BoardSelect_DrawMenuPart(DrawTable *ot, void *p, s16 state);
+void *MusicSelect_DrawMenuPart(DrawTable *ot, void *p, s16 state);
 
 #ifdef NON_MATCHING
 /* Draw the menu: state 0 to 5 the chosen item, 6 to 9 one part alone (the others
    get 11 = dark), 12 the background only */
-void *RaceMenu_Draw(ShGsOT *ot, void *p, s16 state) {
+void *RaceMenu_Draw(DrawTable *ot, void *p, s16 state) {
     s32 n = state & 0xF;
     s32 all = n <= 5 || n == 10 || n == 11 || n == 13;
 
@@ -483,7 +483,7 @@ static POLY_FT4 *_menu_pic(POLY_FT4 **cur, void *p, s32 deep, s32 tx, s32 ty, s3
 }
 
 /* and put it into the list, at entry n (high = behind) */
-static void *_menu_add(ShGsOT *ot, POLY_FT4 *q, s32 n) {
+static void *_menu_add(DrawTable *ot, POLY_FT4 *q, s32 n) {
     addPrim(&ot[GsGetActiveBuff()].org[n], q);
     return q + 1;
 }
@@ -491,7 +491,7 @@ static void *_menu_add(ShGsOT *ot, POLY_FT4 *q, s32 n) {
 
 #ifdef NON_MATCHING
 /* A small symbol, 16 x 16: two of them */
-void *RaceMenu_DrawArrow(ShGsOT *ot, void *p, s32 x, s32 y, s16 first) {
+void *RaceMenu_DrawArrow(DrawTable *ot, void *p, s32 x, s32 y, s16 first) {
     POLY_FT4 *q = _menu_pic(&g_RaceMenuPicture, p, 0, 0x240, 0x100, 0x3D0, 0x1C7, 0x7F);
     s32 v = first ? 0 : 0x10;
 
@@ -507,7 +507,7 @@ extern s16 g_GaugeHeights[10];     /* heights of the gauge's parts */
 #ifdef NON_MATCHING
 /* A gauge: up to ten parts of 9 pixels, higher and higher, from the colour
    rgb[0..2] to rgb[4..6]. way 0: it grows to the left */
-void *RaceMenu_DrawGauge(ShGsOT *ot, void *p, s32 x, s32 y, s16 value, s16 way, u8 *rgb) {
+void *RaceMenu_DrawGauge(DrawTable *ot, void *p, s32 x, s32 y, s16 value, s16 way, u8 *rgb) {
     POLY_F4 *q = p;
     u32 *entry = &ot[GsGetActiveBuff()].org[14];
     s32 dir = way ? 1 : -1;
@@ -544,7 +544,7 @@ INCLUDE_ASM(OVL_ASM_DIR, RaceMenu_DrawGauge);
 
 #ifdef NON_MATCHING
 /* One of eight labels, 80 x 12 */
-void *RaceMenu_DrawLabel(ShGsOT *ot, void *p, s32 x, s32 y, s16 n) {
+void *RaceMenu_DrawLabel(DrawTable *ot, void *p, s32 x, s32 y, s16 n) {
     static const u8 v[8] = {0, 0xC, 0x18, 0x24, 0x30, 0x3C, 0xE8, 0xF4};
     POLY_FT4 *q = _menu_pic(&g_RaceMenuPicture, p, 0, 0x240, 0x100, 0x3F0, 0x1C7, 0x7F);
     s32 u = n < 6 ? 0xA0 : 0x70;
@@ -562,7 +562,7 @@ extern s16 g_PlayerSignGrow[4];      /* how much larger it is then */
 #ifdef NON_MATCHING
 /* A sign of two pictures (n: 0 or 1), it grows while it is in front. state: 10
    bright, 11 dark */
-void *RaceMenu_DrawPlayerSign(ShGsOT *ot, void *p, s32 x, s32 y, s16 state, s16 n, s16 front) {
+void *RaceMenu_DrawPlayerSign(DrawTable *ot, void *p, s32 x, s32 y, s16 state, s16 n, s16 front) {
     POLY_FT4 *q;
     s32 shade = state == 10 ? 0x7F : state == 11 ? 0x32 : 0x4C;
     s32 d, u, v;
@@ -595,7 +595,7 @@ INCLUDE_ASM(OVL_ASM_DIR, RaceMenu_DrawPlayerSign);
 #ifdef NON_MATCHING
 /* The question "ok?" with yes and no; the one that is not chosen (n: 1 or 2) is
    darker */
-void *RaceMenu_DrawQuestion(ShGsOT *ot, void *p, s16 n) {
+void *RaceMenu_DrawQuestion(DrawTable *ot, void *p, s16 n) {
     static const struct {
         s16 cx, u, v, w, h, x, y;
     } t[3] = {{0x3E0, 0xC8, 0xC0, 0x38, 0x40, -0x1C, -0x20},
@@ -659,7 +659,7 @@ extern s16 g_FlyFrame[];
 /* Word n (its picture is q) flies from its box {x, y, w, h} to the middle of the
    screen and turns and grows, or comes back (back 1), in ten frames. Returns 1
    in the last one */
-s16 FlyingWord_Move(ShGsOT *ot, s16 *box, s16 back, s16 n, POLY_FT4 *q) {
+s16 FlyingWord_Move(DrawTable *ot, s16 *box, s16 back, s16 n, POLY_FT4 *q) {
     MATRIX m;
     SVECTOR in, out[4];
     s32 i, w, h, x, y, k, g;
@@ -739,7 +739,7 @@ extern POLY_FT4 *g_TextLetter;
 #ifdef NON_MATCHING
 /* Draw a text at (x, y). colour: 0 normal, 1 bright, 2 dark, 3 red, 4 green,
    5 blue, 6 yellow, 7 violet, 8 light blue; font: 0 to 2 */
-void *RaceMenu_DrawText(ShGsOT *ot, void *p, char *s, s32 x, s32 y, s16 colour, s16 font) {
+void *RaceMenu_DrawText(DrawTable *ot, void *p, char *s, s32 x, s32 y, s16 colour, s16 font) {
     static const struct {
         s16 tx, ty, cx, cy, u, v, w, h;
     } t[3] = {{0x140, 0, 0x3E0, 0x1C7, 0x80, 0, 8, 12},
@@ -774,14 +774,14 @@ void *RaceMenu_DrawText(ShGsOT *ot, void *p, char *s, s32 x, s32 y, s16 colour, 
 INCLUDE_ASM(OVL_ASM_DIR, RaceMenu_DrawText);
 #endif
 
-void *Menu_DrawTopPicture(ShGsOT *ot, void *p, s16 on);
-void *RaceMenu_DrawWall(ShGsOT *ot, void *p, s16 on);
-void *RaceMenu_DrawStreet(ShGsOT *ot, void *p, s16 on);
-void *RaceMenu_DrawFire(ShGsOT *ot, void *p, s16 on);
+void *Menu_DrawTopPicture(DrawTable *ot, void *p, s16 on);
+void *RaceMenu_DrawWall(DrawTable *ot, void *p, s16 on);
+void *RaceMenu_DrawStreet(DrawTable *ot, void *p, s16 on);
+void *RaceMenu_DrawFire(DrawTable *ot, void *p, s16 on);
 
 #ifdef NON_MATCHING
 /* The background of the menus, darker when not on */
-void *RaceMenu_DrawBackground(ShGsOT *ot, void *p, s16 on) {
+void *RaceMenu_DrawBackground(DrawTable *ot, void *p, s16 on) {
     p = Menu_DrawTopPicture(ot, p, on);
     p = RaceMenu_DrawWall(ot, p, on);
     p = RaceMenu_DrawStreet(ot, p, on);
@@ -795,7 +795,7 @@ extern POLY_FT4 *g_BackgroundPicture;
 
 #ifdef NON_MATCHING
 /* The wall, 64 x 64 again and again */
-void *RaceMenu_DrawWall(ShGsOT *ot, void *p, s16 on) {
+void *RaceMenu_DrawWall(DrawTable *ot, void *p, s16 on) {
     POLY_FT4 *q;
     s32 i, k, x, y;
 
@@ -818,7 +818,7 @@ INCLUDE_ASM(OVL_ASM_DIR, RaceMenu_DrawWall);
 
 #ifdef NON_MATCHING
 /* The street in front of it, in three parts */
-void *RaceMenu_DrawStreet(ShGsOT *ot, void *p, s16 on) {
+void *RaceMenu_DrawStreet(DrawTable *ot, void *p, s16 on) {
     static const struct {
         s16 tx, ty, v, x, y, w, h;
     } t[3] = {{0x180, 0x100, 0, -0xA0, 0x18, 0x80, 0x60},
@@ -842,7 +842,7 @@ extern s16 g_FireFrame;
 
 #ifdef NON_MATCHING
 /* The fire in the barrel: six pictures of 64 x 16, two frames each */
-void *RaceMenu_DrawFire(ShGsOT *ot, void *p, s16 on) {
+void *RaceMenu_DrawFire(DrawTable *ot, void *p, s16 on) {
     static const s16 x[6] = {-0x8C, -0x89, -0x8B, -0x8C, -0x8A, -0x8B};
     POLY_FT4 *q;
     s32 i, u, v;
@@ -862,10 +862,10 @@ INCLUDE_ASM(OVL_ASM_DIR, RaceMenu_DrawFire);
 #endif
 
 s16 RiderSelect_Next(s16 who, s16 way);
-void *RiderSelect_DrawPortrait(ShGsOT *ot, void *p, s32 x, s32 y, s16 state, s16 who);
-void *RiderSelect_DrawName(ShGsOT *ot, void *p, s32 x, s32 y, s16 state, s16 who);
-void *RiderSelect_DrawSpot(ShGsOT *ot, void *p, s16 state);
-void *RiderSelect_DrawWord(ShGsOT *ot, void *p, s32 x, s32 y, s16 state);
+void *RiderSelect_DrawPortrait(DrawTable *ot, void *p, s32 x, s32 y, s16 state, s16 who);
+void *RiderSelect_DrawName(DrawTable *ot, void *p, s32 x, s32 y, s16 state, s16 who);
+void *RiderSelect_DrawSpot(DrawTable *ot, void *p, s16 state);
+void *RiderSelect_DrawWord(DrawTable *ot, void *p, s32 x, s32 y, s16 state);
 
 #ifdef NON_MATCHING
 /* With L1 held, left and right change the boarder in the menu itself */
@@ -898,7 +898,7 @@ static void _next_jacket(s16 *v) {
 #ifdef NON_MATCHING
 /* The boarder part of the menu. State: 0 chosen, | 0x3000 chosen but bright
    without a jump, 6 alone in front, 10 bright, 11 dark */
-void *RiderSelect_DrawMenuPart(ShGsOT *ot, void *p, s16 state) {
+void *RiderSelect_DrawMenuPart(DrawTable *ot, void *p, s16 state) {
     Sel5 *sel = g_Setup->sel;
     s32 mode = g_Setup->mode;
     s32 word = state;
@@ -964,8 +964,8 @@ s32 RaceMenu_ShakeScreen(void);
 void RiderSelect_Dress(s16 *sel, s16 k);
 void RiderSelect_SetLight(void);
 void RiderModel_Make(s16 who);
-s16 RiderSelect_ChooseRider(ShGsOT *ot, s16 player);
-s16 RiderSelect_ChooseClothes(ShGsOT *ot, s16 player);
+s16 RiderSelect_ChooseRider(DrawTable *ot, s16 player);
+s16 RiderSelect_ChooseClothes(DrawTable *ot, s16 player);
 
 #ifdef NON_MATCHING
 static void _set_box(s16 *box, s32 x, s32 y, s32 w, s32 h) {
@@ -997,7 +997,7 @@ static POLY_FT4 *_boarder_word(void *p) {
 #ifdef NON_MATCHING
 /* The boarder window from the menu and back: choose the boarder (RiderSelect_ChooseRider),
    then, for the first four, the clothes (RiderSelect_ChooseClothes) */
-void RiderSelect_Run(ShGsOT *ot, s16 player) {
+void RiderSelect_Run(DrawTable *ot, s16 player) {
     s16 none[2];
     s32 i, k, r, state, end;
     s32 free = g_Setup->mode != 0 || g_Setup->course == 0; /* not during a competition */
@@ -1137,9 +1137,9 @@ INCLUDE_ASM(OVL_ASM_DIR, RiderSelect_Load);
 #endif
 
 extern u16 g_Pad1Repeated, g_Pad2Repeated; /* released, ports 1 and 2 */
-void *RiderSelect_DrawWindowGauges(ShGsOT *ot, void *p, s16 player, s16 *value, s16 title);
-void *RiderSelect_DrawWindow(ShGsOT *ot, void *p, s16 player, s16 title);
-void RiderSelect_ShowChosen(ShGsOT *ot, s16 player);
+void *RiderSelect_DrawWindowGauges(DrawTable *ot, void *p, s16 player, s16 *value, s16 title);
+void *RiderSelect_DrawWindow(DrawTable *ot, void *p, s16 player, s16 title);
+void RiderSelect_ShowChosen(DrawTable *ot, s16 player);
 
 #ifdef NON_MATCHING
 /* The gauges grow to the boarder's values */
@@ -1177,7 +1177,7 @@ static void _use_both_pads(void) {
 #ifdef NON_MATCHING
 /* Choose the boarder: left and right push him out of the picture and the next one
    in. Returns 1 chosen, 0 back */
-s16 RiderSelect_ChooseRider(ShGsOT *ot, s16 player) {
+s16 RiderSelect_ChooseRider(DrawTable *ot, s16 player) {
     static const s16 speed[10] = {768, 1024, 1024, 1280, 1280, 1024, 768, 512, 256, 256};
     s16 value[6];
     s32 free = g_Setup->mode != 0 || g_Setup->course == 0;
@@ -1277,11 +1277,11 @@ s16 RiderSelect_ChooseRider(ShGsOT *ot, s16 player) {
 INCLUDE_ASM(OVL_ASM_DIR, RiderSelect_ChooseRider);
 #endif
 
-void *RiderSelect_DrawLabels(ShGsOT *ot, void *p, s16 second);
+void *RiderSelect_DrawLabels(DrawTable *ot, void *p, s16 second);
 
 #ifdef NON_MATCHING
 /* The second word of the title (the clothes), flying as word 4 */
-static void *_clothes_word(ShGsOT *ot, void *p, s16 back) {
+static void *_clothes_word(DrawTable *ot, void *p, s16 back) {
     POLY_FT4 *q = _menu_pic(&g_RiderPicture, p, 0, 0x240, 0x100, 0x3F0, 0x1CF, 0x7F);
 
     q->u0 = q->u2 = 0x50;
@@ -1297,7 +1297,7 @@ static void *_clothes_word(ShGsOT *ot, void *p, s16 back) {
 #ifdef NON_MATCHING
 /* Choose jacket (row 0) and trousers (row 1) of the boarder. Returns 1 chosen,
    0 back */
-s16 RiderSelect_ChooseClothes(ShGsOT *ot, s16 player) {
+s16 RiderSelect_ChooseClothes(DrawTable *ot, s16 player) {
     s32 who = g_RiderShown[player];
     s16 *wear = g_RiderClothes[player];
     Sel5 *sel = &g_Setup->sel[player];
@@ -1412,15 +1412,15 @@ extern s16 g_RiderGaugePlaces[6][2];   /* where they are */
 extern u8 g_RiderGaugeColours[3][8];    /* and their colours */
 extern s32 g_RiderModelPlace[];
 extern s16 g_RiderModelTurn[];
-void *RiderSelect_DrawWord(ShGsOT *ot, void *p, s32 x, s32 y, s16 state);
-void *RiderSelect_DrawClothesWord(ShGsOT *ot, void *p);
-void *RiderSelect_DrawPortrait(ShGsOT *ot, void *p, s32 x, s32 y, s16 state, s16 who);
-void *RiderSelect_DrawName(ShGsOT *ot, void *p, s32 x, s32 y, s16 state, s16 who);
-s16 RiderModel_Draw(ShGsOT *ot, s16 who, s16 k, s16 still, s32 *pos, s16 *rot);
+void *RiderSelect_DrawWord(DrawTable *ot, void *p, s32 x, s32 y, s16 state);
+void *RiderSelect_DrawClothesWord(DrawTable *ot, void *p);
+void *RiderSelect_DrawPortrait(DrawTable *ot, void *p, s32 x, s32 y, s16 state, s16 who);
+void *RiderSelect_DrawName(DrawTable *ot, void *p, s32 x, s32 y, s16 state, s16 who);
+s16 RiderModel_Draw(DrawTable *ot, s16 who, s16 k, s16 still, s32 *pos, s16 *rot);
 
 #ifdef NON_MATCHING
 /* The boarder window: portrait, name and six gauges (values in pixels) */
-static void *_boarder_parts(ShGsOT *ot, void *p, s32 who, s16 *value, s32 unit) {
+static void *_boarder_parts(DrawTable *ot, void *p, s32 who, s16 *value, s32 unit) {
     s32 i, right;
 
     p = RiderSelect_DrawPortrait(ot, p, 0xDC, 0x10, 10, who);
@@ -1436,7 +1436,7 @@ static void *_boarder_parts(ShGsOT *ot, void *p, s32 who, s16 *value, s32 unit) 
 }
 
 /* and the boarder himself in 3D */
-static void *_boarder_window(ShGsOT *ot, void *p, s32 who, s16 *value, s32 unit) {
+static void *_boarder_window(DrawTable *ot, void *p, s32 who, s16 *value, s32 unit) {
     p = _boarder_parts(ot, p, who, value, unit);
     g_NextPrim = (u32 *)p;
     RiderModel_Draw(ot, who, 0, 1, g_RiderModelPlace, g_RiderModelTurn);
@@ -1446,7 +1446,7 @@ static void *_boarder_window(ShGsOT *ot, void *p, s32 who, s16 *value, s32 unit)
 
 #ifdef NON_MATCHING
 /* The boarder window while the gauges move: value[] has their lengths */
-void *RiderSelect_DrawWindowGauges(ShGsOT *ot, void *p, s16 player, s16 *value, s16 title) {
+void *RiderSelect_DrawWindowGauges(DrawTable *ot, void *p, s16 player, s16 *value, s16 title) {
     if (title) {
         p = RiderSelect_DrawWord(ot, p, 4, 0x10, 10);
     }
@@ -1458,7 +1458,7 @@ INCLUDE_ASM(OVL_ASM_DIR, RiderSelect_DrawWindowGauges);
 
 #ifdef NON_MATCHING
 /* The same with the boarder's own values */
-void *RiderSelect_DrawWindow(ShGsOT *ot, void *p, s16 player, s16 title) {
+void *RiderSelect_DrawWindow(DrawTable *ot, void *p, s16 player, s16 title) {
     if (title) {
         p = RiderSelect_DrawWord(ot, p, 4, 0x10, 10);
         p = RiderSelect_DrawClothesWord(ot, p);
@@ -1471,7 +1471,7 @@ INCLUDE_ASM(OVL_ASM_DIR, RiderSelect_DrawWindow);
 
 #ifdef NON_MATCHING
 /* The blue spot behind the boarder: bright when chosen, else half transparent */
-void *RiderSelect_DrawSpot(ShGsOT *ot, void *p, s16 state) {
+void *RiderSelect_DrawSpot(DrawTable *ot, void *p, s16 state) {
     s32 on = state == 0 || state == 10;
     POLY_FT4 *q = _menu_pic(&g_RiderPicture, p, 0, 0x200, 0x100, 0x330, 0x1C7, on ? 0x7F : state == 11 ? 0x32 : 0x4C);
 
@@ -1490,7 +1490,7 @@ extern s16 g_RiderWordWait;         /* frames since the last one */
 
 #ifdef NON_MATCHING
 /* The word BOARDER. While chosen (state 0) it jumps forward every 31 frames */
-void *RiderSelect_DrawWord(ShGsOT *ot, void *p, s32 x, s32 y, s16 state) {
+void *RiderSelect_DrawWord(DrawTable *ot, void *p, s32 x, s32 y, s16 state) {
     static const s16 grow[7] = {0, 0x14, 0x28, 0x14, 0x10, 0xC, 8};
     POLY_FT4 *q;
     s32 on = state == 0 || state == 10;
@@ -1519,7 +1519,7 @@ INCLUDE_ASM(OVL_ASM_DIR, RiderSelect_DrawWord);
 
 #ifdef NON_MATCHING
 /* The second word of the boarder window's title */
-void *RiderSelect_DrawClothesWord(ShGsOT *ot, void *p) {
+void *RiderSelect_DrawClothesWord(DrawTable *ot, void *p) {
     POLY_FT4 *q = _menu_pic(&g_RiderPicture, p, 0, 0x240, 0x100, 0x3F0, 0x1CF, 0x7F);
 
     MENU_PIC(q, 0x50, 0x18, 0xA0, 0x30, -0x50, -0x60, 0, -0x48);
@@ -1531,7 +1531,7 @@ INCLUDE_ASM(OVL_ASM_DIR, RiderSelect_DrawClothesWord);
 
 #ifdef NON_MATCHING
 /* The portrait of a boarder (0 to 6), 64 x 80 */
-void *RiderSelect_DrawPortrait(ShGsOT *ot, void *p, s32 x, s32 y, s16 state, s16 who) {
+void *RiderSelect_DrawPortrait(DrawTable *ot, void *p, s32 x, s32 y, s16 state, s16 who) {
     static const struct {
         s16 tx, u, v, cy;
     } t[7] = {{0x140, 0, 0x50, 0x1C8},    {0x140, 0x40, 0x50, 0x1C9}, {0x140, 0x40, 0xA0, 0x1CB},
@@ -1552,7 +1552,7 @@ INCLUDE_ASM(OVL_ASM_DIR, RiderSelect_DrawPortrait);
 
 #ifdef NON_MATCHING
 /* The name of a boarder, 48 x 32 */
-void *RiderSelect_DrawName(ShGsOT *ot, void *p, s32 x, s32 y, s16 state, s16 who) {
+void *RiderSelect_DrawName(DrawTable *ot, void *p, s32 x, s32 y, s16 state, s16 who) {
     static const u8 uv[7][2] = {{0x50, 0xA0}, {0xB0, 0xA0}, {0x80, 0xA0}, {0x50, 0xC0},
                                 {0x80, 0xC0}, {0xB0, 0xC0}, {0x80, 0xE0}};
     s32 e = who == 6 ? 1 : 0;
@@ -1568,7 +1568,7 @@ INCLUDE_ASM(OVL_ASM_DIR, RiderSelect_DrawName);
 
 #ifdef NON_MATCHING
 /* Two labels and their symbol; the other way round in the second case */
-void *RiderSelect_DrawLabels(ShGsOT *ot, void *p, s16 second) {
+void *RiderSelect_DrawLabels(DrawTable *ot, void *p, s16 second) {
     static const struct {
         s16 cx, cy, u, v, w, x, y;
     } t[2][3] = {{{0x3B0, 0x1CF, 0, 0x90, 0x30, -0x18, 0x10},
@@ -1696,7 +1696,7 @@ extern void Sound_PlayPhraseOn();   /* sound: voice */
 void RiderModel_StartMove(s16 who, s16 k);
 
 #ifdef NON_MATCHING
-static void _chosen_frame(ShGsOT *ot, s16 player) {
+static void _chosen_frame(DrawTable *ot, s16 player) {
     s32 who = g_RiderShown[player];
     void *p = RaceMenu_Draw(ot, g_NextPrim, 12);
 
@@ -1714,7 +1714,7 @@ static void _chosen_frame(ShGsOT *ot, s16 player) {
 
 #ifdef NON_MATCHING
 /* The boarder has been chosen: he turns to the front, says his word and moves */
-void RiderSelect_ShowChosen(ShGsOT *ot, s16 player) {
+void RiderSelect_ShowChosen(DrawTable *ot, s16 player) {
     s32 who = g_RiderShown[player];
     s32 volume, n;
 
@@ -1802,7 +1802,7 @@ extern void GsSortObject4();
 #ifdef NON_MATCHING
 /* Draw the boarder who at pos, turned by rot, and go on in movement k unless
    still. Returns 0 when it is over */
-s16 RiderModel_Draw(ShGsOT *ot, s16 who, s16 k, s16 still, s32 *pos, s16 *rot) {
+s16 RiderModel_Draw(DrawTable *ot, s16 who, s16 k, s16 still, s32 *pos, s16 *rot) {
     SceneObject *part;
     MATRIX m;
     s32 i;
@@ -1849,7 +1849,7 @@ extern s16 g_FirstCourse;             /* and the first of them */
 extern s32 g_CourseModelPlace[];           /* the model's place */
 extern s16 g_CourseModelTurn[];           /* and rotation */
 extern u16 g_FrameCount;             /* random numbers: counts while the player waits */
-void *CourseSelect_DrawWindow(ShGsOT *ot, void *p, s16 y, s16 mode, s16 title);
+void *CourseSelect_DrawWindow(DrawTable *ot, void *p, s16 y, s16 mode, s16 title);
 s16 CourseSelect_FadePalette(s16 way);
 void *CourseRecords_Draw(u_long *ot, void *p, s32 hit, s32 *st, s32 x, s32 y);
 void *BigAirRecords_Draw(u_long *ot, void *p, s32 keys, s32 *st, s32 x, s32 y);
@@ -1868,7 +1868,7 @@ static void _course_picture(s32 course) {
 #ifdef NON_MATCHING
 /* The course window from the menu and back. Left and right: the next course; down:
    the window moves up (scroll) and the records come in from below */
-void CourseSelect_Run(ShGsOT *ot) {
+void CourseSelect_Run(DrawTable *ot) {
     static const s16 speed[8] = {128, 256, 484, 788, 788, 484, 256, 128};
     s32 mode = g_Setup->mode;
     s16 box[4];
@@ -2160,23 +2160,23 @@ extern char *g_MenuCourseNames[16];         /* names of the courses */
 extern s16 g_StageBigAirs[];           /* the big air of each round of the competition */
 extern s32 g_CourseModelPlace[];           /* the model's place */
 extern s16 g_CourseModelTurn[];           /* and rotation */
-void *CourseSelect_DrawPicture(ShGsOT *ot, void *p, s32 x, s32 y, s16 sel);
-void *CourseSelect_DrawPanel(ShGsOT *ot, void *p, s32 x, s32 y, s16 sel);
-void *CourseSelect_DrawMap(ShGsOT *ot, void *p, s32 x, s32 y, s16 sel);
-void *CourseInfo_DrawRankWord(ShGsOT *ot, void *p, s32 y);
-void *CourseInfo_DrawRace(ShGsOT *ot, void *p, s32 y);
-void *CourseInfo_DrawRaceLabels(ShGsOT *ot, void *p, s32 y);
-void *CourseInfo_DrawBigAir(ShGsOT *ot, void *p, s32 y);
-void *CourseInfo_DrawBigAirLabels(ShGsOT *ot, void *p, s32 y);
-void *CourseInfo_DrawHalfPipe(ShGsOT *ot, void *p, s32 y);
-void *CourseInfo_DrawHalfPipeLabels(ShGsOT *ot, void *p, s32 y);
-void *CourseInfo_DrawPark(ShGsOT *ot, void *p, s32 y);
-void *CourseInfo_DrawParkLabels(ShGsOT *ot, void *p, s32 y);
-void CourseSelect_DrawModel(ShGsOT *ot, s32 *pos, s16 *rot);
+void *CourseSelect_DrawPicture(DrawTable *ot, void *p, s32 x, s32 y, s16 sel);
+void *CourseSelect_DrawPanel(DrawTable *ot, void *p, s32 x, s32 y, s16 sel);
+void *CourseSelect_DrawMap(DrawTable *ot, void *p, s32 x, s32 y, s16 sel);
+void *CourseInfo_DrawRankWord(DrawTable *ot, void *p, s32 y);
+void *CourseInfo_DrawRace(DrawTable *ot, void *p, s32 y);
+void *CourseInfo_DrawRaceLabels(DrawTable *ot, void *p, s32 y);
+void *CourseInfo_DrawBigAir(DrawTable *ot, void *p, s32 y);
+void *CourseInfo_DrawBigAirLabels(DrawTable *ot, void *p, s32 y);
+void *CourseInfo_DrawHalfPipe(DrawTable *ot, void *p, s32 y);
+void *CourseInfo_DrawHalfPipeLabels(DrawTable *ot, void *p, s32 y);
+void *CourseInfo_DrawPark(DrawTable *ot, void *p, s32 y);
+void *CourseInfo_DrawParkLabels(DrawTable *ot, void *p, s32 y);
+void CourseSelect_DrawModel(DrawTable *ot, s32 *pos, s16 *rot);
 
 #ifdef NON_MATCHING
 /* The course window at height y: name, figures and records, and the model */
-void *CourseSelect_DrawWindow(ShGsOT *ot, void *p, s16 y, s16 mode, s16 title) {
+void *CourseSelect_DrawWindow(DrawTable *ot, void *p, s16 y, s16 mode, s16 title) {
     if (title) {
         p = CourseSelect_DrawPicture(ot, p, 8, y + 0x10, 10);
     }
@@ -2232,7 +2232,7 @@ typedef struct {
     s16 cx, cy, u, v, w, h, x, y;
 } MsPic;
 
-static void *_info_pics(ShGsOT *ot, void *p, s32 y, const MsPic *t, s32 n) {
+static void *_info_pics(DrawTable *ot, void *p, s32 y, const MsPic *t, s32 n) {
     POLY_FT4 *q;
 
     for (; n > 0; n--, t++) {
@@ -2257,11 +2257,11 @@ static void _count_on(u32 *n) {
 }
 
 /* A text of the list on the right */
-static void *_info_text(ShGsOT *ot, void *p, char *s, s32 x, s32 y) {
+static void *_info_text(DrawTable *ot, void *p, char *s, s32 x, s32 y) {
     return RaceMenu_DrawText(ot, p, s, x, (s16)y, 1, 1);
 }
 
-static void *_info_int(ShGsOT *ot, void *p, char *format, s32 v, s32 x, s32 y) {
+static void *_info_int(DrawTable *ot, void *p, char *format, s32 v, s32 x, s32 y) {
     char s[16];
 
     sprintf(s, format, (s16)v);
@@ -2269,7 +2269,7 @@ static void *_info_int(ShGsOT *ot, void *p, char *format, s32 v, s32 x, s32 y) {
 }
 
 /* v in tenths */
-static void *_info_tenths(ShGsOT *ot, void *p, s32 v, s32 x, s32 y) {
+static void *_info_tenths(DrawTable *ot, void *p, s32 v, s32 x, s32 y) {
     char s[16];
 
     v = (s16)v;
@@ -2278,7 +2278,7 @@ static void *_info_tenths(ShGsOT *ot, void *p, s32 v, s32 x, s32 y) {
 }
 
 /* v in 1/1000 seconds */
-static void *_info_time(ShGsOT *ot, void *p, u32 v, s32 x, s32 y) {
+static void *_info_time(DrawTable *ot, void *p, u32 v, s32 x, s32 y) {
     char s[16];
 
     sprintf(s, "%1d'%02d'%03d", (s16)(v / 60000), (s16)(v / 1000 % 60), (s16)(v % 1000));
@@ -2288,7 +2288,7 @@ static void *_info_time(ShGsOT *ot, void *p, u32 v, s32 x, s32 y) {
 
 #ifdef NON_MATCHING
 /* The word RANK below the figures */
-void *CourseInfo_DrawRankWord(ShGsOT *ot, void *p, s32 y) {
+void *CourseInfo_DrawRankWord(DrawTable *ot, void *p, s32 y) {
     static const MsPic t[1] = {{0x360, 0x1D2, 0xD0, 0x64, 0x28, 0x10, 0x5A, 0x58}};
 
     return _info_pics(ot, p, y, t, 1);
@@ -2301,13 +2301,13 @@ extern u32 g_RaceInfoCount;             /* the figures count up: races, */
 extern u32 g_BigAirInfoCount;             /* big air, */
 extern u32 g_HalfPipeInfoCount;             /* half-pipe, */
 extern u32 g_ParkInfoCount;             /* board park */
-void *Menu_DrawTitleOrMark(ShGsOT *ot, void *p, s32 y);
+void *Menu_DrawTitleOrMark(DrawTable *ot, void *p, s32 y);
 
 #ifdef NON_MATCHING
 /* The figures of a race course: length, largest and average slope, the
    records for time, tricks and total (marked when they are the player's) and the
    official time */
-void *CourseInfo_DrawRace(ShGsOT *ot, void *p, s32 y) {
+void *CourseInfo_DrawRace(DrawTable *ot, void *p, s32 y) {
     static const s16 length[10] = {8869, 9863, 10400, 9233, 5580, 12833, 12246, 9833, 8880, 4316};
     static const s16 max_slope[10] = {284, 322, 496, 340, 349, 413, 498, 347, 627, 585};
     static const s16 slope[10] = {168, 231, 294, 235, 226, 308, 401, 296, 462, 302};
@@ -2348,7 +2348,7 @@ INCLUDE_ASM(OVL_ASM_DIR, CourseInfo_DrawRace);
 
 #ifdef NON_MATCHING
 /* The labels of these figures */
-void *CourseInfo_DrawRaceLabels(ShGsOT *ot, void *p, s32 y) {
+void *CourseInfo_DrawRaceLabels(DrawTable *ot, void *p, s32 y) {
     static const MsPic t[3] = {{0x300, 0x1D4, 0, 0, 0x68, 0x46, 0x30, -0x68},
                                {0x320, 0x1D4, 0, 0x46, 0x68, 0x50, 0x30, -0x22},
                                {0x330, 0x1D4, 0, 0x96, 0x68, 0x22, 0x30, 0x2E}};
@@ -2361,7 +2361,7 @@ INCLUDE_ASM(OVL_ASM_DIR, CourseInfo_DrawRaceLabels);
 
 #ifdef NON_MATCHING
 /* The figures of a big air: length, largest slope, no average, and the record */
-void *CourseInfo_DrawBigAir(ShGsOT *ot, void *p, s32 y) {
+void *CourseInfo_DrawBigAir(DrawTable *ot, void *p, s32 y) {
     static const s16 length[3] = {333, 666, 500};
     static const s16 max_slope[3] = {200, 370, 480};
     s32 k = g_Setup->mode == 0 ? g_StageBigAirs[g_FirstCourse] - 10 : g_CourseShown - g_FirstCourse;
@@ -2385,7 +2385,7 @@ INCLUDE_ASM(OVL_ASM_DIR, CourseInfo_DrawBigAir);
 
 #ifdef NON_MATCHING
 /* The labels of these */
-void *CourseInfo_DrawBigAirLabels(ShGsOT *ot, void *p, s32 y) {
+void *CourseInfo_DrawBigAirLabels(DrawTable *ot, void *p, s32 y) {
     static const MsPic t[2] = {{0x300, 0x1D4, 0, 0, 0x68, 0x46, 0x30, -0x68},
                                {0x340, 0x1D0, 0x68, 0x96, 0x68, 0x22, 0x30, -0x22}};
 
@@ -2397,7 +2397,7 @@ INCLUDE_ASM(OVL_ASM_DIR, CourseInfo_DrawBigAirLabels);
 
 #ifdef NON_MATCHING
 /* The figures of the half-pipe and its record */
-void *CourseInfo_DrawHalfPipe(ShGsOT *ot, void *p, s32 y) {
+void *CourseInfo_DrawHalfPipe(DrawTable *ot, void *p, s32 y) {
     u32 n = g_HalfPipeInfoCount;
 
     p = _info_int(ot, p, "%3d", _up_to(n / 10, 800), 0x10A, y + 0x1A);
@@ -2417,7 +2417,7 @@ INCLUDE_ASM(OVL_ASM_DIR, CourseInfo_DrawHalfPipe);
 
 #ifdef NON_MATCHING
 /* The labels of these */
-void *CourseInfo_DrawHalfPipeLabels(ShGsOT *ot, void *p, s32 y) {
+void *CourseInfo_DrawHalfPipeLabels(DrawTable *ot, void *p, s32 y) {
     static const MsPic t[2] = {{0x330, 0x1D0, 0x68, 0, 0x68, 0x96, 0x30, -0x68},
                                {0x340, 0x1D0, 0x68, 0x96, 0x68, 0x22, 0x30, 0x2E}};
 
@@ -2429,7 +2429,7 @@ INCLUDE_ASM(OVL_ASM_DIR, CourseInfo_DrawHalfPipeLabels);
 
 #ifdef NON_MATCHING
 /* The figures of the board park */
-void *CourseInfo_DrawPark(ShGsOT *ot, void *p, s32 y) {
+void *CourseInfo_DrawPark(DrawTable *ot, void *p, s32 y) {
     u32 n = g_ParkInfoCount;
 
     p = _info_int(ot, p, "%4d", _up_to(n * 3, 7833), 0x108, y + 0x17);
@@ -2444,7 +2444,7 @@ INCLUDE_ASM(OVL_ASM_DIR, CourseInfo_DrawPark);
 
 #ifdef NON_MATCHING
 /* The labels of these */
-void *CourseInfo_DrawParkLabels(ShGsOT *ot, void *p, s32 y) {
+void *CourseInfo_DrawParkLabels(DrawTable *ot, void *p, s32 y) {
     static const MsPic t[1] = {{0x300, 0x1D4, 0, 0, 0x68, 0x46, 0x30, -0x68}};
 
     return _info_pics(ot, p, y, t, 1);
@@ -2466,7 +2466,7 @@ extern void GsSortObject4();
 
 #ifdef NON_MATCHING
 /* Draw the model of the course shown */
-void CourseSelect_DrawModel(ShGsOT *ot, s32 *pos, s16 *rot) {
+void CourseSelect_DrawModel(DrawTable *ot, s32 *pos, s16 *rot) {
     s32 k = g_CourseShown - g_FirstCourse;
     MATRIX m;
 
@@ -2529,11 +2529,11 @@ INCLUDE_ASM(OVL_ASM_DIR, CourseSelect_FadePalette);
 
 extern s16 g_BoardBeforeSign[2];      /* the number (+ 1) to go back to from a board with a sign */
 extern s16 g_MenuBoardTurn[4];      /* how far the board in the menu has turned */
-void *Menu_DrawItems(ShGsOT *ot, void *p, s16 sel);
-void *BoardSelect_DrawWord(ShGsOT *ot, void *p, s32 x, s32 y, s16 state);
-void *BoardSelect_DrawMenuStyle(ShGsOT *ot, void *p, s16 player, s32 x, s32 y, s16 state, s16 kind);
-void *BoardSelect_DrawMenuType(ShGsOT *ot, void *p, s16 player, s32 x, s32 y, s16 state, s16 type);
-void BoardModel_Draw(ShGsOT *ot, s16 shade, s16 n, s16 player, s32 *pos, s16 *spin, s16 *tilt);
+void *Menu_DrawItems(DrawTable *ot, void *p, s16 sel);
+void *BoardSelect_DrawWord(DrawTable *ot, void *p, s32 x, s32 y, s16 state);
+void *BoardSelect_DrawMenuStyle(DrawTable *ot, void *p, s16 player, s32 x, s32 y, s16 state, s16 kind);
+void *BoardSelect_DrawMenuType(DrawTable *ot, void *p, s16 player, s32 x, s32 y, s16 state, s16 type);
+void BoardModel_Draw(DrawTable *ot, s16 shade, s16 n, s16 player, s32 *pos, s16 *spin, s16 *tilt);
 
 #ifdef NON_MATCHING
 /* A choice of board is 4 * style + TYPE (3: the board with a sign, when it has
@@ -2590,7 +2590,7 @@ static void _quick_board(s16 player, s32 press) {
 #ifdef NON_MATCHING
 /* The board part of the menu (item 3). State: 8 alone in front, 10 bright, 11 dark,
    | 0x3000 bright without a jump */
-void *BoardSelect_DrawMenuPart(ShGsOT *ot, void *p, s16 state) {
+void *BoardSelect_DrawMenuPart(DrawTable *ot, void *p, s16 state) {
     Sel5 *sel = g_Setup->sel;
     s32 word = state;
     s32 pos[3];
@@ -2649,12 +2649,12 @@ extern s16 g_BoardKindShown[2];      /* the boards being chosen: kind of both pl
 extern s16 g_BoardShown[2];      /* type */
 extern POLY_FT4 *g_BoardPicture;
 s32 RaceMenu_ShakeScreen(void);
-s16 BoardSelect_ChooseType(ShGsOT *ot, s16 player);
-s16 BoardSelect_ChooseBoard(ShGsOT *ot, s16 player);
+s16 BoardSelect_ChooseType(DrawTable *ot, s16 player);
+s16 BoardSelect_ChooseBoard(DrawTable *ot, s16 player);
 
 #ifdef NON_MATCHING
 /* One frame's menu, and the word BOARD to fly over it */
-static POLY_FT4 *_board_word(ShGsOT *ot, s16 state) {
+static POLY_FT4 *_board_word(DrawTable *ot, s16 state) {
     POLY_FT4 *q = RaceMenu_Draw(ot, g_NextPrim, state);
 
     g_NextPrim = (u32 *)(q + 1);
@@ -2677,7 +2677,7 @@ static void _board_box(void) {
 #ifdef NON_MATCHING
 /* The board window from the menu and back: choose the kind (BoardSelect_ChooseType), then
    the board (BoardSelect_ChooseBoard) */
-void BoardSelect_Run(ShGsOT *ot, s16 player) {
+void BoardSelect_Run(DrawTable *ot, s16 player) {
     s32 state, end;
 
     _board_box();
@@ -2785,11 +2785,11 @@ void BoardSelect_Load(u32 *file) {
 INCLUDE_ASM(OVL_ASM_DIR, BoardSelect_Load);
 #endif
 
-void *BoardSelect_DrawDesignWord(ShGsOT *ot, void *p);
-void *BoardSelect_DrawType(ShGsOT *ot, void *p, s32 x, s32 y, s16 state, s16 n);
-void *BoardSelect_DrawStyle(ShGsOT *ot, void *p, s32 x, s32 y, s16 state, s16 n);
-void *BoardSelect_DrawOwnWord(ShGsOT *ot, void *p, s32 x, s32 y, s16 state);
-void *BoardSelect_DrawFrame(ShGsOT *ot, void *p, s16 state);
+void *BoardSelect_DrawDesignWord(DrawTable *ot, void *p);
+void *BoardSelect_DrawType(DrawTable *ot, void *p, s32 x, s32 y, s16 state, s16 n);
+void *BoardSelect_DrawStyle(DrawTable *ot, void *p, s32 x, s32 y, s16 state, s16 n);
+void *BoardSelect_DrawOwnWord(DrawTable *ot, void *p, s32 x, s32 y, s16 state);
+void *BoardSelect_DrawFrame(DrawTable *ot, void *p, s16 state);
 
 #ifdef NON_MATCHING
 /* The modes in which the player may ride the board he has made */
@@ -2800,7 +2800,7 @@ static s32 _own_board_mode(void) {
 }
 
 /* The three gauges of board k */
-static void *_board_gauges(ShGsOT *ot, void *p, s16 *value) {
+static void *_board_gauges(DrawTable *ot, void *p, s16 *value) {
     s32 i;
 
     for (i = 0; i < 3; i++) {
@@ -2811,7 +2811,7 @@ static void *_board_gauges(ShGsOT *ot, void *p, s16 *value) {
 }
 
 /* The word BOARD flying to its place over the window (back) or away */
-static s32 _fly_board(ShGsOT *ot, void *p, s16 back) {
+static s32 _fly_board(DrawTable *ot, void *p, s16 back) {
     POLY_FT4 *q = _fly_title(&g_BoardPicture, p, 0x1C3, 0x28, 0x77, 0x47);
 
     _set_box(g_BoardWordBox, -0x90, -0x60, 0x78, 0x20);
@@ -2819,7 +2819,7 @@ static s32 _fly_board(ShGsOT *ot, void *p, s16 back) {
 }
 
 /* The list of TYPEs, the style (sliding: at x), the gauges and the boards */
-static void *_type_list(ShGsOT *ot, void *p, s16 player, s32 x, s16 *value, s16 *spin, s16 *tilt) {
+static void *_type_list(DrawTable *ot, void *p, s16 player, s32 x, s16 *value, s16 *spin, s16 *tilt) {
     s32 k = g_BoardKindShown[player], board = g_BoardShown[player];
     s32 style = k >> 2;
     s32 own = board == 23;
@@ -2866,7 +2866,7 @@ static void _type_step(s16 player, s16 *value, s16 *spin) {
 #ifdef NON_MATCHING
 /* Choose the style (left and right) and the TYPE (up and down) of the board.
    Returns 1 chosen, 0 back */
-s16 BoardSelect_ChooseType(ShGsOT *ot, s16 player) {
+s16 BoardSelect_ChooseType(DrawTable *ot, s16 player) {
     static const s16 speed[10] = {40, 60, 60, 80, 80, 60, 40, 30, 20, 10};
     s16 *kind = &g_BoardKindShown[player], *board = &g_BoardShown[player];
     s16 value[3] = {0, 0, 0};
@@ -2995,7 +2995,7 @@ INCLUDE_ASM(OVL_ASM_DIR, BoardSelect_ChooseType);
 #ifdef NON_MATCHING
 /* The chosen style and TYPE with its gauges, and the ring of boards (place[n]: board
    n of the style); the one in front has brightness shade */
-static void *_board_ring(ShGsOT *ot, void *p, s16 player, s16 place[6][3], s32 shade, s16 *spin, s16 *tilt) {
+static void *_board_ring(DrawTable *ot, void *p, s16 player, s16 place[6][3], s32 shade, s16 *spin, s16 *tilt) {
     s32 k = g_BoardKindShown[player], board = g_BoardShown[player];
     s32 style = k >> 2;
     s16 value[3];
@@ -3034,7 +3034,7 @@ static void *_board_ring(ShGsOT *ot, void *p, s16 player, s16 place[6][3], s32 s
 }
 
 /* The second word of the title, flying as word 5 */
-static void *_design_word(ShGsOT *ot, void *p, s16 back) {
+static void *_design_word(DrawTable *ot, void *p, s16 back) {
     POLY_FT4 *q = _menu_pic(&g_BoardPicture, p, 0, 0x240, 0x100, 0x360, 0x1C7, 0x7F);
 
     q->u0 = q->u2 = 0x50;
@@ -3050,7 +3050,7 @@ static void *_design_word(ShGsOT *ot, void *p, s16 back) {
 #ifdef NON_MATCHING
 /* Choose the board out of the six of a style: left and right turn the ring. Returns
    1 chosen, 0 back */
-s16 BoardSelect_ChooseBoard(ShGsOT *ot, s16 player) {
+s16 BoardSelect_ChooseBoard(DrawTable *ot, s16 player) {
     static const s16 speed[10] = {6, 8, 10, 10, 13, 6, 4, 4, 2, 1};
     static const s16 to[2][6][3] = {
         {{-1, -1, 1}, {-1, 1, -1}, {0, 0, -1}, {1, 1, -1}, {1, -1, 1}, {0, 0, 1}},
@@ -3176,7 +3176,7 @@ extern s16 g_BoardWordWait;         /* frames since the last one */
 
 #ifdef NON_MATCHING
 /* The word BOARD. While chosen (state 3) it jumps forward every 31 frames */
-void *BoardSelect_DrawWord(ShGsOT *ot, void *p, s32 x, s32 y, s16 state) {
+void *BoardSelect_DrawWord(DrawTable *ot, void *p, s32 x, s32 y, s16 state) {
     static const s16 grow[7] = {0, 0x14, 0x28, 0x14, 0x10, 0xC, 8};
     s32 on = state == 3 || state == 10;
     POLY_FT4 *q;
@@ -3205,7 +3205,7 @@ INCLUDE_ASM(OVL_ASM_DIR, BoardSelect_DrawWord);
 
 #ifdef NON_MATCHING
 /* The second word of the board window's title */
-void *BoardSelect_DrawDesignWord(ShGsOT *ot, void *p) {
+void *BoardSelect_DrawDesignWord(DrawTable *ot, void *p) {
     POLY_FT4 *q = _menu_pic(&g_BoardPicture, p, 0, 0x240, 0x100, 0x360, 0x1C7, 0x7F);
 
     MENU_PIC(q, 0x50, 0, 0xA0, 0x18, -0x50, -0x58, 0, -0x40);
@@ -3239,7 +3239,7 @@ extern void GsSetLsMatrix();
 #ifdef NON_MATCHING
 /* Draw board n at pos: turned by spin around itself, then by tilt. Boarders 5 and 6
    hold up a sign instead. shade in percent of 0x7F (0x7F itself: 0x75) */
-void BoardModel_Draw(ShGsOT *ot, s16 shade, s16 n, s16 player, s32 *pos, s16 *spin, s16 *tilt) {
+void BoardModel_Draw(DrawTable *ot, s16 shade, s16 n, s16 player, s32 *pos, s16 *spin, s16 *tilt) {
     s32 buf = GsGetActiveBuff();
     s32 who = g_Setup->sel[player].v[0];
     s32 light = (shade == 0x7F ? 0x75 : shade) * 0x7F / 100;
@@ -3300,7 +3300,7 @@ static s32 _board_shade(s32 state) {
 
 #ifdef NON_MATCHING
 /* The kind of the player's board in the menu, 32 x 16 */
-void *BoardSelect_DrawMenuStyle(ShGsOT *ot, void *p, s16 player, s32 x, s32 y, s16 state, s16 kind) {
+void *BoardSelect_DrawMenuStyle(DrawTable *ot, void *p, s16 player, s32 x, s32 y, s16 state, s16 kind) {
     static const u8 uv[4][2] = {{0x60, 0x70}, {0, 0x80}, {0x20, 0x80}, {0x40, 0x80}};
     POLY_FT4 *q;
     s32 u, v;
@@ -3320,7 +3320,7 @@ INCLUDE_ASM(OVL_ASM_DIR, BoardSelect_DrawMenuStyle);
 
 #ifdef NON_MATCHING
 /* And its type, 32 x 16 */
-void *BoardSelect_DrawMenuType(ShGsOT *ot, void *p, s16 player, s32 x, s32 y, s16 state, s16 type) {
+void *BoardSelect_DrawMenuType(DrawTable *ot, void *p, s16 player, s32 x, s32 y, s16 state, s16 type) {
     static const u8 uv[5][2] = {{0, 0x70}, {0x40, 0x70}, {0x20, 0x70}, {0xE0, 0xB0}, {0xE0, 0xC0}};
     POLY_FT4 *q;
     s32 u, v;
@@ -3343,7 +3343,7 @@ INCLUDE_ASM(OVL_ASM_DIR, BoardSelect_DrawMenuType);
 
 #ifdef NON_MATCHING
 /* TYPE-1 to TYPE-3, 64 x 16 */
-void *BoardSelect_DrawType(ShGsOT *ot, void *p, s32 x, s32 y, s16 state, s16 n) {
+void *BoardSelect_DrawType(DrawTable *ot, void *p, s32 x, s32 y, s16 state, s16 n) {
     POLY_FT4 *q = _menu_pic(&g_BoardPicture, p, 0, 0x140, 0x100, 0x3C0, 0x1C7, _board_shade(state));
 
     MENU_PIC(q, n * 64, 0xF0, n * 64 + 0x3F, 0xFF, x - 0xA0, y - 0x78, x - 0x60, y - 0x68);
@@ -3355,7 +3355,7 @@ INCLUDE_ASM(OVL_ASM_DIR, BoardSelect_DrawType);
 
 #ifdef NON_MATCHING
 /* FREESTYLE and the other two kinds of board, 112 x 24 */
-void *BoardSelect_DrawStyle(ShGsOT *ot, void *p, s32 x, s32 y, s16 state, s16 n) {
+void *BoardSelect_DrawStyle(DrawTable *ot, void *p, s32 x, s32 y, s16 state, s16 n) {
     static const s16 t[3][3] = {{0x380, 0, 0xD0}, {0x3A0, 0, 0xE8}, {0x390, 0x70, 0xD0}};
     s32 u = t[n][1], v = t[n][2];
     POLY_FT4 *q = _menu_pic(&g_BoardPicture, p, 0, 0x240, 0x100, t[n][0], 0x1C7, _board_shade(state));
@@ -3369,7 +3369,7 @@ INCLUDE_ASM(OVL_ASM_DIR, BoardSelect_DrawStyle);
 
 #ifdef NON_MATCHING
 /* The word for the player's own board, 64 x 16 */
-void *BoardSelect_DrawOwnWord(ShGsOT *ot, void *p, s32 x, s32 y, s16 state) {
+void *BoardSelect_DrawOwnWord(DrawTable *ot, void *p, s32 x, s32 y, s16 state) {
     POLY_FT4 *q = _menu_pic(&g_BoardPicture, p, 0, 0x180, 0, 0x340, 0x1D2, _board_shade(state));
 
     MENU_PIC(q, 0x80, 0xF0, 0xBF, 0xFF, x - 0xA0, y - 0x78, x - 0x60, y - 0x68);
@@ -3499,11 +3499,11 @@ s16 BoardModel_MakeOwnFaces(void *tmd, void *faces) {
 INCLUDE_ASM(OVL_ASM_DIR, BoardModel_MakeOwnFaces);
 #endif
 
-void *BoardSelect_DrawFrame(ShGsOT *ot, void *p, s16 state);
+void *BoardSelect_DrawFrame(DrawTable *ot, void *p, s16 state);
 
 #ifdef NON_MATCHING
 /* The frame around the board in front, 128 x 64 */
-void *BoardSelect_DrawFrame(ShGsOT *ot, void *p, s16 state) {
+void *BoardSelect_DrawFrame(DrawTable *ot, void *p, s16 state) {
     POLY_FT4 *q = _menu_pic(&g_BoardPicture, p, 1, 0x1C0, 0x100, 0x300, 0x1D5, _board_shade(state));
 
     MENU_PIC(q, 0, 0x48, 0x7F, 0x87, 0x10, -0x68, 0x90, -0x28);
@@ -3516,14 +3516,14 @@ INCLUDE_ASM(OVL_ASM_DIR, BoardSelect_DrawFrame);
 extern POLY_FT4 *g_OptionPicture;
 extern s16 g_OptionWordBox[4];      /* box of the word OPTION */
 extern s16 g_GhostAction;         /* GHOST in the options: 0 load, 1 save, 2 replay */
-void *OptionWindow_DrawWord(ShGsOT *ot, void *p, s16 state, s32 x, s32 y);
-void *OptionWindow_DrawTexts(ShGsOT *ot, void *p, s16 state);
+void *OptionWindow_DrawWord(DrawTable *ot, void *p, s16 state, s32 x, s32 y);
+void *OptionWindow_DrawTexts(DrawTable *ot, void *p, s16 state);
 s16 OptionWindow_Input(s16 state);
-void GhostCard_Run(ShGsOT *ot, s16 save);
+void GhostCard_Run(DrawTable *ot, s16 save);
 
 #ifdef NON_MATCHING
 /* The word OPTION flying from the menu to the window (to = 1) or back to its place */
-static s32 _fly_option(ShGsOT *ot, void *p, s16 back) {
+static s32 _fly_option(DrawTable *ot, void *p, s16 back) {
     POLY_FT4 *q = _menu_pic(&g_OptionPicture, p, 0, 0x1C0, 0x100, 0x310, 0x1C7, 0x7F);
 
     q->u0 = q->u2 = 0x90;
@@ -3538,7 +3538,7 @@ static s32 _fly_option(ShGsOT *ot, void *p, s16 back) {
 #ifdef NON_MATCHING
 /* The option window from the menu and back. Returns 1 to show the ghost's race
    (replay), 0 back to the menu */
-s16 OptionWindow_Run(ShGsOT *ot) {
+s16 OptionWindow_Run(DrawTable *ot) {
     static const s16 arrow[4][2] = {{8, 62}, {168, 62}, {8, 118}, {168, 118}};
     s32 state = 0, menu, end;
     void *p;
@@ -3610,14 +3610,14 @@ s16 OptionWindow_Run(ShGsOT *ot) {
 INCLUDE_ASM(OVL_ASM_DIR, OptionWindow_Run);
 #endif
 
-void *RaceMenu_DrawStart(ShGsOT *ot, void *p, s16 state);
-void *OptionWindow_DrawWord(ShGsOT *ot, void *p, s16 state, s32 x, s32 y);
-void *MusicSelect_Draw(ShGsOT *ot, void *p, s16 state);
+void *RaceMenu_DrawStart(DrawTable *ot, void *p, s16 state);
+void *OptionWindow_DrawWord(DrawTable *ot, void *p, s16 state, s32 x, s32 y);
+void *MusicSelect_Draw(DrawTable *ot, void *p, s16 state);
 
 #ifdef NON_MATCHING
 /* The music part of the menu (item 5; state 13: its window is open). With L1 held,
    left and right change the piece */
-void *MusicSelect_DrawMenuPart(ShGsOT *ot, void *p, s16 state) {
+void *MusicSelect_DrawMenuPart(DrawTable *ot, void *p, s16 state) {
     s32 mode = g_Setup->mode;
     s32 press = g_Pad1Pressed;
     s32 held = g_Pad1Held;
@@ -3656,7 +3656,7 @@ extern void Music_Play();       /* music: play */
 #ifdef NON_MATCHING
 /* Choose the music: left and right, the first cross plays it, the second one (or
    cross on the last entry) takes it, back leaves the old one */
-void MusicSelect_Run(ShGsOT *ot) {
+void MusicSelect_Run(DrawTable *ot) {
     s16 *piece = &g_Setup->music;
     s32 old = *piece;
     s32 heard = 0;
@@ -3741,7 +3741,7 @@ static s32 _jump(s32 on, s16 *step, s16 *wait) {
 
 #ifdef NON_MATCHING
 /* The START part of the menu (item 4): the word over its sign */
-void *RaceMenu_DrawStart(ShGsOT *ot, void *p, s16 state) {
+void *RaceMenu_DrawStart(DrawTable *ot, void *p, s16 state) {
     s32 on = state == 4;
     s32 shade = on ? 0x7F : state == 11 ? 0x32 : 0x4C;
     s32 d = _jump(on, &g_StartWordStep, &g_StartWordWait);
@@ -3760,7 +3760,7 @@ INCLUDE_ASM(OVL_ASM_DIR, RaceMenu_DrawStart);
 
 #ifdef NON_MATCHING
 /* The word OPTION (item 1; state 9: in its window); only the races have one */
-void *OptionWindow_DrawWord(ShGsOT *ot, void *p, s16 state, s32 x, s32 y) {
+void *OptionWindow_DrawWord(DrawTable *ot, void *p, s16 state, s32 x, s32 y) {
     s32 on = state == 1 || state == 9;
     s32 mode = g_Setup->mode;
     POLY_FT4 *q;
@@ -3781,7 +3781,7 @@ INCLUDE_ASM(OVL_ASM_DIR, OptionWindow_DrawWord);
 #ifdef NON_MATCHING
 /* The music part of the menu with the name of the piece. Where there is nothing to
    choose the piece is set here */
-void *MusicSelect_Draw(ShGsOT *ot, void *p, s16 state) {
+void *MusicSelect_Draw(DrawTable *ot, void *p, s16 state) {
     s32 on = state == 5;
     POLY_FT4 *q;
     char (*name)[13];
@@ -3822,7 +3822,7 @@ static s32 _no_option(s32 n) {
 /* The texts of the option window. state: the option (0-3), | 0x100 being changed,
    | 0x400 choosing the place on the memory card (0x1000 DATA1, 0x2000 DATA2); 4:
    none. The other options are then dark */
-void *OptionWindow_DrawTexts(ShGsOT *ot, void *p, s16 state) {
+void *OptionWindow_DrawTexts(DrawTable *ot, void *p, s16 state) {
     static const char name[4][9] = {"GHOST", "RULES", "GHOST", "HANDICAP"};
     static const char choice[4][4][7] = {
         {"OFF", "ON"}, {"BOOST", "TIME", "TRICK", "TOTAL"}, {"LOAD", "SAVE", "REPLAY"}, {"OFF", "ON"}};
@@ -3963,12 +3963,12 @@ extern s16 g_GhostSavedFrames;         /* frames "save successful" has been on t
 extern s16 g_GhostMessageFrames;         /* frames the message has been readable (up to 3) */
 extern s16 g_GhostBoxFrames;         /* frames its box has been opening (up to 5) */
 extern GhostInfo g_GhostInfo[2]; /* what the card says of the ghosts */
-void *GhostCard_Update(ShGsOT *ot, void *p, s16 *state, s16 slot);
-void *GhostCard_DrawSlot(ShGsOT *ot, void *p, s16 slot);
+void *GhostCard_Update(DrawTable *ot, void *p, s16 *state, s16 slot);
+void *GhostCard_DrawSlot(DrawTable *ot, void *p, s16 slot);
 
 #ifdef NON_MATCHING
 /* Load (save 0) or save (1) the ghost: choose one of the two places on the card */
-void GhostCard_Run(ShGsOT *ot, s16 save) {
+void GhostCard_Run(DrawTable *ot, s16 save) {
     static const s16 arrow[2][2] = {{8, 158}, {8, 182}};
     s16 state = 2; /* of the memory card (GhostCard_Update): 0 ready, 1 end */
     s32 text = 0x1102;
@@ -4030,14 +4030,14 @@ extern s32 Card_Format(void);                        /* format the card */
 extern s32 GhostSave_Write(u32 slot, u8 *data, s32 size); /* save a ghost */
 extern s32 GhostSave_List(u8 *buf);                     /* look at both ghosts */
 extern s32 GhostSave_Load(s32 slot, u8 *out);           /* load a ghost */
-void *Menu_DrawPadButton(ShGsOT *ot, void *p, s32 x, s32 y, s16 button);
+void *Menu_DrawPadButton(DrawTable *ot, void *p, s32 x, s32 y, s16 button);
 
 #ifdef NON_MATCHING
 /* The memory card: the message for *state in an opening box, and when it can be read
    what is to be done. States: 2 look at the card, 3 load, 4 save, 5 format, 6 format?,
    7 write over?, 8 no data, 9 saved; -1 no card, -2 not formatted, -3 full, -4 and
    -6 error. Next state 0: ready, 1: end */
-void *GhostCard_Update(ShGsOT *ot, void *p, s16 *state, s16 slot) {
+void *GhostCard_Update(DrawTable *ot, void *p, s16 *state, s16 slot) {
     /* ask: 1 OK / CANCEL, 2 any button */
     static const struct { char *text; s32 ask; } message[16] = {
         /* -6 */ {"            Card error!            ", 2},
@@ -4166,7 +4166,7 @@ INCLUDE_ASM(OVL_ASM_DIR, GhostCard_Update);
 
 #ifdef NON_MATCHING
 /* What is saved at place slot (1, 2) of the card: course, boarder and his board */
-void *GhostCard_DrawSlot(ShGsOT *ot, void *p, s16 slot) {
+void *GhostCard_DrawSlot(DrawTable *ot, void *p, s16 slot) {
     static const char *const course[10] = {
         "WHITE RESORT",    "SUNSET DOWNHILL", "BEAR IN THE FOREST", "RAILROAD TRIP", "TAKE IT EASY",
         "PIPELINE CANYON", "FREEZING POINT",  "WINDING RIVER",      "SNOW RUINS",    "DIVE INTO THE CAVE"};

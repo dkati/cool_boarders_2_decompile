@@ -13,7 +13,7 @@ s16 Board_SetSpeeds(BoardSpeeds *ln, s32 kind) {
     ln->tiltMax = (b[6 + k] << 12) / 360;
     top = b[k] * 0xA000 / 36 * 11 / 17;
     v = top * 110 / 100;
-    ln->unk24 = 0xC94E;
+    ln->veryFast = 0xC94E;
     ln->fast = 0x7308;
     ln->turn[1] = 0x10000;
     ln->turn[3] = 4;

@@ -2,7 +2,7 @@ typedef struct {
     s32 timer;
     s32 dir;
     s16 state;
-    s16 unkA;
+    s16 boosted;
 } WindSpin;
 
 #ifdef NON_MATCHING
@@ -28,7 +28,7 @@ s32 Rider_WindSpin(WindSpin *s, s32 in, s32 l, s32 r, s32 on) {
             }
         }
     } else if (s->timer > 0 && s->state == -2) {
-        s->unkA = -1;
+        s->boosted = -1;
         in = s->dir + s->dir / 2;
     }
     if (s->timer > 0) {

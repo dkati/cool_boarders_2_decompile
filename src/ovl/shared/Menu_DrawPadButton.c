@@ -17,7 +17,7 @@ extern s32 GetGraphType();
 #ifdef NON_MATCHING
 /* The sign of a pad button at (x, y): 0x10 triangle, 0x20 or 0x30 circle, 0x40
    cross, 0x80 square */
-void *Menu_DrawPadButton(ShGsOT *ot, void *p, s32 x, s32 y, s16 button) {
+void *Menu_DrawPadButton(DrawTable *ot, void *p, s32 x, s32 y, s16 button) {
     SPRT *s = p;
     DR_TPAGE *d = (DR_TPAGE *)(s + 1);
     s32 buf = GsGetActiveBuff();

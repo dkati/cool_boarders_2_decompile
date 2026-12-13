@@ -4,7 +4,7 @@ extern void *GsTMDdivTG3L();
 
 #ifdef NON_MATCHING
 /* Draw n near triangles with a picture, a normal per corner (TMD 0x34) */
-void *NearModel_DrawTNG3(u8 *prim, SVECTOR *verts, SVECTOR *norms, void *pk, s32 n, s32 shift, ShGsOT *ot, u32 *scr) {
+void *NearModel_DrawTNG3(u8 *prim, SVECTOR *verts, SVECTOR *norms, void *pk, s32 n, s32 shift, DrawTable *ot, u32 *scr) {
     NearDiv *d = (NearDiv *)scr;
     u8 rgb[4];
     u32 sz[3];

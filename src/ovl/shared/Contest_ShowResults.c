@@ -21,12 +21,12 @@ s32 Contest_ShowResults(s32 mode, u8 *table, s32 *order, s32 who) {
         s32 mode;
         u8 *table;
         s32 who;
-        s32 unkC;
-        s32 place;
-        s32 unk14, unk18;
-        s32 unk1C, unk20;
-        s32 unk24, unk28;
-        s32 unk2C, unk30;
+        s32 unusedC;
+        s32 top;
+        s32 to, from;
+        s32 scroll_len, scroll_left;
+        s32 left, len;
+        s32 card_left, card_len;
     } st;
     MenuBuffer *d;
     s32 buf, pad, score;
@@ -39,42 +39,42 @@ s32 Contest_ShowResults(s32 mode, u8 *table, s32 *order, s32 who) {
     st.mode = mode;
     st.table = table;
     st.who = who;
-    st.place = order[who + 8];
-    st.unk14 = 0x1000;
-    st.unk1C = -1;
-    st.unk20 = -1;
-    st.unk2C = -1;
-    st.unk30 = -1;
+    st.top = order[who + 8];
+    st.to = 0x1000;
+    st.scroll_len = -1;
+    st.scroll_left = -1;
+    st.card_left = -1;
+    st.card_len = -1;
     switch (mode) {
     case 0:
-        st.unk24 = 0;
-        st.unk28 = 0;
-        st.unk18 = 0;
-        st.unk14 = 0;
+        st.left = 0;
+        st.len = 0;
+        st.from = 0;
+        st.to = 0;
         break;
     case 4:
     case 6:
-        st.unk24 = 30;
-        st.unk28 = 30;
-        st.unk18 = 0x1000;
+        st.left = 30;
+        st.len = 30;
+        st.from = 0x1000;
         score = *(s16 *)(table + who * 0xA8 + *(s32 *)(table + 4) * 2 + 0xE);
         Speech_Say(score < 300 ? 0x10 : score < 600 ? 0xF : score < 800 ? 0xD : 0xE);
         break;
     case 1:
-        st.unk24 = 90;
-        st.unk28 = 90;
-        st.unk18 = -200;
-        st.unk14 = -200;
-        st.unk2C = 180;
-        st.unk30 = 180;
+        st.left = 90;
+        st.len = 90;
+        st.from = -200;
+        st.to = -200;
+        st.card_left = 180;
+        st.card_len = 180;
         break;
     default:
         st.mode = 2;
-        st.unk24 = 30;
-        st.unk28 = 30;
-        st.unk18 = -200;
-        st.unk1C = 60;
-        st.unk20 = 60;
+        st.left = 30;
+        st.len = 30;
+        st.from = -200;
+        st.scroll_len = 60;
+        st.scroll_left = 60;
         break;
     }
     buf = g_DrawBuffer;

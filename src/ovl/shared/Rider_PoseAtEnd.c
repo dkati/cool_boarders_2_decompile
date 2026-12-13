@@ -43,7 +43,7 @@ extern u8 g_EndDarkness;     /* how dark the picture is */
 #else
 #define VIEW_MOVE Rider_UpdateBoardSound2
 #endif
-extern void FADE(ShWidget *w, u8 v);
+extern void FADE(DrawTable *w, u8 v);
 extern void POSE_STEP();
 extern void VIEW_TURN();
 extern void VIEW_MOVE();
@@ -94,7 +94,7 @@ void Rider_PoseAtEnd(Rider *r, Rider *r2) {
         if (r2 != NULL) {
             r2->now.keys = other;
         }
-        FADE((ShWidget *)g_DrawTable[0], g_EndDarkness);
+        FADE(g_DrawTable[0], g_EndDarkness);
         for (i = 0; i < RIDERS; i++) {
             p = &pose[i];
             o = g_Riders[i];

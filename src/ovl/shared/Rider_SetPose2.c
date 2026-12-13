@@ -28,8 +28,8 @@ void Rider_SetPose2(Rider *r, s32 pose, s32 a2, s32 from) {
     q.air = 2;
     q.height = 0;
     q.slope = 0;
-    q.unk54 = 0;
-    q.unk50 = 0;
+    q.face = 0;
+    q.overRail = 0;
     World_SetTurn(&r->turn);
     Rider_FindGround(r);
     if (from == -1) {
@@ -46,8 +46,8 @@ void Rider_SetPose2(Rider *r, s32 pose, s32 a2, s32 from) {
         q.air = 2;
         q.height = 0;
         q.slope = 0;
-        q.unk54 = 0;
-        q.unk50 = 0;
+        q.face = 0;
+        q.overRail = 0;
         y2 = Ground_Height((VECTOR *)pos, r->now.piece, &q, 1);
         if (q.piece >= 0 && y2 < y && y2 >= r->now.pos[1]) {
             y = y2;

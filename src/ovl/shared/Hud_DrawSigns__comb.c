@@ -12,7 +12,7 @@ extern s32 g_RaceStage; /* replay kind */
 #ifdef NON_MATCHING
 /* Draw the panels on the screen: those of this mode, and in replays
    (mode 3) the blinking replay sign */
-void Hud_DrawSigns(ShWidget *w, Rider *r, s32 paused, s32 mode) {
+void Hud_DrawSigns(DrawTable *w, Rider *r, s32 paused, s32 mode) {
     s32 hold = -(paused != mode);
     Rider *r0 = g_Riders[0], *r1 = g_Riders[1];
     s16 a = r0->now.piece, b = r1->now.piece;

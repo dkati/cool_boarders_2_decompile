@@ -239,14 +239,14 @@ static void _race_rider(Rider *r, s32 i) {
     if (view->view == 3) {
         r->countFalls = 0;
         OFF_COURSE(r, 0);
-        view->unk6 = -1;
+        view->viewAway = -1;
     } else if (view->view == 4 && r->who <= 0) {
         r->countFalls = 0;
         PUT_BACK(r, 0, -1);
     } else {
-        if (view->unk6 != 0) {
+        if (view->viewAway != 0) {
             Camera_SetView(r, view->lastView);
-            view->unk6 = 0;
+            view->viewAway = 0;
         }
         view->lastView = view->view;
         Rider_Move(r, 0, 0);

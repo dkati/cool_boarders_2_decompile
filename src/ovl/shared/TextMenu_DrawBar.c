@@ -3,7 +3,7 @@ extern u16 g_MenuBarLevel;
 extern void Draw_AddMode();
 
 /* A pulsing semi-transparent rectangle */
-void TextMenu_DrawBar(ShWidget *w, s16 x, s16 y, s16 ww, u16 h) {
+void TextMenu_DrawBar(DrawTable *w, s16 x, s16 y, s16 ww, u16 h) {
     ShTile t;
     DR_MODE dm;
 
@@ -30,8 +30,8 @@ void TextMenu_DrawBar(ShWidget *w, s16 x, s16 y, s16 ww, u16 h) {
     t.g = g_MenuBarLevel;
     t.b = g_MenuBarLevel;
     *(ShTile *)g_NextPrim = t;
-    addPrim((u32 *)w->unk4, g_NextPrim);
+    addPrim(w->org, g_NextPrim);
     g_NextPrim += 4;
     SetDrawMode(&dm, 0, 0, GetTPage(0, 1, 0, 0), 0);
-    Draw_AddMode(w->unk4, &dm);
+    Draw_AddMode(w->org, &dm);
 }

@@ -73,16 +73,16 @@ s32 RACE_ENTRY(GameState *state) {
     SpuSetKey(0, 0x800000);
     if (g_SetupBlock.mode == 0) {
 #ifdef RACE_OPENING
-        head = FROM32(u32 *, state->unkC[4]);
+        head = FROM32(u32 *, state->files[4]);
         Pack_Open((u8 *)head);
 #endif
-        state->unk8 = 0;
+        state->file = 0;
     }
     Screen_SetSize(320, 240);
-    RACE_RUN = FROM32(RunRecord *, state->unk4);
+    RACE_RUN = FROM32(RunRecord *, state->memory);
 #ifdef OVL_FREE
-    if (state->unkC[8] == 1 || state->unkC[8] < 0) {
-        demo = state->unkC[8];
+    if (state->files[8] == 1 || state->files[8] < 0) {
+        demo = state->files[8];
     }
 #endif
 
@@ -112,7 +112,7 @@ s32 RACE_ENTRY(GameState *state) {
         break;
     }
 #ifdef OVL_FREE
-    if (state->unkC[8] < 0) {
+    if (state->files[8] < 0) {
         g_SetupBlock.music = g_RandomTunes[g_SetupBlock.course];
     }
 #endif
@@ -153,7 +153,7 @@ s32 RACE_ENTRY(GameState *state) {
         if (end == 2) {
             State_FreeFiles((u32 *)state);
             ret = State_GoRace(state, 1);
-            state->unk8 = 0;
+            state->file = 0;
             return ret;
         }
         State_GoRaceMenu(state, end == 4);

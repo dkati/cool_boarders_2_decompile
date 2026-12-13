@@ -36,8 +36,8 @@ static void s_PointsNumber(u32 *ot, SPRT *s, s32 x, s32 y, s32 n, s32 val, s32 a
 
 /* Draw a score at (x, y): 6 digits, then the two unit pictures (cells 0
    and 1 of the next sprite); `mode` also sends their draw mode */
-void Hud_DrawPoints(ShWidget *w, s32 x, s32 y, s32 val, s32 mode) {
-    u32 *ot = (u32 *)(w->unk4 + 0xC);
+void Hud_DrawPoints(DrawTable *w, s32 x, s32 y, s32 val, s32 mode) {
+    u32 *ot = w->org + 3;
     SPRT *s = (SPRT *)g_DigitSprites;
     s32 adv = ((s16 *)g_DigitSizes)[10];
 

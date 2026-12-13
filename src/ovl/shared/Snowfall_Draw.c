@@ -6,7 +6,7 @@ extern s32 GetGraphType();
    (x, y, z) and draw each as a line from where it was on the screen to
    where it is. Their 16-bit places wrap round, so they never run out.
    still != 0: only draw; nothing moves. */
-void Snowfall_Draw(ShGsOT *ot, s32 x, s32 y, s32 z, s32 a4, void *work, s32 still) {
+void Snowfall_Draw(DrawTable *ot, s32 x, s32 y, s32 z, s32 a4, void *work, s32 still) {
     Snowflake *f = (Snowflake *)g_Snowflakes;
     u8 *p = (u8 *)g_NextPrim;
     MATRIX m;

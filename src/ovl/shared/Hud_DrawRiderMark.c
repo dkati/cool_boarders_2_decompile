@@ -5,8 +5,8 @@ extern void Draw_AddMode();
 
 #ifdef NON_MATCHING
 /* Draw picture 2 with its middle at x */
-void Hud_DrawRiderMark(ShWidget *w, s32 x) {
-    u32 *ot = (u32 *)(w->unk4 + 0xC);
+void Hud_DrawRiderMark(DrawTable *w, s32 x) {
+    u32 *ot = w->org + 3;
     SPRT *s = g_HudSprites + 2;
 
     s->x0 = x - (s16)s->w / 2;

@@ -48,7 +48,7 @@ s32 Ground_Height(VECTOR *pos, s32 idx, RiderStep *q, s32 layer) {
             r = 0xFFFF;
             idx = -1;
         }
-        q->unk54 = (s16)r;
+        q->face = (s16)r;
         y = (r >> 16) + part->pos[1];
     } else {
         ny = n[1] != 0 ? n[1] : 1;

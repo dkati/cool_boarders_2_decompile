@@ -66,7 +66,7 @@ extern void Hud_DrawPlace();
    time, place, the last trick, the turn counter, the arrow to the rider
    behind and the score. `paused` != mode: they stand still; mode 3 is a
    replay. */
-void Hud_Draw(u8 *ot, void *p, s32 paused, s32 mode) {
+void Hud_Draw(DrawTable *ot, void *p, s32 paused, s32 mode) {
     Rider *r = p;
     s32 on = -(paused != mode);
     s32 last = r->trickCount - 1;

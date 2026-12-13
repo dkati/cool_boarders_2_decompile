@@ -7,7 +7,7 @@
    The original links the packet after the one it made when a clipped
    triangle is not halved, which would hang the drawing; the game always
    halves here, so it never shows. Put right. */
-void *NearModel_DrawTF3L(u8 *prim, SVECTOR *verts, void *pk, s32 n, s32 shift, ShGsOT *ot, u32 *scr) {
+void *NearModel_DrawTF3L(u8 *prim, SVECTOR *verts, void *pk, s32 n, s32 shift, DrawTable *ot, u32 *scr) {
     NearDiv *d = (NearDiv *)scr;
     u8 rgb[4];
     u32 sz[3];

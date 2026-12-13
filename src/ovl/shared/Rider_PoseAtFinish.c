@@ -38,7 +38,7 @@ extern void BoardSound_Stop();
 extern void Speaker_Say();
 extern void Sound_PlayEffectOn();
 extern void Sound_SetVoiceVolume();
-extern void Screen_Fade(ShWidget *w, u8 v);
+extern void Screen_Fade(DrawTable *w, u8 v);
 extern int rand();
 extern u16 g_Buttons[16];
 extern u8 g_ScreenDarkness; /* how far faded out */
@@ -49,7 +49,7 @@ extern s16 g_PauseX, g_PauseY;
 #endif
 #if defined(OVL_BP) || defined(OVL_HP)
 extern u8 g_EndDarkness; /* how far the course behind the results is darkened */
-extern void Screen_FadeLate(ShWidget *w, u8 v);
+extern void Screen_FadeLate(DrawTable *w, u8 v);
 #endif
 #ifdef OVL_HP
 extern s32 Judges_ShowMarks();
@@ -200,7 +200,7 @@ s32 Rider_PoseAtFinish(Rider *r, Rider *r2) {
         if (g_EndDarkness == 0x60) {
             choice = TextMenu_Run(g_DrawTable[0], g_PauseLines, 6, g_PauseX, g_PauseY, pad, before);
         }
-        Screen_FadeLate((ShWidget *)g_DrawTable[0], g_EndDarkness);
+        Screen_FadeLate(g_DrawTable[0], g_EndDarkness);
         _finish_stand();
         SPEEDS(2);
         Race_DrawFrame(5, 5, -1);
@@ -225,8 +225,8 @@ s32 Rider_PoseAtFinish(Rider *r, Rider *r2) {
     do {
         Race_StartFrame();
         RacePads_Swap(RacePads_Read());
-        Screen_FadeLate((ShWidget *)g_DrawTable[0], g_EndDarkness);
-        Screen_Fade((ShWidget *)g_DrawTable[0], g_ScreenDarkness);
+        Screen_FadeLate(g_DrawTable[0], g_EndDarkness);
+        Screen_Fade(g_DrawTable[0], g_ScreenDarkness);
         _finish_stand();
         SPEEDS(2);
         Race_DrawFrame(5, 5, -1);
@@ -282,7 +282,7 @@ s32 Rider_PoseAtFinish(Rider *r, Rider *r2) {
         if (total < 0) {
             total = marks;
         }
-        Screen_FadeLate((ShWidget *)g_DrawTable[0], g_EndDarkness);
+        Screen_FadeLate(g_DrawTable[0], g_EndDarkness);
         _finish_stand();
         SPEEDS(2);
         Race_DrawFrame(5, 5, -1);
@@ -343,10 +343,10 @@ s32 Rider_PoseAtFinish(Rider *r, Rider *r2) {
         Race_StartFrame();
         pad = RacePads_Read();
         RacePads_Swap(pad);
-        Screen_Fade((ShWidget *)g_DrawTable[0], g_ScreenDarkness);
+        Screen_Fade(g_DrawTable[0], g_ScreenDarkness);
 #ifdef OVL_HP
         Judges_ShowMarks(0, hold);
-        Screen_FadeLate((ShWidget *)g_DrawTable[0], g_EndDarkness);
+        Screen_FadeLate(g_DrawTable[0], g_EndDarkness);
         if (_finish_pose(pose)) {
             time = 240;
         }
@@ -485,7 +485,7 @@ s32 Rider_PoseAtFinish(Rider *r, Rider *r2) {
         Race_StartFrame();
         pad = RacePads_Read();
         RacePads_Swap(pad);
-        Screen_Fade((ShWidget *)g_DrawTable[0], g_ScreenDarkness);
+        Screen_Fade(g_DrawTable[0], g_ScreenDarkness);
         if (left != 0) {
             pad = _finish_ride(r, r2, &left, &wait);
 #ifdef OVL_SBC2

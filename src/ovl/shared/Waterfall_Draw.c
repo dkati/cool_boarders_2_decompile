@@ -18,7 +18,7 @@ extern void SetTexWindow();
 #ifdef NON_MATCHING
 /* Draw the waterfall: 4 shaded, see-through quads with a running picture. Their GPU
    packets go to p; returns the next free one. */
-u32 *Waterfall_Draw(ShGsOT *ot, s32 a1, u32 *p, s32 shift) {
+u32 *Waterfall_Draw(DrawTable *ot, s32 a1, u32 *p, s32 shift) {
     s32 buf = GsGetActiveBuff();
     WaterfallSide *q;
     POLY_GT4 *g;

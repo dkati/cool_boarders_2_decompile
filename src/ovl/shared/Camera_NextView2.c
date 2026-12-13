@@ -26,7 +26,7 @@ void Camera_NextView2(Rider *r) {
         turn += 0x800;
     }
     cam->yaw = turn;
-    cam->unk8 = 0;
+    cam->viewStep = 0;
 }
 #else
 INCLUDE_ASM(OVL_ASM_DIR, Camera_NextView2);

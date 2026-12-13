@@ -8,14 +8,14 @@ extern void Text_SetPage();
 s32 Text_DrawNumber(u32 *ot, s32 n, s32 x, s32 y, s32 width, s32 fill) {
     ShFont *c = &g_Fonts[g_TextFont];
     u8 v = c->v;
-    s16 step = c->unk20;
+    s16 step = c->stepX;
     s16 d[16];
     s32 blanks;
     s32 cnt;
     s32 i;
     u8 u;
 
-    c->v = v + c->unk12;
+    c->v = v + c->charH;
     if (n < 0) {
         n = -n;
     }
@@ -43,7 +43,7 @@ s32 Text_DrawNumber(u32 *ot, s32 n, s32 x, s32 y, s32 width, s32 fill) {
     for (i = width - 1; i >= 0; i--) {
         if (d[i] >= 0) {
             u = c->u;
-            c->u = u + c->unk10 * d[i];
+            c->u = u + c->charW * d[i];
             Draw_AddSprite(ot, c);
             cnt++;
             c->u = u;

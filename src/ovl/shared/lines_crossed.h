@@ -18,7 +18,7 @@ typedef struct {
     s16 crowd[5];        /* lines of 0x37 already crossed */
     s16 ncrowd;
 } SLinesUsed;
-typedef struct { s16 unk0, unk2, unk4; } SLineTalk;
+typedef struct { s16 gap, line, waiting; } SLineTalk;
 extern u8 *g_WallPoints;  /* points: s32 x, z */
 extern u8 *g_WallLines;  /* lines: u16 point, point, number */
 extern s32 g_Mirrored;  /* -1: the course is ridden the other way round */
@@ -238,10 +238,10 @@ void LINES_CROSSED(Rider *r, s32 *from, s32 *to) {
                 if (rider == 0 && human != 0) {
                     SLineTalk *e = (SLineTalk *)g_WallTalk + g_WallTalkStep;
 
-                    if (e->unk0 < g_NearestWall && g_WallsMissed != 0 && e->unk4 != 0) {
-                        Speaker_Say(e->unk2);
+                    if (e->gap < g_NearestWall && g_WallsMissed != 0 && e->waiting != 0) {
+                        Speaker_Say(e->line);
                     }
-                    ((SLineTalk *)g_WallTalk)[g_WallTalkStep].unk4 = 0;
+                    ((SLineTalk *)g_WallTalk)[g_WallTalkStep].waiting = 0;
                     if (++g_WallTalkStep >= 2) {
                         g_WallTalkStep = 1;
                     }

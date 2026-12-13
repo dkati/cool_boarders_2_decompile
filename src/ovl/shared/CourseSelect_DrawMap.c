@@ -3,7 +3,7 @@ extern POLY_FT4 *g_MenuPicture;
 
 #ifdef NON_MATCHING
 /* The course's map at (x, y): bright in states 2 and 10, darkest in 11 */
-void *CourseSelect_DrawMap(ShGsOT *ot, void *p, s32 x, s32 y, s16 sel) {
+void *CourseSelect_DrawMap(DrawTable *ot, void *p, s32 x, s32 y, s16 sel) {
     POLY_FT4 *q = p;
 
     g_MenuPicture = q;

@@ -253,7 +253,7 @@ extern u32 *Combo_Draw(u32 *ot, u32 *p, s16 hold, s16 points, s16 fast, s16 fall
 /* The trick panel: picture frame of the practice rider and the power bar,
    which shows how hard the rider flips and spins. Without the panel only the
    palette is put back. */
-void TrickPanel_Update(ShWidget *w, s16 frame, s32 flip, s32 spin, s32 on) {
+void TrickPanel_Update(DrawTable *w, s16 frame, s32 flip, s32 spin, s32 on) {
     RECT rect = g_TrickPanelPaletteArea;
     s32 power;
 
@@ -262,7 +262,7 @@ void TrickPanel_Update(ShWidget *w, s16 frame, s32 flip, s32 spin, s32 on) {
         if (power >= 0x100) {
             power = 0xFF;
         }
-        g_NextPrim = TrickPanel_Draw((u32 *)(w->unk4 + 0xC), g_NextPrim, 8, 16, 8, 112, frame, power * 100 / 255);
+        g_NextPrim = TrickPanel_Draw(w->org + 3, g_NextPrim, 8, 16, 8, 112, frame, power * 100 / 255);
         LoadImage(&rect, (u_long *)g_TrickPanelPalettes[1]);
     } else {
         LoadImage(&rect, (u_long *)g_TrickPanelPalettes[0]);
@@ -275,10 +275,10 @@ INCLUDE_ASM(OVL_ASM_DIR, TrickPanel_Update);
 #ifdef NON_MATCHING
 /* The points of the combo: new points of the rider (at 0x860, taken once) and
    500 for a landing at high speed; stopped by a fall */
-void Combo_Update(ShWidget *w, Rider *r, s16 hold) {
+void Combo_Update(DrawTable *w, Rider *r, s16 hold) {
     s32 points, fast, fall;
 
-    if (r->last.unk50 == 0) {
+    if (r->last.overRail == 0) {
         g_ComboSpeedNeeded = 0;
     }
     points = r->jump.total;
@@ -290,7 +290,7 @@ void Combo_Update(ShWidget *w, Rider *r, s16 hold) {
     r->jump.total = 0;
     fast = r->speed > 0xE610 && r->rail == 3 ? -1 : 0;
     fall = r->lastFall == 0 && r->fall != 0 ? -1 : 0;
-    g_NextPrim = Combo_Draw((u32 *)(w->unk4 + 0xC), g_NextPrim, hold, (s16)points, fast, fall, 250, 200);
+    g_NextPrim = Combo_Draw(w->org + 3, g_NextPrim, hold, (s16)points, fast, fall, 250, 200);
 }
 #else
 INCLUDE_ASM(OVL_ASM_DIR, Combo_Update);

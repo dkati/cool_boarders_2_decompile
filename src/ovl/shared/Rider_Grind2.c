@@ -47,7 +47,7 @@ void Rider_Grind2(Rider *r) {
     Walls_ClearSeenPosts();
     *(u16 *)&r->hit = 0;
     if (st == 0) {
-        if (r->last.unk50 != -2 || r->last.air != 0 || air != 0 || dive != 0 ||
+        if (r->last.overRail != -2 || r->last.air != 0 || air != 0 || dive != 0 ||
             g_RailCount <= 0) {
             goto off;
         }
@@ -110,7 +110,7 @@ void Rider_Grind2(Rider *r) {
     }
 
     /* on the rail */
-    a->unk50 = 0;
+    a->overRail = 0;
     b->pos[1] = 0x800;
     b->piece = -1;
     b->air = 2;
@@ -119,8 +119,8 @@ void Rider_Grind2(Rider *r) {
     b->pos[2] = 0;
     b->height = 0;
     b->slope = 0;
-    b->unk54 = 0;
-    b->unk50 = 0;
+    b->face = 0;
+    b->overRail = 0;
     if (st == 3) {
         s = r->railTilt;
         k = s / 32;
@@ -166,7 +166,7 @@ void Rider_Grind2(Rider *r) {
                 a->pos[1] = h;
                 r->velocity[1] = 0;
             }
-            a->unk50 = -2;
+            a->overRail = -2;
             b->slope = -1;
         } else {
             d = a->height - a->pos[1];
@@ -182,7 +182,7 @@ void Rider_Grind2(Rider *r) {
                     a->pos[1] = a->height - (d >> 1);
                 }
             }
-            a->unk50 = 0;
+            a->overRail = 0;
             r->velocity[1] = 0;
         }
         b->pos[1] = a->pos[1];
@@ -232,7 +232,7 @@ done:
     r->piecePos[0] = r->piece->pos[0];
     r->piecePos[1] = r->piece->pos[1];
     r->piecePos[2] = r->piece->pos[2];
-    if (a->unk50 == 0) {
+    if (a->overRail == 0) {
         st = 0;
         r->railYaw = 0;
         r->railTilt = 0;

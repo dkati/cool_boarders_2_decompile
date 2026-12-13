@@ -4,7 +4,7 @@ extern int strlen();
 #ifdef NON_MATCHING
 /* Write text in the 16 x 16 letters (from '0' on, 16 per line) at (x, y) from the top
    left of the screen; dark unless on */
-void *Options_DrawBigText(ShGsOT *ot, void *p, char *text, s16 x, s16 y, u16 on) {
+void *Options_DrawBigText(DrawTable *ot, void *p, char *text, s16 x, s16 y, u16 on) {
     s32 buf = GsGetActiveBuff();
     s16 n = strlen(text);
     POLY_FT4 *q = p;

@@ -4,7 +4,7 @@ extern POLY_FT4 *g_MenuPicture;
 #ifdef NON_MATCHING
 /* The panel behind the course's picture: solid and bright in states 2 and 10,
    else half transparent, darkest in 11 */
-void *CourseSelect_DrawPanel(ShGsOT *ot, void *p, s32 x, s32 y, s16 sel) {
+void *CourseSelect_DrawPanel(DrawTable *ot, void *p, s32 x, s32 y, s16 sel) {
     POLY_FT4 *q = p;
 
     g_MenuPicture = q;

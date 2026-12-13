@@ -125,13 +125,13 @@ void Pad_UpdateShake(void) {
 
     for (i = 0; i < 2; i++) {
         if (--g_ShakeFrames[i] >= 0) {
-            g_PadSent[i].unk0 = 1;
-            g_PadSent[i].unk1 = 0x40;
-            g_PadSent[i].unk2 = 1;
+            g_PadSent[i].on = 1;
+            g_PadSent[i].kind = 0x40;
+            g_PadSent[i].motor = 1;
         } else {
-            g_PadSent[i].unk0 = 1;
-            g_PadSent[i].unk1 = 0x40;
-            g_PadSent[i].unk2 = 0;
+            g_PadSent[i].on = 1;
+            g_PadSent[i].kind = 0x40;
+            g_PadSent[i].motor = 0;
             g_ShakeFrames[i] = 0;
         }
     }
@@ -142,9 +142,9 @@ void Pad_StopShake(void) {
     s32 i;
 
     for (i = 0; i < 2; i++) {
-        g_PadSent[i].unk0 = 1;
-        g_PadSent[i].unk1 = 0x40;
-        g_PadSent[i].unk2 = 0;
+        g_PadSent[i].on = 1;
+        g_PadSent[i].kind = 0x40;
+        g_PadSent[i].motor = 0;
         g_ShakeFrames[i] = 0;
     }
 }

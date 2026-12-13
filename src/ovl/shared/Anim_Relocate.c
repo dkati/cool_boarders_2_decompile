@@ -1,5 +1,5 @@
 typedef struct {
-    u8 unk0;
+    u8 unused0;
     u8 state; /* 2: offsets not yet turned into pointers */
     u8 pad2[2];
     s32 count;

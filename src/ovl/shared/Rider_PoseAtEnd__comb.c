@@ -9,7 +9,7 @@ extern int rand();
 #define POSE_STEP Rider_SetPose
 #define VIEW_TURN Race_MeasureSpeeds
 #define VIEW_MOVE Rider_UpdateBoardSound
-extern void FADE(ShWidget *w, u8 v);
+extern void FADE(DrawTable *w, u8 v);
 extern void POSE_STEP();
 extern void VIEW_TURN();
 extern void VIEW_MOVE();
@@ -76,7 +76,7 @@ void Rider_PoseAtEnd(Rider *r, Rider *r2, s32 result) {
         if (r2 != NULL) {
             r2->now.keys = pad2;
         }
-        FADE((ShWidget *)g_DrawTable[0], g_EndDarkness);
+        FADE(g_DrawTable[0], g_EndDarkness);
         for (i = 0; i < RIDERS; i++) {
             p = &pose[i];
             o = g_Riders[i];

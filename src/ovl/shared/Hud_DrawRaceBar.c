@@ -10,13 +10,13 @@ extern void Text_Draw();
 #ifdef NON_MATCHING
 /* The bar at the top that shows how far the 8 riders are: S = start, F =
    finish, a mark in his colour for each; the player's mark blinks */
-void Hud_DrawRaceBar(ShWidget *w, RiderStart *racers) {
+void Hud_DrawRaceBar(DrawTable *w, RiderStart *racers) {
     static const u8 color[8][3] = {
         {0xFF, 0, 0}, {0, 0xFF, 0}, {0, 0, 0xFF}, {0xFF, 0xFF, 0},
         {0xFF, 0, 0xFF}, {0, 0xFF, 0xFF}, {0xFF, 0xFF, 0xFF}, {0, 0, 0},
     };
     s32 x = -0x90, y = -0x68, width = 0x70, height = 13, size = 4;
-    u32 *ot = (u32 *)w->unk4 + 3;
+    u32 *ot = w->org + 3;
     s32 course = g_Race->course;
     s32 shown = VSync(-1) % 30 > 15;
     ShTile *tile = (ShTile *)g_NextPrim;
@@ -57,7 +57,7 @@ void Hud_DrawRaceBar(ShWidget *w, RiderStart *racers) {
     SetDrawMode((DR_MODE *)&mode, 0, 0, GetTPage(0, 0, 0, 0), 0);
     Draw_AddMode(ot, &mode);
 
-    ot = (u32 *)w->unk4 + 3;
+    ot = w->org + 3;
     y += (height - 8) / 2;
     Font_SetColor(g_TextFont, 0x20, 0xFF, 0x20);
     Text_Draw(ot, g_TextFont, "S", x - 8, y, 0);

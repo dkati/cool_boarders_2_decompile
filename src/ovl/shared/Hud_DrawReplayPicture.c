@@ -5,8 +5,8 @@ extern void Draw_AddMode();
 
 #ifdef NON_MATCHING
 /* Draw picture 16 at its own place */
-void Hud_DrawReplayPicture(ShWidget *w) {
-    u32 *ot = (u32 *)(w->unk4 + 0xC);
+void Hud_DrawReplayPicture(DrawTable *w) {
+    u32 *ot = w->org + 3;
 
     Draw_AddSprite(ot, g_HudSprites + 16);
     Draw_AddMode(ot, g_HudModes + 16);

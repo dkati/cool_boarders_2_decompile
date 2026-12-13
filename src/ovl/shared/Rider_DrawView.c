@@ -18,22 +18,22 @@ extern void Snowfall_Draw();
 extern void VIEW_NEXT();
 extern s32 Camera_Move(Rider *r, s32 hold);
 extern void Camera_SetView();
-extern void SnowSpray_Draw(ShGsOT *ot, SnowSpray *tr, void *coord);
-extern void Hud_Draw(u8 *ot, void *p, s32 a2, s32 a3);
+extern void SnowSpray_Draw(DrawTable *ot, SnowSpray *tr, void *coord);
+extern void Hud_Draw(DrawTable *ot, void *p, s32 a2, s32 a3);
 extern s32 Course_HidesSky(s32 kind, s32 id);
 #ifdef OVL_TM
-extern void Course_Draw(Rider *r, u8 *ot, s32 *off, s32 a3, s32 idx);
+extern void Course_Draw(Rider *r, DrawTable *ot, s32 *off, s32 a3, s32 idx);
 #else
-extern void Course_Draw(u8 *ot, Camera *cam, s32 *off, s32 near, s32 idx);
+extern void Course_Draw(DrawTable *ot, Camera *cam, s32 *off, s32 near, s32 idx);
 #endif
-extern void VIEW_RIDER(ShGsOT *ot, Rider *r, s32 size);
+extern void VIEW_RIDER(DrawTable *ot, Rider *r, s32 size);
 #if RIDERS > 1 && !defined(OVL_FREE)
 #define VIEW_MARKS
 extern s32 g_DepthShift;
 extern s32 Rider_IsOnScreen();
 extern void Hud_BlinkRiderMark();
 #endif
-extern void Flyer_Update(ShWidget *w, Rider *rider);
+extern void Flyer_Update(DrawTable *w, Rider *rider);
 
 #if defined(OVL_BP) || defined(OVL_HP)
 #define VIEW_SKY 3
@@ -47,7 +47,7 @@ extern void Flyer_Update(ShWidget *w, Rider *rider);
    run the camera, draw the sky and course, the snow, then the rider with
    its spray, and the HUD. Returns the course-section result (-1: draw the
    finish backdrop). paused != mode means the view is frozen. */
-s32 Rider_DrawView(u8 *ot, s32 who, s32 paused, s32 mode, s32 draw) {
+s32 Rider_DrawView(DrawTable *ot, s32 who, s32 paused, s32 mode, s32 draw) {
     Rider *r = g_Riders[who];
     Camera *cam = r->camera;
     s32 view = cam->view;
@@ -69,7 +69,7 @@ s32 Rider_DrawView(u8 *ot, s32 who, s32 paused, s32 mode, s32 draw) {
     if (paused == mode && mode != 3) {
         if (r->rail != 0) {
             if (r->lastRail == 0) {
-                cam->view4 = view;
+                cam->viewBack = view;
                 if (view == 1) {
                     sw = -1;
                 }
@@ -83,17 +83,17 @@ s32 Rider_DrawView(u8 *ot, s32 who, s32 paused, s32 mode, s32 draw) {
                 sw = -1;
             }
         } else if (r->lastRail != 0) {
-            if (cam->view4 != view && air == 0) {
+            if (cam->viewBack != view && air == 0) {
                 sw = -1;
             }
         } else if (air != 0) {
             if (r->lastFall == 0) {
-                cam->view4 = view;
+                cam->viewBack = view;
                 if (view == 1) {
                     sw = -1;
                 }
             }
-        } else if (r->lastFall != 0 && cam->view4 != view) {
+        } else if (r->lastFall != 0 && cam->viewBack != view) {
             sw = -1;
         }
         if (sw == -1 && r->start->delay < 0) {
@@ -129,7 +129,7 @@ s32 Rider_DrawView(u8 *ot, s32 who, s32 paused, s32 mode, s32 draw) {
             continue;
         }
         if (i == who) {
-            if (view == 1 && cam->unk8 < 0 && air == 0 && r->rail != 3) {
+            if (view == 1 && cam->viewStep < 0 && air == 0 && r->rail != 3) {
                 continue;
             }
             o->coord.coord.t[0] = 0;
@@ -157,9 +157,9 @@ s32 Rider_DrawView(u8 *ot, s32 who, s32 paused, s32 mode, s32 draw) {
 #ifdef OVL_FREE
         if (i == 0)
 #endif
-        SnowSpray_Draw((ShGsOT *)ot, o->spray, &o->coord);
+        SnowSpray_Draw(ot, o->spray, &o->coord);
 #endif
-        VIEW_RIDER((ShGsOT *)ot, o, i);
+        VIEW_RIDER(ot, o, i);
 #ifdef VIEW_MARKS
         /* a rider behind the camera: the arrow at the edge towards him */
         if (mode == 0 && i != who && Rider_IsOnScreen(ot, o, g_DepthShift + 3, -0x20) == 0) {
@@ -174,7 +174,7 @@ s32 Rider_DrawView(u8 *ot, s32 who, s32 paused, s32 mode, s32 draw) {
         o->coord.coord.t[1] = 0;
         o->coord.coord.t[2] = 0;
     }
-    Flyer_Update((ShWidget *)ot, r);
+    Flyer_Update(ot, r);
 #ifdef OVL_TM
     if (r->start->delay >= 0) {
         r->start->delay--;

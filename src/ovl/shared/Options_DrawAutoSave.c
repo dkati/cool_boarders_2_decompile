@@ -2,12 +2,12 @@
 extern POLY_FT4 *g_MenuPicture;
 extern u16 g_AutoSave;
 extern char g_AutoSaveOnText[], g_AutoSaveOffText[];
-extern void *Options_DrawBigText(ShGsOT *ot, void *p, char *text, s16 x, s16 y, u16 on);
+extern void *Options_DrawBigText(DrawTable *ot, void *p, char *text, s16 x, s16 y, u16 on);
 
 #ifdef NON_MATCHING
 /* The choice of one or two (g_AutoSave): its title, at the top in state 6, and
    the two figures; the chosen one is bright in states 4 and 6 */
-void *Options_DrawAutoSave(ShGsOT *ot, void *p, s16 sel) {
+void *Options_DrawAutoSave(DrawTable *ot, void *p, s16 sel) {
     POLY_FT4 *q = p;
     s32 on = sel == 4 || sel == 6;
 

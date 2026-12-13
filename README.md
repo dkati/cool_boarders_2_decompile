@@ -30,9 +30,8 @@ This repository contains **no game data**. You need your own copy of the game.
 
 The core (🟡 = written for single player, not finished or not played yet):
 
-- 🟡 **1.** Real names, so that the code is readable. Done: functions, variables and files of the single-player game.
-  Left: 165 structure types still named after an address, structure members with unknown meaning (`unk..`), a few
-  variables and library functions
+- ✅ **1.** Real names, so that the code is readable: functions, variables, structures and files of the single-player
+  game. Structure members that are set but never read are called `unused..`
 - 🟡 **2.** Independent of the PS1's memory layout, as a 64-bit program. Done: variables and the game's data are normal
   C variables and structures, and the 64-bit program builds. Left: playing it through, then dropping the 32-bit one. Loaded files and the game's
   own memory are still in one block at the PS1's addresses, with 4-byte pointers inside the files; this works in 64 bit

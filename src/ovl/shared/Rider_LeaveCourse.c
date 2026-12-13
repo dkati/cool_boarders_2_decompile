@@ -28,7 +28,7 @@ void Rider_LeaveCourse(Rider *p, s32 t, GonePlace *v) {
         p->velocity[0] >>= 1;
         p->tilt = 0;
         p->outLeft = t;
-        p->unk7C2 = 0;
+        p->unused7C2 = 0;
         p->velocity[2] >>= 1;
         if (p->countFalls != 0) {
             p->record.falls++;

@@ -44,8 +44,8 @@ static void s_FallNumber(u32 *ot, SPRT *s, s32 n, s32 val, s32 adv) {
 }
 
 /* Draw val at (x, y): places / 10 big digits, then places % 10 small ones */
-void Hud_DrawFallCount(ShWidget *w, s32 x, s32 y, s32 places, s32 val) {
-    u32 *ot = (u32 *)(w->unk4 + 0xC);
+void Hud_DrawFallCount(DrawTable *w, s32 x, s32 y, s32 places, s32 val) {
+    u32 *ot = w->org + 3;
     SPRT *big = (SPRT *)g_DigitSprites + 7;
     SPRT *sml = (SPRT *)g_DigitSprites + 8;
     s16 *sz = (s16 *)g_DigitSizes; /* {width, height} of each picture */

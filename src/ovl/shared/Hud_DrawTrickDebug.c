@@ -16,7 +16,7 @@ extern void Text_Draw();
 
 #ifdef NON_MATCHING
 /* Debug display: every kind of points of jump s with its label */
-void Hud_DrawTrickDebug(ShWidget *w, ShTrick *s) {
+void Hud_DrawTrickDebug(DrawTable *w, ShTrick *s) {
     TrickLabels lab;
     char line[16][0x20];
     s32 v[14];
@@ -43,11 +43,11 @@ void Hud_DrawTrickDebug(ShWidget *w, ShTrick *s) {
     y = -0x10;
     for (i = 0; i < LINES; i++) {
         y += 8;
-        Text_Draw(w->unk4 + 0xC, g_TextFont, line[i], -0x98, y, 0);
+        Text_Draw(w->org + 3, g_TextFont, line[i], -0x98, y, 0);
     }
 #ifdef OVL_HP
     sprintf(line[0], g_LipFormat, s->lip != 0 ? g_RightText : g_LeftText);
-    Text_Draw(w->unk4 + 0xC, g_TextFont, line[0], -0x98, y + 8, 0);
+    Text_Draw(w->org + 3, g_TextFont, line[0], -0x98, y + 8, 0);
 #endif
 }
 #else

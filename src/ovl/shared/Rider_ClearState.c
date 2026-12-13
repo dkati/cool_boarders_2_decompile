@@ -50,14 +50,14 @@ void Rider_ClearState(Rider *p, s32 back) {
     p->slideWait = 0;
     for (i = 0; i < 2; i++) {
         for (j = 0; j < 2; j++) {
-            p->winds[i][j].unk0 = 0;
-            p->winds[i][j].unk4 = 0;
-            p->winds[i][j].unk8 = 0;
-            p->winds[i][j].unkA = 0;
+            p->winds[i][j].timer = 0;
+            p->winds[i][j].dir = 0;
+            p->winds[i][j].state = 0;
+            p->winds[i][j].boosted = 0;
         }
     }
     p->jumping = 0;
-    p->unk1C = -1;
+    p->jumpMade = -1;
     p->roll = 0;
     p->leanSide = 0;
     p->rail = 0;

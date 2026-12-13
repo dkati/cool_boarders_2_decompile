@@ -120,7 +120,7 @@ void Race_SetUp(s32 mode, s32 back, s16 trickNames, s32 snow, s32 play) {
         Rider_FillStart2(rec, i, i != 0 ? ~pl[0] : pl[0], pl[1], -1, rec->parts, rec->coords, rec->params);
 #endif
         if (i == 0) {
-            rec->unk5B = 0x80;
+            rec->sound = 0x80;
         }
     }
     g_Camera = RS_CAMS[0];

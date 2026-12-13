@@ -50,58 +50,58 @@ extern void GsClearOt();
 int port_skip_intro(void); /* port/disc.c */
 #endif
 void Movie_PlayNumber(s32 i);
-void Menu_Init(ShGsOT *ot);
+void Menu_Init(DrawTable *ot);
 void Menu_ReadPads(void);
 extern s16 MenuLink_Exchange();
 extern u8 MenuLink_OtherTag(void);
-void *Menu_DrawTitleOrMark(ShGsOT *ot, void *p);
-void *Options_DrawAutoSave(ShGsOT *ot, void *p, s16 sel);
-void *Menu_DrawTopPicture(ShGsOT *ot, void *p, s16 sel);
-void *Options_DrawBigText(ShGsOT *ot, void *p, char *text, s16 x, s16 y, u16 on);
-void *Menu_DrawItems(ShGsOT *ot, void *p, s16 sel);
-void *Menu_DrawPadButton(ShGsOT *ot, void *p, s32 x, s32 y, s16 button);
+void *Menu_DrawTitleOrMark(DrawTable *ot, void *p);
+void *Options_DrawAutoSave(DrawTable *ot, void *p, s16 sel);
+void *Menu_DrawTopPicture(DrawTable *ot, void *p, s16 sel);
+void *Options_DrawBigText(DrawTable *ot, void *p, char *text, s16 x, s16 y, u16 on);
+void *Menu_DrawItems(DrawTable *ot, void *p, s16 sel);
+void *Menu_DrawPadButton(DrawTable *ot, void *p, s32 x, s32 y, s16 button);
 void Ranking_Run(s32 mark);
 s16 MainMenu_Input(s16 state);
-void MainMenu_BreakApart(ShGsOT *ot);
+void MainMenu_BreakApart(DrawTable *ot);
 void MainMenu_SetMode(s16 item, s16 word);
-void *Title_DrawBackground(ShGsOT *ot, void *p);
-void MainMenu_EndFrame(ShGsOT *ot);
+void *Title_DrawBackground(DrawTable *ot, void *p);
+void MainMenu_EndFrame(DrawTable *ot);
 s16 Cheat_AllCourses(s16 state);
 void Cheat_ExtraClothes(s16 reset);
 s16 Cheat_MirrorMode(s16 state);
 void Cheat_FreeStyleSquare(s16 state);
 void MainMenu_LoadPictures(u32 *file);
-void *MainMenu_DrawItems(ShGsOT *ot, void *p, s16 state);
-void *MainMenu_DrawBar(ShGsOT *ot, void *p, s16 state, s16 *at);
-void *MainMenu_DrawCompetition(ShGsOT *ot, void *p, s16 state);
-void *MainMenu_DrawBigAir(ShGsOT *ot, void *p, s16 state);
-void *MainMenu_DrawHalfPipe(ShGsOT *ot, void *p, s16 state);
-void *MainMenu_DrawFreeStyle(ShGsOT *ot, void *p, s16 state);
-void *MainMenu_DrawWall(ShGsOT *ot, void *p);
-void *MainMenu_DrawBoardPark(ShGsOT *ot, void *p, s16 state, s16 *at);
-void *MainMenu_DrawOptions(ShGsOT *ot, void *p, s16 state, s16 *at);
-void *MainMenu_DrawBarParts(ShGsOT *ot, void *p, s16 *at);
-void *MainMenu_DrawBarPictures(ShGsOT *ot, void *p, s16 state, s16 *at);
-void *MainMenu_DrawLetter(ShGsOT *ot, void *p, s16 letter, s16 x, s16 y, SVECTOR *turn);
-void *MainMenu_DrawScreen(ShGsOT *ot, void *p, s16 state);
-void *MainMenu_DrawSnow(ShGsOT *ot, void *p);
-void *MainMenu_DrawHint(ShGsOT *ot, void *p, s16 n, s16 state);
+void *MainMenu_DrawItems(DrawTable *ot, void *p, s16 state);
+void *MainMenu_DrawBar(DrawTable *ot, void *p, s16 state, s16 *at);
+void *MainMenu_DrawCompetition(DrawTable *ot, void *p, s16 state);
+void *MainMenu_DrawBigAir(DrawTable *ot, void *p, s16 state);
+void *MainMenu_DrawHalfPipe(DrawTable *ot, void *p, s16 state);
+void *MainMenu_DrawFreeStyle(DrawTable *ot, void *p, s16 state);
+void *MainMenu_DrawWall(DrawTable *ot, void *p);
+void *MainMenu_DrawBoardPark(DrawTable *ot, void *p, s16 state, s16 *at);
+void *MainMenu_DrawOptions(DrawTable *ot, void *p, s16 state, s16 *at);
+void *MainMenu_DrawBarParts(DrawTable *ot, void *p, s16 *at);
+void *MainMenu_DrawBarPictures(DrawTable *ot, void *p, s16 state, s16 *at);
+void *MainMenu_DrawLetter(DrawTable *ot, void *p, s16 letter, s16 x, s16 y, SVECTOR *turn);
+void *MainMenu_DrawScreen(DrawTable *ot, void *p, s16 state);
+void *MainMenu_DrawSnow(DrawTable *ot, void *p);
+void *MainMenu_DrawHint(DrawTable *ot, void *p, s16 n, s16 state);
 void MainMenu_LoadTimAt(u32 *tim, s16 x, s16 y, s16 cx, s16 cy);
-s16 Options_Run(ShGsOT *ot);
-void *Options_Draw(ShGsOT *ot, void *p, s16 sel);
-void *Options_DrawSound(ShGsOT *ot, void *p, s16 sel);
-void *Options_DrawBoardEditor(ShGsOT *ot, void *p, s16 sel);
-void *Options_DrawRecords(ShGsOT *ot, void *p, s16 sel);
+s16 Options_Run(DrawTable *ot);
+void *Options_Draw(DrawTable *ot, void *p, s16 sel);
+void *Options_DrawSound(DrawTable *ot, void *p, s16 sel);
+void *Options_DrawBoardEditor(DrawTable *ot, void *p, s16 sel);
+void *Options_DrawRecords(DrawTable *ot, void *p, s16 sel);
 s16 Options_Input(s16 sel);
-void SoundOptions_Run(ShGsOT *ot);
-void RecordsMenu_Run(ShGsOT *ot);
-void NameEntry_Run(ShGsOT *ot);
-void *SoundOptions_DrawNames(ShGsOT *ot, void *p, s16 sel);
-void *SoundOptions_DrawValues(ShGsOT *ot, void *p, s16 *value, s16 sel);
-void *NameEntry_Draw(ShGsOT *ot, void *p, u8 *name, s16 pos);
-void *MainMenu_DrawText(ShGsOT *ot, void *p, char *text, u16 x, u16 y);
-void *SaveCard_Update(ShGsOT *ot, void *p, s16 *state);
-void *Title_DrawPressButton(ShGsOT *ot, void *p);
+void SoundOptions_Run(DrawTable *ot);
+void RecordsMenu_Run(DrawTable *ot);
+void NameEntry_Run(DrawTable *ot);
+void *SoundOptions_DrawNames(DrawTable *ot, void *p, s16 sel);
+void *SoundOptions_DrawValues(DrawTable *ot, void *p, s16 *value, s16 sel);
+void *NameEntry_Draw(DrawTable *ot, void *p, u8 *name, s16 pos);
+void *MainMenu_DrawText(DrawTable *ot, void *p, char *text, u16 x, u16 y);
+void *SaveCard_Update(DrawTable *ot, void *p, s16 *state);
+void *Title_DrawPressButton(DrawTable *ot, void *p);
 s32 CourseRecords_Browse(s32 closing, s32 course, s32 item, s32 *news);
 void *CourseRecords_DrawBrowse(u_long *ot, void *p, s32 hit, s32 *st, s32 x, s32 y);
 void BigAirRecords_Browse(s32 course, s32 mark);
@@ -119,7 +119,7 @@ typedef struct {
 } ModePic;
 
 /* Draw it moved by (x, y) and grow pixels larger on each side, in list entry n */
-static void *_pic(ShGsOT *ot, void *p, const ModePic *c, s32 x, s32 y, s32 grow, s32 shade, s32 semi, s32 n) {
+static void *_pic(DrawTable *ot, void *p, const ModePic *c, s32 x, s32 y, s32 grow, s32 shade, s32 semi, s32 n) {
     POLY_FT4 *q = p;
 
     setlen(q, 9);
@@ -133,7 +133,7 @@ static void *_pic(ShGsOT *ot, void *p, const ModePic *c, s32 x, s32 y, s32 grow,
 }
 
 /* A picture as a sprite: its page follows as a primitive of its own */
-static void *_sprite(ShGsOT *ot, void *p, s32 deep, s32 px, s32 py, s32 cx, s32 cy, s32 u, s32 v,
+static void *_sprite(DrawTable *ot, void *p, s32 deep, s32 px, s32 py, s32 cx, s32 cy, s32 u, s32 v,
                      s32 x, s32 y, s32 w, s32 h, s32 semi) {
     SPRT *s = p;
     DR_TPAGE *d = (DR_TPAGE *)(s + 1);
@@ -169,10 +169,10 @@ static s32 _linked(void) {
 #endif
 
 #ifdef NON_MATCHING
-/* state: unk8 the moving pictures, unkC[0] the menu's pictures, unkC[1] those with
-   the link cable, unkC[3], unkC[4] sounds. Returns the next part of the game */
+/* state: file the moving pictures, files[0] the menu's pictures, files[1] those with
+   the link cable, files[3], files[4] sounds. Returns the next part of the game */
 s16 ovl_mode_sel_entry(GameState *state) {
-    ShGsOT ot[2];
+    DrawTable ot[2];
     RECT area;
     s16 card = 0;      /* the memory card (SaveCard_Update); -1 has loaded */
     s32 asked = 0;
@@ -182,16 +182,16 @@ s16 ovl_mode_sel_entry(GameState *state) {
     s32 all, more, i, r;
     void *image;
 
-    Sound_LoadFromMemory(FROM32(void *, state->unkC[3]), 2, FROM32(void *, state->unkC[4]), 3);
-    Heap_Free(FROM32(void *, state->unkC[3]));
-    Heap_Free(FROM32(void *, state->unkC[4]));
+    Sound_LoadFromMemory(FROM32(void *, state->files[3]), 2, FROM32(void *, state->files[4]), 3);
+    Heap_Free(FROM32(void *, state->files[3]));
+    Heap_Free(FROM32(void *, state->files[4]));
 #ifdef PORT
     if (!port_skip_intro()) /* cb2.ini */
 #endif
     Movie_PlayNumber(0); /* the opening movie */
     SetDispMask(0);
     Menu_Init(ot);
-    MainMenu_LoadPictures(FROM32(u32 *, state->unk8));
+    MainMenu_LoadPictures(FROM32(u32 *, state->file));
     g_Setup->stages = 9;
     image = LoadScreen_ShowRandom();
     _set_saved();
@@ -215,7 +215,7 @@ s16 ovl_mode_sel_entry(GameState *state) {
         Sound_PlayPhraseOn(0x20000, 0);
         g_LinkMyTitleState = 0;
         g_LinkOtherTitleState = 0;
-        Image_Load(FROM32(u16 *, state->unkC[0]));
+        Image_Load(FROM32(u16 *, state->files[0]));
         area.x = 0;
         area.y = 0;
         area.w = 0x140;
@@ -231,13 +231,13 @@ s16 ovl_mode_sel_entry(GameState *state) {
             if (_linked()) {
                 if (!link_picture) {
                     link_picture = 1;
-                    Image_Load(FROM32(u16 *, state->unkC[1]));
+                    Image_Load(FROM32(u16 *, state->files[1]));
                     DrawSync(0);
                     VsCounts_Clear();
                 }
             } else if (link_picture) {
                 link_picture = 0;
-                Image_Load(FROM32(u16 *, state->unkC[0]));
+                Image_Load(FROM32(u16 *, state->files[0]));
                 DrawSync(0);
             }
             g_NextPrim = Title_DrawPressButton(ot, Title_DrawBackground(ot, g_NextPrim));
@@ -335,9 +335,9 @@ s16 ovl_mode_sel_entry(GameState *state) {
         Music_Stop();
     } while (how == 0);
 
-    Heap_Free(FROM32(void *, state->unk8));
-    Heap_Free(FROM32(void *, state->unkC[0]));
-    Heap_Free(FROM32(void *, state->unkC[1]));
+    Heap_Free(FROM32(void *, state->file));
+    Heap_Free(FROM32(void *, state->files[0]));
+    Heap_Free(FROM32(void *, state->files[1]));
     if (how == 3) {
         r = State_GoBoardEditor(state);
     } else if (how == 2) {
@@ -462,7 +462,7 @@ INCLUDE_ASM(OVL_ASM_DIR, MainMenu_Input);
 #ifdef NON_MATCHING
 /* The end of the menu: its picture breaks into pieces that fall off the loading
    picture, the bar with the last two items drops out below */
-void MainMenu_BreakApart(ShGsOT *ot) {
+void MainMenu_BreakApart(DrawTable *ot) {
     s16 at[4] = {0, 0, 0, 0};
     s16 cx[9][7], cy[9][7];       /* the corners of the pieces */
     s16 x[48], y[48], vx[48], vy[48];
@@ -592,7 +592,7 @@ INCLUDE_ASM(OVL_ASM_DIR, MainMenu_SetMode);
 
 #ifdef NON_MATCHING
 /* The picture behind everything, in two halves */
-void *Title_DrawBackground(ShGsOT *ot, void *p) {
+void *Title_DrawBackground(DrawTable *ot, void *p) {
     p = _sprite(ot, p, 1, 0x340, 0, 0x300, 0x1FF, 0x40, 0, -0xA0, -0x78, 0xA0, 0xF0, 0);
     return _sprite(ot, p, 1, 0x380, 0, 0x300, 0x1FF, 0x60, 0, 0, -0x78, 0xA0, 0xF0, 0);
 }
@@ -602,7 +602,7 @@ INCLUDE_ASM(OVL_ASM_DIR, Title_DrawBackground);
 
 #ifdef NON_MATCHING
 /* Another picture behind everything, in two parts (not used) */
-void *Title_DrawBackground2(ShGsOT *ot, void *p) {
+void *Title_DrawBackground2(DrawTable *ot, void *p) {
     static const ModePic t[2] = {
         {1, 0, 0x3C0, 0, 0x300, 0x1FE, 0, 0, 0x77, 0xEF, -0xA0, -0x78, -0x28, 0x78},
         {1, 0, 0x340, 0, 0x300, 0x1FF, 0, 0, 0xC7, 0xEF, -0x28, -0x78, 0xA0, 0x78},
@@ -620,7 +620,7 @@ INCLUDE_ASM(OVL_ASM_DIR, Title_DrawBackground2);
 #ifdef NON_MATCHING
 /* The end of a frame: read the pads, show the picture, start the next one; tell the
    other side of the link cable the state */
-void MainMenu_EndFrame(ShGsOT *ot) {
+void MainMenu_EndFrame(DrawTable *ot) {
     s32 buf = GsGetActiveBuff();
 
     Menu_ReadPads();
@@ -804,7 +804,7 @@ extern s16 g_RunningNameX;         /* place of the running name */
 #ifdef NON_MATCHING
 /* The words, the screen and the running name of the item. state 6: dark, 7: none
    chosen */
-void *MainMenu_DrawItems(ShGsOT *ot, void *p, s16 state) {
+void *MainMenu_DrawItems(DrawTable *ot, void *p, s16 state) {
     static const char *const name[6] = {"COMPETITION", "BIG AIR", "HALF PIPE", "FREE STYLE", "BOARD PARK", "OPTIONS"};
     SVECTOR turn;
     s32 item = state & 0xF;
@@ -846,7 +846,7 @@ INCLUDE_ASM(OVL_ASM_DIR, MainMenu_DrawItems);
 
 #ifdef NON_MATCHING
 /* The bar below with the last two items, moved by at (0: not) */
-void *MainMenu_DrawBar(ShGsOT *ot, void *p, s16 state, s16 *at) {
+void *MainMenu_DrawBar(DrawTable *ot, void *p, s16 state, s16 *at) {
     p = MainMenu_DrawBarParts(ot, p, at);
     p = MainMenu_DrawBarPictures(ot, p, state, at);
     p = MainMenu_DrawBoardPark(ot, p, state, at);
@@ -901,7 +901,7 @@ static s32 _dark(s32 state) {
 }
 
 /* An item with two words: t its name and the words; the steps as above */
-static void *_word_item(ShGsOT *ot, void *p, const ModePic *t, s32 item, s32 state, s16 *was, s16 *step, s16 *left,
+static void *_word_item(DrawTable *ot, void *p, const ModePic *t, s32 item, s32 state, s16 *was, s16 *step, s16 *left,
                         s16 *right) {
     s32 on = (state & 0xF) == item;
     s32 front = item == 3 ? 6 : 7;
@@ -927,7 +927,7 @@ static void *_word_item(ShGsOT *ot, void *p, const ModePic *t, s32 item, s32 sta
 
 #ifdef NON_MATCHING
 /* Item 0, competition: from the start or from the memory card */
-void *MainMenu_DrawCompetition(ShGsOT *ot, void *p, s16 state) {
+void *MainMenu_DrawCompetition(DrawTable *ot, void *p, s16 state) {
     static const ModePic t[3] = {
         {0, 0, 0x280, 0, 0x300, 0x1C1, 0, 0, 0x97, 0x17, -0x80, -0x60, 0x18, -0x48},
         {0, 0, 0x200, 0x100, 0x310, 0x1C8, 0x70, 0xD0, 0xA7, 0xEF, 0x20, -0x5B, 0x58, -0x3B},
@@ -942,7 +942,7 @@ INCLUDE_ASM(OVL_ASM_DIR, MainMenu_DrawCompetition);
 
 #ifdef NON_MATCHING
 /* Item 1, big air: one jump or the contest */
-void *MainMenu_DrawBigAir(ShGsOT *ot, void *p, s16 state) {
+void *MainMenu_DrawBigAir(DrawTable *ot, void *p, s16 state) {
     static const ModePic t[3] = {
         {0, 0, 0x240, 0x100, 0x300, 0x1C2, 0, 0x60, 0x57, 0x77, -0x80, -0x24, -0x28, -0xC},
         {0, 0, 0x280, 0, 0x340, 0x1C8, 0xB8, 0x90, 0xFF, 0xA7, -0xA, -0x1F, 0x3E, -7},
@@ -957,7 +957,7 @@ INCLUDE_ASM(OVL_ASM_DIR, MainMenu_DrawBigAir);
 
 #ifdef NON_MATCHING
 /* Item 2, half pipe */
-void *MainMenu_DrawHalfPipe(ShGsOT *ot, void *p, s16 state) {
+void *MainMenu_DrawHalfPipe(DrawTable *ot, void *p, s16 state) {
     static const ModePic t = {0, 0, 0x200, 0, 0x300, 0x1C4, 0, 0xB0, 0x6F, 0xC7, -0x80, -6, -0x10, 0x12};
     s32 on = state == 2;
     s32 grow = _jump_item(on, g_HalfPipeLast == 2, &g_HalfPipeStep);
@@ -971,7 +971,7 @@ INCLUDE_ASM(OVL_ASM_DIR, MainMenu_DrawHalfPipe);
 
 #ifdef NON_MATCHING
 /* Item 3, free style: one player or two */
-void *MainMenu_DrawFreeStyle(ShGsOT *ot, void *p, s16 state) {
+void *MainMenu_DrawFreeStyle(DrawTable *ot, void *p, s16 state) {
     static const ModePic t[3] = {
         {0, 0, 0x200, 0x100, 0x300, 0x1C3, 0, 0, 0x7F, 0x17, -0x80, -0x42, 0, -0x2A},
         {0, 0, 0x240, 0x100, 0x380, 0x1C8, 0xD0, 0x30, 0xE7, 0x41, 0x21, -0x3D, 0x39, -0x2B},
@@ -986,7 +986,7 @@ INCLUDE_ASM(OVL_ASM_DIR, MainMenu_DrawFreeStyle);
 
 #ifdef NON_MATCHING
 /* The wall behind the words: small tiles, and one large picture around the screen */
-void *MainMenu_DrawWall(ShGsOT *ot, void *p) {
+void *MainMenu_DrawWall(DrawTable *ot, void *p) {
     static const ModePic tile = {0, 0, 0x240, 0, 0x360, 0x1C9, 0xC0, 0, 0xFF, 0x2F, -0xA0, -0x78, -0x60, -0x48};
     static const ModePic frame = {0, 0, 0x240, 0, 0x3C0, 0x1C9, 0, 0xA0, 0xBF, 0xFF, -0x60, -0x18, 0x60, 0x48};
     s32 shade = g_OptionsOpen != 0 ? 0x13 : 0x3F;
@@ -1007,7 +1007,7 @@ INCLUDE_ASM(OVL_ASM_DIR, MainMenu_DrawWall);
 
 #ifdef NON_MATCHING
 /* Item 4, board park: the sign and the word, which jumps */
-void *MainMenu_DrawBoardPark(ShGsOT *ot, void *p, s16 state, s16 *at) {
+void *MainMenu_DrawBoardPark(DrawTable *ot, void *p, s16 state, s16 *at) {
     static const ModePic t[2] = {
         {0, 0, 0x280, 0, 0x3C0, 0x1C8, 0, 0xB8, 0x50, 0xF8, -0x8F, 0x19, -0x3F, 0x59},
         {0, 0, 0x280, 0, 0x3D0, 0x1C8, 0x50, 0xB8, 0x9F, 0xF7, -0x8F, 0x17, -0x3F, 0x57},
@@ -1027,7 +1027,7 @@ INCLUDE_ASM(OVL_ASM_DIR, MainMenu_DrawBoardPark);
 
 #ifdef NON_MATCHING
 /* Item 5, options: the sign and the word, which jumps */
-void *MainMenu_DrawOptions(ShGsOT *ot, void *p, s16 state, s16 *at) {
+void *MainMenu_DrawOptions(DrawTable *ot, void *p, s16 state, s16 *at) {
     static const ModePic t[2] = {
         {0, 0, 0x280, 0x100, 0x3A0, 0x1C8, 0xC0, 0x50, 0xFF, 0x8F, 0x49, 0x19, 0x89, 0x59},
         {0, 0, 0x280, 0x100, 0x3B0, 0x1C8, 0x68, 0x70, 0xA7, 0x8F, 0x51, 0x21, 0x91, 0x41},
@@ -1047,7 +1047,7 @@ INCLUDE_ASM(OVL_ASM_DIR, MainMenu_DrawOptions);
 
 #ifdef NON_MATCHING
 /* The bar below, in three parts */
-void *MainMenu_DrawBarParts(ShGsOT *ot, void *p, s16 *at) {
+void *MainMenu_DrawBarParts(DrawTable *ot, void *p, s16 *at) {
     static const ModePic t[3] = {
         {1, 0, 0x280, 0x100, 0x300, 0x1C5, 0, 0x90, 0x7F, 0xFF, -0xA0, 8, -0x20, 0x78},
         {1, 0, 0x200, 0x100, 0x300, 0x1C6, 0, 0x60, 0x7F, 0xCF, -0x20, 8, 0x60, 0x78},
@@ -1066,7 +1066,7 @@ INCLUDE_ASM(OVL_ASM_DIR, MainMenu_DrawBarParts);
 
 #ifdef NON_MATCHING
 /* Two pictures in the middle of the bar; solid only in state 7 */
-void *MainMenu_DrawBarPictures(ShGsOT *ot, void *p, s16 state, s16 *at) {
+void *MainMenu_DrawBarPictures(DrawTable *ot, void *p, s16 state, s16 *at) {
     static const ModePic t[2] = {
         {1, 3, 0x240, 0x100, 0x300, 0x1CA, 0x18, 0, 0x68, 0x50, -0x1A, 0x11, 0x36, 0x61},
         {0, 0, 0x200, 0x100, 0x3F0, 0x1C8, 0x40, 0xD0, 0x6F, 0xFF, -0x49, 0x24, -0x19, 0x54},
@@ -1084,7 +1084,7 @@ INCLUDE_ASM(OVL_ASM_DIR, MainMenu_DrawBarPictures);
 
 #ifdef NON_MATCHING
 /* A large letter (0 = A) at (x, y), the whole line turned around the top left corner */
-void *MainMenu_DrawLetter(ShGsOT *ot, void *p, s16 letter, s16 x, s16 y, SVECTOR *turn) {
+void *MainMenu_DrawLetter(DrawTable *ot, void *p, s16 letter, s16 x, s16 y, SVECTOR *turn) {
     POLY_FT4 *q = p;
     MATRIX m;
     SVECTOR at, to[4];
@@ -1128,7 +1128,7 @@ extern s16 g_ScreenItem;             /* the item it belongs to */
 
 #ifdef NON_MATCHING
 /* The screen with the moving pictures of the item, now and then with snow */
-void *MainMenu_DrawScreen(ShGsOT *ot, void *p, s16 state) {
+void *MainMenu_DrawScreen(DrawTable *ot, void *p, s16 state) {
     s32 item = state & 0xF;
     s32 i;
 
@@ -1159,7 +1159,7 @@ INCLUDE_ASM(OVL_ASM_DIR, MainMenu_DrawScreen);
 
 #ifdef NON_MATCHING
 /* Snow on the screen */
-void *MainMenu_DrawSnow(ShGsOT *ot, void *p) {
+void *MainMenu_DrawSnow(DrawTable *ot, void *p) {
     MainMenu_LoadTimAt(g_ScreenPictures[5][rand() % 3], 0x2C0, 0x160, 0x340, 0x1CB);
     return _sprite(ot, p, 0, 0x2C0, 0x100, 0x340, 0x1CB, 0, 0x60, -0x1C, 0xC, 0x50, 0x50, 1);
 }
@@ -1169,7 +1169,7 @@ INCLUDE_ASM(OVL_ASM_DIR, MainMenu_DrawSnow);
 
 #ifdef NON_MATCHING
 /* Line n on the screen: what else can be had there with a button held */
-void *MainMenu_DrawHint(ShGsOT *ot, void *p, s16 n, s16 state) {
+void *MainMenu_DrawHint(DrawTable *ot, void *p, s16 n, s16 state) {
     static const s16 v[3] = {0x60, 0x78, 0x90};
     static const s16 y[3] = {0x1A, 0x2B, 0x3C};
     s32 item = state & 0xF;
@@ -1217,7 +1217,7 @@ INCLUDE_ASM(OVL_ASM_DIR, MainMenu_LoadTimAt);
 #ifdef NON_MATCHING
 /* The options over the dark menu: 0 sound, 1 back to the menu, 2 records, 3 name,
    4 saving without asking, 5 the demonstrations. Returns 2, 3 for 1 and 5, else 0, 1 */
-s16 Options_Run(ShGsOT *ot) {
+s16 Options_Run(DrawTable *ot) {
     s16 card = 0;
     s16 sel = 0;
     s32 ret = 0;
@@ -1301,7 +1301,7 @@ INCLUDE_ASM(OVL_ASM_DIR, Options_Run);
 
 #ifdef NON_MATCHING
 /* The pictures of the options */
-void *Options_Draw(ShGsOT *ot, void *p, s16 sel) {
+void *Options_Draw(DrawTable *ot, void *p, s16 sel) {
     p = Menu_DrawTitleOrMark(ot, p);
     p = Options_DrawAutoSave(ot, p, sel);
     p = Options_DrawSound(ot, p, sel);
@@ -1319,7 +1319,7 @@ INCLUDE_ASM(OVL_ASM_DIR, Options_Draw);
 
 #ifdef NON_MATCHING
 /* A title like those below (not used) */
-void *Options_DrawUnused(ShGsOT *ot, void *p, s16 sel) {
+void *Options_DrawUnused(DrawTable *ot, void *p, s16 sel) {
     static const ModePic t[2] = {
         {0, 0, 0x280, 0, 0x340, 0x1C9, 0xB8, 0x78, 0xF8, 0x90, 0x10, 0x28, 0x50, 0x40},
         {0, 0, 0x280, 0, 0x340, 0x1C9, 0xB8, 0x78, 0xF8, 0x90, -0x90, -0x68, -0x50, -0x50},
@@ -1333,7 +1333,7 @@ INCLUDE_ASM(OVL_ASM_DIR, Options_DrawUnused);
 
 #ifdef NON_MATCHING
 /* Option 0, sound; in state 6 at the top as the title */
-void *Options_DrawSound(ShGsOT *ot, void *p, s16 sel) {
+void *Options_DrawSound(DrawTable *ot, void *p, s16 sel) {
     static const ModePic t[2] = {
         {0, 0, 0x280, 0, 0x320, 0x1C9, 0x50, 0x78, 0xB8, 0x90, -0x80, -0x3C, -0x18, -0x24},
         {0, 0, 0x280, 0, 0x320, 0x1C9, 0x50, 0x78, 0xB8, 0x90, -0x90, -0x68, -0x28, -0x50},
@@ -1347,7 +1347,7 @@ INCLUDE_ASM(OVL_ASM_DIR, Options_DrawSound);
 
 #ifdef NON_MATCHING
 /* Option 1 */
-void *Options_DrawBoardEditor(ShGsOT *ot, void *p, s16 sel) {
+void *Options_DrawBoardEditor(DrawTable *ot, void *p, s16 sel) {
     static const ModePic t[2] = {
         {0, 0, 0x280, 0, 0x350, 0x1C9, 0x50, 0x60, 0xB8, 0x78, 0x10, -0x3C, 0x78, -0x24},
         {0, 0, 0x280, 0, 0x350, 0x1C9, 0x50, 0x60, 0xB8, 0x78, -0x90, -0x68, -0x28, -0x50},
@@ -1361,7 +1361,7 @@ INCLUDE_ASM(OVL_ASM_DIR, Options_DrawBoardEditor);
 
 #ifdef NON_MATCHING
 /* Option 2, records */
-void *Options_DrawRecords(ShGsOT *ot, void *p, s16 sel) {
+void *Options_DrawRecords(DrawTable *ot, void *p, s16 sel) {
     static const ModePic t[2] = {
         {0, 0, 0x280, 0, 0x330, 0x1C9, 0xB8, 0x60, 0xFF, 0x77, -0x80, -0xA, -0x38, 0xE},
         {0, 0, 0x280, 0, 0x330, 0x1C9, 0xB8, 0x60, 0xFF, 0x77, -0x90, -0x68, -0x48, -0x50},
@@ -1418,7 +1418,7 @@ INCLUDE_ASM(OVL_ASM_DIR, Options_Input);
 
 #ifdef NON_MATCHING
 /* The three volumes. A sound is heard when the button is let go */
-void SoundOptions_Run(ShGsOT *ot) {
+void SoundOptions_Run(DrawTable *ot) {
     s16 value[3];
     s32 sel = 0;
     s32 was = 0;
@@ -1475,7 +1475,7 @@ INCLUDE_ASM(OVL_ASM_DIR, SoundOptions_Run);
 
 #ifdef NON_MATCHING
 /* The records: of the courses, the half pipe, the jumps and the board park */
-void RecordsMenu_Run(ShGsOT *ot) {
+void RecordsMenu_Run(DrawTable *ot) {
     s32 sel = 0;
     s32 back = 0; /* just came out of one */
 
@@ -1521,7 +1521,7 @@ extern char *g_NameLetters;       /* the 47 letters of a name; the last is '?' (
 
 #ifdef NON_MATCHING
 /* Type in the name, four letters ('?' = none; a typed '?' is kept as '@') */
-void NameEntry_Run(ShGsOT *ot) {
+void NameEntry_Run(DrawTable *ot) {
     u8 *name = g_Setup->playerName;
     u8 text[4];
     s16 no[4];
@@ -1586,7 +1586,7 @@ INCLUDE_ASM(OVL_ASM_DIR, NameEntry_Run);
 
 #ifdef NON_MATCHING
 /* The names of the three volumes and the frames of their bars */
-void *SoundOptions_DrawNames(ShGsOT *ot, void *p, s16 sel) {
+void *SoundOptions_DrawNames(DrawTable *ot, void *p, s16 sel) {
     static const ModePic t[3] = {
         {0, 0, 0x280, 0x100, 0x3E0, 0x1C8, 0xD0, 0x10, 0xEF, 0x1F, -0x80, -0x3C, -0x60, -0x2C},
         {0, 0, 0x280, 0x100, 0x3E0, 0x1C8, 0xD0, 0, 0xFF, 0xF, -0x80, -0x1E, -0x50, -0xE},
@@ -1607,7 +1607,7 @@ INCLUDE_ASM(OVL_ASM_DIR, SoundOptions_DrawNames);
 
 #ifdef NON_MATCHING
 /* The three volumes as numbers and bars */
-void *SoundOptions_DrawValues(ShGsOT *ot, void *p, s16 *value, s16 sel) {
+void *SoundOptions_DrawValues(DrawTable *ot, void *p, s16 *value, s16 sel) {
     char text[8];
     POLY_F4 *q;
     s32 i;
@@ -1636,7 +1636,7 @@ INCLUDE_ASM(OVL_ASM_DIR, SoundOptions_DrawValues);
 
 #ifdef NON_MATCHING
 /* The name, letter pos (1 to 4, 0 none) bright */
-void *NameEntry_Draw(ShGsOT *ot, void *p, u8 *name, s16 pos) {
+void *NameEntry_Draw(DrawTable *ot, void *p, u8 *name, s16 pos) {
     char text[2];
     s32 i;
 
@@ -1653,7 +1653,7 @@ INCLUDE_ASM(OVL_ASM_DIR, NameEntry_Draw);
 
 #ifdef NON_MATCHING
 /* Write text in the small letters at (x, y) from the top left of the screen */
-void *MainMenu_DrawText(ShGsOT *ot, void *p, char *text, u16 x, u16 y) {
+void *MainMenu_DrawText(DrawTable *ot, void *p, char *text, u16 x, u16 y) {
     s32 buf = GsGetActiveBuff();
     s32 n = strlen(text);
     SPRT *s = p;
@@ -1706,7 +1706,7 @@ extern s16 g_SaveMessageFrames;         /* frames the message has been readable 
    loaded. g_SaveAction: 1 look at the card, 2 and 7 save, 3 format?, 4 format, 5 load,
    6 no data, 8 write over?, 9 not saved, 10 saved; -1 no card, -2 not formatted,
    -3 full, -4 and -6 error, -7 another card */
-void *SaveCard_Update(ShGsOT *ot, void *p, s16 *state) {
+void *SaveCard_Update(DrawTable *ot, void *p, s16 *state) {
     /* ask: 1 OK / CANCEL, 2 any button */
     static const struct { char *text; s32 ask; } message[18] = {
         /* -7 */ {"    Memory Card has been changed   ", 2},
@@ -1869,7 +1869,7 @@ extern s16 g_PressButtonFrames;
 
 #ifdef NON_MATCHING
 /* "Press X Button", blinking */
-void *Title_DrawPressButton(ShGsOT *ot, void *p) {
+void *Title_DrawPressButton(DrawTable *ot, void *p) {
     if (++g_PressButtonFrames < 21) {
         return MainMenu_DrawText(ot, p, "Press X Button or Start Button", 0x28, 0xB0);
     }

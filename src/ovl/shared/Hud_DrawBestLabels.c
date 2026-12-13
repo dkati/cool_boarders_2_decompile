@@ -12,8 +12,8 @@ extern void Draw_AddMode();
 #ifdef NON_MATCHING
 /* Pictures of the trick score: the frame, then the one for kind (0 and 1,
    2, others) at a fixed place */
-void Hud_DrawBestLabels(ShWidget *w, s32 kind) {
-    u8 *ot = w->unk4 + 0xC;
+void Hud_DrawBestLabels(DrawTable *w, s32 kind) {
+    u8 *ot = (u8 *)(w->org + 3);
     s32 i = kind == 2 ? 6 : kind == 0 || kind == 1 ? 5 : 7;
     SPRT *s;
     s32 x, y;

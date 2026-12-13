@@ -16,11 +16,11 @@ s32 State_GoInit(GameState *state, s32 arg1) {
         ((s32 *)state)[i] = 0;
     }
     state->mode = 0;
-    state->unk4 = 0;
+    state->memory = 0;
     if (arg1 != 0) {
-        state->unk8 = -1;
+        state->file = -1;
     } else {
-        state->unk8 = 0;
+        state->file = 0;
     }
     return 3;
 }
@@ -33,12 +33,12 @@ s32 State_GoMainMenu(GameState *state, s16 arg1) {
     }
     state->mode = 1;
     File_Read(0x5B, 0, NULL, 0x104);
-    File_Read(0x5C, 0, &state->unk8, 1);
-    File_Read(0x13, 0, &state->unkC[0], 1);
-    File_Read(0x14, 0, &state->unkC[1], 1);
-    state->unkC[2] = arg1;
-    File_Read(0x17, 0, &state->unkC[3], 1);
-    File_Read(0x18, 0, &state->unkC[4], 1);
+    File_Read(0x5C, 0, &state->file, 1);
+    File_Read(0x13, 0, &state->files[0], 1);
+    File_Read(0x14, 0, &state->files[1], 1);
+    state->files[2] = arg1;
+    File_Read(0x17, 0, &state->files[3], 1);
+    File_Read(0x18, 0, &state->files[4], 1);
     return 6;
 }
 
@@ -54,7 +54,7 @@ s32 State_GoRaceMenu(GameState *state, s16 arg1) {
     }
     state->mode = 2;
     mode = &g_SetupBlock.mode;
-    state->unk4 = 0x4000;
+    state->memory = 0x4000;
     if (*mode == 0) {
         g_SetupBlock.course = g_SetupBlock.stage;
     }
@@ -63,27 +63,27 @@ s32 State_GoRaceMenu(GameState *state, s16 arg1) {
     if (g_SetupBlock.extraClothes != 0 && *mode != 0) {
         id = 0x5F;
     }
-    File_Read(id, 0, &state->unk8, 1);
+    File_Read(id, 0, &state->file, 1);
     switch (g_SetupBlock.mode) {
         case 0:
-            File_Read(ids.v[g_SetupBlock.course], 0, &state->unkC[0], 1);
+            File_Read(ids.v[g_SetupBlock.course], 0, &state->files[0], 1);
             break;
         case 2:
         case 3:
         case 4:
-            File_Read(0x60, 0, &state->unkC[0], 1);
+            File_Read(0x60, 0, &state->files[0], 1);
             break;
         case 7:
-            File_Read(0x62, 0, &state->unkC[0], 1);
+            File_Read(0x62, 0, &state->files[0], 1);
             break;
         case 8:
-            File_Read(0x63, 0, &state->unkC[0], 1);
+            File_Read(0x63, 0, &state->files[0], 1);
             break;
         case 5:
-            File_Read(0x61, 0, &state->unkC[0], 1);
+            File_Read(0x61, 0, &state->files[0], 1);
             break;
     }
-    state->unkC[1] = arg1;
+    state->files[1] = arg1;
     return 6;
 }
 
@@ -100,13 +100,13 @@ s32 State_GoEnding(GameState *state, s16 *choice) {
     }
     state->mode = 13;
     File_Read(0x6E, 0, NULL, 0x104);
-    File_Read(0x6F, 0, &state->unk8, 1);
-    File_Read(a.v[g_SetupBlock.sel[0].v[0]], 0, &state->unkC[0], 1);
-    File_Read(b.v[choice[0]], 0, &state->unkC[1], 1);
-    File_Read(c.v[choice[1]], 0, &state->unkC[2], 1);
-    File_Read(d.v[choice[2]], 0, &state->unkC[3], 1);
-    File_Read(0x3E, 0, &state->unkC[4], 1);
-    File_Read(0x3F, 0, &state->unkC[5], 1);
+    File_Read(0x6F, 0, &state->file, 1);
+    File_Read(a.v[g_SetupBlock.sel[0].v[0]], 0, &state->files[0], 1);
+    File_Read(b.v[choice[0]], 0, &state->files[1], 1);
+    File_Read(c.v[choice[1]], 0, &state->files[2], 1);
+    File_Read(d.v[choice[2]], 0, &state->files[3], 1);
+    File_Read(0x3E, 0, &state->files[4], 1);
+    File_Read(0x3F, 0, &state->files[5], 1);
     return 6;
 }
 
@@ -117,8 +117,8 @@ s32 State_GoBoardEditor(GameState *state) {
         ((s32 *)state)[i] = 0;
     }
     state->mode = 3;
-    state->unk4 = 0;
-    File_Read(0x56, 0, &state->unk8, 1);
+    state->memory = 0;
+    File_Read(0x56, 0, &state->file, 1);
     return 3;
 }
 
@@ -177,7 +177,7 @@ s32 State_SetUpRace(GameState *state, s32 arg1) {
     tbl = *(S16x10 *)g_StageEvents;
     ret = 6;
     g = g_Setup;
-    state->unk4 = 4;
+    state->memory = 4;
     two = g_SetupBlock.hardMode != 0;
     switch (g->mode) {
         case 0:
@@ -211,37 +211,37 @@ s32 State_SetUpRace(GameState *state, s32 arg1) {
             RaceFiles_LoadChamp(state, g, g->stage, arg1);
             g->course = v;
             state->mode = 5;
-            state->unk4 = 0x6BA70;
+            state->memory = 0x6BA70;
             break;
         case 1:
             ret = 7;
             g->course = g->stage;
             RaceFiles_LoadChamp(state, g, g->stage, arg1);
             state->mode = 6;
-            state->unk4 = 0x5CA70;
+            state->memory = 0x5CA70;
             break;
         case 5:
             RaceFiles_Load(state, g, g->course);
             state->mode = 9;
-            state->unk4 = 0x4000;
+            state->memory = 0x4000;
             break;
         case 6:
             RaceFiles_Load(state, g, g->course);
             state->mode = 10;
-            state->unk4 = 0x4000;
+            state->memory = 0x4000;
             break;
         case 7:
             RaceFiles_Load(state, g, g->course);
             state->mode = 11;
-            state->unk4 = 0xBE00;
+            state->memory = 0xBE00;
             break;
         case 8:
             RaceFiles_Load(state, g, g->course);
             state->mode = 12;
-            state->unk4 = 0x4000;
+            state->memory = 0x4000;
             break;
         case 4:
-            state->unkC[8] = 0;
+            state->files[8] = 0;
             RaceFiles_LoadTwo(state, g);
             if (g_LinkState == 1 || g_LinkState == 2) {
                 state->mode = 8;
@@ -249,26 +249,26 @@ s32 State_SetUpRace(GameState *state, s32 arg1) {
                 g->mode = 2;
                 state->mode = 7;
             }
-            state->unk4 = 0x4000;
+            state->memory = 0x4000;
             break;
         case 3:
-            state->unkC[8] = 0;
+            state->files[8] = 0;
             RaceFiles_LoadTwo(state, g);
             state->mode = 4;
-            state->unk4 = 0xBE00;
+            state->memory = 0xBE00;
             break;
         default:
-            state->unk4 = 0x4000;
+            state->memory = 0x4000;
             state->mode = 7;
-            state->unkC[8] = arg1;
-            v = GhostRun_UseSetup(FROM32(void *, 0x801F1E00 - state->unk4));
+            state->files[8] = arg1;
+            v = GhostRun_UseSetup(FROM32(void *, 0x801F1E00 - state->memory));
             switch (arg1) {
                 case 1:
                     g->sel[0] = g->sel[1];
                     g->course = v;
                     break;
                 case 2:
-                    state->unkC[8] = ~Demo_LoadNext(state);
+                    state->files[8] = ~Demo_LoadNext(state);
                     g->sel[1] = g->sel[0];
                     break;
             }

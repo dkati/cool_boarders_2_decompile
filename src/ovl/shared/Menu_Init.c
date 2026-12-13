@@ -28,7 +28,7 @@ extern void GsSetLightMode();
 #ifdef NON_MATCHING
 /* Set up the display, camera, two drawing lists and buffers, light and the
    pad state of a menu */
-void Menu_Init(ShGsOT *ot) {
+void Menu_Init(DrawTable *ot) {
     SceneLight light[3];   /* only the first is filled in; all three are set */
     s32 view[8];
     s32 i, buf;

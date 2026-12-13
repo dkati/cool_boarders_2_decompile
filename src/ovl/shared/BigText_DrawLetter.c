@@ -6,8 +6,8 @@ void BigText_DrawLetter(u32 *ot, ShFont *c) {
     s16 y = c->y;
     u8 u = c->u;
     u8 v = c->v;
-    s16 w = c->unk10;
-    s16 h = c->unk12;
+    s16 w = c->charW;
+    s16 h = c->charH;
 
     setlen(p, 9);
     p->code = 0x2C;

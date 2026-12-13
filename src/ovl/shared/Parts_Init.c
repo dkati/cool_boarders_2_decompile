@@ -14,8 +14,8 @@ void Parts_Init(PartList *l, FigurePart *items, Coord2 *data, u8 *v, s32 n, u8 *
         e->coord = TO32(data);
         data->param = TO32(v);
         e->model = 0;
-        e->unkC = 0;
-        e->unk10 = 0;
+        e->packets = 0;
+        e->number = 0;
         e->id = -1;
         e++;
         data++;

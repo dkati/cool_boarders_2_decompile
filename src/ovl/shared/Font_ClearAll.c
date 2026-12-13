@@ -4,11 +4,11 @@ void Font_ClearAll(void) {
 
     g_FontCount = 0;
     for (i = 0; i < 8; i++) {
-        g_Fonts[i].unk20 = 0;
-        g_Fonts[i].unk22 = 0;
-        g_Fonts[i].unk24 = -1;
-        g_Fonts[i].unk28 = -1;
-        g_Fonts[i].unk2C = -1;
-        g_Fonts[i].unk30 = -1;
+        g_Fonts[i].stepX = 0;
+        g_Fonts[i].stepY = 0;
+        g_Fonts[i].texX = -1;
+        g_Fonts[i].texY = -1;
+        g_Fonts[i].clutX = -1;
+        g_Fonts[i].clutY = -1;
     }
 }

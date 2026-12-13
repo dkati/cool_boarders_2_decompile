@@ -23,8 +23,8 @@ s32 Rider_PutOnGround(Rider *o, s32 idx, s32 dx, s32 dy, s32 dz) {
     q.air = 2;
     q.height = 0;
     q.slope = 0;
-    q.unk54 = 0;
-    q.unk50 = 0;
+    q.face = 0;
+    q.overRail = 0;
     res = Ground_Find(&p, idx, &q, 0);
     if (q.piece >= 0) {
         o->now = q;

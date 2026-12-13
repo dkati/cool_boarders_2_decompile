@@ -7,7 +7,7 @@ extern u32 *func_80086A58();
 extern void Hud_DrawTrickDebug();
 
 #ifdef NON_MATCHING
-void Hud_DrawJumpPoints(ShWidget *w, ShTrick *s, s32 *a2, s32 dir, s32 a4
+void Hud_DrawJumpPoints(DrawTable *w, ShTrick *s, s32 *a2, s32 dir, s32 a4
 #ifdef OVL_VS
                      , s32 who
 #endif
@@ -21,9 +21,9 @@ void Hud_DrawJumpPoints(ShWidget *w, ShTrick *s, s32 *a2, s32 dir, s32 a4
     }
     if (*a2 >= 0) {
 #ifdef OVL_VS
-        g_NextPrim = func_80086A58(w->unk4 + 0xC, g_NextPrim, who != 1, v, a2, a4);
+        g_NextPrim = func_80086A58(w->org + 3, g_NextPrim, who != 1, v, a2, a4);
 #else
-        g_NextPrim = JumpPoints_Draw(w->unk4 + 0xC, g_NextPrim, v, a2, a4);
+        g_NextPrim = JumpPoints_Draw(w->org + 3, g_NextPrim, v, a2, a4);
 #endif
     }
     if (g_ShowTrickDebug != 0) {
