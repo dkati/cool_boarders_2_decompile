@@ -23,14 +23,14 @@ void rt_dump_trace(void);
 void sound_init(int silent); /* sound.c */
 void gpu_display(u32 *out, int *w, int *h);
 void gpu_present(const u32 *out, int w, int h);
-void setting_changed(const int *value); /* disc.c: into cb2.ini */
+void setting_changed(const int *value); /* settings.c: into cb2.ini */
 extern u16 rt_pad_buttons[2]; /* overrides.c */
 extern int rt_pad2;
 
 void (*rt_exit_hook)(void); /* set by tools/port/cover.c */
 static volatile unsigned frames;
 static int headless, fast;
-int opt_fast_forward = 1;      /* cb2.ini: how many times faster, less 2 */
+extern int opt_fast_forward;   /* settings.c: how many times faster, less 2 */
 volatile int game_speed = 1;   /* fast forward while its button is held; also for sound.c */
 static volatile int standing; /* the window is being moved or the music window is open: no frames */
 static HWND wnd;

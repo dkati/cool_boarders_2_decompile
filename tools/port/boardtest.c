@@ -1,4 +1,4 @@
-/* Test of the board editor (editor/) and of how the game finds its boards (port/own_boards.c),
+/* Test of the workshop (editor/) and of how the game finds its boards (port/own_boards.c),
  * without the game: sh tools/port/boardtest.sh. Works in build/boardtest, with a copy of cb2.ini or
  * the image in original_rom to find the disc. Leaves pictures of the window there. */
 #include <windows.h>
@@ -9,6 +9,9 @@
 #include <stdlib.h>
 #include <string.h>
 #include "../../editor/editor.h"
+#include "../../port/settings.h"
+
+int sound_has_track(int track), sound_read_track(int track, unsigned sector, void *out);
 
 int port_own_boards_find(void), port_own_boards(void), port_own_board_now(int player), port_own_board_kind(int player);
 int port_own_board_use(int player, int n);
@@ -63,10 +66,138 @@ static void pump(int ms)
     MSG m;
     for (DWORD end = GetTickCount() + (DWORD)ms; GetTickCount() < end; Sleep(5))
         while (PeekMessageW(&m, NULL, 0, 0, PM_REMOVE))
-            if (!editor_message(&m)) {
+            if (!workshop_message(&m)) {
                 TranslateMessage(&m);
                 DispatchMessageW(&m);
             }
+}
+
+static int in_file(const char *name, const char *line) /* how often the file has this line */
+{
+    char s[2000];
+    int n = 0;
+    FILE *f = fopen(name, "r");
+    while (f && fgets(s, sizeof s, f)) {
+        s[strcspn(s, "\r\n")] = 0;
+        n += !strcmp(s, line);
+    }
+    if (f)
+        fclose(f);
+    return n;
+}
+
+static int setting_id(const char *name)
+{
+    for (int i = 0; i < setting_count; i++)
+        if (!strcmp(settings[i].name, name))
+            return 100 + i;
+    return 0;
+}
+
+static void choose(HWND page, int id, int n) /* as the player does in a list */
+{
+    SendMessageW(GetDlgItem(page, id), CB_SETCURSEL, (WPARAM)n, 0);
+    SendMessageW(page, WM_COMMAND, MAKEWPARAM(id, CBN_SELCHANGE), (LPARAM)GetDlgItem(page, id));
+}
+
+static void pages(HWND all)
+{
+    HWND set = FindWindowExW(all, NULL, L"cb2_settings", NULL), music = FindWindowExW(all, NULL, L"cb2_music", NULL);
+    wchar_t text[300];
+    FILE *f;
+
+    /* the settings: what is there stays, changes are in the file at once */
+    if ((f = fopen("cb2.ini", "a"))) {
+        fputs("graphics=ps1\n", f);
+        fclose(f);
+    }
+    workshop_page(SETTINGS_PAGE);
+    pump(200);
+    window_picture(all, "settings.bmp");
+    GetWindowTextW(all, text, 300);
+    CHECK(!wcscmp(text, L"Cool Boarders 2 workshop") && !GetMenu(all));
+    CHECK(IsWindowVisible(set) && !IsWindowVisible(music));
+    CHECK(SendMessageW(GetDlgItem(set, setting_id("graphics")), CB_GETCURSEL, 0, 0) == 1);
+    int was = (int)SendMessageW(GetDlgItem(set, setting_id("skip_intro")), BM_GETCHECK, 0, 0);
+    SendMessageW(GetDlgItem(set, setting_id("skip_intro")), BM_CLICK, 0, 0);
+    CHECK(in_file("cb2.ini", was ? "skip_intro=false" : "skip_intro=true") == 1);
+    choose(set, setting_id("fast_forward"), 4);
+    choose(set, setting_id("screen_effect"), 2);
+    choose(set, setting_id("resolution"), 12);
+    CHECK(in_file("cb2.ini", "fast_forward=6") == 1 && in_file("cb2.ini", "screen_effect=crt") == 1 &&
+          in_file("cb2.ini", "resolution=12") == 1);
+    for (int i = 0; i < setting_count; i++) { /* each is somewhere, and none has become two */
+        char s[64];
+        int n = 0;
+        if (i < 7 || i > 9)
+            CHECK(GetDlgItem(set, 100 + i) != NULL);
+        if ((f = fopen("cb2.ini", "r"))) {
+            for (char line[2000]; fgets(line, sizeof line, f);)
+                n += !strncmp(line, settings[i].name, strlen(settings[i].name)) && line[strlen(settings[i].name)] == '=';
+            fclose(f);
+        }
+        snprintf(s, sizeof s, "%s is %d times in cb2.ini", settings[i].name, n);
+        if (n != 1 && i)
+            printf("%s\n", s), wrong++;
+    }
+    static wchar_t disc[PATH_LONG];
+    CHECK(settings_read(disc));
+    DeleteFileW(L"cb2.ini"); /* a new player */
+    workshop_page(BOARDS);
+    workshop_page(SETTINGS_PAGE);
+    CHECK(in_file("cb2.ini", "fast_forward=6") == 1 && in_file("cb2.ini", "extra_clothes=true") == 1);
+
+    /* the music */
+    workshop_page(MUSIC);
+    pump(200);
+    HWND list = GetDlgItem(music, 100);
+    int songs = (int)SendMessageW(list, LVM_GETITEMCOUNT, 0, 0);
+    CHECK(IsWindowVisible(music) && !IsWindowVisible(set) && songs == 16);
+    CHECK(!IsWindowVisible(GetDlgItem(music, 106)) && in_file("cb2.ini", "playlist=false") == 1);
+    CHECK(GetFileAttributesW(L"playlist.m3u8") == INVALID_FILE_ATTRIBUTES); /* only looked at */
+    static wchar_t here[MAX_PATH];
+    if ((f = fopen("song.wav", "wb"))) { /* a second of a tone */
+        static int16_t tone[44100];
+        uint32_t head[11] = {0x46464952, 88236, 0x45564157, 0x20746D66, 16, 0x10001, 44100, 88200, 0x100002, 0x61746164, 88200};
+        for (int i = 0; i < 44100; i++)
+            tone[i] = (int16_t)(3000 * sin(i * 0.0627));
+        fwrite(head, 4, 11, f);
+        fwrite(tone, 2, 44100, f);
+        fclose(f);
+    }
+    GetFullPathNameW(L"song.wav", MAX_PATH, here, NULL);
+    HDROP drop = GlobalAlloc(GHND, sizeof(DROPFILES) + sizeof here);
+    DROPFILES *d = GlobalLock(drop);
+    d->pFiles = sizeof *d;
+    d->fWide = TRUE;
+    wcscpy((wchar_t *)(d + 1), here);
+    GlobalUnlock(drop);
+    SendMessageW(music, WM_DROPFILES, (WPARAM)drop, 0);
+    CHECK(SendMessageW(list, LVM_GETITEMCOUNT, 0, 0) == 17);
+    CHECK(in_file("cb2.ini", "playlist=true") == 1 && in_file("playlist.m3u8", "disc:4") == 1);
+    pump(200);
+    window_picture(all, "music.bmp");
+    SendMessageW(GetDlgItem(music, 109), BM_CLICK, 0, 0); /* shuffle */
+    CHECK(in_file("cb2.ini", "playlist_shuffle=true") == 1);
+    Sleep(50);
+    if ((f = fopen("playlist.m3u8", "a"))) { /* the game has changed the list */
+        fputs("C:\\other.mp3\n", f);
+        fclose(f);
+    }
+    workshop_page(BOARDS);
+    CHECK(GetMenu(all) && !IsWindowVisible(music));
+    workshop_page(MUSIC);
+    CHECK(SendMessageW(list, LVM_GETITEMCOUNT, 0, 0) == 18);
+    CHECK(in_file("cb2.ini", "playlist=true") == 1 && in_file("cb2.ini", "playlist_shuffle=true") == 1);
+
+    /* the disc's music can be read, and only whole images are taken */
+    static unsigned char raw[2352];
+    CHECK(sound_has_track(5) && sound_read_track(5, 2000, raw) && !sound_has_track(1));
+    CHECK(!disc_good(L"song.wav"));
+    CHECK(disc_good(disc));
+    settings_disc(disc);
+    game_files();
+    CHECK(disc_file_count == 21 && in_file("cb2.ini", "playlist_shuffle=true") == 1);
 }
 
 static double difference(const Picture *a, const Picture *b) /* mean, 0 to 255, on the board */
@@ -218,7 +349,7 @@ int main(void)
     CHECK(vram[0xF0][0x1A0] == 0xFFFF && vram[0xF8][0x1A0] == 0x8EFF);
 
     /* the window: draw on it, undo, put a picture on it */
-    HWND w = editor_open(NULL), canvas = GetDlgItem(w, 140);
+    HWND all = workshop_open(NULL), w = FindWindowExW(all, NULL, L"cb2_editor", NULL), canvas = GetDlgItem(w, 140);
     pump(200);
     SendMessageW(canvas, WM_LBUTTONDOWN, 0, place_of(canvas, 0, 30, 10));
     SendMessageW(canvas, WM_MOUSEMOVE, 0, place_of(canvas, 0, 90, 20));
@@ -228,14 +359,14 @@ int main(void)
     SendMessageW(canvas, WM_MOUSEMOVE, 0, place_of(canvas, 1, 80, 27));
     SendMessageW(canvas, WM_LBUTTONUP, 0, place_of(canvas, 1, 80, 27));
     pump(300);
-    window_picture(w, "drawn.bmp");
+    window_picture(all, "drawn.bmp");
     wchar_t text[300];
-    GetWindowTextW(w, text, 300);
-    CHECK(!wcscmp(text, L"New board * - Cool Boarders 2 board editor"));
+    GetWindowTextW(all, text, 300);
+    CHECK(!wcscmp(text, L"New board * - Cool Boarders 2 workshop") && GetMenu(all));
     GetWindowTextW(GetDlgItem(w, 143), text, 300);
     CHECK(wcsstr(text, L"2 colours") != NULL);
-    SendMessageW(w, WM_COMMAND, 205, 0); /* undo, twice */
-    SendMessageW(w, WM_COMMAND, 205, 0);
+    SendMessageW(all, WM_COMMAND, 205, 0); /* undo, twice */
+    SendMessageW(all, WM_COMMAND, 205, 0);
     GetWindowTextW(GetDlgItem(w, 143), text, 300);
     CHECK(wcsstr(text, L"1 colour") != NULL);
     HDROP none = GlobalAlloc(GHND, sizeof(DROPFILES) + 64);
@@ -246,10 +377,11 @@ int main(void)
     GlobalUnlock(none);
     SendMessageW(w, WM_DROPFILES, (WPARAM)none, 0);
     pump(300);
-    window_picture(w, "placing.bmp");
+    window_picture(all, "placing.bmp");
     SendMessageW(GetDlgItem(w, 156), BM_CLICK, 0, 0); /* put it there */
     pump(300);
-    window_picture(w, "placed.bmp");
+    window_picture(all, "placed.bmp");
+    pages(all);
     printf("%d wrong\n", wrong);
     return wrong != 0;
 }

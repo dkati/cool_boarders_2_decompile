@@ -28,7 +28,6 @@ extern u16 gpu_vram[512][1024];
 enum { LEFT = -64, WIDE = 64 + 640 + 64, HIGH = 512, MAX_VTX = 3 * 16384, MAX_RUNS = 4096, MAX_SCALE = 12 };
 
 int video_renders;
-int opt_graphics, opt_resolution, opt_smooth = 1, opt_effect, opt_fullscreen, opt_wide = 1;
 
 /* ---- what is waiting to be drawn ------------------------------------------- */
 typedef struct {

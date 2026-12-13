@@ -43,7 +43,9 @@ generated files are compiled with warnings off. Things to know when a warning or
   data (it plays silence).
 - `sh tools/port/musictest.sh FILES...` plays music files through the playlist's code without the game and makes a
   picture of its window (`build/musictest/window.bmp`); `... 64 FILES...` with the 64-bit program's compiler
-- `sh editor/build.sh` builds the board editor (`build/editor/boardeditor.exe`) with the same GCC. `editor/editor.h` says
+- `sh editor/build.sh` builds the workshop (boards, settings, music: `build/editor/cb2workshop.exe`) with the same GCC. It
+  shares `port/settings.c` (cb2.ini), `port/music.c` and `port/music_window.c` with the game; a new setting goes in the
+  table in `port/settings.c` and gets its text in `editor/settings_page.c`. `editor/editor.h` says
   what is where; the format of a board's file is in `port/board_file.h`, and `port/own_boards.c` finds them for the game.
   `sh tools/port/boardtest.sh [PICTURE]` tests all of it without the game and leaves pictures of the window in
   `build/boardtest/`

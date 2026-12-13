@@ -371,7 +371,7 @@ void rt_time_changed(void);
 void gm_File_OnSector(void);       /* src/game.c: the file loader's callback; movies use others */
 void gm_Sound_OnSector(void);       /* the same for sound data, read before each ride and menu */
 #define SOUND_WAITING MAIN_VAR(0x80050568u)  /* not 0 until that is done */
-int skip_loading = 0;              /* cb2.ini, read by disc.c */
+extern int skip_loading;              /* cb2.ini, read by disc.c */
 static int load_frames, idle_frames = 1000;
 
 static int file_loading(void)

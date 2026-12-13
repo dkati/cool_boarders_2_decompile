@@ -22,7 +22,8 @@ This repository contains **no game data**. You need your own copy of the game.
 - 🟡 Two players on one PC with a split screen, also in widescreen: with two controllers, or one on the keyboard
   ([how](#two-players)). Written, not played yet
 - 🟡 Your own music in a playlist together with the game's songs ([how](#your-own-music)). Written, not played yet
-- 🟡 A board editor, as a program of its own: draw your board or make it from any picture, then ride it
+- ✅ A board editor: draw your board or make it from any picture, then ride it
+- 🟡 The workshop, one program for your boards, the settings and your music ([how](#the-workshop)). Not used yet
   ([how](#your-own-boards)). Written, not tried in the game yet
 - 🟡 Jicchi, Nick and Kelly, the three rivals nobody could choose, as riders in every race mode: after the last rider in the
   menu, once you have won the competition in hard mode in first place. Each rides with their own look and abilities from the competition, and the voice and moves of
@@ -74,9 +75,19 @@ Connect a controller and choose the two-player mode in the menu. With two contro
 player 1 can use the keyboard too. With one controller, player 1 plays on the keyboard and player 2 with the
 controller. The window's title says who has what. Select puts the two views side by side or one above the other.
 
+### The workshop
+
+`cb2workshop.exe` (build it with `sh editor/build.sh`) is a program beside the game, with three tabs:
+
+- **Boards**: make [your own boards](#your-own-boards).
+- **Settings**: everything in [`cb2.ini`](#custom-settings-cb2ini) without a text editor, and your disc image.
+- **Music**: the list of [your own music](#your-own-music), the same as F9 in the game.
+
+Settings and music are kept at once; the game uses them the next time it starts. Ctrl+Tab goes to the next tab.
+
 ### Your own music
 
-Press F9 for the music window; the game waits while it is open. "Add songs..." picks music files (MP3, M4A, WMA, FLAC,
+Press F9 in the game (it waits while the window is open), or use the workshop's Music tab. "Add songs..." picks music files (MP3, M4A, WMA, FLAC,
 WAV), or drop them on the window. The game's own songs are in the list too. Only ticked songs are played, in the list's
 order or shuffled, and they replace the music chosen in the game's menu as long as "Play this list in races" is ticked.
 Without that tick everything is as on the PS1. The short tunes at a finish, for records and in the ending always stay.
@@ -84,8 +95,7 @@ The list is kept in `playlist.m3u8`; your music files stay where they are.
 
 ### Your own boards
 
-`boardeditor.exe` (build it with `sh editor/build.sh`) takes the place of the PS1's board editor, which is no longer in
-the game's options.
+The workshop's Boards tab takes the place of the PS1's board editor, which is no longer in the game's options.
 
 - Draw with the mouse on the top and the bottom of the board, or "Import picture..." (PNG, JPG and others; dropping it on
   the window works too) and move it into place. "Start from a design..." has the 32 pictures of the PS1's editor.
@@ -100,7 +110,7 @@ the game's options.
 
 `cb2.ini` is a text file in the game's folder: the one with `original_rom/` or `saves/`, otherwise the
 one with the exe. The game makes it at the first start and adds settings that are missing. Change it
-with a text editor and restart the game.
+in the workshop's Settings tab or with a text editor, and restart the game.
 
 | Setting | Values | Default | What it does |
 |---|---|---|---|

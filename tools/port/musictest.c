@@ -24,7 +24,6 @@ int sound_read_track(int track, u32 sector, void *out) /* half a second: a sound
 }
 void sound_hold(int on) { (void)on; }
 void sound_list_changed(void) {}
-void setting_changed(const int *value) { (void)value; }
 
 /* how often a second it goes up through 0, from what is ready */
 static void hear(const char *what, double seconds)

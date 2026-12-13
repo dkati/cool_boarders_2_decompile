@@ -19,7 +19,6 @@
 #define LIST L"playlist.m3u8"
 enum { RATE = 44100, READY = RATE * 2, RAW = 2352, PREGAP = 150, MAX_PATH_ = 1024 };
 
-int opt_playlist, opt_playlist_menus, opt_playlist_mix;
 const OverlayInfo *rt_current_overlay(void);
 
 /* the disc's music and where the game plays it, by the names it has in the menu */
@@ -79,6 +78,15 @@ static void add(const wchar_t *path, int track, int on)
         songs[count++] = (Song){path ? _wcsdup(path) : NULL, track, on};
 }
 
+static FILETIME list_time; /* of the file when it was read or written here */
+
+static FILETIME file_time(void)
+{
+    WIN32_FILE_ATTRIBUTE_DATA d = {0};
+    GetFileAttributesExW(LIST, GetFileExInfoStandard, &d);
+    return d.ftLastWriteTime;
+}
+
 static void read_list(void)
 {
     char line[MAX_PATH_ * 3];
@@ -101,6 +109,7 @@ static void read_list(void)
     }
     if (f)
         fclose(f);
+    list_time = file_time();
     for (int i = 0; i < DISC_SONGS; i++) { /* the disc's are always in the list */
         int there = 0;
         for (int k = 0; k < count; k++)
@@ -125,6 +134,23 @@ static void write_list(void)
         fprintf(f, "%s%s\n", songs[i].on ? "" : "#off ", s);
     }
     fclose(f);
+    list_time = file_time();
+}
+
+/* Read the list again if another program has written it: the game and the workshop both can. 1 = it was */
+int music_reload(void)
+{
+    FILETIME now = file_time();
+    if (!CompareFileTime(&now, &list_time))
+        return 0;
+    EnterCriticalSection(&lock);
+    free_list(songs, count);
+    count = 0;
+    read_list();
+    place = -1;
+    make_order(-1);
+    LeaveCriticalSection(&lock);
+    return 1;
 }
 
 int music_get_list(Song *out)

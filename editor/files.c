@@ -1,12 +1,13 @@
 /* What the editor takes from the player's own disc image (the outlines of the boards and the 32
  * designs of the PS1's board editor), and boards on a PS1 memory card */
 #include "editor.h"
+#include "../port/settings.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <windows.h>
 
-enum { RAW = 2352, USER_AT = 24, USER = 2048, LONGEST = 1024 };
+enum { RAW = 2352, USER_AT = 24, USER = 2048 };
 Designs *designs;
 
 static unsigned get2(const uint8_t *p) { return p[0] | (unsigned)p[1] << 8; }
@@ -51,52 +52,27 @@ static uint8_t *disc_file(FILE *f, const char *folder, const char *name, unsigne
     return out;
 }
 
-static void to_wide(const char *s, wchar_t *out)
-{
-    if (!MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, s, -1, out, LONGEST))
-        MultiByteToWideChar(CP_ACP, 0, s, -1, out, LONGEST);
-    out[LONGEST - 1] = 0;
-}
-
 /* The image that the game uses: the one named in cb2.ini, or the one in original_rom */
 static FILE *open_disc(void)
 {
-    wchar_t path[LONGEST] = L"original_rom\\Cool Boarders 2 (Track 01).bin", name[LONGEST];
-    char line[LONGEST * 3];
-    FILE *f = _wfopen(L"cb2.ini", L"r");
-    while (f && fgets(line, sizeof line, f))
-        if (!_strnicmp(line, "disc=", 5) && strcspn(line + 5, "\r\n")) {
-            line[5 + strcspn(line + 5, "\r\n")] = 0;
-            to_wide(line + 5, path);
-        }
+    wchar_t path[PATH_LONG];
+    if (!settings_read(path))
+        wcscpy(path, DEFAULT_IMAGE);
+    return disc_find_files(path) ? _wfopen(disc_files[0], L"rb") : NULL;
+}
+
+int disc_good(const wchar_t *path)
+{
+    uint8_t s[USER];
+    FILE *f = disc_find_files(path) ? _wfopen(disc_files[0], L"rb") : NULL;
+    int good = f && sector(f, 16, s) && !memcmp(s + 1, "CD001", 5);
+    if (good) {
+        unsigned place = get4(s + 156 + 2), size = get4(s + 156 + 10);
+        good = find(f, &place, &size, "SCUS_943.58;1");
+    }
     if (f)
         fclose(f);
-    wchar_t *dot = wcsrchr(path, L'.');
-    if (dot && !_wcsicmp(dot, L".cue")) { /* its first file */
-        char *from = NULL;
-        f = _wfopen(path, L"r");
-        while (f && !from && fgets(line, sizeof line, f))
-            from = strstr(line, "FILE");
-        if (f)
-            fclose(f);
-        if (!from)
-            return NULL;
-        from += 4 + strspn(from + 4, " \t");
-        int quoted = *from == '"';
-        from += quoted;
-        from[strcspn(from, quoted ? "\"" : " \t\r\n")] = 0;
-        to_wide(from, name);
-        wchar_t *end = wcsrchr(path, L'\\'), *other = wcsrchr(path, L'/');
-        end = end > other ? end : other;
-        if (name[0] == L'\\' || (name[0] && name[1] == L':')) {
-            wcscpy(path, name);
-        } else {
-            size_t folder = end ? (size_t)(end + 1 - path) : 0;
-            _snwprintf(path + folder, LONGEST - folder, L"%ls", name);
-            path[LONGEST - 1] = 0;
-        }
-    }
-    return _wfopen(path, L"rb");
+    return good;
 }
 
 void game_files(void)

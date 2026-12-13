@@ -1,4 +1,4 @@
-/* The window of the board editor */
+/* The page of the boards: the board editor */
 #define UNICODE /* the macros of windowsx.h and the IDC_ names */
 #include <windows.h>
 #include <windowsx.h>
@@ -50,6 +50,7 @@ enum { ITEMS = sizeof items / sizeof items[0], PANEL = 182, STATUS_H = 24, PALET
 
 static const int sizes[] = {1, 2, 3, 4, 6, 8};
 
+static HMENU menu;
 static HWND win, canvas, palette, view3d, status;
 static HFONT font;
 static int dpi = 96;
@@ -100,9 +101,9 @@ static void title(void)
         if (dot)
             *dot = 0;
     }
-    _snwprintf(s, MAX_PATH + 64, L"%ls%ls - Cool Boarders 2 board editor", name, changed ? L" *" : L"");
+    _snwprintf(s, MAX_PATH + 64, L"%ls%ls", name, changed ? L" *" : L"");
     s[MAX_PATH + 63] = 0;
-    SetWindowTextW(win, s);
+    workshop_title(s);
 }
 
 static void refresh(void) /* shown is made anew */
@@ -178,7 +179,7 @@ static void show_panel(int on)
 static void import(const wchar_t *file)
 {
     if (!image_load(&image, file, 1024)) {
-        MessageBoxW(win, L"This picture cannot be read. PNG, JPG, BMP, GIF and other pictures that Windows knows can be used.",
+        MessageBoxW(frame, L"This picture cannot be read. PNG, JPG, BMP, GIF and other pictures that Windows knows can be used.",
                     L"Import picture", MB_OK | MB_ICONWARNING);
         return;
     }
@@ -212,7 +213,7 @@ static int ask_file(int to_save, wchar_t *file, const wchar_t *filter, const wch
 {
     OPENFILENAMEW o = {0};
     o.lStructSize = sizeof o;
-    o.hwndOwner = win;
+    o.hwndOwner = frame;
     o.lpstrFilter = filter;
     o.lpstrFile = file;
     o.nMaxFile = MAX_PATH;
@@ -234,7 +235,7 @@ static int save(int as)
         return 0;
     picture_to_board(&pic, &b);
     if (!board_write(&b, file)) {
-        MessageBoxW(win, L"The file cannot be written.", L"Save", MB_OK | MB_ICONERROR);
+        MessageBoxW(frame, L"The file cannot be written.", L"Save", MB_OK | MB_ICONERROR);
         return 0;
     }
     wcscpy(path, file);
@@ -253,7 +254,7 @@ static int save(int as)
         wchar_t s[MAX_PATH + 100];
         _snwprintf(s, MAX_PATH + 100, L"Saved. The game only finds the boards in this folder:\n%ls", folder);
         s[MAX_PATH + 99] = 0;
-        MessageBoxW(win, s, L"Save", MB_OK | MB_ICONINFORMATION);
+        MessageBoxW(frame, s, L"Save", MB_OK | MB_ICONINFORMATION);
     } else {
         say(colours > 255 ? L"Saved, with the 255 colours that suit it best. It is in the game's board menu, under CUSTOM."
                           : L"Saved. It is in the game's board menu, under CUSTOM.");
@@ -261,13 +262,13 @@ static int save(int as)
     return 1;
 }
 
-static int may_go(void) /* asks about a board that is not saved */
+int board_may_go(void)
 {
     if (placing)
         finish_placing(0);
     if (!changed)
         return 1;
-    int r = MessageBoxW(win, L"Save the changes to this board?", L"Board editor", MB_YESNOCANCEL | MB_ICONQUESTION);
+    int r = MessageBoxW(frame, L"Save the changes to this board?", L"Board editor", MB_YESNOCANCEL | MB_ICONQUESTION);
     return r == IDNO || (r == IDYES && save(0));
 }
 
@@ -301,7 +302,7 @@ static void open_file(const wchar_t *file)
         return;
     }
     if (n == 0) {
-        MessageBoxW(win, L"There is no good board in this file.", L"Open", MB_OK | MB_ICONWARNING);
+        MessageBoxW(frame, L"There is no good board in this file.", L"Open", MB_OK | MB_ICONWARNING);
         return;
     }
     if (n > 1 && (i = choose_board(b, n)) < 0)
@@ -350,7 +351,7 @@ static LRESULT CALLBACK design_proc(HWND w, UINT m, WPARAM wp, LPARAM lp)
 static void choose_design(void)
 {
     if (!designs) {
-        MessageBoxW(win, L"The designs are on the game's disc, and its image was not found. Start the game once, so that it "
+        MessageBoxW(frame, L"The designs are on the game's disc, and its image was not found. Start the game once, so that it "
                          L"keeps in cb2.ini where the image is, then open this program again.",
                     L"Designs", MB_OK | MB_ICONINFORMATION);
         return;
@@ -362,20 +363,20 @@ static void choose_design(void)
     design_h = px(BOARD_H + 8);
     SetRect(&r, 0, 0, design_w * DESIGN_COLUMNS, design_h * (DESIGNS / DESIGN_COLUMNS));
     AdjustWindowRect(&r, style, FALSE);
-    GetWindowRect(win, &own);
+    GetWindowRect(frame, &own);
     HWND w = CreateWindowExW(0, L"cb2_designs", L"Choose a design (its upper half is the top of the board)", style,
-                             own.left + px(20), own.top + px(90), r.right - r.left, r.bottom - r.top, win, NULL,
+                             own.left + px(20), own.top + px(90), r.right - r.left, r.bottom - r.top, frame, NULL,
                              GetModuleHandleW(NULL), NULL);
     design_chosen = -1;
-    EnableWindow(win, FALSE);
+    EnableWindow(frame, FALSE);
     ShowWindow(w, SW_SHOW);
     while (w && design_chosen == -1 && GetMessageW(&m, NULL, 0, 0) > 0) {
         TranslateMessage(&m);
         DispatchMessageW(&m);
     }
-    EnableWindow(win, TRUE);
+    EnableWindow(frame, TRUE);
     DestroyWindow(w);
-    SetForegroundWindow(win);
+    SetForegroundWindow(frame);
     if (design_chosen >= 0) {
         memcpy(pic.p, designs->p[design_chosen], sizeof pic.p);
         keep();
@@ -666,7 +667,7 @@ static void more_colours(void)
     static COLORREF own[16];
     CHOOSECOLORW c = {0};
     c.lStructSize = sizeof c;
-    c.hwndOwner = win;
+    c.hwndOwner = frame;
     c.rgbResult = RGB(red(colour), green(colour), blue(colour));
     c.lpCustColors = own;
     c.Flags = CC_FULLOPEN | CC_RGBINIT;
@@ -738,7 +739,7 @@ static void layout(void)
     MoveWindow(status, px(8), h - px(STATUS_H) + px(2), w - px(16), px(STATUS_H - 4), TRUE);
 }
 
-static HMENU make_menu(void)
+HMENU board_menu(void)
 {
     static const struct { const wchar_t *name; struct { int id; const wchar_t *text; } row[9]; } menus[] = {
         {L"&File", {{NEW, L"&New\tCtrl+N"}, {OPEN, L"&Open a board or memory card...\tCtrl+O"}, {SAVE, L"&Save\tCtrl+S"},
@@ -765,6 +766,7 @@ static HMENU make_menu(void)
     }
     CheckMenuItem(bar, GRID, MF_CHECKED);
     CheckMenuItem(bar, TURN, MF_CHECKED);
+    menu = bar;
     return bar;
 }
 
@@ -833,7 +835,7 @@ static void command(int id, int note)
     case MORE: more_colours(); break;
     case DESIGN: choose_design(); break;
     case NEW:
-        if (may_go()) {
+        if (board_may_go()) {
             picture_clear(&p, WHITE);
             path[0] = 0;
             start_with(&p);
@@ -841,7 +843,7 @@ static void command(int id, int note)
         break;
     case OPEN:
         boards_folder(folder);
-        if (may_go() && ask_file(0, file, L"Boards and memory cards\0*.board;*.mcd;*.mcr;*.mc;*.mem;*.ddf\0All files\0*.*\0", NULL, folder))
+        if (board_may_go() && ask_file(0, file, L"Boards and memory cards\0*.board;*.mcd;*.mcr;*.mc;*.mem;*.ddf\0All files\0*.*\0", NULL, folder))
             open_file(file);
         break;
     case SAVE:
@@ -858,7 +860,7 @@ static void command(int id, int note)
             say(picture_export(&pic, file) ? L"The picture was written. To bring it back, import it with \"Half on the top, half on the bottom\"."
                                            : L"The picture cannot be written there.");
         break;
-    case QUIT: SendMessageW(win, WM_CLOSE, 0, 0); break;
+    case QUIT: SendMessageW(frame, WM_CLOSE, 0, 0); break;
     case UNDO: step(-1); break;
     case REDO: step(1); break;
     case MIRROR_TOP: flip_side(&pic, 0, 0); keep(); break;
@@ -870,12 +872,12 @@ static void command(int id, int note)
     case SWAP: swap_sides(&pic); keep(); break;
     case GRID:
         grid = !grid;
-        CheckMenuItem(GetMenu(win), GRID, grid ? MF_CHECKED : MF_UNCHECKED);
+        CheckMenuItem(menu, GRID, grid ? MF_CHECKED : MF_UNCHECKED);
         refresh();
         break;
     case TURN:
         turning = !turning;
-        CheckMenuItem(GetMenu(win), TURN, turning ? MF_CHECKED : MF_UNCHECKED);
+        CheckMenuItem(menu, TURN, turning ? MF_CHECKED : MF_UNCHECKED);
         break;
     case WHERE:
         if (note == CBN_SELCHANGE) {
@@ -915,7 +917,7 @@ static void dropped(HDROP drop)
     const wchar_t *dot = wcsrchr(file, L'.');
     if (!dot || (_wcsicmp(dot, BOARD_EXT) && _wcsnicmp(dot, L".mc", 3)))
         import(file);
-    else if (may_go())
+    else if (board_may_go())
         open_file(file);
 }
 
@@ -931,12 +933,6 @@ static LRESULT CALLBACK proc(HWND w, UINT m, WPARAM wp, LPARAM lp)
         if (wp != SIZE_MINIMIZED)
             layout();
         return 0;
-    case WM_GETMINMAXINFO: {
-        MINMAXINFO *i = (MINMAXINFO *)lp;
-        i->ptMinTrackSize.x = px(880);
-        i->ptMinTrackSize.y = px(640);
-        return 0;
-    }
     case WM_COMMAND:
         command(LOWORD(wp), HIWORD(wp));
         return 0;
@@ -945,18 +941,11 @@ static LRESULT CALLBACK proc(HWND w, UINT m, WPARAM wp, LPARAM lp)
     case WM_DROPFILES:
         dropped((HDROP)wp);
         return 0;
-    case WM_CLOSE:
-        if (may_go())
-            DestroyWindow(w);
-        return 0;
-    case WM_DESTROY:
-        PostQuitMessage(0);
-        return 0;
     }
     return DefWindowProcW(w, m, wp, lp);
 }
 
-int editor_message(MSG *m)
+int board_message(MSG *m)
 {
     static HACCEL keys;
     if (!keys) {
@@ -965,8 +954,6 @@ int editor_message(MSG *m)
                      {FCONTROL | FVIRTKEY, 'G', GRID}};
         keys = CreateAcceleratorTableW(a, sizeof a / sizeof a[0]);
     }
-    if (GetActiveWindow() != win)
-        return 0;
     if (placing && m->message == WM_KEYDOWN && (m->wParam == VK_ESCAPE || m->wParam == VK_RETURN)) {
         HWND f = GetFocus();
         int id = f && GetParent(f) == win ? GetDlgCtrlID(f) : 0;
@@ -976,36 +963,18 @@ int editor_message(MSG *m)
             finish_placing(m->wParam == VK_RETURN && id != DROP_IT);
         return 1;
     }
-    return TranslateAcceleratorW(win, keys, m) || IsDialogMessageW(win, m);
+    return TranslateAcceleratorW(win, keys, m);
 }
 
-/* Buttons as in other programs of today: shell32 has the note for Windows that asks for them */
-static void modern_look(void)
-{
-    static wchar_t shell[MAX_PATH];
-    ACTCTXW a = {.cbSize = sizeof a, .dwFlags = ACTCTX_FLAG_RESOURCE_NAME_VALID};
-    ULONG_PTR cookie;
-    UINT n = GetSystemDirectoryW(shell, MAX_PATH - 20);
-    if (!n || n > MAX_PATH - 20)
-        return;
-    wcscat(shell, L"\\shell32.dll");
-    a.lpSource = shell;
-    a.lpResourceName = MAKEINTRESOURCEW(124);
-    HANDLE h = CreateActCtxW(&a);
-    if (h != INVALID_HANDLE_VALUE)
-        ActivateActCtx(h, &cookie);
-    LoadLibraryW(L"comctl32.dll");
-}
+void board_open(const wchar_t *file) { open_file(file); }
 
-HWND editor_open(const wchar_t *file)
+HWND board_page(HWND parent)
 {
     static const struct { const wchar_t *name, *cursor; WNDPROC proc; } kinds[] = {
         {L"cb2_editor", IDC_ARROW, proc}, {L"cb2_canvas", IDC_CROSS, canvas_proc}, {L"cb2_palette", IDC_ARROW, palette_proc},
         {L"cb2_view3d", IDC_SIZEALL, view3d_proc}, {L"cb2_designs", IDC_ARROW, design_proc}};
     NONCLIENTMETRICSW metrics = {0};
     Picture p = {0, 0, {0}};
-    SetProcessDPIAware();
-    modern_look();
     HDC dc = GetDC(NULL);
     dpi = GetDeviceCaps(dc, LOGPIXELSX);
     ReleaseDC(NULL, dc);
@@ -1023,20 +992,10 @@ HWND editor_open(const wchar_t *file)
         c.lpszClassName = kinds[i].name;
         RegisterClassExW(&c);
     }
-    RECT r = {0, 0, px(1032), px(756)}, desk;
-    AdjustWindowRect(&r, WS_OVERLAPPEDWINDOW, TRUE);
-    SystemParametersInfoW(SPI_GETWORKAREA, 0, &desk, 0);
-    int w = r.right - r.left, h = r.bottom - r.top, desk_w = desk.right - desk.left, desk_h = desk.bottom - desk.top;
-    w = w > desk_w ? desk_w : w;
-    h = h > desk_h ? desk_h : h;
-    if (!CreateWindowExW(0, L"cb2_editor", L"", WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN, desk.left + (desk_w - w) / 2,
-                         desk.top + (desk_h - h) / 2, w, h, NULL, make_menu(), GetModuleHandleW(NULL), NULL))
+    if (!CreateWindowExW(WS_EX_CONTROLPARENT, L"cb2_editor", L"", WS_CHILD | WS_CLIPCHILDREN, 0, 0, 10, 10, parent, NULL,
+                         GetModuleHandleW(NULL), NULL))
         return NULL;
     picture_clear(&p, WHITE);
     start_with(&p);
-    ShowWindow(win, SW_SHOW);
-    SetFocus(canvas);
-    if (file)
-        open_file(file);
     return win;
 }

@@ -1,5 +1,7 @@
-/* The board editor, a program of its own: draw a board for the game or make one from a picture.
- * window.c is what one sees, the others have no windows and are tested by tools/port/boardtest.c. */
+/* The workshop, a program of its own with a page for each part: boards (draw one for the game or make it
+ * from a picture), settings (cb2.ini) and music (the playlist).
+ * shell.c is the window with the tabs; window.c, settings_page.c, music_page.c and port/music_window.c are its
+ * pages. The others have no windows and are tested by tools/port/boardtest.c. */
 #pragma once
 #include "../port/board_file.h"
 #include <stddef.h>
@@ -63,14 +65,34 @@ int picture_export(const Picture *p, const wchar_t *path); /* a PNG, 8 times as 
 /* files.c */
 typedef struct { uint16_t p[DESIGNS][BOARD_POINTS]; } Designs;
 void game_files(void);            /* the outlines and the 32 designs, from the player's disc image */
+int disc_good(const wchar_t *path); /* is this image the US version of the game? */
 extern Designs *designs;          /* NULL: no disc image was found */
 int card_boards(const wchar_t *path, Board *out, int max); /* the boards on a PS1 memory card; -1 = no card */
 
 /* preview.c: the board in 3D; turn and tilt in radians */
 void preview_draw(const Picture *p, uint32_t *out, int w, int h, double turn, double tilt, uint32_t behind);
 
-/* window.c */
 #ifdef _WINDEF_
-HWND editor_open(const wchar_t *file);
-int editor_message(MSG *m); /* 1 = it was a key of the editor */
+/* shell.c */
+enum { BOARDS, SETTINGS_PAGE, MUSIC, PAGES };
+extern HWND frame;
+HWND workshop_open(const wchar_t *file); /* a board to begin with, or NULL */
+int workshop_message(MSG *m);            /* 1 = it was a key of the window */
+void workshop_page(int n);               /* look at this one */
+void workshop_title(const wchar_t *board);
+
+/* window.c: the page of the boards */
+HWND board_page(HWND parent);
+HMENU board_menu(void);
+void board_open(const wchar_t *file);
+int board_message(MSG *m);
+int board_may_go(void);                  /* asks about a board that is not saved */
+
+/* settings_page.c */
+HWND settings_page(HWND parent);
+void settings_page_show(void);           /* with what is in cb2.ini now */
+
+/* music_page.c: the sound for the page of port/music_window.c */
+HWND music_page(HWND parent);
+void music_page_disc(void);              /* another disc image was chosen */
 #endif

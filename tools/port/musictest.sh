@@ -11,6 +11,6 @@ fi
 D=build/musictest
 mkdir -p $D
 rm -f $D/playlist.m3u8
-$CC -O2 -Wall -Wextra -Iport tools/port/musictest.c port/music.c port/music_window.c -o $D/musictest.exe -lgdi32 -luser32
+$CC -O2 -Wall -Wextra -Iport tools/port/musictest.c port/music.c port/music_window.c port/settings.c -o $D/musictest.exe -lgdi32 -luser32
 cd $D
 ./musictest.exe "$@"
