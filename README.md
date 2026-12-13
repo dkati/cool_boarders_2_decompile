@@ -45,13 +45,38 @@ This repository contains **no game data**. You need your own copy of the game.
 
 <a name="keyboard"></a>
 <details>
-<summary><b>Keyboard</b></summary>
+<summary><b>Keyboard and controllers</b></summary>
 
-Arrows = d-pad, Z = cross, X = circle, A = square, S = triangle, Enter = Start,
-Space = Select, Q/W = L1/R1, 1/2 = L2/R2. Alt+F4 = quit.
-Hold Tab = fast forward (PlayStation controllers: touchpad button; others: right stick button).
-F5 = modern or PS1 graphics, F6 = smooth textures, F7 = screen effect, F8 = widescreen, F11 = full screen. If a controller's buttons are mixed up,
-change their numbers in `controller.txt`.
+**Playing**
+
+| Key | PS1 button |
+| --- | --- |
+| Arrows | D-pad |
+| Z | Cross |
+| X | Circle |
+| A | Square |
+| S | Triangle |
+| Q / W | L1 / R1 |
+| 1 / 2 | L2 / R2 |
+| Enter | Start |
+| Space | Select |
+
+**Game window**
+
+| Key | What it does |
+| --- | --- |
+| Tab (hold) | Fast forward |
+| F5 | Modern or PS1 graphics |
+| F6 | Smooth textures |
+| F7 | Screen effect |
+| F8 | Widescreen |
+| F11 | Full screen |
+| Alt+F4 | Quit |
+
+**Controllers**
+
+- Fast forward: hold the touchpad button (PlayStation) or the right stick button (others).
+- Buttons mixed up? Change their numbers in `controller.txt`.
 
 </details>
 
