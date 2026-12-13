@@ -26,6 +26,7 @@ Fixed, and played in free ride: it starts, and the arrow over the rider works. T
 - [ ] Intro movie and the ending's movie: picture and sound
 - [ ] Music and sound effects in the menus and in a race, also after several races
 - [ ] Controller and keyboard
+- [ ] Esc does nothing; Alt+F4 and the X of the window close the game, also in full screen (Alt+F4)
 - [ ] Loading times with `skip_loading` false and true
 - [ ] Memory card: save, load, format, the message without a card, automatic saving; no hang at "checking the card"
 
@@ -219,7 +220,6 @@ Records (a best time, trick or total on a course, big air, half pipe):
 
 - [ ] Holding the touchpad button (PS5, by cable and by Bluetooth), the right stick's button (Xbox) or Tab: menus, races and
   movies go about three times faster, and at the normal speed again at once when let go
-- [ ] All sound keeps its speed and height: music, effects and voices. Nothing hangs or goes on for too long afterwards
 - [ ] In a movie the sound jumps ahead about four times a second and stays with the picture
 - [ ] The race clock runs faster too, so a record made with it is as hard or harder, not easier
 - [ ] Held while the window is moved: nothing stays fast

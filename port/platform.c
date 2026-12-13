@@ -1,7 +1,7 @@
 /* Platform layer (Windows): window, picture, keyboard, frame timing.
  *
  * Keys: arrows = d-pad, Z = cross, X = circle, A = square, S = triangle,
- *       Enter = start, Space = select, Q/W = L1/R1, 1/2 = L2/R2, Esc = quit,
+ *       Enter = start, Space = select, Q/W = L1/R1, 1/2 = L2/R2,
  *       F5 = PS1 or modern graphics, F6 = smooth textures, F7 = screen effect, F8 = wide picture,
  *       F11 = full screen.
  * Environment: CB2_HEADLESS=1 (no window), CB2_FAST=1 (no 60 fps limit),
@@ -103,8 +103,6 @@ static LRESULT CALLBACK wndproc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
     case WM_DESTROY:
         ExitProcess(0);
     case WM_KEYDOWN:
-        if (wp == VK_ESCAPE)
-            ExitProcess(0);
         if (lp & 1 << 30) /* held down */
             break;
         if (wp == VK_F11) {

@@ -65,7 +65,7 @@ New things:
 ### Keyboard
 
 Arrows = d-pad, Z = cross, X = circle, A = square, S = triangle, Enter = Start,
-Space = Select, Q/W = L1/R1, 1/2 = L2/R2, Esc = quit. Hold Tab = fast forward.
+Space = Select, Q/W = L1/R1, 1/2 = L2/R2. Hold Tab = fast forward. Alt+F4 = quit.
 F5 = modern or PS1 graphics, F6 = smooth textures, F7 = screen effect, F8 = widescreen, F11 = full screen. If a controller's buttons are mixed up,
 change their numbers in `controller.txt`.
 

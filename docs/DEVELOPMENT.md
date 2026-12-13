@@ -56,7 +56,7 @@ generated files are compiled with warnings off. Things to know when a warning or
   GCC program.
 
 Keys: arrows = d-pad, Z = cross, X = circle, A = square, S = triangle,
-Enter = Start (also skips the intro movie), Space = Select, Q/W = L1/R1, 1/2 = L2/R2, Esc = quit.
+Enter = Start (also skips the intro movie), Space = Select, Q/W = L1/R1, 1/2 = L2/R2. Alt+F4 = quit.
 Game controllers work too (d-pad or left stick; PS4/PS5 pads as labelled, Xbox pads with A = cross).
 Keyboard and controller work at the same time; the window title names the one pressed last.
 Controllers can be plugged in while the game runs.
