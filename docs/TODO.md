@@ -5,3 +5,4 @@
 - [ ] save-load state
 - [ ] workshop -> In settings, add a checkbox for 'Unlock all boards'. 
 - [ ] workshop -> also add an explaining text how to unlock all the riders and boards
+- [ ] boss' skeleton clothes
