@@ -54,8 +54,7 @@ New things:
 - ❌ **10.** More boards and board types
 - ❌ **11.** New tricks
 - ❌ **12.** More NPCs and players
-- 🟡 **13.** Two-player mode. Done: on one PC, with a split screen. Left: playing it, then online play in place of the
-  PS1's link cable
+- ❌ **13.** Online play for two, in place of the PS1's link cable (two players on one PC is written, see above)
 - ❌ **14.** Course builder (maybe)
 
 ### Keyboard
