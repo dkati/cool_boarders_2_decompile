@@ -2,7 +2,8 @@
  *
  * Keys: arrows = d-pad, Z = cross, X = circle, A = square, S = triangle,
  *       Enter = start, Space = select, Q/W = L1/R1, 1/2 = L2/R2, Esc = quit,
- *       F5 = PS1 or modern graphics, F6 = smooth textures, F7 = screen effect, F8 = wide picture, F11 = full screen.
+ *       F5 = PS1 or modern graphics, F6 = smooth textures, F7 = screen effect, F8 = wide picture,
+ *       F9 = music window, F11 = full screen.
  * Environment: CB2_HEADLESS=1 (no window), CB2_FAST=1 (no 60 fps limit),
  *       CB2_FRAMES=n (stop after n frames), CB2_SHOT=n[,n...] (save frame n as
  *       build/port/shot_n.bmp), CB2_WAV=file (sound.c). */
@@ -11,6 +12,7 @@
 #include "vars.h"
 #include "video.h"
 #include "controller.h"
+#include "music.h"
 #include <stdio.h>
 void rt_dump_ram(FILE *f);
 #include <stdio.h>
@@ -27,6 +29,7 @@ extern int rt_pad2;
 void (*rt_exit_hook)(void); /* set by tools/port/cover.c */
 static volatile unsigned frames;
 static int headless, fast;
+static volatile int standing; /* the window is being moved or the music window is open: no frames */
 static HWND wnd;
 extern int port_extra_width; /* libgte.c */
 static int direct3d; /* the picture goes through video.c, else through GDI */
@@ -41,7 +44,7 @@ static DWORD WINAPI watchdog(LPVOID arg)
     (void)arg;
     for (;;) {
         Sleep(1000);
-        if (frames == last) {
+        if (frames == last && !standing) {
             if (++still == 5) {
                 fprintf(stderr, "watchdog: no frame for 5 seconds (frame %u)\n", frames);
                 rt_dump_trace();
@@ -115,6 +118,16 @@ static LRESULT CALLBACK wndproc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
             next_choice(&opt_effect, 3);
         if (wp == VK_F8 && direct3d)
             next_choice(&opt_wide, 2);
+        if (wp == VK_F9)
+            music_window_open(h);
+        break;
+    case WM_ENTERSIZEMOVE: /* Windows keeps the thread until the mouse button is up */
+    case WM_ENTERMENULOOP:
+        standing++;
+        break;
+    case WM_EXITSIZEMOVE:
+    case WM_EXITMENULOOP:
+        standing--;
         break;
     case WM_SETCURSOR:
         if (!opt_fullscreen || LOWORD(lp) != HTCLIENT)
@@ -374,6 +387,10 @@ void plat_frame(void)
             TranslateMessage(&m);
             DispatchMessageA(&m);
         }
+        standing++;
+        if (music_window_wait())
+            QueryPerformanceCounter(&next);
+        standing--;
         if (direct3d && !IsIconic(wnd)) {
             RECT rc;
             GetClientRect(wnd, &rc);

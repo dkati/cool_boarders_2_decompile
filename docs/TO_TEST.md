@@ -106,3 +106,18 @@ The menus and the race:
 - [ ] Widescreen: side by side each view goes on to its own side with its rider in the middle; one above the other
   both are wide; nothing of one view is in the other
 - [ ] Speed: as smooth as with one player
+
+## Music window, extra clothes (2026-12-13)
+
+The reading of music files and the window were tried on their own, never in the game.
+
+- [ ] F9 opens the window, also in full screen, in a menu and in a race; the game stands still and goes on afterwards
+- [ ] Add songs, drop files, order, ticks, Remove, Listen and Stop; everything is still there after a restart
+- [ ] In a race the list plays, one song after the other; the next race has the next song; shuffle
+- [ ] A second try soon after the start goes on with the same song
+- [ ] Pause and go on: the song goes on where it was; it fades out at the end of a race
+- [ ] Your songs and the game's are about as loud; the music volume in the options works for both
+- [ ] Without "Play this list in races" the music is the game's, as before, also when it is switched off during a race
+- [ ] In the menus (with that tick): the list plays there; trying a race's music in the menu plays that music
+- [ ] Moving the game's window for longer than 5 seconds does not end the game (it did before)
+- [ ] `extra_clothes=true`: the extra clothes can be chosen without the code, and are seen in the race

@@ -39,6 +39,8 @@ worked on yet) and generated files are compiled with warnings off. Things to kno
 - The picture: `port/gpu.c` is the PS1's GPU in software and always runs; `port/video.c` draws the same primitives with
   Direct3D 11 in high resolution. `sh tools/port/videotest.sh` compares the two without starting the game (they must
   agree at the PS1's size) and saves sample pictures in `build/videotest/`
+- `sh tools/port/musictest.sh FILES...` plays music files through the playlist's code without the game and makes a
+  picture of its window (`build/musictest/window.bmp`); `... 64 FILES...` with the 64-bit program's compiler
 - `sh tools/port/gtetest.sh 20000` compares the library functions with the PS1's, `... 20000 64` those of the
   GCC program.
 
@@ -74,6 +76,7 @@ Static recompilation, with hand-written C replacing it over time:
    - disc: files, music and movies are read straight from the disc image
    - controllers, window and sound output: Windows functions
    - sound: voices, CD music and movie sound, mixed in `port/sound.c`
+   - the player's playlist in place of the CD music: `port/music.c`, its window: `port/music_window.c`
    - the library functions listed in `port/native.txt` (`LoadImage`, `DrawOTag`, `CdRead`, `VSync`,
      `strlen`, ...): ordinary C functions that use the pieces above
 3. **Swap-in**: every function in `src/`, including those inside `#ifdef NON_MATCHING`, replaces its

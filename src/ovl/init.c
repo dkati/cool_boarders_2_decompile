@@ -7,6 +7,7 @@ extern char *g_InitFileNames[324]; /* names of the disc files (File_InitTable) *
 
 #ifdef PORT
 int port_skip_uep_systems(void); /* port/disc.c */
+int port_extra_clothes(void);
 int port_skip_sony_presents(void);
 #endif
 void Warning_Show(void);
@@ -127,7 +128,11 @@ void Setup_SetDefaults(void) {
     g_SetupBlock.ridersOpen = 0xF;
     g_SetupBlock.handicap = 0;
     g_SetupBlock.ghost = 0;
+#ifdef PORT
+    g_SetupBlock.extraClothes = port_extra_clothes(); /* cb2.ini */
+#else
     g_SetupBlock.extraClothes = 0;
+#endif
     g_SetupBlock.hardMode = 0;
     g_SetupBlock.mirrorMode = 0;
     g_SetupBlock.noRecords = 0;

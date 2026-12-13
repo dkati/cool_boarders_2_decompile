@@ -11,6 +11,7 @@
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include "music.h"
 
 enum { RATE = 44100, VOICES = 24, MEMORY = 0x80000, RAW = 2352, PER_SECTOR = RAW / 4 };
 
@@ -179,6 +180,38 @@ static int read_sector(u32 lba, void *out)
     return 0;
 }
 
+/* for the playlist (music.c): track 1 is the game's data */
+int sound_has_track(int track)
+{
+    return track > 1 && track <= track_count;
+}
+
+int sound_read_track(int track, u32 sector, void *out)
+{
+    int good = 0;
+    EnterCriticalSection(&lock);
+    if (sound_has_track(track) && sector < tracks[track - 1].count)
+        good = read_sector(tracks[track - 1].start + sector, out);
+    LeaveCriticalSection(&lock);
+    return good;
+}
+
+static int track_at(u32 lba)
+{
+    for (int i = 0; i < track_count; i++)
+        if (lba >= tracks[i].start && lba - tracks[i].start < tracks[i].count)
+            return i + 1;
+    return 0;
+}
+
+/* The playlist plays in place of a track. The game is told that the drive stays at one place in it
+   (own_lba), so for the game the track never ends; a pause goes on from that place. */
+static int own_music;
+static u32 own_lba, asked_lba;
+static u32 own_heard; /* samples */
+static int own_changed;
+static int hold;      /* the playlist's window is open */
+
 static void music_sample(s32 *left, s32 *right)
 {
     static const u8 sync[4] = {0, 255, 255, 255};
@@ -186,6 +219,11 @@ static void music_sample(s32 *left, s32 *right)
         return;
     if (music_delay) {
         music_delay--;
+        return;
+    }
+    if (own_music) {
+        own_heard++;
+        own_music = music_next(left, right); /* 0 = none can be played: then the disc's */
         return;
     }
     if (music_pos == PER_SECTOR) {
@@ -203,7 +241,18 @@ static void music_sample(s32 *left, s32 *right)
 /* for cdrom.c */
 void sound_music_play(u32 lba, double delay)
 {
+    int track = track_at(lba), own = music_takes(track);
     EnterCriticalSection(&lock);
+    if (own) { /* a song that was only just begun goes on, at a race's second try for example */
+        int go_on = !own_changed && own_heard && (lba == own_lba || own_heard < 20 * RATE);
+        music_start(go_on);
+        if (!go_on)
+            own_heard = 0;
+        own_changed = 0;
+        own_lba = tracks[track - 1].start + 200;
+    }
+    own_music = own;
+    asked_lba = lba;
     music_on = 1;
     music_lba = lba;
     music_pos = PER_SECTOR;
@@ -222,9 +271,29 @@ int sound_music_playing(u32 *lba) /* 0 = no, 1 = yes, 2 = the drive is still loo
 {
     EnterCriticalSection(&lock);
     int state = !music_on ? 0 : music_delay ? 2 : 1;
-    *lba = music_lba;
+    *lba = own_music ? own_lba : music_lba;
     LeaveCriticalSection(&lock);
     return state;
+}
+
+/* The window of the playlist is open: the game stands still and so do its sounds */
+void sound_hold(int on)
+{
+    EnterCriticalSection(&lock);
+    hold = on;
+    LeaveCriticalSection(&lock);
+}
+
+/* It has been closed, and the list is another one or songs have been tried: begin again */
+void sound_list_changed(void)
+{
+    EnterCriticalSection(&lock);
+    int on = music_on, was_own = own_music;
+    u32 lba = asked_lba;
+    own_changed = 1;
+    LeaveCriticalSection(&lock);
+    if (on && (was_own || music_takes(track_at(lba))))
+        sound_music_play(lba, 0);
 }
 
 void sound_cd_volume(s32 left, s32 right)
@@ -306,6 +375,13 @@ static void mix(s16 *out, int count)
     EnterCriticalSection(&lock);
     while (count--) {
         s32 left = 0, right = 0;
+        if (hold) { /* only the song that the player tries */
+            if (music_previewing())
+                music_next(&left, &right);
+            *out++ = (s16)clamp16(left);
+            *out++ = (s16)clamp16(right);
+            continue;
+        }
         music_sample(&left, &right);
         movie_sample(&left, &right);
         left = clamp16(left * mix_left / 0x80);
@@ -364,6 +440,7 @@ void sound_init(int silent)
 {
     InitializeCriticalSection(&lock);
     init_curve();
+    music_init();
     device = !silent;
     if (!silent)
         CreateThread(NULL, 0, player, NULL, 0, NULL);

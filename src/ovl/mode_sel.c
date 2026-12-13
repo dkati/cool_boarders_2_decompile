@@ -48,6 +48,7 @@ extern void GsSwapDispBuff();
 extern void GsClearOt();
 #ifdef PORT
 int port_skip_intro(void); /* port/disc.c */
+int port_extra_clothes(void);
 #endif
 void Movie_PlayNumber(s32 i);
 void Menu_Init(DrawTable *ot);
@@ -208,6 +209,11 @@ s16 ovl_mode_sel_entry(GameState *state) {
     g_Setup->hardMode = 0;
     g_Setup->mirrorMode = 0;
     g_Setup->noRecords = 0;
+#ifdef PORT
+    if (port_extra_clothes()) { /* cb2.ini */
+        g_Setup->extraClothes = 1;
+    }
+#endif
 
     do {
         how = 0;

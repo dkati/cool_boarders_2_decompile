@@ -13,6 +13,7 @@ void sound_set_tracks(wchar_t *const *paths, int count); /* sound.c */
 int cd_read_file(const char *name, u8 *out, u32 max); /* size, or -1 */
 
 #include "video.h"
+#include "music.h"
 #define INI L"cb2.ini"
 #define DEFAULT_IMAGE L"original_rom\\Cool Boarders 2 (Track 01).bin"
 enum { EXE_SIZE = 266240, PATH_MAX_ = 1024 };
@@ -186,7 +187,8 @@ static const char *ini_value(char *line, const char *name)
 }
 
 extern int skip_loading; /* cdrom.c */
-static int skip_intro, skip_uep_systems, skip_sony_presents;
+static int skip_intro, skip_uep_systems, skip_sony_presents, extra_clothes;
+int port_extra_clothes(void) { return extra_clothes; }      /* for src/ovl/init.c and mode_sel.c */
 int port_skip_intro(void) { return skip_intro; }             /* for src/ovl/mode_sel.c */
 int port_skip_uep_systems(void) { return skip_uep_systems; } /* for src/ovl/init.c */
 int port_skip_sony_presents(void) { return skip_sony_presents; }
@@ -201,6 +203,10 @@ static struct { const char *name; int *value; const char *choices; int in_ini; }
     {"screen_effect", &opt_effect, "none,scanlines,crt", 0},
     {"widescreen", &opt_wide, YES_NO, 0},
     {"fullscreen", &opt_fullscreen, YES_NO, 0},
+    {"playlist", &opt_playlist, YES_NO, 0},
+    {"playlist_in_menus", &opt_playlist_menus, YES_NO, 0},
+    {"playlist_shuffle", &opt_playlist_mix, YES_NO, 0},
+    {"extra_clothes", &extra_clothes, YES_NO, 0},
     {"skip_loading", &skip_loading, YES_NO, 0},
     {"skip_intro", &skip_intro, YES_NO, 0},
     {"skip_uep_systems", &skip_uep_systems, YES_NO, 0},
@@ -237,8 +243,8 @@ static void write_setting(FILE *f, int setting)
     fprintf(f, "%s=%.*s\n", settings[setting].name, (int)strcspn(c, ","), c);
 }
 
-/* A setting was changed with a key: change its line too */
-void setting_changed(const int *value)
+/* A setting was changed with a key or in a window: change its line too */
+static void change_line(const int *value)
 {
     static char text[16384];
     char line[PATH_MAX_ * 3];
@@ -266,6 +272,14 @@ void setting_changed(const int *value)
         p += len + (p[len] == '\n');
     }
     fclose(f);
+}
+
+void setting_changed(const int *value)
+{
+    static SRWLOCK lock = SRWLOCK_INIT; /* the playlist's window has a thread of its own */
+    AcquireSRWLockExclusive(&lock);
+    change_line(value);
+    ReleaseSRWLockExclusive(&lock);
 }
 
 /* Add the settings that are not in the file, so that the player can see what can be set */

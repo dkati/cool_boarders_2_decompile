@@ -19,6 +19,8 @@ This repository contains **no game data**. You need your own copy of the game.
   playing; the left stick works as the d-pad
 - 🟡 Two players on one PC with a split screen, also in widescreen: with two controllers, or one on the keyboard
   ([how](#two-players)). Written, not played yet
+- 🟡 Your own music in a playlist together with the game's songs ([how](#your-own-music)). Written, not played yet
+- 🟡 Extra clothes without the cheat code (`extra_clothes` in `cb2.ini`). Written, not played yet
 - ✅ Saves in `saves/card1.mcd`, a memory card file that emulators can read
 - ✅ Window of any size, or full screen (F11)
 - ✅ Sharper picture: drawn by the graphics card at the window's resolution; the PS1 look is one key away (F5)
@@ -47,9 +49,7 @@ The PS1's board editor is in none of these: see 9.
 New things:
 
 - ❌ **5.** 60 fps
-- ❌ **6.** Extra clothes for some riders, without the cheat code
 - ❌ **7.** All NPCs playable
-- ❌ **8.** Music from your own MP3 files
 - ❌ **9.** Board editor as a program of its own, with picture import and export to the game
 - ❌ **10.** More boards and board types
 - ❌ **11.** New tricks
@@ -61,7 +61,7 @@ New things:
 
 Arrows = d-pad, Z = cross, X = circle, A = square, S = triangle, Enter = Start,
 Space = Select, Q/W = L1/R1, 1/2 = L2/R2, Esc = quit.
-F5 = modern or PS1 graphics, F6 = smooth textures, F7 = screen effect, F8 = widescreen, F11 = full screen. If a controller's buttons are mixed up,
+F5 = modern or PS1 graphics, F6 = smooth textures, F7 = screen effect, F8 = widescreen, F9 = music, F11 = full screen. If a controller's buttons are mixed up,
 change their numbers in `controller.txt`.
 
 ### Two players
@@ -69,6 +69,14 @@ change their numbers in `controller.txt`.
 Connect a controller and choose the two-player mode in the menu. With two controllers each player has one, and
 player 1 can use the keyboard too. With one controller, player 1 plays on the keyboard and player 2 with the
 controller. The window's title says who has what. Select puts the two views side by side or one above the other.
+
+### Your own music
+
+Press F9 for the music window; the game waits while it is open. "Add songs..." picks music files (MP3, M4A, WMA, FLAC,
+WAV), or drop them on the window. The game's own songs are in the list too. Only ticked songs are played, in the list's
+order or shuffled, and they replace the music chosen in the game's menu as long as "Play this list in races" is ticked.
+Without that tick everything is as on the PS1. The short tunes at a finish, for records and in the ending always stay.
+The list is kept in `playlist.m3u8`; your music files stay where they are.
 
 ### Custom settings (`cb2.ini`)
 
@@ -85,6 +93,10 @@ with a text editor and restart the game.
 | `screen_effect` | `none` / `scanlines` / `crt` | `none` | `scanlines`: dark lines as on an old television; `crt`: also its bent glass and coloured dots. F7 changes it |
 | `widescreen` | `true` / `false` | `true` | For `modern`: in a window wider than 4:3 (or full screen), races show more of the course on the left and right, up to 16:9. F8 changes it |
 | `fullscreen` | `true` / `false` | `false` | F11 changes it |
+| `playlist` | `true` / `false` | `false` | `true`: races play your list of songs. This and the next two are in the music window (F9) |
+| `playlist_in_menus` | `true` / `false` | `false` | `true`: the main menus play it too |
+| `playlist_shuffle` | `true` / `false` | `false` | `true`: in a random order |
+| `extra_clothes` | `true` / `false` | `false` | `true`: the extra clothes are open from the start, as after the cheat code. Some riders have them, and not in competition |
 | `skip_loading` | `true` / `false` | `false` | `true`: no waiting for the disc. `false`: the loading screens stay about as long as on a PS1, so you can read the tricks on them |
 | `skip_intro` | `true` / `false` | `false` | `true`: no snowboard video before the title screen |
 | `skip_uep_systems` | `true` / `false` | `false` | `true`: no UEP Systems logo at the start |
