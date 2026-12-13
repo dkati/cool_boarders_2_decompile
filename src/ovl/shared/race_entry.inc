@@ -18,6 +18,9 @@
 #else
 #define RACE_RUN g_GhostRun2
 #endif
+#ifdef PORT
+void port_rival_set(s32 player, s32 rival); /* port/rivals.c */
+#endif
 
 extern u8 *g_Progress;
 extern s16 *RACE_NAMES;
@@ -120,6 +123,9 @@ s32 RACE_ENTRY(GameState *state) {
     g_SetupBlock.music = keep;
 #ifdef OVL_FREE
     if (demo == 1 || demo < 0) {
+#ifdef PORT
+        port_rival_set(0, 0);
+#endif
         g_SetupBlock.sel[0].v[0] = 0;
         g_SetupBlock.sel[0].v[1] = 0;
         g_SetupBlock.sel[0].v[4] = 0;

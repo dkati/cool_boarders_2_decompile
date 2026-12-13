@@ -21,6 +21,10 @@ typedef struct { u8 b[0x1E]; } BoardKindBytes;
 typedef struct { char *s[4]; } BoardNumberTexts;
 typedef struct { u8 b[8]; } RowColourBytes;
 
+#ifdef PORT
+s32 port_rival_look(s32 who);
+#endif
+
 #ifdef NON_MATCHING
 /* One row of the stage results: rank, rider name plate, board kind and
    number, then (unless `tw` > 0 shifts the total left) the 1st and 2nd
@@ -40,6 +44,9 @@ void *Contest_DrawRow(u_long *ot, void *p, s32 x, s32 y, s32 rank, s16 *e, s32 w
     *(BoardKindBytes *)kinds = *(BoardKindBytes *)g_ContestBoardKinds;
     *(BoardNumberTexts *)nums = *(BoardNumberTexts *)g_ContestBoardNumbers;
     *(RowColourBytes *)rgb = *(RowColourBytes *)g_ContestRowColours;
+#ifdef PORT /* port/rivals.c: a rival has the place of the player's rider */
+    who = port_rival_look(who);
+#endif
     nm = names + who * 10;
     p = Number_Draw(ot, p, g_ContestDigits, 0x733E, x + 0x1C, y, rank + 1, rgb + 4);
     p = Draw_Sprite(ot, p, x - (*(s16 *)(nm + 2) / 2 - 0x48), y, nm, 0x80);

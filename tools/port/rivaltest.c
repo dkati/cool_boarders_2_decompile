@@ -1,0 +1,150 @@
+/* Test of the rivals as riders to choose (port/rivals.c), without the game: sh tools/port/rivaltest.sh.
+ * Reads the disc's files from the folder disc. */
+#include "../../port/rivals.c"
+#include <stdio.h>
+
+/* in place of gpu.c and cdrom.c */
+static u16 vram[512][1024];
+void gpu_load(int x, int y, int w, int h, const u16 *p)
+{
+    for (int i = 0; i < h; i++)
+        memcpy(&vram[y + i][x], p + i * w, (size_t)w * 2);
+}
+void gpu_store(int x, int y, int w, int h, u16 *p)
+{
+    for (int i = 0; i < h; i++)
+        memcpy(p + i * w, &vram[y + i][x], (size_t)w * 2);
+}
+int cd_read_file(const char *name, u8 *out, u32 max)
+{
+    char path[200] = "disc";
+    snprintf(path + 4, sizeof path - 4, "%.*s", (int)strlen(name) - 2, name);
+    for (char *c = path; *c; c++)
+        *c = *c == '\\' ? '/' : *c;
+    FILE *f = fopen(path, "rb");
+    if (!f)
+        return -1;
+    int n = (int)fread(out, 1, max, f), more = fgetc(f) != EOF;
+    fclose(f);
+    return more ? -1 : n;
+}
+
+static int wrong;
+#define CHECK(what) do { if (!(what)) { wrong++; printf("wrong: %s (line %d)\n", #what, __LINE__); } } while (0)
+
+static u8 file[0x100000];
+static int read(const char *name) { return cd_read_file(name, file, sizeof file); }
+
+/* Every packet of a model: lengths, codes, and pictures only at the rider's place; those of the board are
+ * boards triangles */
+static void check_model(const u8 *m, int page, int line, int boards)
+{
+    const u8 *t = m + 16;
+    int total = 0, others = 0;
+    CHECK(word(m) == 0x42 && word(m + 12) == 12);
+    for (int i = 0; i < 12; i++) {
+        CHECK(word(t) >= 1 && word(t) <= 16);
+        for (u32 g = 0; g < word(t); g++) {
+            const u8 *p = m + word(t + 4 + 4 * g) + 4;
+            const Face *f = &faces[word(p - 4) >> 16 & 7];
+            int n = (int)(word(p - 4) & 0xFFFF), size = 2 * f->size + 8 * f->corners;
+            CHECK(n > 0 && p + n * size <= m + MODEL_SIZE);
+            for (int j = 0; j < 2 * n; j++) {
+                const u8 *q = p + j / 2 * size + j % 2 * f->size;
+                int at = half(q + 14 + f->step) & 31, cy = half(q + 14) >> 6;
+                total++;
+                CHECK(q[3] == f->size / 4 - 1 && (q[7] & ~3) == f->code);
+                if (at != page || (cy != line && cy != line + 1)) {
+                    others += f->corners - 2;
+                    CHECK(i == BOARD_PART);
+                }
+            }
+        }
+        t += 4 + 4 * word(t);
+    }
+    CHECK(total > 400);
+    CHECK(others == 2 * boards);
+}
+
+static void check_menu(const u8 *m)
+{
+    int total = 0;
+    CHECK(word(m) == 0x41 && word(m + 4) == 1 && word(m + 8) == 13);
+    for (int i = 0; i < 13; i++) {
+        u32 in[7];
+        memcpy(in, m + 12 + 28 * i, 28);
+        CHECK(in[5] >= 12 && in[0] % 4 == 0 && in[2] % 4 == 0 && in[4] % 4 == 0);
+        for (u32 j = 0; j < in[5]; j++) {
+            const u8 *p = (const u8 *)(uptr)in[4] + 28 * j;
+            CHECK(word(p) == 0x34000609 && (half(p + 10) & 0x1FF) == 8);
+            for (int k = 0; k < 3; k++)
+                CHECK(half(p + 16 + 4 * k) < in[3] && half(p + 18 + 4 * k) < in[1]);
+        }
+        for (u32 j = 0; j < in[1]; j++) {
+            const u8 *v = (const u8 *)(uptr)in[0] + 8 * j, *n = (const u8 *)(uptr)in[2] + 8 * j;
+            s32 len = 0;
+            for (int k = 0; k < 3; k++)
+                len += (s16)half(n + 2 * k) * (s16)half(n + 2 * k);
+            CHECK(len == 0 || (len > 4080 * 4080 && len < 4110 * 4110));
+            CHECK((s16)half(v) > -900 && (s16)half(v) < 900 && (s16)half(v + 2) > -500 && (s16)half(v + 2) < 3300);
+        }
+        total += (int)in[5];
+    }
+    CHECK(total > 200);
+}
+
+int main(void)
+{
+    static const struct { const char *path; int player, boards; } models[] = {
+        {"\\DATA\\CHR\\FR\\1P\\FRM1.PMD;1", 0, 40},  {"\\DATA\\CHR\\FR\\2P\\FRM1.PMD;1", 1, 40},
+        {"\\DATA\\CHR\\FR\\1P\\FRM2.PMD;1", 0, 48},  {"\\DATA\\CHR\\VS\\2P\\VSM2.PMD;1", 1, 48},
+        {"\\DATA\\CHR\\VS\\1P\\VSFM1.PMD;1", 0, 48}, {"\\DATA\\CHR\\FR\\2P\\FRFM1.PMD;1", 1, 48},
+    };
+    static u8 menu[0x100000];
+    static const int line_of[3] = {9, 18, 27}; /* words of TITLE/CHR.DAT: the models of Yaggi, Jin, Cindy */
+    CHECK(cd_read_file("\\TITLE\\CHR.DAT;1", menu, sizeof menu) > 0);
+    CHECK(port_rival_names(0x3C0, 0x140, 0x300, 0x1D0) == 1);
+    CHECK(port_rival_model(0, file) == file && port_rival_skills(0) == NULL && port_rival_look(4) == 4);
+
+    for (int r = FIRST; r <= LAST; r++) {
+        int me = port_rival_base(r);
+        u8 *base = menu + 4 * word(menu + 4 * line_of[me]);
+        for (int i = 0; i < 13; i++)
+            for (int j = 0; j <= 16; j += 8) { /* as GsMapModelingData */
+                u32 v = word(base + 12 + 28 * i + j) + (u32)(uptr)(base + 12);
+                memcpy(base + 12 + 28 * i + j, &v, 4);
+            }
+        port_rival_set(0, r);
+        port_rival_set(1, r);
+        CHECK(port_rival(0) == r && port_rival_skills(1) != NULL);
+        CHECK(port_rival_look(me) == r && port_rival_look(r) == me && port_rival_look(7) == 7);
+
+        u8 *m = port_rival_show(r, base);
+        CHECK(m != NULL);
+        if (m)
+            check_menu(m);
+        port_rival_portrait(r);
+        for (int i = 0; i < 6; i++) {
+            CHECK(read(models[i].path) > 0);
+            m = port_rival_model(models[i].player, file);
+            CHECK(m != file);
+            check_model(m, 9, models[i].player ? 0x1F4 : 0x1ED, models[i].boards);
+        }
+
+        char pack[] = "\\DATA\\CHR\\PLAYER0.DAT;1";
+        s32 list[9] = {0}, was;
+        pack[16] = (char)('0' + me);
+        CHECK(read(pack) > 0);
+        for (int i = 1; i < 9; i++)
+            list[i] = (s32)(uptr)(file + 4 * word(file + 4 * i));
+        was = list[8];
+        port_rival_racers(list);
+        CHECK(list[8] == was);
+        check_model(rt_ptr((u32)list[me + 1], 4), skin_x[r] / 64, skin_colours[r], 24);
+        CHECK(word(rt_ptr((u32)list[r + 1], 4)) == 0x42);
+    }
+    port_rival_set(0, 7);
+    CHECK(port_rival(0) == 0);
+    printf("%d wrong\n", wrong);
+    return wrong != 0;
+}

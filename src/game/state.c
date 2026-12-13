@@ -88,6 +88,12 @@ s32 State_GoRaceMenu(GameState *state, s16 arg1) {
 }
 
 /* Init game mode 13: load its files, picked by g_SetupBlock[0] and the 3 choices */
+#ifdef PORT
+#define RIDER_LOOK(who) port_rival_look(who)
+#else
+#define RIDER_LOOK(who) (who)
+#endif
+
 s32 State_GoEnding(GameState *state, s16 *choice) {
     FileIds8 a = g_EndingFilesA;
     FileIds8 b = g_EndingFilesB;
@@ -102,9 +108,9 @@ s32 State_GoEnding(GameState *state, s16 *choice) {
     File_Read(0x6E, 0, NULL, 0x104);
     File_Read(0x6F, 0, &state->file, 1);
     File_Read(a.v[g_SetupBlock.sel[0].v[0]], 0, &state->files[0], 1);
-    File_Read(b.v[choice[0]], 0, &state->files[1], 1);
-    File_Read(c.v[choice[1]], 0, &state->files[2], 1);
-    File_Read(d.v[choice[2]], 0, &state->files[3], 1);
+    File_Read(b.v[RIDER_LOOK(choice[0])], 0, &state->files[1], 1);
+    File_Read(c.v[RIDER_LOOK(choice[1])], 0, &state->files[2], 1);
+    File_Read(d.v[RIDER_LOOK(choice[2])], 0, &state->files[3], 1);
     File_Read(0x3E, 0, &state->files[4], 1);
     File_Read(0x3F, 0, &state->files[5], 1);
     return 6;
@@ -129,6 +135,9 @@ s32 State_GoRace(GameState *state, s32 arg1) {
     s32 i;
 
     if (g_SetupBlock.mode == 6) {
+#ifdef PORT
+        port_rival_set(0, 0);
+#endif
         g_SetupBlock.sel[0].v[0] = 0;
         g_SetupBlock.sel[0].v[1] = 0;
         g_SetupBlock.sel[0].v[2] = 0;
@@ -267,11 +276,18 @@ s32 State_SetUpRace(GameState *state, s32 arg1) {
             switch (arg1) {
                 case 1:
                     g->sel[0] = g->sel[1];
+#ifdef PORT
+                    port_rival_set(0, port_rival(1));
+#endif
                     g->course = v;
                     break;
                 case 2:
                     state->files[8] = ~Demo_LoadNext(state);
                     g->sel[1] = g->sel[0];
+#ifdef PORT
+                    port_rival_set(0, 0);
+                    port_rival_set(1, 0);
+#endif
                     break;
             }
             RaceFiles_LoadTwo(state, g);

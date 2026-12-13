@@ -49,6 +49,7 @@ extern void GsClearOt();
 #ifdef PORT
 int port_skip_intro(void); /* port/disc.c */
 int port_extra_clothes(void);
+void port_rival_set(s32 player, s32 rival); /* port/rivals.c */
 #endif
 void Movie_PlayNumber(s32 i);
 void Menu_Init(DrawTable *ot);
@@ -198,6 +199,9 @@ s16 ovl_mode_sel_entry(GameState *state) {
     _set_saved();
     for (i = 0; i < 2; i++) {
         g_Setup->sel[i].v[0] = 0;
+#ifdef PORT
+        port_rival_set(i, 0);
+#endif
         g_Setup->sel[i].v[1] = 0;
         g_Setup->sel[i].v[2] = i;
         g_Setup->sel[i].v[3] = i;

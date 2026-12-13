@@ -22,6 +22,9 @@ This repository contains **no game data**. You need your own copy of the game.
 - 🟡 Your own music in a playlist together with the game's songs ([how](#your-own-music)). Written, not played yet
 - 🟡 A board editor, as a program of its own: draw your board or make it from any picture, then ride it
   ([how](#your-own-boards)). Written, not tried in the game yet
+- 🟡 Jicchi, Nick and Kelly, the three rivals nobody could choose, as riders in every race mode: after the last rider in the
+  menu, no unlocking. Each rides with their own look and abilities from the competition, and the voice and moves of
+  Yaggi, Jin or Cindy. Written, not played yet
 - 🟡 Extra clothes without the cheat code (`extra_clothes` in `cb2.ini`). Written, not played yet
 - ✅ Saves in `saves/card1.mcd`, a memory card file that emulators can read
 - ✅ Window of any size, or full screen (F11)
@@ -49,7 +52,6 @@ The core (🟡 = not finished or not played yet):
 New things:
 
 - ❌ **5.** 60 fps
-- ❌ **7.** All NPCs playable
 - ❌ **10.** More boards and board types
 - ❌ **11.** New tricks
 - ❌ **12.** More NPCs and players

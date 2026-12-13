@@ -1976,6 +1976,10 @@ extern char *g_ResultsBoardNames[4];
 extern u8 g_ResultsColours[3][4];   /* colours of points, places and units */
 extern RECT g_ResultsDigits;
 extern RECT g_ResultsTimeDigits;
+#ifdef PORT
+s32 port_rival(s32 player);
+s32 port_rival_look(s32 who);
+#endif
 extern RECT g_ResultsBoardFont;       /* the font of the boards' names */
 extern void *Champ_DrawTime();
 
@@ -2004,6 +2008,9 @@ void *Champ_DrawRow(u32 *ot, void *p, s32 x, s32 y, s32 place, s32 rank, s32 who
     } else if (mode == 0) {
         p = _res_cell(ot, p, x + 0x1C, y, &g_ResultsRetired, shade);
     }
+#ifdef PORT /* port/rivals.c: a rival has the place of the player's rider */
+    who = port_rival_look(who);
+#endif
     p = _res_cell(ot, p, x - (g_ResultsNames[who].w / 2 - 0x48), y, &g_ResultsNames[who], shade);
 
     total = 0;
@@ -2312,6 +2319,9 @@ void ChampSave_Pack(ContestSave *out, ShContest *t) {
     for (i = 0; i < 5; i++) {
         out->sel[i] = g_Setup->sel[0].v[i];
     }
+#ifdef PORT /* a rival: in the upper half of the rider */
+    out->sel[0] |= port_rival(0) << 8;
+#endif
     for (i = 0; i < 8; i++) {
         out->board[i] = t->e[i].board;
         for (k = 0; k < 10; k++) {

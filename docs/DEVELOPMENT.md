@@ -45,6 +45,9 @@ generated files are compiled with warnings off. Things to know when a warning or
   what is where; the format of a board's file is in `port/board_file.h`, and `port/own_boards.c` finds them for the game.
   `sh tools/port/boardtest.sh [PICTURE]` tests all of it without the game and leaves pictures of the window in
   `build/boardtest/`
+- `port/rivals.c` makes Jicchi, Nick and Kelly from the files of the competition. The game has each of them as one of its
+  first riders, with `port_rival(player)` for the look, name and abilities; `sh tools/port/rivaltest.sh` tests it without
+  the game
 - `sh tools/port/gtetest.sh 20000` compares the library functions with the PS1's, `... 20000 64` those of the
   GCC program.
 

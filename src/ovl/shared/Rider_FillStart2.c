@@ -17,6 +17,10 @@ extern void Figure_Init();
 extern s16 *g_PathLengths[10]; /* per course: length of each route */
 #endif
 
+#ifdef PORT
+u8 *port_rival_skills(s32 player); /* port/rivals.c */
+#endif
+
 #ifdef NON_MATCHING
 /* Fill a start record for a rider of kind `kind` (negative: the mirror
    kind ~kind, record flag -kind) on the current course: course tables,
@@ -45,6 +49,15 @@ void Rider_FillStart2(RiderStart *rec, s32 a1, s32 kind, s32 slot, s32 fixed, vo
     rec->piece = 1;
     rec->unused2 = 0xFF;
     rec->skills = START_KINDS + k * 0x10;
+#ifdef PORT
+#ifdef OVL_SBC2 /* the others are the computer's */
+    if (neg == 0 && port_rival_skills(0) != NULL) {
+#else
+    if (port_rival_skills(neg != 0) != NULL) {
+#endif
+        rec->skills = port_rival_skills(neg != 0);
+    }
+#endif
     rec->place = neg + 1;
     rec->time = -1;
     rec->who = k;

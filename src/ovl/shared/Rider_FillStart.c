@@ -8,6 +8,10 @@ extern void *Heap_Alloc(u32 size);
 extern s16 Board_SetSpeeds();
 extern void Figure_Init();
 
+#ifdef PORT
+u8 *port_rival_skills(s32 player); /* port/rivals.c */
+#endif
+
 #ifdef NON_MATCHING
 /* Fill a start record for a rider of kind `kind` (negative: the mirror
    kind ~kind, record flag -kind) on the current course: course tables,
@@ -36,6 +40,11 @@ void Rider_FillStart(RiderStart *rec, s32 a1, s32 kind, s32 slot, s32 fixed, voi
     rec->piece = 1;
     rec->unused2 = 0xFF;
     rec->skills = g_RiderSkills + k * 0x10;
+#ifdef PORT
+    if (port_rival_skills(neg != 0) != NULL) {
+        rec->skills = port_rival_skills(neg != 0);
+    }
+#endif
     rec->place = neg + 1;
     rec->time = -1;
     rec->who = k;

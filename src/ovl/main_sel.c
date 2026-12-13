@@ -47,6 +47,10 @@ static void _area(RECT *r, s32 x, s32 y, s32 w, s32 h) {
     r->h = h;
 }
 
+#ifndef PORT
+#define RIDER_BASE(who) (who)
+#define RIDER_CHOSEN(player) g_Setup->sel[player].v[0]
+#endif
 #ifdef PORT
 /* port/own_boards.c: the boards of the board editor (editor/), files in the folder boards */
 s32 port_own_boards_find(void);
@@ -56,6 +60,35 @@ s32 port_own_board_kind(s32 player);
 s32 port_own_board_use(s32 player, s32 n);
 void port_own_board_load(s32 player, s32 cx, s32 cy, s32 x, s32 y);
 void port_own_board_word(s32 x, s32 y);
+
+/* port/rivals.c: the rivals 4 to 6 of the competition as riders to choose. In this menu they
+   are riders 7 to 9; in the setup each is one of the first riders, with port_rival(player) */
+s32 port_rival(s32 player);
+void port_rival_set(s32 player, s32 rival);
+s32 port_rival_base(s32 rival);
+u8 *port_rival_show(s32 rival, const u8 *base);
+void port_rival_portrait(s32 rival);
+s32 port_rival_names(s32 x, s32 y, s32 cx, s32 cy);
+
+static s32 g_RivalsThere;   /* the disc has their files */
+static u8 *g_RivalModel;    /* the one shown */
+
+static s32 Rival_Base(s32 who) {
+    return who < 7 ? who : port_rival_base(who - 3);
+}
+
+static s32 Rival_Chosen(s32 player) {
+    s32 rival = port_rival(player);
+
+    return rival != 0 && g_RivalsThere ? rival + 3 : g_Setup->sel[player].v[0];
+}
+
+static void Rival_Choose(s32 player, s32 who) {
+    port_rival_set(player, who < 7 ? 0 : who - 3);
+    g_Setup->sel[player].v[0] = Rival_Base(who);
+}
+#define RIDER_BASE(who) Rival_Base(who)
+#define RIDER_CHOSEN(player) Rival_Chosen(player)
 
 extern u16 g_Pad1Pressed, g_Pad1Repeated;
 static u32 *g_OwnBoardCourses; /* the menu's file: words 5 to 7 are the model's pictures */
@@ -165,6 +198,7 @@ s16 ovl_main_sel_entry(GameState *state) {
         g_Setup->signBoards = 0;
     }
 #ifdef PORT
+    g_RivalsThere = port_rival_names(0x3C0, 0x140, 0x300, 0x1D0);
     g_OwnBoardCourses = courses;
     r = port_own_boards_find(); /* the files may be others than last time */
     for (i = 0; i < 2; i++) {
@@ -952,14 +986,24 @@ void *RiderSelect_DrawWord(DrawTable *ot, void *p, s32 x, s32 y, s16 state);
 #ifdef NON_MATCHING
 /* With L1 held, left and right change the boarder in the menu itself */
 static void _quick_boarder(s16 player, s32 press) {
+#ifndef PORT
     s16 *who = &g_Setup->sel[player].v[0];
+#endif
 
     if (press & 0x2000) {
         Sound_PlayEffect(3, 0x7F, 0);
+#ifdef PORT
+        Rival_Choose(player, RiderSelect_Next(Rival_Chosen(player), -1));
+#else
         *who = RiderSelect_Next(*who, -1);
+#endif
     } else if (press & 0x8000) {
         Sound_PlayEffect(3, 0x7F, 0);
+#ifdef PORT
+        Rival_Choose(player, RiderSelect_Next(Rival_Chosen(player), 1));
+#else
         *who = RiderSelect_Next(*who, 1);
+#endif
     }
 }
 
@@ -1017,13 +1061,13 @@ void *RiderSelect_DrawMenuPart(DrawTable *ot, void *p, s16 state) {
     p = RiderSelect_DrawWord(ot, p, 4, 0x10, word);
     if (mode == 3) {
         on = (state & 0xF) == 0;
-        p = RiderSelect_DrawName(ot, p, 0x98, 0x10, on ? 10 : 11, sel[0].v[0]);
-        p = RiderSelect_DrawName(ot, p, 0x98, 0x33, on ? 10 : 11, sel[1].v[0]);
+        p = RiderSelect_DrawName(ot, p, 0x98, 0x10, on ? 10 : 11, RIDER_CHOSEN(0));
+        p = RiderSelect_DrawName(ot, p, 0x98, 0x33, on ? 10 : 11, RIDER_CHOSEN(1));
         p = RaceMenu_DrawPlayerSign(ot, p, 0x77, 7, on ? 10 : 11, 0, on);
         p = RaceMenu_DrawPlayerSign(ot, p, 0x77, 0x2A, on ? 10 : 11, 1, on);
     } else {
-        p = RiderSelect_DrawPortrait(ot, p, 0x7A, 0xC, state, sel[0].v[0]);
-        p = RiderSelect_DrawName(ot, p, 0x40, 0x36, state, sel[0].v[0]);
+        p = RiderSelect_DrawPortrait(ot, p, 0x7A, 0xC, state, RIDER_CHOSEN(0));
+        p = RiderSelect_DrawName(ot, p, 0x40, 0x36, state, RIDER_CHOSEN(0));
     }
     p = RiderSelect_DrawSpot(ot, p, state & 0xF);
     /* link cable: the second console gives way */
@@ -1090,7 +1134,7 @@ void RiderSelect_Run(DrawTable *ot, s16 player) {
     g_RiderModelPlace[2] = 0x2400;
     g_RiderModelTurn[0] = g_RiderModelTurn[1] = g_RiderModelTurn[2] = 0;
     for (k = 0; k < 2; k++) {
-        g_RiderShown[k] = g_Setup->sel[k].v[0];
+        g_RiderShown[k] = RIDER_CHOSEN(k);
         g_RiderClothes[k][0] = g_Setup->sel[k].v[2];
         g_RiderClothes[k][1] = g_Setup->sel[k].v[3];
     }
@@ -1103,6 +1147,11 @@ void RiderSelect_Run(DrawTable *ot, s16 player) {
     if (g_RiderShown[player] < 4) {
         RiderSelect_Dress(g_RiderClothes[player], g_RiderShown[player]);
     }
+#ifdef PORT
+    if (g_RiderShown[player] >= 7) { /* the clothes above are in the place of hers or his */
+        RiderModel_Make(g_RiderShown[player]);
+    }
+#endif
     do {
         q = _boarder_word(RaceMenu_Draw(ot, g_NextPrim, 11));
         end = FlyingWord_Move(ot, g_RiderWordBox, 0, 0, q);
@@ -1110,7 +1159,11 @@ void RiderSelect_Run(DrawTable *ot, s16 player) {
     } while (!end);
 
     for (;;) {
+#ifdef PORT /* a rival has no clothes to choose, only shows up */
+        if (free || g_RiderShown[player] >= 7) {
+#else
         if (free) {
+#endif
             r = RiderSelect_ChooseRider(ot, player);
             if (r == 0 || g_RiderShown[player] >= 4) {
                 break;
@@ -1124,7 +1177,15 @@ void RiderSelect_Run(DrawTable *ot, s16 player) {
     }
     if (r != 0) {
         for (k = 0; k < 2; k++) {
+#ifdef PORT
+            if (g_RiderShown[k] >= 7) { /* no clothes to choose */
+                g_RiderClothes[k][0] = 0;
+                g_RiderClothes[k][1] = 0;
+            }
+            Rival_Choose(k, g_RiderShown[k]);
+#else
             g_Setup->sel[k].v[0] = g_RiderShown[k];
+#endif
             g_Setup->sel[k].v[2] = g_RiderClothes[k][0];
             g_Setup->sel[k].v[3] = g_RiderClothes[k][1];
         }
@@ -1225,11 +1286,23 @@ void RiderSelect_ShowChosen(DrawTable *ot, s16 player);
 
 #ifdef NON_MATCHING
 /* The gauges grow to the boarder's values */
+#ifdef PORT
+/* The rivals', by the same measure as the others' from their abilities in the competition */
+static s16 *Rival_Gauges(s32 who) {
+    static s16 value[3][6] = {{3, 4, 4, 1, 4, 6}, {2, 4, 6, 0, 2, 6}, {6, 8, 2, 3, 4, 2}};
+
+    return who < 7 ? g_RiderGauges[who] : value[who - 7];
+}
+#define RIDER_GAUGES(who) Rival_Gauges(who)
+#else
+#define RIDER_GAUGES(who) g_RiderGauges[who]
+#endif
+
 static void _grow_gauges(s16 player, s16 *value) {
     s32 i, max;
 
     for (i = 0; i < 6; i++) {
-        max = g_RiderGauges[g_RiderShown[player]][i] * 9;
+        max = RIDER_GAUGES(g_RiderShown[player])[i] * 9;
         value[i] += 8;
         if (value[i] > max) {
             value[i] = max;
@@ -1305,6 +1378,17 @@ s16 RiderSelect_ChooseRider(DrawTable *ot, s16 player) {
             if (step == 4) {
                 g_RiderModelPlace[0] = way < 0 ? 0x1000 : -0x1000;
                 g_RiderShown[player] = RiderSelect_Next(g_RiderShown[player], way);
+#ifdef PORT
+                if (g_RiderShown[player] < 4) { /* a rival was in the place of these clothes */
+                    Sel5 *sel = &g_Setup->sel[player];
+                    s32 own = g_RiderShown[player] == Rival_Chosen(player);
+                    s16 wear[2];
+
+                    wear[0] = own ? sel->v[2] : 0;
+                    wear[1] = own ? sel->v[3] : 0;
+                    RiderSelect_Dress(wear, g_RiderShown[player]);
+                }
+#endif
                 RiderModel_Make(g_RiderShown[player]);
                 for (i = 0; i < 6; i++) {
                     value[i] = 0;
@@ -1545,7 +1629,7 @@ void *RiderSelect_DrawWindow(DrawTable *ot, void *p, s16 player, s16 title) {
         p = RiderSelect_DrawWord(ot, p, 4, 0x10, 10);
         p = RiderSelect_DrawClothesWord(ot, p);
     }
-    return _boarder_window(ot, p, g_RiderShown[player], g_RiderGauges[g_RiderShown[player]], 9);
+    return _boarder_window(ot, p, g_RiderShown[player], RIDER_GAUGES(g_RiderShown[player]), 9);
 }
 #else
 INCLUDE_ASM(OVL_ASM_DIR, RiderSelect_DrawWindow);
@@ -1619,6 +1703,16 @@ void *RiderSelect_DrawPortrait(DrawTable *ot, void *p, s32 x, s32 y, s16 state, 
     } t[7] = {{0x140, 0, 0x50, 0x1C8},    {0x140, 0x40, 0x50, 0x1C9}, {0x140, 0x40, 0xA0, 0x1CB},
               {0x140, 0, 0xA0, 0x1CA},    {0x140, 0x40, 0, 0x1CD},    {0x140, 0, 0, 0x1CC},
               {0x180, 0, 0xB0, 0x1CE}};
+#ifdef PORT
+    if (who >= 7) {
+        POLY_FT4 *r = _menu_pic(&g_RiderPicture, p, 1, 0x240, 0, 0x300, 0x1DE,
+                                state == 0 || state == 10 ? 0x7F : state == 11 ? 0x32 : 0x4C);
+
+        port_rival_portrait(who - 3);
+        MENU_PIC(r, 0, 0, 0x40, 0x50, x - 0xA0, y - 0x78, x - 0x60, y - 0x28);
+        return _menu_add(ot, r, state == 0 || state == 10 ? 0x1FF8 : 0x1FFC);
+    }
+#endif
     s32 on = state == 0 || state == 10;
     s32 e = who == 6 ? 1 : 0;
     s32 u = t[who].u, v = t[who].v;
@@ -1637,6 +1731,15 @@ INCLUDE_ASM(OVL_ASM_DIR, RiderSelect_DrawPortrait);
 void *RiderSelect_DrawName(DrawTable *ot, void *p, s32 x, s32 y, s16 state, s16 who) {
     static const u8 uv[7][2] = {{0x50, 0xA0}, {0xB0, 0xA0}, {0x80, 0xA0}, {0x50, 0xC0},
                                 {0x80, 0xC0}, {0xB0, 0xC0}, {0x80, 0xE0}};
+#ifdef PORT
+    if (who >= 7) {
+        s32 at = (who - 7) * 0x30;
+        POLY_FT4 *r = _menu_pic(&g_RiderPicture, p, 0, 0x3C0, 0x100, 0x300, 0x1D0, state == 0 || state == 10 ? 0x7F : 0x4C);
+
+        MENU_PIC(r, at, 0x40, at + 0x30, 0x60, x - 0xA0, y - 0x78, x - 0x70, y - 0x58);
+        return _menu_add(ot, r, 0x1FF7);
+    }
+#endif
     s32 e = who == 6 ? 1 : 0;
     s32 u = uv[who][0], v = uv[who][1];
     POLY_FT4 *q = _menu_pic(&g_RiderPicture, p, 0, 0x140, 0, 0x300, 0x1D0, state == 0 || state == 10 ? 0x7F : 0x4C);
@@ -1678,6 +1781,27 @@ INCLUDE_ASM(OVL_ASM_DIR, RiderSelect_DrawLabels);
 /* The boarder after (way < 0) or before who. Modes 2 to 5
    and 8 have everybody who is free (g_Setup->ridersOpen), mode 7 all but the last,
    the others only the first four */
+#ifdef PORT
+s16 RiderSelect_Next(s16 who, s16 way) {
+    s16 list[10];
+    s32 mode = g_Setup->mode;
+    s32 all = (mode >= 2 && mode <= 5) || mode == 8;
+    s32 n = 0;
+    s32 i;
+
+    for (i = 0; i < 7; i++) {
+        if ((g_Setup->ridersOpen >> i) & 1 && (all || i < 4 || (mode == 7 && i != 6))) {
+            list[n++] = i;
+        }
+    }
+    for (i = 7; i < 10 && g_RivalsThere; i++) {
+        list[n++] = i;
+    }
+    for (i = 0; i < n - 1 && list[i] != who; i++) {
+    }
+    return list[(i + (way < 0 ? 1 : n - 1)) % n];
+}
+#else
 s16 RiderSelect_Next(s16 who, s16 way) {
     s16 list[8];
     s32 mode = g_Setup->mode;
@@ -1716,6 +1840,7 @@ s16 RiderSelect_Next(s16 who, s16 way) {
     }
     return list[i];
 }
+#endif
 #else
 INCLUDE_ASM(OVL_ASM_DIR, RiderSelect_Next);
 #endif
@@ -1786,7 +1911,7 @@ static void _chosen_frame(DrawTable *ot, s16 player) {
     if (who < 4) {
         p = RiderSelect_DrawClothesWord(ot, p);
     }
-    p = _boarder_parts(ot, p, who, g_RiderGauges[who], 9);
+    p = _boarder_parts(ot, p, who, RIDER_GAUGES(who), 9);
     if (g_Setup->mode == 3) {
         p = RaceMenu_DrawPlayerSign(ot, p, 0x10, 0x20, 10, player, 1);
     }
@@ -1814,7 +1939,7 @@ void RiderSelect_ShowChosen(DrawTable *ot, s16 player) {
     if (volume != 0) {
         Sound_SetVolumes(-1, volume + 50 >= 0x100 ? 0xFF : volume + 50, -1);
     }
-    Sound_PlayPhraseOn(0x10000, who + 8);
+    Sound_PlayPhraseOn(0x10000, RIDER_BASE(who) + 8);
     /* until the movement is over and ten frames more */
     for (n = 0; n != 10;) {
         _chosen_frame(ot, player);
@@ -1844,13 +1969,22 @@ extern s32 g_RiderPartNumbers[];
 void Parts_Init2();
 void *Anim_PlayFrame();
 
+#ifdef PORT
+#define RIDER_MODEL(who) (g_RivalModel != NULL ? g_RivalModel : g_RiderModels[Rival_Base(who)])
+#else
+#define RIDER_MODEL(who) g_RiderModels[who]
+#endif
+
 #ifdef NON_MATCHING
 /* Make the boarder who ready and start his first movement */
 void RiderModel_Make(s16 who) {
     s32 i, first = 0;
 
+#ifdef PORT
+    g_RivalModel = who < 7 ? NULL : port_rival_show(who - 3, g_RiderModels[Rival_Base(who)]);
+#endif
     Parts_Init2(&g_RiderModelParts, g_RiderPartObjects, g_RiderPartCoords, g_RiderPartParams, 30);
-    Anim_PlayFrame(0, g_RiderMoveData[who][0] + 8, &g_RiderModelParts, g_RiderPartNumbers, g_RiderModels[who] + 4, 0);
+    Anim_PlayFrame(0, g_RiderMoveData[RIDER_BASE(who)][0] + 8, &g_RiderModelParts, g_RiderPartNumbers, RIDER_MODEL(who) + 4, 0);
     /* the part that hangs on no other one */
     for (i = 0; i < 30; i++) {
         if (g_RiderPartObjects[i].id != -1 && FROM32(Coord2 *, g_RiderPartObjects[i].coord)->super == 0) {
@@ -1868,8 +2002,8 @@ INCLUDE_ASM(OVL_ASM_DIR, RiderModel_Make);
 #ifdef NON_MATCHING
 /* Start movement k (0 waiting, 1 chosen) of the boarder who */
 void RiderModel_StartMove(s16 who, s16 k) {
-    g_RiderMove = g_RiderMoveData[who][k] + 8;
-    g_RiderMoveFrame = g_RiderMoveStarts[who][k];
+    g_RiderMove = g_RiderMoveData[RIDER_BASE(who)][k] + 8;
+    g_RiderMoveFrame = g_RiderMoveStarts[RIDER_BASE(who)][k];
 }
 #else
 INCLUDE_ASM(OVL_ASM_DIR, RiderModel_StartMove);
@@ -1890,7 +2024,7 @@ s16 RiderModel_Draw(DrawTable *ot, s16 who, s16 k, s16 still, s32 *pos, s16 *rot
     s32 i;
 
     if (!still) {
-        g_RiderMove = Anim_PlayFrame(g_RiderMoveFrame, g_RiderMove, &g_RiderModelParts, g_RiderPartNumbers, g_RiderModels[who] + 4, 2);
+        g_RiderMove = Anim_PlayFrame(g_RiderMoveFrame, g_RiderMove, &g_RiderModelParts, g_RiderPartNumbers, RIDER_MODEL(who) + 4, 2);
     }
     m = g_IdentityMatrix;
     RotMatrix((SVECTOR *)rot, &m);
@@ -1911,7 +2045,7 @@ s16 RiderModel_Draw(DrawTable *ot, s16 who, s16 k, s16 still, s32 *pos, s16 *rot
     if (still) {
         return 0;
     }
-    if (++g_RiderMoveFrame == g_RiderMoveStarts[who][k] + g_RiderMoveLengths[who][k]) {
+    if (++g_RiderMoveFrame == g_RiderMoveStarts[RIDER_BASE(who)][k] + g_RiderMoveLengths[RIDER_BASE(who)][k]) {
         g_RiderMoveFrame--;
         return 0;
     }
@@ -4370,8 +4504,14 @@ void *GhostCard_DrawSlot(DrawTable *ot, void *p, s16 slot) {
     static const char *const style[5] = {"FREE RIDE", "ALL ROUND", "ALPINE   ", "GRAY     ", "SNOWMAN  "};
     static const char *const type[4] = {"TYPE_1 ", "TYPE_2 ", "TYPE_3 ", "SPECIAL"};
     GhostInfo *g = &g_GhostInfo[slot - 1];
+#ifdef PORT /* a rival: in the upper half of the number (RunRecord_Start) */
+    static const char *const rival[3] = {"JICCHI", "NICK", "KELLY"};
+    s32 rider = g->rider & 0xFF, other = g->rider >> 8;
+#else
+    s32 rider = g->rider;
+#endif
     s32 colour = slot == 1 ? 3 : 5;
-    s32 own = g->rider == 5 || g->rider == 6;
+    s32 own = rider == 5 || rider == 6;
 
     if (!(g_GhostsOnCard & slot)) {
         return RaceMenu_DrawText(ot, p, "No Data", 0x80, 0xB0, 1, 1);
@@ -4380,8 +4520,12 @@ void *GhostCard_DrawSlot(DrawTable *ot, void *p, s16 slot) {
     p = RaceMenu_DrawText(ot, p, "Player", 0x60, 0xB0, colour, 1);
     p = RaceMenu_DrawText(ot, p, "Board ", 0x60, 0xC0, colour, 1);
     p = RaceMenu_DrawText(ot, p, (char *)course[g->course], 0x98, 0xA0, 1, 1);
-    p = RaceMenu_DrawText(ot, p, (char *)who[g->rider], 0x98, 0xB0, 1, 1);
-    p = RaceMenu_DrawText(ot, p, (char *)style[own ? g->rider - 2 : g->boardType >> 2], 0x98, 0xC0, 1, 1);
+#ifdef PORT
+    p = RaceMenu_DrawText(ot, p, (char *)(other >= 4 && other <= 6 ? rival[other - 4] : who[rider]), 0x98, 0xB0, 1, 1);
+#else
+    p = RaceMenu_DrawText(ot, p, (char *)who[rider], 0x98, 0xB0, 1, 1);
+#endif
+    p = RaceMenu_DrawText(ot, p, (char *)style[own ? rider - 2 : g->boardType >> 2], 0x98, 0xC0, 1, 1);
     p = RaceMenu_DrawText(ot, p, (char *)type[own ? 3 : g->boardType & 3], 0x98, 0xD0, 1, 1);
     if (g->mirror != 0) {
         p = RaceMenu_DrawText(ot, p, "M", 0x58, 0xA0, 4, 1);

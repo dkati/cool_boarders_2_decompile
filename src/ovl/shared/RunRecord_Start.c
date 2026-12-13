@@ -2,6 +2,10 @@ extern s32 g_Mirrored;
 extern void Trick_Clear();
 extern void bzero();
 
+#ifdef PORT
+s32 port_rival(s32 player); /* port/rivals.c */
+#endif
+
 #ifdef NON_MATCHING
 /* Clear the rider's run record for pad buttons
    a1, then take the saved record if it is for this course and mode */
@@ -19,6 +23,9 @@ void RunRecord_Start(Rider *p, u16 *a1, RunRecord *save) {
     p->record.mirror = g_Mirrored;
     p->record.course = course;
     p->record.rider = a1[0];
+#ifdef PORT /* a rival: in the upper half */
+    p->record.rider |= port_rival(a1 != (u16 *)g_Race) << 8;
+#endif
     p->record.finish = 0;
     p->record.frames = 0;
     p->record.falls = 0;

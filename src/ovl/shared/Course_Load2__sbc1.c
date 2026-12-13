@@ -26,6 +26,7 @@ extern u8 *g_ArrowPlaceUsed;
 
 #ifdef PORT
 void port_own_board_load(s32 player, s32 cx, s32 cy, s32 x, s32 y);
+u8 *port_rival_model(s32 player, u8 *loaded);
 #endif
 
 #ifdef NON_MATCHING
@@ -87,6 +88,9 @@ s32 Course_Load2(u8 *f, s16 *pl) {
     Rider_MirrorPictures(alt1, alt2);
     g_RiderModel = FROM32(u8 *, *(s32 *)(f + 0x10));
     Pack_Open(g_RiderModel);
+#ifdef PORT /* port/rivals.c: the model and the clothes of a rival */
+    g_RiderModel = port_rival_model(0, g_RiderModel);
+#endif
     g_AnimationsFile2 = FROM32(u8 *, *(s32 *)(f + 0x14));
     Pack_Open(g_AnimationsFile2);
     g_Animations2nd = NULL;

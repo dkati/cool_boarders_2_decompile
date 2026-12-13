@@ -152,3 +152,32 @@ The boards in the game:
 - [ ] Leaving the choice with circle keeps the board that was chosen before
 - [ ] A board saved while the game runs is there when the menu before a race opens the next time
 - [ ] Without the folder `boards` everything is as before
+
+## The rivals as riders (2026-12-13)
+
+Their models, clothes, names and portraits were looked at as pictures made from the disc's files, never in the game.
+
+The menu before a race:
+
+- [ ] Left and right go on from the last free rider to Jicchi, Nick and Kelly, then to Yaggi again, in every mode
+- [ ] Name, portrait and gauges look right, in the window and in the race menu, also next to a game's own rider
+- [ ] The rider in 3D: whole, no gaps or holes, light like the others', and the movement and voice after the choice
+- [ ] No clothes are asked for. Going from a rival to Yaggi, Jin or Cindy: their clothes are right, also the changed ones
+- [ ] L1 with left and right reaches the rivals too; circle goes back to the rider from before
+- [ ] Two players: both can have a rival, also the same one; names right for both
+
+In the race:
+
+- [ ] Every mode: the right look from the front and the back, board and bindings in place, boots on the board; also with an
+  own board, and for the second player
+- [ ] They ride well (abilities of the competition) and make all tricks
+- [ ] Race against your own ghost: the ghost looks like the rival who made it, also after saving and loading it; the card
+  window has the rival's name
+- [ ] After the demo, and after going back to the mode menu, the rider is an ordinary one again
+
+Competition, with each of the three:
+
+- [ ] You are the rival; the rider he or she counts as (Yaggi, Jin, Cindy) is among the other seven, and the rival not twice
+- [ ] Their names in the tables after the jumps and the races are right, and your line is the one lit up
+- [ ] In a later stage the rider button shows the rival without a choice; a saved competition has the rival after loading
+- [ ] At the end the rival is on the podium. (The records and the ending still say Yaggi, Jin or Cindy)

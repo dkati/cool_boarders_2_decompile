@@ -26,6 +26,8 @@ extern u8 *g_RacerAnimationsFile, *g_RacerArrowModel, *g_RacerArrowPlace, *g_Cou
 
 #ifdef PORT
 void port_own_board_load(s32 player, s32 cx, s32 cy, s32 x, s32 y);
+s32 port_rival(s32 player);
+void port_rival_racers(s32 *models);
 #endif
 
 #ifdef NON_MATCHING
@@ -61,6 +63,11 @@ s32 Course_Load2(u8 *f, s16 *pl) {
             Racer_LoadBoard(i, *(s16 *)((u8 *)g_Contest + i * 0xA8 + 0xC), t, alt1);
         }
     }
+#ifdef PORT /* the rider whose place a rival has rides among the others */
+    if (port_rival(0) != 0) {
+        Racer_LoadBoard(pl[0], *(s16 *)((u8 *)g_Contest + port_rival(0) * 0xA8 + 0xC), t, alt1);
+    }
+#endif
     Heap_Free(FROM32(void *, *(s32 *)(f + 0x20)));
     *(s32 *)(f + 0x20) = 0;
 #ifdef PORT /* the boards of the board editor: port/own_boards.c */
@@ -84,6 +91,9 @@ s32 Course_Load2(u8 *f, s16 *pl) {
     Rider_MirrorBoard(alt1, alt2);
     g_RacerModels = FROM32(s32 *, *(s32 *)(f + 0x10));
     Pack_Open((u8 *)g_RacerModels);
+#ifdef PORT /* port/rivals.c: the player's rider and a rival change places */
+    port_rival_racers(g_RacerModels);
+#endif
     g_RacerAnimationsFile = FROM32(u8 *, *(s32 *)(f + 0x14));
     Pack_Open(g_RacerAnimationsFile);
     g_UnusedAnimation = 0;

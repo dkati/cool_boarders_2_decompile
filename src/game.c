@@ -146,6 +146,10 @@ extern u8 g_LinkReceived[8]; /* link cable receive buffer */
 extern s32 Overlay_Main(GameState *state); /* entry point of the loaded overlay */
 #ifdef PORT
 extern s32 port_run_overlay(GameState *state); /* the same in port/vars.c */
+/* port/rivals.c: the rival (4 to 6) whom a player has chosen, 0 = none */
+extern s32 port_rival(s32 player);
+extern void port_rival_set(s32 player, s32 rival);
+extern s32 port_rival_look(s32 who);
 #endif
 extern void System_Init(void);
 extern void Sound_Init(void);
@@ -1500,7 +1504,11 @@ void *LoadScreen_ShowRandom(void) {
    ghost). Returns its course, or -1 if nothing has been recorded */
 s32 GhostRun_UseSetup(GhostInfo *e) {
     s16 *dst = g_SetupBlock.sel[1].v;
+#ifdef PORT /* a rival (port/rivals.c): in the upper half */
+    s16 a = e->rider & 0xFF;
+#else
     s16 a = e->rider;
+#endif
     s16 c = e->boardType;
     s32 ret = -1;
 
@@ -1508,6 +1516,9 @@ s32 GhostRun_UseSetup(GhostInfo *e) {
         e->rule = 1;
         ret = e->course;
         dst[0] = a;
+#ifdef PORT
+        port_rival_set(1, e->rider >> 8);
+#endif
         g_SetupBlock.sel[1].v[1] = c;
         g_SetupBlock.sel[1].v[2] = 0;
         g_SetupBlock.sel[1].v[3] = 0;

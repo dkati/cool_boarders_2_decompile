@@ -833,6 +833,10 @@ s32 ChampSave_Unpack(u8 *data, u8 *body) {
     g_SetupBlock.hardMode = *(u16 *)(body + 0x10);
     g_SetupBlock.mirrorMode = *(u16 *)(body + 0x12);
     g_SetupBlock.sel[0].v[0] = *(u16 *)(body + 6);
+#ifdef PORT /* a rival (port/rivals.c): in the upper half */
+    port_rival_set(0, g_SetupBlock.sel[0].v[0] >> 8);
+    g_SetupBlock.sel[0].v[0] &= 0xFF;
+#endif
     i = 0;
     g_SetupBlock.sel[0].v[1] = *(u16 *)(body + 8);
     p = body;
