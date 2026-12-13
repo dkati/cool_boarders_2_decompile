@@ -165,7 +165,7 @@ INCLUDE_ASM(OVL_ASM_DIR, ovl_omt_entry);
 
 #include "ovl/shared/Rider_MirrorPictures.c"
 
-INCLUDE_ASM("asm/ovl/omt/nonmatchings/omt", RaceSound_Load);
+#include "ovl/shared/RaceSound_Load.c"
 
 #include "ovl/shared/RaceSound_LoadFiles.c"
 
@@ -190,7 +190,7 @@ void Race_ClearSpare(s32 demo) {
 
 #include "ovl/shared/Speaker_Say.c"
 
-INCLUDE_ASM("asm/ovl/omt/nonmatchings/omt", Rider_Cry2);
+#include "ovl/shared/Rider_Cry2.c"
 
 #include "ovl/shared/Trick_CountPoints2.c"
 
@@ -306,7 +306,7 @@ INCLUDE_ASM("asm/ovl/omt/nonmatchings/omt", Rider_Cry2);
 
 #include "ovl/shared/Rider_SetPose2.c"
 
-INCLUDE_ASM("asm/ovl/omt/nonmatchings/omt", s_comb_80073AFC);
+#include "ovl/shared/Rider_PoseAtFinish.c"
 
 #include "ovl/shared/Rider_PoseAtEnd.c"
 

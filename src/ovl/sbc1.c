@@ -245,7 +245,7 @@ void Race_ClearSpare(s32 demo) {
 
 #include "ovl/shared/Speaker_Say.c"
 
-INCLUDE_ASM("asm/ovl/sbc1/nonmatchings/sbc1", Rider_Cry2);
+#include "ovl/shared/Rider_Cry2.c"
 
 extern s16 g_ContestPoints[2][3][8]; /* points by difficulty, course and rider */
 extern s16 g_ContestPointsAsRider0[2][3][8]; /* the same when the player is rider 0 */
@@ -530,7 +530,7 @@ INCLUDE_ASM(OVL_ASM_DIR, Contest_MakeJump);
 
 #include "ovl/shared/Rider_SetPose2.c"
 
-INCLUDE_ASM("asm/ovl/sbc1/nonmatchings/sbc1", s_comb_80073AFC);
+#include "ovl/shared/Rider_PoseAtFinish.c"
 
 #include "ovl/shared/Rider_PoseAtEnd.c"
 

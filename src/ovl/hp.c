@@ -220,7 +220,7 @@ INCLUDE_ASM(OVL_ASM_DIR, Race_ClearEvent);
 
 #include "ovl/shared/Speaker_Say.c"
 
-INCLUDE_ASM("asm/ovl/hp/nonmatchings/hp", Rider_Cry);
+#include "ovl/shared/Rider_Cry.c"
 
 extern s32 g_PipeGrabPoints[]; /* points of each grab (14) */
 extern u16 g_PipeSpeedPoints[]; /* points of the speed, per 10%, then per 5% */
@@ -672,7 +672,7 @@ INCLUDE_ASM(OVL_ASM_DIR, Judges_TotalMarks);
 
 #include "ovl/shared/Rider_SetPose.c"
 
-INCLUDE_ASM("asm/ovl/hp/nonmatchings/hp", s_comb_80073AFC);
+#include "ovl/shared/Rider_PoseAtFinish.c"
 
 #include "ovl/shared/Rider_PoseAtEnd.c"
 

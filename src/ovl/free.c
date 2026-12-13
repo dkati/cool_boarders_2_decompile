@@ -249,7 +249,7 @@ INCLUDE_ASM(OVL_ASM_DIR, Model_ScaleColours);
 
 #include "ovl/shared/Rider_MirrorPictures.c"
 
-INCLUDE_ASM("asm/ovl/free/nonmatchings/free", RaceSound_Load);
+#include "ovl/shared/RaceSound_Load.c"
 
 #include "ovl/shared/RaceSound_LoadFiles.c"
 
@@ -394,7 +394,7 @@ void Race_ClearSpare(s32 demo) {
 
 #include "ovl/shared/Rider_SetPose.c"
 
-INCLUDE_ASM("asm/ovl/free/nonmatchings/free", s_comb_80073AFC);
+#include "ovl/shared/Rider_PoseAtFinish.c"
 
 #include "ovl/shared/Rider_PoseAtEnd.c"
 

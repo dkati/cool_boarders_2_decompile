@@ -4,7 +4,7 @@ extern void Hud_DrawCheckpoint();
 extern void Hud_DrawEndMenu();
 extern void Hud_DrawMatchPanel();
 extern void Hud_DrawTimeLeft();
-extern void s_comb_8006C4AC();
+extern void Hud_DrawRaceBar();
 extern s32 g_MatchRule;
 extern u8 *g_Riders[3];
 extern s32 g_RaceStage; /* replay kind */
@@ -26,7 +26,7 @@ void Hud_DrawSigns(ShWidget *w, u8 *r, s32 paused, s32 mode) {
         if (*(s32 *)(r + RIDER_TIME_LEFT) >= 0) {
             Hud_DrawTimeLeft(w, t1 < t0 ? t1 : t0, 0, 0);
         }
-        s_comb_8006C4AC(w, a, b, *(s16 *)(*(u8 **)(r + RIDER_START) + 0x5C));
+        Hud_DrawRaceBar(w, a, b, *(s16 *)(*(u8 **)(r + RIDER_START) + 0x5C));
         return;
     }
     if (g_RaceStage >= 6 && g_RaceStage < 8) {

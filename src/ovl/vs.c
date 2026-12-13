@@ -322,7 +322,7 @@ INCLUDE_ASM("asm/ovl/vs/nonmatchings/vs", func_8006C5C0);
 
 #include "ovl/shared/Rider_SetPose.c"
 
-INCLUDE_ASM("asm/ovl/vs/nonmatchings/vs", s_comb_80073AFC);
+INCLUDE_ASM("asm/ovl/vs/nonmatchings/vs", Rider_PoseAtFinish);
 
 INCLUDE_ASM("asm/ovl/vs/nonmatchings/vs", Rider_PoseAtEnd);
 

@@ -165,7 +165,7 @@ INCLUDE_ASM(OVL_ASM_DIR, ovl_bp_entry);
 
 #include "ovl/shared/Rider_MirrorPictures.c"
 
-INCLUDE_ASM("asm/ovl/bp/nonmatchings/bp", RaceSound_Load);
+#include "ovl/shared/RaceSound_Load.c"
 
 #include "ovl/shared/RaceSound_LoadFiles.c"
 
@@ -188,7 +188,7 @@ void Race_ClearSpare(s32 demo) {
 
 #include "ovl/shared/Voices_AreSilent.c"
 
-INCLUDE_ASM("asm/ovl/bp/nonmatchings/bp", Speaker_Say);
+#include "ovl/shared/Speaker_Say.c"
 
 #include "ovl/shared/Rider_Cry.c"
 
@@ -357,7 +357,7 @@ INCLUDE_ASM(OVL_ASM_DIR, Combo_Update);
 
 #include "ovl/shared/Rider_SetPose2.c"
 
-INCLUDE_ASM("asm/ovl/bp/nonmatchings/bp", s_comb_80073AFC);
+#include "ovl/shared/Rider_PoseAtFinish.c"
 
 #include "ovl/shared/Rider_PoseAtEnd.c"
 

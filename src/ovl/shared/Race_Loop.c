@@ -119,7 +119,7 @@ extern void Speaker_Say();
 extern s32 Rider_PassCheckpoint2();
 extern void Hud_DrawDemoPicture();
 extern void Race_DrawFrame();
-extern s32 s_comb_80073AFC();
+extern s32 Rider_PoseAtFinish();
 extern void Rider_PoseAtEnd();
 extern void Trick_Clear();
 #if defined(OVL_FREE) || defined(OVL_SBC2)
@@ -812,7 +812,7 @@ s32 Race_Loop(s32 mode, s32 time) {
             I16(rec, 0x58) = place;
         }
 #endif
-        res = s_comb_80073AFC(r, RIDER2);
+        res = Rider_PoseAtFinish(r, RIDER2);
         break;
     case 4: /* out of time */
     case 6:

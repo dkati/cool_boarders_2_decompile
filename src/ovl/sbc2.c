@@ -872,7 +872,7 @@ void Race_ClearSpare(s32 demo) {
 
 #include "ovl/shared/Speaker_Say.c"
 
-INCLUDE_ASM("asm/ovl/sbc2/nonmatchings/sbc2", Rider_Cry2);
+#include "ovl/shared/Rider_Cry2.c"
 
 #include "ovl/shared/Trick_CountPoints2.c"
 
@@ -937,7 +937,7 @@ INCLUDE_ASM(OVL_ASM_DIR, Hud_DrawLapSign);
 
 #include "ovl/shared/Hud_DrawTurns.c"
 
-INCLUDE_ASM("asm/ovl/sbc2/nonmatchings/sbc2", s_comb_8006C4AC);
+#include "ovl/shared/Hud_DrawRaceBar.c"
 
 #include "ovl/shared/Rails_SetUp.c"
 
@@ -999,7 +999,7 @@ INCLUDE_ASM("asm/ovl/sbc2/nonmatchings/sbc2", s_comb_8006C4AC);
 
 #include "ovl/shared/Rider_SetPose2.c"
 
-INCLUDE_ASM("asm/ovl/sbc2/nonmatchings/sbc2", s_comb_80073AFC);
+#include "ovl/shared/Rider_PoseAtFinish.c"
 
 #include "ovl/shared/Rider_PoseAtEnd.c"
 

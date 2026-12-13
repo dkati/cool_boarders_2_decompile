@@ -260,7 +260,7 @@ INCLUDE_ASM("asm/ovl/comb/nonmatchings/comb", Rider_Cry);
 
 #include "ovl/shared/Hud_DrawTurns.c"
 
-INCLUDE_ASM("asm/ovl/comb/nonmatchings/comb", s_comb_8006C4AC);
+INCLUDE_ASM("asm/ovl/comb/nonmatchings/comb", Hud_DrawRaceBar);
 
 #include "ovl/shared/Rails_SetUp.c"
 
@@ -322,7 +322,7 @@ INCLUDE_ASM("asm/ovl/comb/nonmatchings/comb", s_comb_8006C4AC);
 
 #include "ovl/shared/Rider_SetPose.c"
 
-INCLUDE_ASM("asm/ovl/comb/nonmatchings/comb", s_comb_80073AFC);
+INCLUDE_ASM("asm/ovl/comb/nonmatchings/comb", Rider_PoseAtFinish);
 
 #include "ovl/shared/Rider_PoseAtEnd__comb.c"
 

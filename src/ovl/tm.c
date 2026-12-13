@@ -205,7 +205,7 @@ void Race_ClearEvent(s32 demo) {
 
 #include "ovl/shared/Speaker_Say.c"
 
-INCLUDE_ASM("asm/ovl/tm/nonmatchings/tm", Rider_Cry2);
+#include "ovl/shared/Rider_Cry2.c"
 
 #include "ovl/shared/Trick_CountPoints2.c"
 
@@ -367,7 +367,7 @@ INCLUDE_ASM(OVL_ASM_DIR, Hud_DrawRightInRow);
 
 #include "ovl/shared/Rider_SetPose2.c"
 
-INCLUDE_ASM("asm/ovl/tm/nonmatchings/tm", s_comb_80073AFC);
+#include "ovl/shared/Rider_PoseAtFinish.c"
 
 #include "ovl/shared/Rider_PoseAtEnd.c"
 
