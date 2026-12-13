@@ -663,7 +663,7 @@ INCLUDE_ASM(OVL_ASM_DIR, Park_CountTrick);
 
 #include "ovl/shared/Course_Draw__tm.c"
 
-extern void func_80032908();   /* GsSortObject4 */
+extern void GsSortObject4();
 extern void NearModel_Draw();
 void Park_DrawObject(SceneObject *obj, ShGsOT *ot, s32 shift, u32 *scr, s32 deep, s32 cut, s32 attr);
 
@@ -709,7 +709,7 @@ void Park_DrawObject(SceneObject *obj, ShGsOT *ot, s32 shift, u32 *scr, s32 deep
     obj->attribute = attr;
     ot->org += deep;
     if (cut == 0) {
-        func_80032908(obj, ot, shift, scr);
+        GsSortObject4(obj, ot, shift, scr);
     } else if (cut == 1) {
         NearModel_Draw(obj, ot, shift, scr);
     }
@@ -1447,7 +1447,7 @@ void *Park_DrawGradeBar(u_long *ot, void *p, s32 x, s32 fill) {
     TmBar b = g_GradeBar;
     TexCell mark = g_GradeBarMark;
     RECT font = g_GradeBarFont;
-    S8008A470_C rgb = g_ParkAfterRunColour;
+    RgbBytes rgb = g_ParkAfterRunColour;
     POLY_F3 *f3;
     POLY_F4 *f4;
     POLY_G3 *g3;
@@ -1549,7 +1549,7 @@ INCLUDE_ASM(OVL_ASM_DIR, Park_DrawGradeBar);
 
 #include "ovl/shared/NearModel_SetNearest.c"
 
-#include "ovl/shared/s_comb_80095520.c"
+#include "ovl/shared/NearModel_SetFar.c"
 
 #include "ovl/shared/Vector_Length.c"
 

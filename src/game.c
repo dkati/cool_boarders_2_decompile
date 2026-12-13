@@ -116,7 +116,7 @@ extern s32 Image_LoadAt(u16 *img, s32 x, s32 y, s32 cx, s32 cy); /* image upload
 extern s16 g_DrawBuffer;
 extern u32 Pad_Read(s32 port, u8 *info); /* read pad */
 extern s32 Heap_Free(void *ptr);
-extern s32 func_8003D714(s32, s32, s32);
+extern s32 Comb_Control(s32, s32, s32);
 extern s32 State_SetUpRace(GameState *state, s32 arg1);
 extern void Link_Shut(void);
 extern void __main(void);
@@ -143,7 +143,7 @@ extern s32 Link_OpenAsFollower(void);
 extern u8 g_LinkSendEnd[]; /* last byte of the 8-byte link cable send buffer */
 extern u8 g_LinkReceived[8]; /* link cable receive buffer */
 #define LINK_SEND (AROUND(g_LinkSendEnd) - 7)
-extern s32 func_8005AB6C(GameState *state); /* entry point of the loaded overlay */
+extern s32 Overlay_Main(GameState *state); /* entry point of the loaded overlay */
 #ifdef PORT
 extern s32 port_run_overlay(GameState *state); /* the same in port/vars.c */
 #endif
@@ -156,17 +156,17 @@ extern void Screen_KeepSettings(void);
 extern void Pad_ClearShake(void);
 extern void Pad_StopShake(void);
 extern void Screen_RestoreSettings(void);
-extern void func_80044938(void);
+extern void Program_End(void);
 extern void *Heap_Alloc(u32 size); /* heap alloc */
 extern void *Heap_AllocHigh(s32 size);
 extern void *Heap_Resize(void *ptr, u32 size);
 extern s32 Save_CheckHeader(u8 *data);
 extern void Pad_Init(void);
-extern void func_8001F824(void);
+extern void InitGeom(void);
 extern void File_InitCd(void);
 extern void File_OnSector(u8 intr, u8 *result); /* CD ready callback */
 extern s16 BoardSave_ReadKind(s32 slot);
-extern void func_8003D0D4(void);
+extern void AddCOMB(void);
 extern s32 Link_CountDown(s32 which);
 extern DR_TPAGE *Draw_TexturePage(u_long *ot, DR_TPAGE *p, s32 tpage);
 extern void Card_OpenEvents(s32 *events);
@@ -178,7 +178,7 @@ extern void LoadingScreen_Wait(void);
 extern void LoadingScreen_ShowRound(s32 mode, s32 *info);
 extern void Card_Stop(void);
 extern void Link_Close(void);
-extern void func_8003D10C(void);
+extern void DelCOMB(void);
 extern s32 File_Load(char *name, void **out, s32 high);
 extern s32 Image_Load(u16 *img);
 extern void *File_LoadPart(char *name, void *buf, s32 sector, s32 count);
@@ -214,7 +214,7 @@ extern s32 ChampSave_Check(u8 *data);
 extern s32 GhostSave_Check(u8 *data, s32 check_body);
 extern CardName g_GhostSaveFile2;
 extern s32 Screenshot_Save(char *name, s32 x, s32 y, s32 w, s32 h, u8 *buf);
-extern int func_80044860(int fd, void *buf, int len); /* PCwrite */
+extern int PCwrite(int fd, void *buf, int len);
 extern s32 Save_OpenFile(char *name, u8 *buf);
 extern void Save_Pack(u8 *body);
 typedef struct CardResults { s32 v[5]; } CardResults;
@@ -320,12 +320,12 @@ void main(void) {
 #ifdef PORT
         next = port_run_overlay(&state);
 #else
-        next = func_8005AB6C(&state);
+        next = Overlay_Main(&state);
 #endif
         Pad_StopShake();
         Screen_RestoreSettings();
     } while (next != -1);
-    func_80044938();
+    Program_End();
 }
 
 /* Boot-time hardware and graphics init */
@@ -338,7 +338,7 @@ void System_Init(void) {
     Pad_Init();
     ChangeClearPAD(0);
     ResetGraph(0);
-    func_8001F824();
+    InitGeom();
     Card_Init();
     rect.w = 1024;
     rect.x = 0;
@@ -1921,7 +1921,7 @@ s32 Screenshot_Save(char *name, s32 x, s32 y, s32 w, s32 h, u8 *buf) {
     bmp->ncol = 0;
     bmp->nimp = 0;
     bmp->size = w * (h * 3) + 0x36;
-    func_80044860(fd, &bmp->b, 0x36);
+    PCwrite(fd, &bmp->b, 0x36);
     r.x = x;
     r.w = w;
     r.h = 1;
@@ -1941,7 +1941,7 @@ s32 Screenshot_Save(char *name, s32 x, s32 y, s32 w, s32 h, u8 *buf) {
             src++;
             dst++;
         }
-        func_80044860(fd, out, w * 3);
+        PCwrite(fd, out, w * 3);
     }
     PCclose(fd);
     return 0;

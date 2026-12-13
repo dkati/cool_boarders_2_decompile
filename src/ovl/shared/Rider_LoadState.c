@@ -1,10 +1,7 @@
-typedef struct {
-    s16 x, y, z, a, b, c, d, e;
-} S8006988C_O;
 extern s32 Rider_PutOnGround();
 
 /* Put the rider back to a state saved by Rider_SaveState. -1 if done. */
-s32 Rider_LoadState(Rider *p, S8006988C_O *o) {
+s32 Rider_LoadState(Rider *p, SavedStep *o) {
     if ((u16)o->d < 2) {
         return 0;
     }

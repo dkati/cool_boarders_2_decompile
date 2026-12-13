@@ -10,7 +10,7 @@ memset
 strcat
 strcpy
 strlen
-func_80045300
+Memory_Compare
 # random numbers: the same as on the PS1
 rand
 srand
@@ -22,7 +22,7 @@ TestEvent
 EnterCriticalSection
 ExitCriticalSection
 ChangeClearPAD
-func_80044938
+Program_End
 __main
 # files on the memory card
 _bu_init
@@ -35,15 +35,15 @@ write
 lseek
 format
 # the link cable: none
-func_8003D0D4
-func_8003D10C
-func_8003D714
+AddCOMB
+DelCOMB
+Comb_Control
 # debugging: text on the screen, files on the developers' PC
 FntPrint
 FntFlush
 PCcreat
 PCclose
-func_80044860
+PCwrite
 
 # controllers (overrides.c)
 InitPAD
@@ -150,8 +150,8 @@ Clip3GTP
 RCpolyFT3
 RCpolyGT3
 GsTMDdivTF3L
-func_80024A48
-func_80032908
+GsTMDdivTG3L
+GsSortObject4
 
 # libgs (libgs.c), checked by tools/port/gtetest.sh
 GsSetLsMatrix
@@ -183,7 +183,7 @@ GsSortObject3
 GsSetProjection
 GsDrawOt
 GsSetWorkBase
-func_8001F824
+InitGeom
 OpenTMD
 ReadTMD
 

@@ -1,13 +1,11 @@
 /* for: hp main_sel mode_sel */
-typedef struct { u8 c[2][4]; } S800885D8_C;
-typedef struct { TexCell c[2]; } S800885D8_T;
 #ifdef OVL_HP
 #define RANK_ROW Records_DrawRow
 #else
 #define RANK_ROW HalfPipeRecords_DrawRow
 #endif
-extern S800885D8_C g_HalfPipeTableColumns;
-extern S800885D8_T g_HalfPipeTableHeadings;
+extern TableColumns g_HalfPipeTableColumns;
+extern TexCells2 g_HalfPipeTableHeadings;
 extern void *RANK_ROW(u_long *ot, void *p, s32 x, s32 y, s32 place, u8 *e, s32 sel);
 extern void *HalfPipeRecords_DrawTrickName(u_long *ot, void *p, s32 x, s32 y, u8 *text);
 extern void *HalfPipeRecords_DrawPoints(u_long *ot, void *p, s32 x, s32 y, s32 v, s32 hot, s32 blue);
@@ -20,8 +18,8 @@ extern void *Draw_TexturePage();
    the best trick in one or two lines. Row sel stands out, glow (0 to 255)
    brightens its frame. */
 void *HalfPipeRecords_DrawTable(u_long *ot, void *p, s32 x, s32 y, s32 sel, s32 glow) {
-    S800885D8_C cols = g_HalfPipeTableColumns;
-    S800885D8_T t = g_HalfPipeTableHeadings;
+    TableColumns cols = g_HalfPipeTableColumns;
+    TexCells2 t = g_HalfPipeTableHeadings;
     u8 *e = (u8 *)g_SetupBlock.pipeRec;
     u8 *name = (u8 *)g_SetupBlock.pipeTrickName;
     s32 two = name[0x22] != 0;

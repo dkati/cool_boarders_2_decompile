@@ -1,7 +1,4 @@
 /* for: bp hp omt sbc1 sbc2 tm */
-typedef struct {
-    s32 v[4];
-} S800739F0_V;
 extern void Camera_SetView();
 extern void Rider_Cry2();
 extern void Rider_Cry();
@@ -17,7 +14,7 @@ extern void Rider_Cry();
 
 #ifdef NON_MATCHING
 /* The rider falls: remember where (v) and when (t) */
-void Rider_LeaveCourse2(Rider *p, s32 t, S800739F0_V *v) {
+void Rider_LeaveCourse2(Rider *p, s32 t, GonePlace *v) {
     Camera *s = p->camera;
     u8 snd = p->sound;
     s8 quiet = p->who;
@@ -31,7 +28,7 @@ void Rider_LeaveCourse2(Rider *p, s32 t, S800739F0_V *v) {
             s->piece = p->now.piece;
         }
         p->gonePiece = p->now.piece;
-        *(S800739F0_V *)p->gonePos = *v;
+        *(GonePlace *)p->gonePos = *v;
         p->velocity[0] >>= 1;
         p->tilt = 0;
         p->outLeft = t;

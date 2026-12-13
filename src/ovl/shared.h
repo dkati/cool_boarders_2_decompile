@@ -50,9 +50,9 @@ void _port_wait(void);
 #define RIDERS BY_RIDER(2, 1, 3, 1) /* riders in a race */
 #include "ovl/rider.h"
 
-/* small font: its place in video memory, and a text colour */
-typedef struct { u8 b[8]; } S800896C0_F;
-typedef struct { u8 b[4]; } S800896C0_C;
+/* a text colour, and a font's place in video memory */
+typedef struct { u8 b[4]; } RgbBytes;
+typedef struct { u8 b[8]; } FontBytes;
 
 /* libgte types */
 typedef struct {
@@ -373,7 +373,6 @@ extern s32 g_TextFont; /* text colour entries */
 extern s32 g_BigTextFont;
 extern SVECTOR *g_SkyPoints;
 void Sky_Create(u8 r, u8 g, u8 b, s32 a, s32 el);
-struct S800607B4;
 void Camera_Clear(struct Camera *cam, s16 a1, s32 a2, s32 a3, s32 a4, s32 a5);
 /* Text drawing (shared files) */
 s32 Text_DrawLetters(u32 *ot, ShFont *c, u8 *s, s16 x, s32 y, s32 dx, s32 dy, s32 wrap);
@@ -431,18 +430,111 @@ extern u16 GetClut(int x, int y);
 extern void SetDrawMode(DR_MODE *p, int dfe, int dtd, int tpage, RECT *tw);
 extern void SetPolyFT4(POLY_FT4 *p);
 
+/* ---- small types that several files use ---- */
+typedef struct {
+    DRAWENV draw;
+    DISPENV disp;
+    u_long *ot;
+    void *pk;
+    void *cur;
+} MenuBuffer;
+typedef struct { s32 x, y, z, w; } Vec4;
+typedef struct { s16 x, y, z, w; } SVec4;
+typedef struct { TexCell c[1]; } TexCells1;
+typedef struct { TexCell c[2]; } TexCells2;
+typedef struct { TexCell c[3]; } TexCells3;
+typedef struct { TexCell c[4]; } TexCells4;
+typedef struct { TexCell c[6]; } TexCells6;
+typedef struct { TexCell c[9]; } TexCells9;
+typedef struct {
+    TexCell c[11];
+} TexCells11;
+typedef struct { TexCell c[12]; } TexCells12;
+typedef struct { u8 w[7][4]; } RowBoardCells;   /* u, v, palette */
+typedef struct { u16 h[7]; } RowBoardPages;
+typedef struct { u8 c[2][4]; } TableColumns;
+typedef struct { u8 b[10]; } SpriteBytes;
+typedef struct {
+    u8 u, v;
+    u16 w;
+    s16 h;
+    u16 clut;
+    u16 tpage;
+} ScoreCell; /* TexCell */
+typedef struct {
+    u8 u, v;
+    s16 w, h;
+    u16 clut;
+    u16 tpage;
+} EndMenuCell;
+typedef struct { u16 v[16]; } CourseLengths;
+typedef struct { s32 v[2][10][8]; } BaseSpeeds;
+typedef struct { s16 v[2][10][8]; } RiderPathTable;
+typedef struct { s16 v[10]; } CourseSpeeds;
+typedef struct {
+    s16 x, y, z, a, b, c, d, e;
+} SavedStep; /* what a replay keeps of a step (Rider_SaveState) */
+typedef struct {
+    u16 unk0;
+    u16 count;
+    u32 time;
+} AnimFrame; /* the keys of one frame */
+typedef struct {
+    s16 unk0;
+    s16 sc[2];
+    u8 pad6[0x88];
+    u16 gap;          /* 0x8E */
+    s32 unk90;
+    s16 pts[10];      /* 0x94 */
+} ContestTableRider; /* 0xA8 */
+typedef struct {
+    s32 n;
+    s32 unk4, pad8;
+    ContestTableRider e[8];
+} ContestTable;
+typedef struct {
+    u32 value;
+    u8 name[4];
+    u8 board;
+    u8 kind;
+    u8 pad[2];
+} RecordEntry;                /* one ranking entry (12 bytes) */
+typedef struct {
+    u8 pad0[0xC];
+    s32 count;
+} ModelPartHead; /* the beginning of a model */
+typedef struct {
+    s32 anim[2];  /* the first one, then the one that repeats */
+    s32 which;
+    s32 step;
+    s32 base;
+} EndPose;
+typedef struct {
+    s32 v[4];
+} GonePlace;
+typedef struct {
+    u32 *buf[2];      /* run-length data */
+    s32 cur;
+    u32 *vlc[2];      /* 0xC, decoded slices of the picture */
+    s32 vcur;         /* 0x14 */
+    RECT r[2];     /* 0x18, the two display areas */
+    s32 dcur;         /* 0x28 */
+    RECT slice;    /* 0x2C, the part being loaded */
+    s32 done;         /* 0x34 */
+} MovieBuffers;
+
 /* a light of a course, and the same as 4 words (Lights_Set, Anim_SetLights) */
 typedef struct { s32 x, y, z; u8 r, g, b, pad; } SceneLight; /* GsF_LIGHT */
 typedef struct {
     s32 w[4];
-} S80097074;
+} LightWords;
 
 /* start angles and heights per course, for the three slots side by side */
 typedef struct {
     s32 v[16][3];
-} S80064418_T;
-extern S80064418_T g_StartX;
-extern S80064418_T g_StartZ;
+} StartPlaces;
+extern StartPlaces g_StartX;
+extern StartPlaces g_StartZ;
 
 /* the course's walls and lines: corners (8 bytes) and lines (6 bytes) */
 extern u8 *g_WallPoints;
@@ -453,9 +545,9 @@ typedef struct {
     s32 unk0;
     s32 x;
     u8 pad8[0xC];
-} S8006C8F8; /* 0x14 */
+} RailEntry; /* 0x14 */
 extern s32 g_RailCount;      /* number of tables */
-extern S8006C8F8 *g_Rails[2];
+extern RailEntry *g_Rails[2];
 extern s32 g_RailLengths[2];   /* entries in each */
 
 #endif /* OVL_SHARED_H */

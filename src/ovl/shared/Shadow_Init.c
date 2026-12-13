@@ -1,8 +1,8 @@
 typedef struct {
     u8 b[9];
-} S8006A8A8;
-extern S8006A8A8 g_NoTimeText;
-extern S8006A8A8 g_NoTime;
+} NoTimeText;
+extern NoTimeText g_NoTimeText;
+extern NoTimeText g_NoTime;
 extern POLY_FT4 g_ShadowPicture;
 extern s32 g_ShadowOn;
 extern s32 g_ShowTrickDebug;

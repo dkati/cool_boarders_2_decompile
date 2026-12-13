@@ -1,11 +1,4 @@
 /* for: hp main_sel mode_sel tm */
-typedef struct {
-    DRAWENV draw;
-    DISPENV disp;
-    u_long *ot;
-    void *pk;
-    void *cur;
-} S8008836C_DB;
 extern s16 g_DrawBuffer;
 extern u16 g_FrameCount;
 extern void Screen_InitBuffers();
@@ -17,11 +10,11 @@ extern void *Ranking_Draw();
 /* The ranking screen with its own draw loop (until a button is pressed);
    mark = the line to point out, -1 none */
 void Ranking_Run(s32 mark) {
-    S8008836C_DB db[2];
+    MenuBuffer db[2];
     u_long ot0[3];
     u_long ot1[3];
     s32 st[4];
-    S8008836C_DB *d;
+    MenuBuffer *d;
     s32 cur = -1;
     s32 prev;
     s32 buf;

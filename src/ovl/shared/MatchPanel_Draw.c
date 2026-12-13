@@ -7,11 +7,11 @@ extern s32 g_MatchPanelHeaderPlaces[4];   /* their x, y */
 extern void *Draw_Sprite();
 extern void *Draw_TexturePage();
 extern POLY_FT4 *MatchPanel_DrawNumber(u_long *ot, POLY_FT4 *p, s32 x, s32 y, s32 scale, u8 *rgb, s32 val);
-typedef struct { u8 b[0x28]; } S8008DECC_28;
-typedef struct { u8 b[0x3C]; } S8008DECC_3C;
-typedef struct { s32 v[12]; } S8008DECC_P6;
-typedef struct { s32 v[4]; } S8008DECC_P2;
-typedef struct { s32 v[8]; } S8008DECC_S;
+typedef struct { u8 b[0x28]; } PanelCells4;
+typedef struct { u8 b[0x3C]; } PanelCells6;
+typedef struct { s32 v[12]; } PanelPlaces6;
+typedef struct { s32 v[4]; } PanelPlaces2;
+typedef struct { s32 v[8]; } MatchResultWords;
 
 #ifdef NON_MATCHING
 /* Draw the panel of a match at (x + dx, y): the frame, the header (two == 0 /
@@ -34,12 +34,12 @@ void *MatchPanel_Draw(u_long *ot, void *p, s32 dx, s32 dy, s32 x, s32 y, s32 sub
     u8 *e, *list;
     TILE *tl;
 
-    *(S8008DECC_28 *)items = *(S8008DECC_28 *)g_MatchPanelItems;
-    *(S8008DECC_28 *)values = *(S8008DECC_28 *)g_MatchPanelValues;
-    *(S8008DECC_3C *)frame = *(S8008DECC_3C *)g_MatchPanelFrame;
-    *(S8008DECC_P6 *)fpos = *(S8008DECC_P6 *)g_MatchPanelFramePlaces;
-    *(S8008DECC_28 *)head = *(S8008DECC_28 *)g_MatchPanelHeaders;
-    *(S8008DECC_P2 *)hpos = *(S8008DECC_P2 *)g_MatchPanelHeaderPlaces;
+    *(PanelCells4 *)items = *(PanelCells4 *)g_MatchPanelItems;
+    *(PanelCells4 *)values = *(PanelCells4 *)g_MatchPanelValues;
+    *(PanelCells6 *)frame = *(PanelCells6 *)g_MatchPanelFrame;
+    *(PanelPlaces6 *)fpos = *(PanelPlaces6 *)g_MatchPanelFramePlaces;
+    *(PanelCells4 *)head = *(PanelCells4 *)g_MatchPanelHeaders;
+    *(PanelPlaces2 *)hpos = *(PanelPlaces2 *)g_MatchPanelHeaderPlaces;
     v = t % 32 - 16;
     if (v < 0) {
         v = -v;
@@ -69,7 +69,7 @@ void *MatchPanel_Draw(u_long *ot, void *p, s32 dx, s32 dy, s32 x, s32 y, s32 sub
         }
         yy += 0x10 + *(s16 *)(e + 4);
     }
-    *(S8008DECC_S *)sc = *(S8008DECC_S *)(two != 0 ? g_SetupBlock.vsResults2 : g_SetupBlock.vsResults1);
+    *(MatchResultWords *)sc = *(MatchResultWords *)(two != 0 ? g_SetupBlock.vsResults2 : g_SetupBlock.vsResults1);
     for (j = 0; j < 2; j++) {
         for (i = 0; i < 4; i++) {
             h = cur[0] == i && cur[1] == j;

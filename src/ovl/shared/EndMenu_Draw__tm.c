@@ -1,9 +1,6 @@
 /* for: tm */
-typedef struct {
-    TexCell c[11];
-} S8008EBB0_T;
 extern TexCell g_EndMenuTitle3;
-extern S8008EBB0_T g_EndMenuPictures;
+extern TexCells11 g_EndMenuPictures;
 extern void *Draw_Sprite();
 extern void *Draw_TexturePage();
 extern void *Sprite_DrawTurned();
@@ -14,7 +11,7 @@ extern void *Sprite_DrawTurned();
    copies after it. *step is -1 after 300 frames. */
 u32 *EndMenu_Draw(u_long *ot, u32 *p, s32 sel, s32 *step) {
     TexCell title = g_EndMenuTitle3;
-    S8008EBB0_T set = g_EndMenuPictures;
+    TexCells11 set = g_EndMenuPictures;
     TexCell *c;
     POLY_G4 *g;
     TILE *tile;

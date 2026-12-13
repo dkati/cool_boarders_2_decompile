@@ -1,9 +1,9 @@
-extern S80097074 g_AnimLight1;
-extern S80097074 g_AnimLight2;
-extern S80097074 g_AnimLight3;
+extern LightWords g_AnimLight1;
+extern LightWords g_AnimLight2;
+extern LightWords g_AnimLight3;
 
 /* Set any of the three lights that animations change (NULL = leave as it is) */
-void Anim_SetLights(S80097074 *a, S80097074 *b, S80097074 *c) {
+void Anim_SetLights(LightWords *a, LightWords *b, LightWords *c) {
     if (a != NULL) {
         g_AnimLight1 = *a;
     }

@@ -1,6 +1,5 @@
 /* for: mode_sel tm */
-typedef struct { u8 c[2][4]; } S800883D0_C;
-extern S800883D0_C g_ParkTableColumns;
+extern TableColumns g_ParkTableColumns;
 extern TexCell g_ParkTableTitle;
 extern void *ParkRecords_DrawRow(u_long *ot, void *p, s32 x, s32 y, s32 place, u8 *e, s32 sel);
 extern void *Draw_Panel();
@@ -11,7 +10,7 @@ extern void *Draw_TexturePage();
 /* The trick ranking at (x, y): three rows; row sel stands out, glow (0 to
    255) brightens its frame */
 void *ParkRecords_DrawTable(u_long *ot, void *p, s32 x, s32 y, s32 sel, s32 glow) {
-    S800883D0_C cols = g_ParkTableColumns;
+    TableColumns cols = g_ParkTableColumns;
     TexCell title = g_ParkTableTitle;
     u8 rgb[4];
     s32 i, k;

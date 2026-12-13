@@ -1,7 +1,7 @@
 typedef struct {
     s16 v[3][3];
-} S80090094_T;
-extern S80090094_T g_BoardStats;
+} BoardStatTable;
+extern BoardStatTable g_BoardStats;
 extern void *BoardPanel_DrawBoard();
 extern void *BoardPanel_DrawTitle();
 extern void *BoardPanel_DrawName();
@@ -13,7 +13,7 @@ extern SPRT *BoardPanel_DrawLabels(u_long *ot, SPRT *p);
    three bars (values from the table, growing with t), then a texture page
    for the next drawing */
 void *BoardPanel_Draw(u_long *ot, void *p, void *picture, s32 kind, s32 t) {
-    S80090094_T tab = g_BoardStats;
+    BoardStatTable tab = g_BoardStats;
     u8 col[3][8];
     RECT r;
     u16 i;

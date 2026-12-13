@@ -1,9 +1,5 @@
-typedef struct {
-    s16 x, y, z, a, b, c, d, e;
-} S80069814_O;
-
 /* Short summary of the rider's state */
-void Rider_SaveState(Rider *p, S80069814_O *o) {
+void Rider_SaveState(Rider *p, SavedStep *o) {
     o->x = p->now.pos[0] - p->last.pos[0];
     o->y = p->now.pos[1] - p->last.pos[1];
     o->z = p->now.pos[2] - p->last.pos[2];

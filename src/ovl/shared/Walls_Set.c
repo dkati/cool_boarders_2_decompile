@@ -4,14 +4,14 @@ typedef struct {
     u16 unk6;
     s32 unk8; /* offset */
     s32 unkC; /* offset */
-} S80070C78;
+} ParkCourseFile;
 extern u8 *g_WallPoints;
 extern u8 *g_WallLines;
 extern u16 g_WallPointCount;
 extern u16 g_WallLineCount;
 
 #ifdef NON_MATCHING
-void Walls_Set(u8 *arg0, S80070C78 *h) {
+void Walls_Set(u8 *arg0, ParkCourseFile *h) {
     g_CoursePieces = (CoursePiece *)(arg0 + 8);
     if (h == NULL) { /* Trick Master has none; the original reads address 0 */
         g_WallPoints = NULL;

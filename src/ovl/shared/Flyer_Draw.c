@@ -12,7 +12,7 @@ extern s16 g_FlyerFrame[2];      /* frame now */
 extern MATRIX *TransMatrix();
 extern void GsGetLs();
 extern void GsSetLsMatrix();
-extern void func_80032908();
+extern void GsSortObject4();
 
 #ifdef NON_MATCHING
 /* Move part i of the flying course object (set up by Flyer_SetUp) one
@@ -41,7 +41,7 @@ void Flyer_Draw(u32 *ot, s32 i, s32 on, s32 a3, s32 *cam, s32 shift, void *work)
     g_FlyerCoord.flag = 0;
     GsGetLs(&g_FlyerCoord, &ls);
     GsSetLsMatrix(&ls);
-    func_80032908(g_FlyerObject, ot, shift, work);
+    GsSortObject4(g_FlyerObject, ot, shift, work);
 }
 #else
 INCLUDE_ASM(OVL_ASM_DIR, Flyer_Draw);

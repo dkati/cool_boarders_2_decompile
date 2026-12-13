@@ -1,21 +1,8 @@
-typedef struct {
-    s16 x, y, w, h;
-} S800685A8_R;
-typedef struct {
-    u32 *buf[2];      /* run-length data */
-    s32 cur;
-    u32 *vlc[2];      /* 0xC, decoded slices of the picture */
-    s32 vcur;         /* 0x14 */
-    S800685A8_R r[2];     /* 0x18, the two display areas */
-    s32 dcur;         /* 0x28 */
-    S800685A8_R slice;    /* 0x2C, the part being loaded */
-    s32 done;         /* 0x34 */
-} S800685A8_M;
 extern void *Heap_Alloc();
 
 #ifdef NON_MATCHING
 /* Set up the movie player's buffers and screen areas */
-void Movie_Init(S800685A8_M *m) {
+void Movie_Init(MovieBuffers *m) {
     m->buf[0] = Heap_Alloc(0x10000);
     m->buf[1] = Heap_Alloc(0x10000);
     m->vlc[0] = Heap_Alloc(0x3000);

@@ -1,20 +1,20 @@
 typedef struct {
     s16 x, y, w, h;
     u16 tpage;
-} S8007B3A8_C;
+} SignPicture;
 typedef struct {
-    S8007B3A8_C c[2];
-} S8007B3A8;
-extern S8007B3A8 g_CourseSignPictures;
-extern S8007B3A8 g_CourseSignPictures2;
+    SignPicture c[2];
+} SignPictures;
+extern SignPictures g_CourseSignPictures;
+extern SignPictures g_CourseSignPictures2;
 extern void *Draw_Sprite();
 extern void *Draw_TexturePage();
 
 /* The sign at some places of the course: two pictures that drop in, wait and
    rise out while *t counts */
 u32 *CourseSign_Draw(u8 *ot, u32 *p, s32 *t, s32 paused) {
-    S8007B3A8 a = g_CourseSignPictures;
-    S8007B3A8 b MAYBE_UNUSED = g_CourseSignPictures2;
+    SignPictures a = g_CourseSignPictures;
+    SignPictures b MAYBE_UNUSED = g_CourseSignPictures2;
     s32 k = *t;
     s32 x;
     s32 i;

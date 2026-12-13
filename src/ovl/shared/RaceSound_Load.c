@@ -1,3 +1,4 @@
+/* for: bp comb free hp omt sbc1 vs */
 #ifdef NON_MATCHING
 #if defined(OVL_BP) || defined(OVL_FREE)
 extern s16 g_SpeakerAVoices[7];

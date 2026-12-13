@@ -1,7 +1,4 @@
 /* for: comb free vs */
-typedef struct {
-    s32 v[4];
-} S80075070_V;
 extern void Camera_SetView();
 extern void Rider_Cry();
 
@@ -13,7 +10,7 @@ extern void Rider_Cry();
 
 #ifdef NON_MATCHING
 /* The rider falls: remember where (v) and when (t) */
-void Rider_LeaveCourse(Rider *p, s32 t, S80075070_V *v) {
+void Rider_LeaveCourse(Rider *p, s32 t, GonePlace *v) {
     Camera *s = p->camera;
     u8 snd = p->sound;
     s8 quiet = p->who;
@@ -27,7 +24,7 @@ void Rider_LeaveCourse(Rider *p, s32 t, S80075070_V *v) {
             s->piece = p->now.piece;
         }
         p->gonePiece = p->now.piece;
-        *(S80075070_V *)p->gonePos = *v;
+        *(GonePlace *)p->gonePos = *v;
         p->velocity[0] >>= 1;
         p->tilt = 0;
         p->outLeft = t;

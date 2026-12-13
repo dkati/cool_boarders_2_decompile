@@ -113,7 +113,7 @@ void SpriteSheet_SetScreen(s32 arg0, s32 arg1) {
     g_SpriteSheetScreenH = arg1;
 }
 
-void func_8001EC68(s32 arg0) {
+void SpriteSheet_SetExtra(s32 arg0) {
     g_SpriteSheetExtra = arg0;
 }
 

@@ -1,11 +1,5 @@
-typedef struct {
-    u8 u, v;
-    s16 w, h;
-    u16 clut;
-    u16 tpage;
-} S8008EBB0_C;
 extern u16 g_FrameCount; /* frame counter */
-extern S8008EBB0_C g_EndMenuTitle;
+extern EndMenuCell g_EndMenuTitle;
 extern void Sound_PlayEffect();
 extern void Music_Play();
 extern void *MenuBackground_Draw();
@@ -17,7 +11,7 @@ extern void *Draw_TurnedCell();
    from frame 0xD2 the 3-item menu slides in over the tiled background and
    bounces (as in MatchPanel_SlideIn). *step is -2 once it has settled. */
 u32 *EndMenu_Draw(u_long *ot, u32 *p, s32 *step, s32 hold) {
-    S8008EBB0_C title = g_EndMenuTitle;
+    EndMenuCell title = g_EndMenuTitle;
     s32 t = *step;
     s32 dx = 0, dy = 0, k, y;
     s32 done = 0;

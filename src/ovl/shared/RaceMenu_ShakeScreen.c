@@ -1,13 +1,13 @@
 /* for: main_sel */
-typedef struct { s16 y[16]; } S8005D8C4_T;
+typedef struct { s16 y[16]; } ShakeSteps;
 extern DISPENV g_GsDispEnv;
-extern S8005D8C4_T g_ShakeSteps;
+extern ShakeSteps g_ShakeSteps;
 extern s16 g_ShakeFrame;
 
 #ifdef NON_MATCHING
 /* Shake the screen: one step of the table per frame. Returns 1 on the last. */
 s32 RaceMenu_ShakeScreen(void) {
-    S8005D8C4_T t = g_ShakeSteps;
+    ShakeSteps t = g_ShakeSteps;
 
     if (g_ShakeFrame == 15) {
         g_ShakeFrame = 0;

@@ -1,7 +1,7 @@
 typedef struct {
     s16 v[5];
-} S8007D780_C;
-extern S8007D780_C g_CheckpointWord;
+} CheckpointCell;
+extern CheckpointCell g_CheckpointWord;
 extern s16 g_WordSlantSteps[11];
 extern u32 *Sprite_DrawSlanted();
 extern u32 *Checkpoint_DrawGap();
@@ -10,7 +10,7 @@ extern u32 *Checkpoint_DrawGap();
 /* A sign that slides in, waits and slides out while *t counts (flags bit 0),
    plus a second picture (bit 1) */
 u32 *Checkpoint_Draw(u32 *ot, u32 *p, s32 flags, s32 *t, s32 paused, s32 a5) {
-    S8007D780_C cell = g_CheckpointWord;
+    CheckpointCell cell = g_CheckpointWord;
     s32 k;
 
     if (*t >= 0) {

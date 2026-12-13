@@ -1,13 +1,13 @@
 typedef struct {
     s32 key;
     s32 d[4];
-} S8006D400; /* 0x14 */
+} RailPart; /* 0x14 */
 extern s32 g_RailLengths[];
 extern s32 Rail_PointBeside();
 
 #ifdef NON_MATCHING
 /* Find the segment [e[i].key, e[i+1].key] that holds v and passes the test */
-s32 Rail_FindPart(void *unused, S8006D400 *e, s32 *pos, s32 idx, s32 v) {
+s32 Rail_FindPart(void *unused, RailPart *e, s32 *pos, s32 idx, s32 v) {
     s32 r = -1;
     s32 i;
 

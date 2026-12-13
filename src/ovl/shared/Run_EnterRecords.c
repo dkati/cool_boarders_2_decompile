@@ -1,11 +1,4 @@
 typedef struct {
-    u32 value;
-    u8 name[4];
-    u8 board;
-    u8 kind;
-    u8 pad[2];
-} S8008BAC8_E;                 /* one ranking entry (12 bytes) */
-typedef struct {
     s32 vals[3];      /* the run: time, two trick scores */
     s32 rank[3];      /* place made in each table, -1: none */
     s32 isnew[3];     /* new best split time */
@@ -13,7 +6,7 @@ typedef struct {
     u8 *names[2];
     s32 before[3];    /* first places per table before the run */
     s32 after[3];
-} S8008BAC8_R;                 /* passed on to the screens that follow */
+} RunResult;                 /* passed on to the screens that follow */
 extern s32 g_SaveNeeded;         /* save data changed */
 extern u8 g_LastEnteredName[];
 extern char g_NameEntryFile[];
@@ -40,13 +33,13 @@ extern u32 BoardPanel_Run(s32 kind, void *picture);
 s32 Run_EnterRecords(s32 who, u8 board, u8 kind, s32 v0, s32 v1, s32 v2, u32 *times, u32 total,
                     u8 *name0, u8 *name1) {
     u8 *rec = (u8 *)&g_SetupBlock.courseRec[who];
-    S8008BAC8_E *tbl[3];
-    S8008BAC8_R r;
+    RecordEntry *tbl[3];
+    RunResult r;
     void *file = NULL, *bonus = NULL;
     s32 first, j, k, live;
     s32 got = -1, t = 0;
     u8 *d;
-    S8008BAC8_E *e;
+    RecordEntry *e;
 
     g_LastEnteredName[3] = ' ';
     g_LastEnteredName[2] = ' ';
@@ -56,9 +49,9 @@ s32 Run_EnterRecords(s32 who, u8 board, u8 kind, s32 v0, s32 v1, s32 v2, u32 *ti
     r.vals[1] = v1;
     r.vals[2] = v2;
     if (g_SetupBlock.mirrorMode == 0 && g_SetupBlock.noRecords == 0) {
-        tbl[0] = (S8008BAC8_E *)(rec + 0xC);
-        tbl[1] = (S8008BAC8_E *)(rec + 0x30);
-        tbl[2] = (S8008BAC8_E *)(rec + 0x54);
+        tbl[0] = (RecordEntry *)(rec + 0xC);
+        tbl[1] = (RecordEntry *)(rec + 0x30);
+        tbl[2] = (RecordEntry *)(rec + 0x54);
         r.names[0] = name0;
         r.names[1] = name1;
         r.before[0] = Bits_Count((u16)g_SetupBlock.ownTimes);

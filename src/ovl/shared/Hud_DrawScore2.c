@@ -1,6 +1,6 @@
 /* for: bp sbc2 */
 extern s32 g_TextFont;
-extern S8006A8A8 g_NoTime;
+extern NoTimeText g_NoTime;
 extern void Hud_DrawClock(ShWidget *w, s16 x, s32 y, s32 t);
 extern void Text_DrawTime(ShWidget *w, s32 x, s32 y, s32 ms);
 extern void Hud_DrawPoints(ShWidget *w, s32 x, s32 y, s32 val, s32 mode);

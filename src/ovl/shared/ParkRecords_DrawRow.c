@@ -12,8 +12,7 @@
 #define LET_CLUT 0x73F1
 #define LET_PAGE 0x17
 #endif
-typedef struct { TexCell c[3]; } S80088694_P;
-extern S80088694_P g_ParkRowPlaces;
+extern TexCells3 g_ParkRowPlaces;
 extern void *ParkRecords_DrawTime(u_long *ot, void *p, s32 x, s32 y, s32 t);
 extern void *ParkRecords_DrawGrade(u_long *ot, void *p, s32 x, s32 y, s32 item, s32 blink);
 extern void *ParkRecords_DrawTrickCounts(u_long *ot, void *p, s32 x, s32 y, s32 a, s32 b);
@@ -24,7 +23,7 @@ extern void *Draw_TexturePage();
 /* One row of the trick ranking: place, name, time, grade, tricks made and
    missed. e = {name[4], s16 grade, made, missed, s32 time at 0xC} */
 void *ParkRecords_DrawRow(u_long *ot, void *p, s32 x, s32 y, s32 place, u8 *e, s32 sel) {
-    S80088694_P places = g_ParkRowPlaces;
+    TexCells3 places = g_ParkRowPlaces;
     SPRT_16 *s;
     s32 i;
     u8 c;

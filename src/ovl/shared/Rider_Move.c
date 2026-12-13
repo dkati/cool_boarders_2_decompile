@@ -118,8 +118,8 @@ extern s16 g_SpinVoices[];  /* 3 voices for a jump with a spin */
 extern s32 g_EdgeTurnStep;    /* turning per frame held: edge, plain */
 extern s32 g_TurnStep;
 extern s32 g_RaceFlags;
-extern s32 sd_comb_800A5D40;
-extern s32 sd_comb_800A5DA0;
+extern s32 g_UnusedFlag2;
+extern s32 g_UnusedFlag4;
 #if !defined(OVL_HP) && !defined(OVL_VS)
 extern void SnowSpray_Add();
 #endif
@@ -185,10 +185,8 @@ extern u16 g_Buttons[16];
 /* heard: the rider of a person, and not in a replay */
 #define HEARD (w->demo == 0 && w->pad != 0)
 
-
 #ifdef NON_MATCHING
-typedef struct { s32 w[13]; } S80065F5C_T;
-typedef struct { s32 w[22]; } S80065F5C_H;
+typedef struct { s32 w[13]; } TrickWords;
 /* what the parts of Rider_Move share */
 typedef struct {
     s32 keys, old, hit;     /* buttons now, before, just pressed */
@@ -201,7 +199,7 @@ typedef struct {
     s32 low, high;          /* the same from 0x26 on: remainder and half */
     s32 pose, mode, to;     /* next pose, and how to change to it */
     s32 demo, pad, voice;
-} S80065F5C;
+} RiderMoveWork;
 
 /* The rider falls: kind 1 to 3 (fall), what 0 to 4 (fallKind). */
 static void _rider_falls(Rider *r, s32 kind, s32 what) {
@@ -249,7 +247,7 @@ static s32 _rider_turn_limit(BoardSpeeds *lim, s32 speed) {
 }
 
 /* Left and right: counts the frames held, returns the turn of this frame. */
-static s32 _rider_steer(Rider *r, S80065F5C *w, s32 *held, s32 rate, s32 edge) {
+static s32 _rider_steer(Rider *r, RiderMoveWork *w, s32 *held, s32 rate, s32 edge) {
     s32 way = r->sideHeld;
     s32 turn = 0, n, max;
 
@@ -277,7 +275,7 @@ static s32 _rider_steer(Rider *r, S80065F5C *w, s32 *held, s32 rate, s32 edge) {
 }
 
 /* One button of a spin or flip being wound up before the jump. */
-static void _rider_wind(Rider *r, S80065F5C *w, s32 key, s32 *count, s32 step) {
+static void _rider_wind(Rider *r, RiderMoveWork *w, s32 key, s32 *count, s32 step) {
     if ((w->keys & key) && (w->old & key)) {
         if (r->speeds.fast < w->speed) {
             *count += step;
@@ -288,7 +286,7 @@ static void _rider_wind(Rider *r, S80065F5C *w, s32 key, s32 *count, s32 step) {
 }
 
 /* Crouch, jump and leave the ground. */
-static void _rider_jump(Rider *r, S80065F5C *w) {
+static void _rider_jump(Rider *r, RiderMoveWork *w) {
 #ifdef OVL_HP
     s32 no_push = -1;
 #else
@@ -360,7 +358,7 @@ static void _rider_jump(Rider *r, S80065F5C *w) {
 }
 
 /* Turning on the snow, spinning and flipping in the air. */
-static void _rider_turn(Rider *r, S80065F5C *w) {
+static void _rider_turn(Rider *r, RiderMoveWork *w) {
     s32 turn, n, v;
 
     if (w->keys & KEY_EDGE) {
@@ -441,7 +439,7 @@ static void _rider_turn(Rider *r, S80065F5C *w) {
 }
 
 /* The jump is over: points, and the tricks go to the list of the run. */
-static void _rider_scores(Rider *r, S80065F5C *w) {
+static void _rider_scores(Rider *r, RiderMoveWork *w) {
     u8 *t = TRACK, *list;
     s32 tune = -1, n;
 
@@ -494,7 +492,7 @@ static void _rider_scores(Rider *r, S80065F5C *w) {
     list = (u8 *)r->tricks;
     if (n < r->trickMax && list != 0) {
         if (w->demo >= 0) {
-            ((S80065F5C_T *)list)[n] = *(S80065F5C_T *)t;
+            ((TrickWords *)list)[n] = *(TrickWords *)t;
             r->bonus += *(s32 *)((u8 *)t + TRICK_TOTAL);
         }
         r->trickCount++;
@@ -509,7 +507,7 @@ static void _rider_scores(Rider *r, S80065F5C *w) {
 
 /* The first frame on the ground. off = direction of movement against the
    board, way = direction of movement. */
-static void _rider_lands(Rider *r, S80065F5C *w, s32 off, s32 way) {
+static void _rider_lands(Rider *r, RiderMoveWork *w, s32 off, s32 way) {
     s32 n, i, j;
 
 #ifdef OVL_HP
@@ -616,7 +614,7 @@ static s32 _rider_start_spin(s32 *count) {
 }
 
 /* The first frame in the air: an empty record of the jump. */
-static void _rider_takes_off(Rider *r, S80065F5C *w) {
+static void _rider_takes_off(Rider *r, RiderMoveWork *w) {
     u8 *t = TRACK;
     s32 spins = 0;
 
@@ -672,7 +670,7 @@ static void _rider_takes_off(Rider *r, S80065F5C *w) {
 }
 
 /* A fall: which pose, and the wound up spins are lost. */
-static void _rider_fall_pose(Rider *r, S80065F5C *w) {
+static void _rider_fall_pose(Rider *r, RiderMoveWork *w) {
     switch (FALL_KIND) {
     case 1:
         w->pose = 0xA;
@@ -714,7 +712,7 @@ static void _rider_fall_pose(Rider *r, S80065F5C *w) {
 }
 
 /* Losing balance: the other direction saves the rider, else it is a dive. */
-static void _rider_wobble(Rider *r, S80065F5C *w) {
+static void _rider_wobble(Rider *r, RiderMoveWork *w) {
     s32 n = WOBBLE;
     s32 right = n > 0;
 
@@ -753,7 +751,7 @@ static s32 _rider_combo(s32 first, s32 next) {
 }
 
 /* The pose of a spin or flip; returns 1 if there is one. */
-static s32 _rider_spin_pose(Rider *r, S80065F5C *w) {
+static s32 _rider_spin_pose(Rider *r, RiderMoveWork *w) {
     s32 any = 0;
 
     if (SPIN != 0 && SPIN_LEFT >= 0) {
@@ -768,7 +766,7 @@ static s32 _rider_spin_pose(Rider *r, S80065F5C *w) {
 }
 
 /* The pose in the air: spins, or up to two tricks of two parts each. */
-static void _rider_air_pose(Rider *r, S80065F5C *w) {
+static void _rider_air_pose(Rider *r, RiderMoveWork *w) {
     s32 slot = w->slot, part, combo = 0;
 
     if (TRICK(slot, 0) == 0) {
@@ -859,7 +857,7 @@ static void _rider_air_pose(Rider *r, S80065F5C *w) {
 }
 
 /* The pose on the ground. */
-static void _rider_ground_pose(Rider *r, S80065F5C *w) {
+static void _rider_ground_pose(Rider *r, RiderMoveWork *w) {
     s32 lean;
 
     if (WAS_AIR != 0) {
@@ -920,7 +918,7 @@ static void _rider_ground_pose(Rider *r, S80065F5C *w) {
 }
 
 /* Turning off the rail one is sliding along, to the left or the right. */
-static void _rider_off_rail(Rider *r, S80065F5C *w) {
+static void _rider_off_rail(Rider *r, RiderMoveWork *w) {
     s32 side = r->railSide, off = 0, yaw;
 
     if (w->hit & KEY_TURN_L) {
@@ -973,7 +971,7 @@ static void _rider_off_rail(Rider *r, S80065F5C *w) {
 }
 
 /* The pose while sliding along a rail. */
-static void _rider_rail_pose(Rider *r, S80065F5C *w) {
+static void _rider_rail_pose(Rider *r, RiderMoveWork *w) {
     s32 side = r->railSide, tilt = r->railTilt;
 
     if (side == 0) {
@@ -1008,8 +1006,8 @@ static s32 _rider_turn_pose(s32 pose) {
 /* One frame of a rider: jump, move, turn, land or take off, then choose the
    pose and play it. pad and scale go to the function that moves the rider. */
 s32 Rider_Move(Rider *r, s32 pad, s32 scale) {
-    S80065F5C state;
-    S80065F5C *w = &state;
+    RiderMoveWork state;
+    RiderMoveWork *w = &state;
     s32 half, off, way, n, i, x, z;
     s32 roll, pitch;            /* how the rider leans */
     s32 show_roll, show_pitch;
@@ -1377,8 +1375,8 @@ s32 Rider_Move(Rider *r, s32 pad, s32 scale) {
     }
     if ((w->keys & KEY_10) && (w->keys & KEY_15)) {
         g_RaceFlags = 0;
-        sd_comb_800A5D40 = 0;
-        sd_comb_800A5DA0 = 0;
+        g_UnusedFlag2 = 0;
+        g_UnusedFlag4 = 0;
     }
     r->roll = roll;
     r->leanSide = pitch;

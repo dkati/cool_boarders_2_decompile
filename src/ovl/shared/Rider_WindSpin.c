@@ -3,11 +3,11 @@ typedef struct {
     s32 dir;
     s16 state;
     s16 unkA;
-} S8006A740;
+} WindSpin;
 
 #ifdef NON_MATCHING
 /* Steering input with a short hold: returns the steering to use */
-s32 Rider_WindSpin(S8006A740 *s, s32 in, s32 l, s32 r, s32 on) {
+s32 Rider_WindSpin(WindSpin *s, s32 in, s32 l, s32 r, s32 on) {
     if (on) {
         if (s->state == 0) {
             if (in != 0 && ((in > 0 && l == 0) || (in < 0 && r == 0))) {

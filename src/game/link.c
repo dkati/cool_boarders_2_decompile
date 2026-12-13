@@ -6,14 +6,14 @@ void Link_Init(void) {
     g_LinkWriteFile = -1;
     g_LinkWait1 = 500000;
     g_LinkWait2 = 500000;
-    func_8003D0D4();
+    AddCOMB();
     EnterCriticalSection();
     g_LinkReadFile = open(g_LinkDevice, 1);
     g_LinkWriteFile = open(g_LinkDevice, 2);
     ExitCriticalSection();
-    func_8003D714(1, 3, 2073600);
-    func_8003D714(1, 4, 8);
-    func_8003D714(4, 0, TO32(Link_CountDown));
+    Comb_Control(1, 3, 2073600);
+    Comb_Control(1, 4, 8);
+    Comb_Control(4, 0, TO32(Link_CountDown));
     Link_Close();
 }
 
@@ -29,7 +29,7 @@ void Link_Shut(void) {
         close(g_LinkWriteFile);
         g_LinkWriteFile = -1;
     }
-    func_8003D10C();
+    DelCOMB();
     ExitCriticalSection();
 }
 
@@ -126,26 +126,26 @@ s32 Link_Connect(s32 timeout) {
     switch (g_LinkState) {
         case 0:
             g_LinkState = 3;
-            if ((func_8003D714(0, 0, 0) & 0x180) == 0x180) {
-                func_8003D714(1, 1, 2);
+            if ((Comb_Control(0, 0, 0) & 0x180) == 0x180) {
+                Comb_Control(1, 1, 2);
                 Link_OpenAsLeader(timeout);
-            } else if ((func_8003D714(0, 0, 0) & 0x180) == 0x100) {
-                func_8003D714(1, 1, 1);
+            } else if ((Comb_Control(0, 0, 0) & 0x180) == 0x100) {
+                Comb_Control(1, 1, 1);
                 Link_OpenAsFollower();
             } else {
                 g_LinkState = 0;
-                func_8003D714(1, 1, 3);
+                Comb_Control(1, 1, 3);
             }
             break;
         case 3:
-            if ((func_8003D714(0, 0, 0) & 0x180) == 0x80) {
+            if ((Comb_Control(0, 0, 0) & 0x180) == 0x80) {
                 Link_OpenAsLeader(timeout);
             }
             break;
         default:
-            if ((func_8003D714(0, 0, 0) & 0x180) == 0x180) {
+            if ((Comb_Control(0, 0, 0) & 0x180) == 0x180) {
                 g_LinkState = 0;
-                func_8003D714(1, 1, 3);
+                Comb_Control(1, 1, 3);
             }
             break;
     }
@@ -154,8 +154,8 @@ s32 Link_Connect(s32 timeout) {
 
 void Link_Close(void) {
     g_LinkState = 0;
-    func_8003D714(2, 0, 0);
-    func_8003D714(1, 1, 3);
+    Comb_Control(2, 0, 0);
+    Comb_Control(1, 1, 3);
 }
 
 s32 Link_OpenAsLeader(s32 tries) {
@@ -164,10 +164,10 @@ s32 Link_OpenAsLeader(s32 tries) {
 
     ret = -1;
     for (i = tries; i > 0; i--) {
-        if ((func_8003D714(0, 0, 0) & 0x180) == 0x80) {
-            func_8003D714(1, 1, 0);
-            func_8003D714(1, 1, 0);
-            func_8003D714(5, 0, 0);
+        if ((Comb_Control(0, 0, 0) & 0x180) == 0x80) {
+            Comb_Control(1, 1, 0);
+            Comb_Control(1, 1, 0);
+            Comb_Control(5, 0, 0);
             SetDispMask(1);
             VSync(0);
             g_LinkState = 1;
@@ -179,10 +179,10 @@ s32 Link_OpenAsLeader(s32 tries) {
 }
 
 s32 Link_OpenAsFollower(void) {
-    while (func_8003D714(0, 0, 0) & 0x100) {
+    while (Comb_Control(0, 0, 0) & 0x100) {
     }
-    func_8003D714(1, 1, 0);
-    func_8003D714(5, 0, 0);
+    Comb_Control(1, 1, 0);
+    Comb_Control(5, 0, 0);
     SetDispMask(1);
     VSync(0);
     g_LinkState = 2;

@@ -1,19 +1,16 @@
 typedef struct {
-    s16 x, y, w, h;
-} S80068AB4_R;
-typedef struct {
     u8 pad0[0x18];
-    S80068AB4_R r[2];  /* 0x18 */
+    RECT r[2];  /* 0x18 */
     s32 cur;           /* 0x28 */
     s16 x, y;          /* 0x2C */
     u8 pad30[4];
     volatile s32 done; /* 0x34, set by the decode callback */
-} S80068AB4;
+} MovieDecodeWait;
 
 #ifdef NON_MATCHING
 /* Wait for the movie frame to be decoded; after a (very long) timeout,
    switch the buffer by hand */
-void Movie_WaitDecoded(S80068AB4 *m) {
+void Movie_WaitDecoded(MovieDecodeWait *m) {
     s32 n;
 
     if (m->done == 0) {

@@ -1,11 +1,4 @@
 /* for: bp comb free main_sel vs */
-typedef struct {
-    DRAWENV draw;
-    DISPENV disp;
-    u_long *ot;
-    void *pk;
-    void *cur;
-} S_80089504_DB;
 extern s16 g_DrawBuffer;
 extern u16 g_FrameCount;
 extern void Screen_InitBuffers();
@@ -23,11 +16,11 @@ extern void *CourseRecords_Draw();
 /* A menu screen with its own draw loop (CourseRecords_Draw draws it and
    moves st[2] negative when done); returns the chosen item */
 s32 CourseRecords_Run(s32 open, s32 item, s32 a2, void *news) {
-    S_80089504_DB db[2];
+    MenuBuffer db[2];
     u_long ot0[3];
     u_long ot1[3];
     s32 st[7];
-    S_80089504_DB *d;
+    MenuBuffer *d;
     s32 cur = -1;
     s32 prev;
     s32 buf;

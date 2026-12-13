@@ -1,6 +1,4 @@
 /* for: main_sel mode_sel omt */
-typedef struct { u8 c[2][4]; } S800862C4_C;
-typedef struct { TexCell c[2]; } S800862C4_T;
 #ifdef OVL_OMT
 #define RANK_ROW Records_DrawRow
 #define RANK_PTS Records_DrawPoints
@@ -8,8 +6,8 @@ typedef struct { TexCell c[2]; } S800862C4_T;
 #define RANK_ROW BigAirRecords_DrawRow
 #define RANK_PTS BigAirRecords_DrawPoints
 #endif
-extern S800862C4_C g_BigAirTableColumns;
-extern S800862C4_T g_BigAirTableHeadings;
+extern TableColumns g_BigAirTableColumns;
+extern TexCells2 g_BigAirTableHeadings;
 extern void *RANK_ROW(u_long *ot, void *p, s32 x, s32 y, s32 place, u8 *e, s32 sel);
 extern void *RANK_PTS(u_long *ot, void *p, s32 x, s32 y, s32 v, s32 hot, s32 blue);
 extern void *BigAirRecords_DrawText(u_long *ot, void *pk, s32 x, s32 y, char *text);
@@ -22,8 +20,8 @@ extern void *Draw_TexturePage();
    trick's name, then the second and third. Row sel stands out, glow (0 to 255)
    brightens its frame. */
 void *BigAirRecords_DrawTable(u_long *ot, void *p, s32 course, s32 x, s32 y, s32 sel, s32 glow) {
-    S800862C4_C cols = g_BigAirTableColumns;
-    S800862C4_T t = g_BigAirTableHeadings;
+    TableColumns cols = g_BigAirTableColumns;
+    TexCells2 t = g_BigAirTableHeadings;
     u8 *e = (u8 *)&g_SetupBlock.eventRec[course];
     u8 rgb[4];
     s32 i, j, k, yy;

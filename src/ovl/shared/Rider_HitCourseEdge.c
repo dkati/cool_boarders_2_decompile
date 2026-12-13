@@ -1,7 +1,6 @@
 extern s32 Wall_FindEdge();
 extern void Rider_Bounce();
 extern void Rider_SlideAlong();
-typedef struct { s16 x, y, z, w; } S8006F13C_SV;
 
 #ifdef NON_MATCHING
 /* Make the rider r hit the wall he would cross going from a to b. Looks in
@@ -11,8 +10,8 @@ typedef struct { s16 x, y, z, w; } S8006F13C_SV;
    by Wall_FindEdge), and returns that type, 0 for no hit. */
 s32 Rider_HitCourseEdge(Rider *r, s32 *a, s32 *b, s32 idx, s32 kind) {
     s32 tri[4];
-    S8006F13C_SV from[2]; /* a and b, relative to the triangle's corner */
-    S8006F13C_SV w0[4], w1[4], move, wall;
+    SVec4 from[2]; /* a and b, relative to the triangle's corner */
+    SVec4 w0[4], w1[4], move, wall;
     s32 best = -1, hit = -1, type = 0;
     s32 i, d;
     SceneObject *list;

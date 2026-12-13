@@ -10,17 +10,13 @@ typedef struct {
     s32 scroll_len, scroll_left;
     s32 left, len;  /* frames of this mode */
     s32 card_left, card_len; /* the picture that says which run it is */
-} S800874E0;
-typedef struct { TexCell c[12]; } S800874E0_C;
-typedef struct { TexCell c[2]; } S800874E0_D;
-typedef struct { u8 b[8]; } S800874E0_F;
-typedef struct { u8 b[4]; } S800874E0_K;
-typedef struct { s32 x[7]; } S800874E0_X;
-extern S800874E0_C g_ContestHeadings;
-extern S800874E0_D g_ContestRunCards; /* "1st run", "2nd run" */
-extern S800874E0_F g_ContestRoundFont;
-extern S800874E0_K g_ContestBarColour;
-extern S800874E0_X g_ContestHeadingPlaces;
+} ContestScreen;
+typedef struct { s32 x[7]; } HeadingPlaces;
+extern TexCells12 g_ContestHeadings;
+extern TexCells2 g_ContestRunCards; /* "1st run", "2nd run" */
+extern FontBytes g_ContestRoundFont;
+extern RgbBytes g_ContestBarColour;
+extern HeadingPlaces g_ContestHeadingPlaces;
 extern s16 g_ContestNameHeight;         /* height of a line of trick names */
 extern u8 g_ContestFont[];
 extern u8 g_ContestPointColour[];
@@ -48,14 +44,14 @@ extern void *Contest_DrawRow(u_long *ot, void *p, s32 x, s32 y, s32 rank, s16 *e
    in, then 7 = like 0, but a button goes on to the final standings: 8 = the
    trick names close, 9 = a column for the time opens, 10 = wait, 11 = slide
    out. */
-void *Contest_DrawResults(u_long *ot, void *p, s32 pad, S800874E0 *st, s32 *order, s32 x, s32 y) {
+void *Contest_DrawResults(u_long *ot, void *p, s32 pad, ContestScreen *st, s32 *order, s32 x, s32 y) {
     s32 row_y[8];
     u8 rgb[4];
-    S800874E0_C cells = g_ContestHeadings;
-    S800874E0_D cards = g_ContestRunCards;
-    S800874E0_F font = g_ContestRoundFont;
-    S800874E0_K grey = g_ContestBarColour;
-    S800874E0_X cols = g_ContestHeadingPlaces;
+    TexCells12 cells = g_ContestHeadings;
+    TexCells2 cards = g_ContestRunCards;
+    FontBytes font = g_ContestRoundFont;
+    RgbBytes grey = g_ContestBarColour;
+    HeadingPlaces cols = g_ContestHeadingPlaces;
     s32 mode, time = -1;         /* what follows, -1 = no change */
     s32 scroll = -1, scroll_to = 0;
     s32 shade = 0x80;

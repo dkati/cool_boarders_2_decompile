@@ -1141,9 +1141,9 @@ static u32 tmd_divided(int kind, int corners, u32 face, u32 verts, u32 norms, u3
     u32 pc_##name(u32 face, u32 verts, u32 norms, u32 out, u32 n, s32 shift, u32 ot, u32 work) \
     { return tmd_divided((kind) | LIT, 3, face, verts, norms, out, n, shift, ot, work); }
 TMD_DIV(GsTMDdivTF3L, TEX)
-TMD_DIV(func_80024A48, TEX | SMOOTH) /* GsTMDdivTG3L */
+TMD_DIV(GsTMDdivTG3L, TEX | SMOOTH)
 
-/* GsSortObject4: draw a model. Object, ordering table, shift, work area. Kinds of faces that the
+/* Draw a model. Object, ordering table, shift, work area. Kinds of faces that the
  * game's models do not have (colours that change over a face without light) are not drawn. */
 #define GS_OBJ_LIGHT MAIN_VAR(0x80058AD4u)
 #define GS_OBJ_MODE MAIN_VAR(0x8005803Cu)
@@ -1154,7 +1154,7 @@ TMD_DIV(func_80024A48, TEX | SMOOTH) /* GsTMDdivTG3L */
 #define GS_PACKETS NEXT_PRIM
 #define GS_SIZE_X MAIN_VAR(0x80058E10u)
 #define GS_SIZE_Y MAIN_VAR(0x80058E18u)
-void pc_func_80032908(u32 object, u32 ot, s32 shift, u32 work)
+void pc_GsSortObject4(u32 object, u32 ot, s32 shift, u32 work)
 {
     u32 attr = MEM_LW(object), level = attr >> 9 & 7;
     u32 tmd = MEM_LW(object + 8), face, left;

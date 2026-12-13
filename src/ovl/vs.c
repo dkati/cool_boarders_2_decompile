@@ -633,7 +633,7 @@ INCLUDE_ASM("asm/ovl/vs/nonmatchings/vs", func_80086D60);
 
 #include "ovl/shared/NearModel_SetNearest.c"
 
-#include "ovl/shared/s_comb_80095520.c"
+#include "ovl/shared/NearModel_SetFar.c"
 
 #include "ovl/shared/Vector_Length.c"
 

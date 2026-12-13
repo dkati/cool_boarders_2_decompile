@@ -9,7 +9,7 @@ extern u8 g_NearScale[], g_FarScale[]; /* screen scales near / far */
 extern void GsScaleScreen();
 extern void GsGetLs();
 extern void GsSetLsMatrix();
-extern void func_80032908();
+extern void GsSortObject4();
 extern void NearModel_Draw();
 #ifdef OVL_SBC2
 extern RiderStart g_Racers[8];
@@ -101,7 +101,7 @@ void Course_DrawPiece(ShGsOT *ot, Camera *cam, s32 *off, s32 piece, s32 from, s3
         if (NEARFN && close) {                                     \
             NearModel_Draw(o, ot, shift, scr);                    \
         } else {                                                   \
-            func_80032908(o, ot, shift, scr);                      \
+            GsSortObject4(o, ot, shift, scr);                      \
         }                                                          \
         ot->org -= (DEEP);                                \
     }

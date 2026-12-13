@@ -3,16 +3,16 @@ typedef struct {
     u16 w, h;
     u16 clut;
     u16 tpage;
-} S80085878_C;
+} ScoreLabelCell;
 typedef struct {
-    S80085878_C c[6];
-} S80085878_T;
+    ScoreLabelCell c[6];
+} ScoreLabelCells;
 typedef struct {
     u8 frame[4];
     u8 label[4];
-} S80085878_K;
-extern S80085878_T g_SixScoresLabels;
-extern S80085878_K g_SixScoresLabelColours;
+} ScoreLabelColours;
+extern ScoreLabelCells g_SixScoresLabels;
+extern ScoreLabelColours g_SixScoresLabelColours;
 extern void *SixScores_DrawScore();
 extern void *Draw_SpriteRgb();
 extern void *Draw_TexturePage();
@@ -22,8 +22,8 @@ extern void *Draw_Panel();
 /* Six score columns (values v[5]..v[0], right to left, each with its own
    animation delay), their labels above, and a frame around it all */
 void *SixScores_DrawColumns(u_long *ot, void *p, s32 *v, s32 x, s32 t) {
-    S80085878_T lab = g_SixScoresLabels;
-    S80085878_K col = g_SixScoresLabelColours;
+    ScoreLabelCells lab = g_SixScoresLabels;
+    ScoreLabelColours col = g_SixScoresLabelColours;
     s32 i;
 
     for (i = 5; i >= 0; i--) {

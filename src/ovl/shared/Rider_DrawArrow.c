@@ -1,7 +1,7 @@
 /* for: comb free vs */
 extern s32 g_ScratchUsed;
 extern void GsSetProjection();
-extern void func_80032908();
+extern void GsSortObject4();
 extern void GsGetLw();
 extern void GsGetLs();
 extern void GsSetLightMatrix();
@@ -104,7 +104,7 @@ s32 Rider_DrawArrow(u_long *ot, s32 *grow, s32 hold, Rider *r, SceneObject *obj,
     c->flag = 0;
     GsGetLs(c, &m);
     GsSetLsMatrix(&m);
-    func_80032908(obj, ot, shift, (u8 *)0x1F800000 + g_ScratchUsed * 4);
+    GsSortObject4(obj, ot, shift, (u8 *)0x1F800000 + g_ScratchUsed * 4);
     if (hold == 0) {
         if (dir == -1) {
             if (full == -1) {

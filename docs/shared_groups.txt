@@ -160,7 +160,7 @@ NearModel_DrawTNG3 708 bp comb free hp omt sbc1 sbc2 tm vs
 NearModel_DrawTNF3 646 bp comb free hp omt sbc1 sbc2 tm vs
 NearModel_SetClip 50 bp comb free hp omt sbc1 sbc2 tm vs
 NearModel_SetNearest 4 bp comb free hp omt sbc1 sbc2 tm vs
-s_comb_80095520 4 bp comb free hp omt sbc1 sbc2 tm vs
+NearModel_SetFar 4 bp comb free hp omt sbc1 sbc2 tm vs
 Vector_Length 22 bp comb free hp omt sbc1 sbc2 tm vs
 Vector_LengthRounded 26 bp comb free hp omt sbc1 sbc2 tm vs
 Vector_Between 67 bp comb free hp omt sbc1 sbc2 tm vs

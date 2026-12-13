@@ -12,14 +12,10 @@
 #define LET_CLUT 0x73F1
 #define LET_PAGE 0x17
 #endif
-typedef struct { TexCell c[3]; } S8007926C_P;
-typedef struct { u8 w[7][4]; } S8007926C_B;   /* u, v, palette */
-typedef struct { u16 h[7]; } S8007926C_G;
-typedef struct { TexCell c[12]; } S8007926C_K;
-extern S8007926C_P g_HalfPipeRowPlaces;
-extern S8007926C_B g_HalfPipeRowBoards;
-extern S8007926C_G g_HalfPipeRowPages;
-extern S8007926C_K g_HalfPipeRowKinds;
+extern TexCells3 g_HalfPipeRowPlaces;
+extern RowBoardCells g_HalfPipeRowBoards;
+extern RowBoardPages g_HalfPipeRowPages;
+extern TexCells12 g_HalfPipeRowKinds;
 extern void *Draw_Sprite();
 extern void *Draw_TexturePage();
 extern void *Draw_Sprite16();
@@ -28,10 +24,10 @@ extern void *Draw_Sprite16();
 /* One row of a ranking: the place, the name (4 letters), the board and, for
    the first five boards, its kind. e = {points, name, board, kind} */
 void *HalfPipeRecords_DrawRow(u_long *ot, void *p, s32 x, s32 y, s32 place, u8 *e, s32 sel) {
-    S8007926C_P places = g_HalfPipeRowPlaces;
-    S8007926C_B boards = g_HalfPipeRowBoards;
-    S8007926C_G pages = g_HalfPipeRowPages;
-    S8007926C_K kinds = g_HalfPipeRowKinds;
+    TexCells3 places = g_HalfPipeRowPlaces;
+    RowBoardCells boards = g_HalfPipeRowBoards;
+    RowBoardPages pages = g_HalfPipeRowPages;
+    TexCells12 kinds = g_HalfPipeRowKinds;
     SPRT_16 *s;
     TexCell *k;
     s32 i;

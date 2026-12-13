@@ -59,8 +59,8 @@ void Rider_Init(Rider *r, Camera *cam, s32 back, s16 a3, s32 side, s32 b5) {
         s->unk54 = 0;
         s->unk50 = 0;
     }
-    *(S80064418_T *)ang = g_StartX; /* x of the start per course: [side] */
-    *(S80064418_T *)hgt = g_StartZ; /* and z */
+    *(StartPlaces *)ang = g_StartX; /* x of the start per course: [side] */
+    *(StartPlaces *)hgt = g_StartZ; /* and z */
     k = side != 0 ? (side != -1) * 2 : 1;
     a = ang[g_Race->course][k];
     if (g_Mirrored == -1) {

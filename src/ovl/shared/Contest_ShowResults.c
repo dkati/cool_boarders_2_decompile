@@ -1,11 +1,4 @@
 /* for: comb omt sbc1 */
-typedef struct {
-    DRAWENV draw;
-    DISPENV disp;
-    u_long *ot;
-    void *pk;
-    void *cur;
-} S800871EC_DB;
 extern s16 g_DrawBuffer;
 extern u16 g_FrameCount;
 extern void Screen_InitBuffers();
@@ -21,7 +14,7 @@ extern void *Contest_DrawResults();
    draw loop; Contest_DrawResults draws it and makes st.mode negative at the
    end. */
 s32 Contest_ShowResults(s32 mode, u8 *table, s32 *order, s32 who) {
-    S800871EC_DB db[2];
+    MenuBuffer db[2];
     u_long ot0[3];
     u_long ot1[3];
     struct {
@@ -35,7 +28,7 @@ s32 Contest_ShowResults(s32 mode, u8 *table, s32 *order, s32 who) {
         s32 unk24, unk28;
         s32 unk2C, unk30;
     } st;
-    S800871EC_DB *d;
+    MenuBuffer *d;
     s32 buf, pad, score;
 
     Screen_InitBuffers(db, 0x4000);

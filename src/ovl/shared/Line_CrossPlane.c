@@ -1,6 +1,6 @@
 #ifdef NON_MATCHING
 /* Whether a point is inside the box min..max */
-static s32 s_comb_800956FC_in(SVECTOR *p, SVECTOR *max, SVECTOR *min) {
+static s32 inside_box(SVECTOR *p, SVECTOR *max, SVECTOR *min) {
     return p->vx >= min->vx && p->vx <= max->vx && p->vy >= min->vy && p->vy <= max->vy && p->vz >= min->vz
            && p->vz <= max->vz;
 }
@@ -25,7 +25,7 @@ s32 Line_CrossPlane(SVECTOR *p0, SVECTOR *p1, s32 d0, s32 d1, SVECTOR *max, SVEC
     }
     if (d0 == 0 || d1 == 0) {
         p = d1 == 0 ? p1 : p0;
-        if (!s_comb_800956FC_in(p, max, min)) {
+        if (!inside_box(p, max, min)) {
             return 0;
         }
         out->vx = p->vx;
@@ -51,7 +51,7 @@ s32 Line_CrossPlane(SVECTOR *p0, SVECTOR *p1, s32 d0, s32 d1, SVECTOR *max, SVEC
     out->vx = (d1 * p0->vx >> 12) + (d0 * p1->vx >> 12);
     out->vy = (d1 * p0->vy >> 12) + (d0 * p1->vy >> 12);
     out->vz = (d1 * p0->vz >> 12) + (d0 * p1->vz >> 12);
-    return s_comb_800956FC_in(out, max, min) ? -1 : 0;
+    return inside_box(out, max, min) ? -1 : 0;
 }
 #else
 INCLUDE_ASM(OVL_ASM_DIR, Line_CrossPlane);

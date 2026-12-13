@@ -1,10 +1,4 @@
 /* for: bp free hp omt sbc1 sbc2 tm */
-typedef struct {
-    s32 anim[2];  /* the first one, then the one that repeats */
-    s32 which;
-    s32 step;
-    s32 base;
-} S80073F68_P;
 extern void Speaker_Say();  /* start a tune */
 extern void Race_StartFrame();
 extern void Race_DrawFrame();
@@ -59,8 +53,8 @@ extern void VIEW_MOVE();
    tune. Some overlays wait for the panel (r->endSign = -2), the others
    three seconds or a button, and then go dark. */
 void Rider_PoseAtEnd(Rider *r, Rider *r2) {
-    S80073F68_P pose[RIDERS];
-    S80073F68_P *p;
+    EndPose pose[RIDERS];
+    EndPose *p;
     Rider *o;
     s32 i;
     u32 pad;

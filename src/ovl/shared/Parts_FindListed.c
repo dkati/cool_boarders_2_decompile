@@ -1,12 +1,7 @@
-typedef struct {
-    u8 pad0[0xC];
-    s32 count;
-} S80097800_H;
-
 #ifdef NON_MATCHING
 /* Find id in ids; take that slot if it is free. NULL if id is not listed. */
 FigurePart *Parts_FindListed(FigurePart **list, s32 id, s32 *ids) {
-    s32 n = FROM32(S80097800_H *, (*list)->model)->count;
+    s32 n = FROM32(ModelPartHead *, (*list)->model)->count;
     FigurePart *e;
     s32 i;
 

@@ -1,13 +1,5 @@
-typedef struct {
-    DRAWENV draw;
-    DISPENV disp;
-    u_long *ot;
-    void *pk;
-    void *cur;
-} S_8008CEDC_DB;
-typedef struct { u8 b[8]; } S8008CEDC_8;
-typedef struct { u8 b[0xC]; } S8008CEDC_C;
-typedef struct { s32 v[8]; } S8008CEDC_T;
+typedef struct { u8 b[0xC]; } AfterRunTitleBytes;
+typedef struct { s32 v[8]; } MenuCodes8;
 extern s16 g_DrawBuffer;
 extern u16 g_FrameCount;
 extern char *g_CourseNames[10];
@@ -38,7 +30,7 @@ extern void *BoardPanel_Draw(u_long *ot, void *p, void *picture, s32 kind, s32 t
    X. Picking the "retry" entry (code 1) resets the run and switches to the
    short list; any other entry ends the menu and returns its code. */
 s32 AfterRun_Menu(s32 kind, void *picture, s32 t, s32 course, s32 *a4) {
-    S_8008CEDC_DB db[2];
+    MenuBuffer db[2];
     u_long ot0[3];
     u_long ot1[3];
     u8 font[8];
@@ -46,7 +38,7 @@ s32 AfterRun_Menu(s32 kind, void *picture, s32 t, s32 course, s32 *a4) {
     u8 rgb[4];
     s32 codes[8];
     u_short xy[2];
-    S_8008CEDC_DB *d;
+    MenuBuffer *d;
     u32 *o;
     s32 dx = 0, dy = 0;
     s32 state = 0, next, reset;
@@ -57,10 +49,10 @@ s32 AfterRun_Menu(s32 kind, void *picture, s32 t, s32 course, s32 *a4) {
     s32 full;
     s32 k;
 
-    *(S8008CEDC_8 *)font = *(S8008CEDC_8 *)g_AfterRunTitleFont;
-    *(S8008CEDC_C *)plate = *(S8008CEDC_C *)g_AfterRunTitle;
+    *(FontBytes *)font = *(FontBytes *)g_AfterRunTitleFont;
+    *(AfterRunTitleBytes *)plate = *(AfterRunTitleBytes *)g_AfterRunTitle;
     *(u32 *)rgb = *(u32 *)g_AfterRunTitleColour;
-    *(S8008CEDC_T *)codes = *(S8008CEDC_T *)g_AfterRunCodes;
+    *(MenuCodes8 *)codes = *(MenuCodes8 *)g_AfterRunCodes;
     Screen_InitBuffers(db, 0x2000);
     db[0].ot = ot0;
     db[1].ot = ot1;

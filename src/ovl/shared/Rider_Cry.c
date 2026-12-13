@@ -1,3 +1,4 @@
+/* for: bp free hp */
 #ifdef NON_MATCHING
 extern s32 SoundQueue_AddPhrase();
 #if defined(OVL_VS)

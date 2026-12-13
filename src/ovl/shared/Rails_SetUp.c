@@ -1,5 +1,5 @@
-extern S8006C8F8 g_RailsOfCourse3[], g_RailsOfCourse5[], g_RailsOfCourse5b[];
-extern S8006C8F8 g_RailsOfCourse9[], g_RailsOfCourse15[], g_RailsOfCourse15b[];
+extern RailEntry g_RailsOfCourse3[], g_RailsOfCourse5[], g_RailsOfCourse5b[];
+extern RailEntry g_RailsOfCourse9[], g_RailsOfCourse15[], g_RailsOfCourse15b[];
 extern s32 g_RailReach;
 
 /* Course c's extra path tables (mirrored when mirror is -1) */

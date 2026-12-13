@@ -1,12 +1,5 @@
-typedef struct {
-    u8 u, v;
-    u16 w;
-    s16 h;
-    u16 clut;
-    u16 tpage;
-} S80085D54_T; /* TexCell */
-extern S80085D54_T g_SixScoresTotalDigit;
-extern S80085D54_T g_SixScoresTotalUnit;
+extern ScoreCell g_SixScoresTotalDigit;
+extern ScoreCell g_SixScoresTotalUnit;
 extern u8 g_SixScoresTotalColour[4];
 extern void *Sprite_DrawTurned();
 
@@ -14,8 +7,8 @@ extern void *Sprite_DrawTurned();
 /* A number (up to 6 digits) right-aligned at x, then its unit sign, drawn
    with scaled sprites */
 void *SixScores_DrawTotal(u_long *ot, void *p, s32 x, s32 y, s32 val, s32 scale) {
-    S80085D54_T digit = g_SixScoresTotalDigit;
-    S80085D54_T sign = g_SixScoresTotalUnit;
+    ScoreCell digit = g_SixScoresTotalDigit;
+    ScoreCell sign = g_SixScoresTotalUnit;
     u8 rgba[4];
     s32 n = 0;
 

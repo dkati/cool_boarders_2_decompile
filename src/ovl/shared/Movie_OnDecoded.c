@@ -1,12 +1,9 @@
-typedef struct {
-    s16 x, y, w, h;
-} S80068788_R;
 extern s32 g_StCdWaiting;
 extern u32 *g_MovieSlices[2];
 extern s32 g_MovieSliceUsed;
-extern S80068788_R g_MovieAreas[2];
+extern RECT g_MovieAreas[2];
 extern s32 g_MovieAreaUsed;
-extern S80068788_R g_MovieSliceRect;
+extern RECT g_MovieSliceRect;
 extern s32 g_MovieFrameDone;
 extern void StCdInterrupt();
 extern void DecDCTout();
@@ -16,7 +13,7 @@ extern void DecDCTout();
    buffer, and load the finished one into VRAM; at the end of the frame,
    switch the display area and mark the frame done */
 void Movie_OnDecoded(void) {
-    S80068788_R r;
+    RECT r;
     s32 old;
 
     if (g_StCdWaiting != 0) {

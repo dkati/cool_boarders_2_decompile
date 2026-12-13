@@ -1,6 +1,6 @@
 /* for: bp comb free hp omt sbc1 sbc2 tm vs */
 #include "ovl/shared/near_tris.h"
-extern void *func_80024A48(); /* GsTMDdivTG3L */
+extern void *GsTMDdivTG3L();
 
 #ifdef NON_MATCHING
 /* Draw n near triangles with a picture, a normal per corner (TMD 0x34) */
@@ -31,7 +31,7 @@ void *NearModel_DrawTNG3(u8 *prim, SVECTOR *verts, SVECTOR *norms, void *pk, s32
                 d->ndiv = g_GsHalvings;
                 d->w = VIEW_WIDTH;
                 d->h = g_ScreenHeight;
-                pk = func_80024A48(prim, verts, norms, pk, 1, shift, ot, d);
+                pk = GsTMDdivTG3L(prim, verts, norms, pk, 1, shift, ot, d);
                 continue;
             }
             t = pk;

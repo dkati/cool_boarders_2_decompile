@@ -5,7 +5,7 @@ typedef struct {
     VECTOR scale;
     SVECTOR rotate;
     VECTOR trans;
-} S80097C3C_P; /* GsCOORD2PARAM */
+} PartMove; /* GsCOORD2PARAM */
 #if defined(OVL_ENDING) || defined(OVL_MAIN_SEL)
 #define PART_FIND Parts_Find2
 #define PART_ADD Parts_Take2
@@ -26,7 +26,7 @@ extern void GsSetFlatLight();
 #ifdef NON_MATCHING
 /* Turn (flag 2), size (4) and place (8) of a part: given whole, or (flag 1)
    as steps from where it is, forwards or back (sign) */
-static void Anim_MovePart(S80097C3C_P *p, MATRIX *m, s32 *s, s32 flags, s32 sign) {
+static void Anim_MovePart(PartMove *p, MATRIX *m, s32 *s, s32 flags, s32 sign) {
     if (flags & 1) {
         if (flags & 2) {
             p->rotate.vx += sign * (s[0] / 360);
@@ -87,19 +87,19 @@ void *Anim_DoKey(u32 *key, void *list, s32 *ids, void *model, s32 mode) {
     s32 id = w & 0xFFFF, flags = (w >> 20) & 0xF;
     u32 *part = (u32 *)PART_FIND(list, id);
     u32 none[6];
-    S80097C3C_P dummy;
+    PartMove dummy;
     MATRIX mdummy;
     MATRIX *m = &mdummy;
-    S80097C3C_P *p = &dummy;
+    PartMove *p = &dummy;
     u32 *e = none;
     u8 *co, *rgb;
-    S80097074 *l;
+    LightWords *l;
     s32 i;
 
     if (part != NULL) {
         e = part;
         co = FROM32(u8 *, part[1]);
-        p = FROM32(S80097C3C_P *, *(s32 *)(co + 0x44));
+        p = FROM32(PartMove *, *(s32 *)(co + 0x44));
         m = (MATRIX *)(co + 4);
         *(s32 *)co = 0;
     }

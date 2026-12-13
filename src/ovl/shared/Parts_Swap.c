@@ -1,12 +1,7 @@
-typedef struct {
-    u8 pad0[0xC];
-    s32 n;
-} S80097A18_H;
-
 #ifdef NON_MATCHING
 /* Swap the entry at the place of id (in ids) with the entry named id2 */
 void Parts_Swap(PartList *l, s32 *ids, s32 id2, s32 id) {
-    s32 n = FROM32(S80097A18_H *, l->items->model)->n;
+    s32 n = FROM32(ModelPartHead *, l->items->model)->count;
     FigurePart *a;
     FigurePart *b;
     FigurePart t;

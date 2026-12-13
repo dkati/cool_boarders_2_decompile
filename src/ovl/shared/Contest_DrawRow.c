@@ -15,11 +15,11 @@ extern void *Draw_Text();
 extern void *Number_Draw();
 extern void *Number_DrawRight();
 extern void *Contest_DrawTime(u_long *ot, void *p, s32 x, s32 y, s32 t);
-typedef struct { u8 b[0x50]; } S80088C78_N;
-typedef struct { u8 b[0xC]; } S80088C78_P;
-typedef struct { u8 b[0x1E]; } S80088C78_B;
-typedef struct { char *s[4]; } S80088C78_T;
-typedef struct { u8 b[8]; } S80088C78_C;
+typedef struct { u8 b[0x50]; } NamePlateBytes;
+typedef struct { u8 b[0xC]; } PtsMarkBytes;
+typedef struct { u8 b[0x1E]; } BoardKindBytes;
+typedef struct { char *s[4]; } BoardNumberTexts;
+typedef struct { u8 b[8]; } RowColourBytes;
 
 #ifdef NON_MATCHING
 /* One row of the stage results: rank, rider name plate, board kind and
@@ -35,11 +35,11 @@ void *Contest_DrawRow(u_long *ot, void *p, s32 x, s32 y, s32 rank, s16 *e, s32 w
     u8 *nm;
     s32 k;
 
-    *(S80088C78_N *)names = *(S80088C78_N *)g_ContestNamePlates;
-    *(S80088C78_P *)pts = *(S80088C78_P *)g_ContestPtsMark;
-    *(S80088C78_B *)kinds = *(S80088C78_B *)g_ContestBoardKinds;
-    *(S80088C78_T *)nums = *(S80088C78_T *)g_ContestBoardNumbers;
-    *(S80088C78_C *)rgb = *(S80088C78_C *)g_ContestRowColours;
+    *(NamePlateBytes *)names = *(NamePlateBytes *)g_ContestNamePlates;
+    *(PtsMarkBytes *)pts = *(PtsMarkBytes *)g_ContestPtsMark;
+    *(BoardKindBytes *)kinds = *(BoardKindBytes *)g_ContestBoardKinds;
+    *(BoardNumberTexts *)nums = *(BoardNumberTexts *)g_ContestBoardNumbers;
+    *(RowColourBytes *)rgb = *(RowColourBytes *)g_ContestRowColours;
     nm = names + who * 10;
     p = Number_Draw(ot, p, g_ContestDigits, 0x733E, x + 0x1C, y, rank + 1, rgb + 4);
     p = Draw_Sprite(ot, p, x - (*(s16 *)(nm + 2) / 2 - 0x48), y, nm, 0x80);

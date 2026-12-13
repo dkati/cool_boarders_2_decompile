@@ -142,7 +142,7 @@ s32 State_GoRace(GameState *state, s32 arg1) {
 /* GameSetup, RiderRec and g_Setup are in include/game.h */
 
 extern s16 g_StageEvents[];   /* the big air of each stage of the competition */
-extern s16 g_PlacePoints[];   /* points per result; D_80010CD6 = g_PlacePoints + 1: rank thresholds */
+extern s16 g_PlacePoints[];   /* points per result; from [1] on: also the rank thresholds */
 extern s16 g_StageGoals[][10]; /* points needed after each stage, [1] in hard mode */
 extern void RaceFiles_LoadChamp();
 extern void RaceFiles_LoadTwo();

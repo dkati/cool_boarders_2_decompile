@@ -1797,7 +1797,7 @@ extern MATRIX g_IdentityMatrix;      /* no rotation */
 extern void GsGetLs();
 extern void GsSetLsMatrix();
 extern void GsSetLightMatrix();
-extern void func_80032908();
+extern void GsSortObject4();
 
 #ifdef NON_MATCHING
 /* Draw the boarder who at pos, turned by rot, and go on in movement k unless
@@ -1823,7 +1823,7 @@ s16 RiderModel_Draw(ShGsOT *ot, s16 who, s16 k, s16 still, s32 *pos, s16 *rot) {
             GsGetLs(FROM32(Coord2 *, part->coord), &m);
             GsSetLsMatrix(&m);
             GsSetLightMatrix(&m);
-            func_80032908(part, &ot[GsGetActiveBuff()], 1, 0x1F800000);
+            GsSortObject4(part, &ot[GsGetActiveBuff()], 1, 0x1F800000);
         }
     }
     if (still) {
@@ -2456,13 +2456,13 @@ INCLUDE_ASM(OVL_ASM_DIR, CourseInfo_DrawParkLabels);
 #include "ovl/shared/Menu_DrawTitleOrMark.c"
 
 extern MATRIX *TransMatrix();
-struct S80069814;
-void Menu_SetLights(struct S80069814 *lights, s16 n);
+struct MenuLight;
+void Menu_SetLights(struct MenuLight *lights, s16 n);
 extern MATRIX g_IdentityMatrix;          /* no rotation */
 extern void GsGetLs();
 extern void GsSetLsMatrix();
 extern void GsSetLightMatrix();
-extern void func_80032908();
+extern void GsSortObject4();
 
 #ifdef NON_MATCHING
 /* Draw the model of the course shown */
@@ -2470,7 +2470,7 @@ void CourseSelect_DrawModel(ShGsOT *ot, s32 *pos, s16 *rot) {
     s32 k = g_CourseShown - g_FirstCourse;
     MATRIX m;
 
-    Menu_SetLights((struct S80069814 *)g_CourseModelLights[k], 4);
+    Menu_SetLights((struct MenuLight *)g_CourseModelLights[k], 4);
     m = g_IdentityMatrix;
     RotMatrix((SVECTOR *)rot, &m);
     TransMatrix(&m, (VECTOR *)pos);
@@ -2479,7 +2479,7 @@ void CourseSelect_DrawModel(ShGsOT *ot, s32 *pos, s16 *rot) {
     GsGetLs(&g_CourseModelCoords[k], &m);
     GsSetLsMatrix(&m);
     GsSetLightMatrix(&m);
-    func_80032908(&g_CourseModels[k], &ot[GsGetActiveBuff()], 1, 0x1F800000);
+    GsSortObject4(&g_CourseModels[k], &ot[GsGetActiveBuff()], 1, 0x1F800000);
 }
 #else
 INCLUDE_ASM(OVL_ASM_DIR, CourseSelect_DrawModel);

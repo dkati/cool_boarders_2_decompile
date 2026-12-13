@@ -1,7 +1,7 @@
 /* for: bp omt sbc1 sbc2 tm */
 typedef struct {
     s32 v[10];
-} S80073B2C_H; /* 0x28, every 0x58 from +0x28 */
+} RiderStepCopy; /* 0x28, every 0x58 from +0x28 */
 extern void Camera_SetView();
 extern void Rider_PushCopy2();
 extern void Rider_WaitToPush2();
@@ -51,7 +51,7 @@ void Rider_PutBack2(Rider *p, s32 pad, s32 k) {
         *(s16 *)&p->record.keys[t] = p->now.keys;
     }
     for (i = 2; i != 0; i--) {
-        *(S80073B2C_H *)(&p->now + i) = *(S80073B2C_H *)(&p->now + (i - 1));
+        *(RiderStepCopy *)(&p->now + i) = *(RiderStepCopy *)(&p->now + (i - 1));
     }
 }
 #undef START_SOUND

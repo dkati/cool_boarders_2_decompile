@@ -5,11 +5,11 @@ typedef struct {
     u8 u, v;
     u16 clut;
     s16 w, h;
-} S80090354; /* SPRT */
+} PanelTitleSprite; /* SPRT */
 
 /* A 192x24 sprite at (-96,-104) */
-void *BoardPanel_DrawTitle(u32 *ot, S80090354 *q) {
-    S80090354 *p = q++;
+void *BoardPanel_DrawTitle(u32 *ot, PanelTitleSprite *q) {
+    PanelTitleSprite *p = q++;
 
     setlen(p, 4);
     p->code = 0x64;

@@ -1,10 +1,3 @@
-typedef struct {
-    DRAWENV draw;
-    DISPENV disp;
-    u_long *ot;
-    void *pk;
-    void *cur;
-} S_8008FE70_DB;
 extern s16 g_DrawBuffer;
 extern u16 g_FrameCount;
 extern void Screen_InitBuffers();
@@ -17,10 +10,10 @@ extern void *BoardPanel_Draw(u_long *ot, void *p, void *picture, s32 kind, s32 t
 /* Show the board-stats panel until a face button or 301 frames;
    returns the frame count */
 u32 BoardPanel_Run(s32 kind, void *picture) {
-    S_8008FE70_DB db[2];
+    MenuBuffer db[2];
     u_long ot0[3];
     u_long ot1[3];
-    S_8008FE70_DB *d;
+    MenuBuffer *d;
     u32 *o;
     u_short xy[2];
     s32 done = 0;

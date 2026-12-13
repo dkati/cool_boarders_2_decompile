@@ -1,3 +1,4 @@
+/* for: bp comb free hp omt sbc1 sbc2 tm vs */
 #ifdef NON_MATCHING
 extern s32 SoundQueue_AddPhrase();
 

@@ -19,7 +19,7 @@ extern void Rider_MirrorBoard(); /* called with both values, uses the first */
 extern void Racer_LoadBoard(s32 slot, s32 board, u32 *t, s32 a);
 extern void Track_Set();
 extern s32 *g_RacerAnimations;
-extern s32 D_8009A554;
+extern s32 g_UnusedAnimation;
 extern u8 *g_RacerCourseWalls;
 extern s32 *g_RacerModels;
 extern u8 *g_RacerAnimationsFile, *g_RacerArrowModel, *g_RacerArrowPlace, *g_CourseExtraModel3;
@@ -74,7 +74,7 @@ s32 Course_Load2(u8 *f, s16 *pl) {
     Pack_Open((u8 *)g_RacerModels);
     g_RacerAnimationsFile = FROM32(u8 *, *(s32 *)(f + 0x14));
     Pack_Open(g_RacerAnimationsFile);
-    D_8009A554 = 0;
+    g_UnusedAnimation = 0;
     g_RacerAnimations = (s32 *)g_RacerAnimationsFile;
     if (g_RacerAnimationsFile != NULL) {
         n = g_RacerAnimationsFile[3];

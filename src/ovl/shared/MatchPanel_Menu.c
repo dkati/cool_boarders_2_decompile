@@ -1,10 +1,3 @@
-typedef struct {
-    DRAWENV draw;
-    DISPENV disp;
-    u_long *ot;
-    void *pk;
-    void *cur;
-} S_8008DB08_DB;
 extern s16 g_DrawBuffer;
 extern s16 g_GsActiveBuffer;
 extern u16 g_FrameCount;
@@ -23,12 +16,12 @@ extern void *MatchPanel_Draw();
    either pad and picked with X; item 1 opens a setting (0..3, kept in
    *val) changed with up/down until X. Returns the picked item's code. */
 s32 MatchPanel_Menu(s32 a0, s32 *val, s32 a2) {
-    S_8008DB08_DB db[2];
+    MenuBuffer db[2];
     u_long ot0[3];
     u_long ot1[3];
     s32 ret[4];
     s32 pad[2], old[2], hit[2];
-    S_8008DB08_DB *d;
+    MenuBuffer *d;
     s32 item = 0, sub = 0, pick = -1;
     s32 v, buf;
 

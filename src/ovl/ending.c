@@ -59,7 +59,7 @@ extern void Screen_SetSize();
 extern void GsSetProjection();   /* SetGeomScreen */
 extern void GsDrawOt();
 extern void GsSetWorkBase();
-extern void func_80032908();   /* GsSortObject4 */
+extern void GsSortObject4();
 extern s32 GetGraphType();
 extern MATRIX *TransMatrix();
 extern MATRIX *RotMatrix();
@@ -81,8 +81,8 @@ extern void GsSetFlatLight();
 extern void GsSetAmbient();
 void Menu_ReadPads(void);
 void Menu_LoadTim(u32 *tim);
-struct S80069814;
-void Menu_SetLights(struct S80069814 *lights, s16 n);
+struct MenuLight;
+void Menu_SetLights(struct MenuLight *lights, s16 n);
 void Parts_Init2();
 void *Anim_PlayFrame();
 void Movie_PlayNumber(s32 i);
@@ -250,7 +250,7 @@ void End_SetUp(ShGsOT *ot) {
     for (i = 0; i < 3; i++) {
         g_EndLights[i] = light[i];
     }
-    Menu_SetLights((struct S80069814 *)g_EndLights, 4);
+    Menu_SetLights((struct MenuLight *)g_EndLights, 4);
     g_PadsPressed = 0;
     g_PadsHeld = 0;
     g_EndMaxHsync = 0;
@@ -707,7 +707,7 @@ void EndScene_DrawPiece(ShGsOT *ot, s32 n, CoursePiece *scene) {
     for (k = 0; k < 6; k++) {
         if (e->objects[k] != 0) {
             ot->org += deep[k];
-            func_80032908(FROM32(SceneObject *, e->objects[k]), ot, 2, 0x1F800000);
+            GsSortObject4(FROM32(SceneObject *, e->objects[k]), ot, 2, 0x1F800000);
             ot->org -= deep[k];
         }
     }
@@ -736,7 +736,7 @@ s32 EndRider_Draw(ShGsOT *ot, EndRider *r, s32 move) {
             GsGetLws(FROM32(Coord2 *, r->part[i].coord), &lw, &m);
             GsSetLsMatrix(&m);
             GsSetLightMatrix(&lw);
-            func_80032908(&r->part[i], ot, 2, 0x1F800000);
+            GsSortObject4(&r->part[i], ot, 2, 0x1F800000);
         }
     }
     if (move) {

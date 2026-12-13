@@ -49,7 +49,7 @@ extern RiderStart g_RiderStarts[];
 extern Rider *g_Riders[RIDERS]; /* the riders */
 extern s32 RS_LAP4;             /* the last of 5 lap times */
 extern s16 g_CourseTalks[];  /* 10 lines of 3 per course */
-extern s32 sd_comb_800A4A38;
+extern s32 g_UnusedTalk;
 extern u8 g_ContinueText[], g_RetireText[], g_RestartText[], g_SelectText[];
 extern s32 g_RaceEnd;
 extern s32 g_RaceClock;
@@ -175,7 +175,7 @@ void Race_SetUp(s32 mode, s32 back, s16 trickNames, s32 snow, s32 play) {
     for (i = 0; i < 10; i++) {
         talk[i * 3 + 2] = ~talk[i * 3] >> 31;
     }
-    sd_comb_800A4A38 = -1;
+    g_UnusedTalk = -1;
     g_ScreenDarkness = 0;
     FADE(&g_FadeTile)
     SetDrawMode((DR_MODE *)&g_FadeMode, 0, 0, GetTPage(0, 1, 0, 0), 0);

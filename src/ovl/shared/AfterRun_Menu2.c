@@ -1,12 +1,5 @@
 /* for: hp omt tm */
-typedef struct {
-    DRAWENV draw;
-    DISPENV disp;
-    u_long *ot;
-    void *pk;
-    void *cur;
-} S8008A054_DB;
-typedef struct { s32 v[3]; } S8008A054_N;
+typedef struct { s32 v[3]; } MenuCodes3;
 extern s16 g_DrawBuffer;
 extern u16 g_FrameCount;
 extern void Screen_InitBuffers();
@@ -21,19 +14,17 @@ extern TexCell g_AfterRunTitlePicture;
 extern void *ParkRecords_DrawTable(u_long *ot, void *p, s32 x, s32 y, s32 sel, s32 glow);
 #elif defined(OVL_OMT)
 #define LAST_ITEM 2
-typedef struct { u8 b[8]; } S8008A054_F;
-typedef struct { u8 b[4]; } S8008A054_C;
 extern char *g_CourseNames[10];          /* course names */
 extern u8 g_AfterRunTitle[0xC];    /* title */
 extern u8 g_AfterRunTitleFont[8];      /* font */
 extern u8 g_AfterRunTitleColour[4];
-extern S8008A054_N g_AfterRunCodes2;
+extern MenuCodes3 g_AfterRunCodes2;
 extern void *Draw_Text();
 extern void *BigAirRecords_DrawTable();
 #else
 #define LAST_ITEM 2
 extern TexCell g_AfterRunTitlePicture;
-extern S8008A054_N g_AfterRunCodes2;
+extern MenuCodes3 g_AfterRunCodes2;
 extern void *HalfPipeRecords_DrawTable();
 #endif
 extern void *Draw_Sprite();
@@ -50,10 +41,10 @@ s32 AfterRun_Menu2(s32 who, s32 rank, s32 v, u8 *name0, u8 *name1) {
 #else
 s32 AfterRun_Menu2(s32 rank, s32 v, u8 *name0, u8 *name1) {
 #endif
-    S8008A054_DB db[2];
+    MenuBuffer db[2];
     u_long ot0[3];
     u_long ot1[3];
-    S8008A054_DB *d;
+    MenuBuffer *d;
     s32 dx = 0, dy = 0;
     s32 state = 0, next;
     s32 slide = 0x1C;
@@ -68,13 +59,13 @@ s32 AfterRun_Menu2(s32 rank, s32 v, u8 *name0, u8 *name1) {
     codes[0] = 0;
     codes[1] = 3;
 #elif defined(OVL_OMT)
-    S8008A054_F font = *(S8008A054_F *)g_AfterRunTitleFont;
+    FontBytes font = *(FontBytes *)g_AfterRunTitleFont;
     TexCell title = *(TexCell *)g_AfterRunTitle;
-    S8008A054_C rgb = *(S8008A054_C *)g_AfterRunTitleColour;
-    S8008A054_N codes = g_AfterRunCodes2;
+    RgbBytes rgb = *(RgbBytes *)g_AfterRunTitleColour;
+    MenuCodes3 codes = g_AfterRunCodes2;
 #else
     TexCell title = g_AfterRunTitlePicture;
-    S8008A054_N codes = g_AfterRunCodes2;
+    MenuCodes3 codes = g_AfterRunCodes2;
 #endif
 
     Screen_InitBuffers(db, 0x2000);

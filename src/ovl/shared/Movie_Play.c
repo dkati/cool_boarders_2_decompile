@@ -2,14 +2,13 @@
 typedef struct {
     u8 pos[4]; /* minute, second, sector (BCD) */
     u32 size;
-} S80068230_F; /* an entry of g_FileTable */
+} MovieFile; /* an entry of g_FileTable */
 /* port/movie.c: start reading the movie; decode picture n (1 = first): 24-bit colour, 480 * 240
    halfwords, or NULL at the end of the file */
-extern void port_movie_start(S80068230_F *file);
+extern void port_movie_start(MovieFile *file);
 extern u_long *port_movie_picture(s32 n);
 extern void port_movie_end(void); /* stops its sound */
 extern void Sound_SetVolumes();
-
 
 /* The volume of both sides */
 static void _movie_volume(s32 volume) {
@@ -25,7 +24,7 @@ extern u32 Pad_Read();
 /* Play a movie (30 pictures a second) up to picture `frames`; start, cross, circle or triangle
    end it. The original streams it from the CD and decodes it with the PS1's MDEC chip
    (the functions below). The sound fades over the last 16 pictures. */
-void Movie_Play(S80068230_F *file, s32 frames) {
+void Movie_Play(MovieFile *file, s32 frames) {
     DISPENV disp;
     RECT r;
     u_long *picture;

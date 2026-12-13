@@ -54,7 +54,7 @@ u8 *pc_memset(u8 *to, int value, u32 n)
 char *pc_strcat(char *to, const char *from) { return strcat(to, from); }
 char *pc_strcpy(char *to, const char *from) { return strcpy(to, from); }
 int pc_strlen(const char *s) { return (int)strlen(s); }
-int pc_func_80045300(const u8 *a, const u8 *b, int n) /* memcmp */
+int pc_Memory_Compare(const u8 *a, const u8 *b, int n)
 {
     for (; *a == *b; a++, b++)
         if (--n <= 0)
@@ -100,7 +100,7 @@ int pc_EnterCriticalSection(void)
 }
 void pc_ExitCriticalSection(void) { rt_crit = 0; }
 int pc_ChangeClearPAD(void) { return 1; }
-void pc_func_80044938(void) { exit(0); } /* the end of the program */
+void pc_Program_End(void) { exit(0); } /* the end of the program */
 void pc___main(void) {}
 
 void pc__bu_init(void) {}
@@ -123,16 +123,16 @@ int pc_write(int fd, u8 *buf, int n) { return card_done(mc_write(fd, buf, n)); }
 int pc_format(const char *dev) { return mc_format(dev); }
 
 /* the link cable: AddDrv, DelDrv and _sio_control, which finds no other console */
-void pc_func_8003D0D4(void) {}
-void pc_func_8003D10C(void) {}
-int pc_func_8003D714(void) { return 0; }
+void pc_AddCOMB(void) {}
+void pc_DelCOMB(void) {}
+int pc_Comb_Control(void) { return 0; }
 
 /* text for debugging (the game never loads its font), files on the developers' PC */
 int pc_FntPrint(void) { return -1; }
 int pc_FntFlush(void) { return -1; }
 int pc_PCcreat(void) { return -1; }
 int pc_PCclose(void) { return -1; }
-int pc_func_80044860(void) { return -1; } /* PCwrite */
+int pc_PCwrite(void) { return -1; }
 
 /* ---- library functions around the BIOS ------------------------------------- */
 /* The PS1 versions patch the memory card driver in the BIOS; there is none here. */

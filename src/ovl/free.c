@@ -699,7 +699,7 @@ void Race_ClearEvent(s32 demo) {
 
 #include "ovl/shared/NearModel_SetNearest.c"
 
-#include "ovl/shared/s_comb_80095520.c"
+#include "ovl/shared/NearModel_SetFar.c"
 
 #include "ovl/shared/Vector_Length.c"
 

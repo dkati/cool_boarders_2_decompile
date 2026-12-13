@@ -1,13 +1,6 @@
 typedef struct {
-    DRAWENV draw;
-    DISPENV disp;
-    u_long *ot;
-    void *pk;
-    void *cur;
-} S80085F24_DB;
-typedef struct {
     s32 v[6];
-} S80085F24_S;
+} BigAirScreenState;
 extern s16 g_DrawBuffer;
 extern u16 g_FrameCount;
 extern void Screen_InitBuffers();
@@ -18,11 +11,11 @@ extern void *BigAirRecords_Draw();
 /* A screen with its own draw loop (until its state goes negative);
    returns the first state value */
 s32 BigAirRecords_Run(s32 a, s32 b) {
-    S80085F24_DB db[2];
+    MenuBuffer db[2];
     u_long ot0[3];
     u_long ot1[3];
-    S80085F24_S st;
-    S80085F24_DB *d;
+    BigAirScreenState st;
+    MenuBuffer *d;
     s32 cur = -1;
     s32 prev;
     s32 buf;

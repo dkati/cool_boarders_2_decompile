@@ -9,8 +9,6 @@ extern void *Draw_SpriteRgb();
 extern void *Draw_Text();
 extern void *Number_Draw();
 extern void *Number_DrawRight();
-typedef struct { u8 b[10]; } S80089310_R;
-typedef struct { u8 b[4]; } S80089310_C;
 
 #ifdef NON_MATCHING
 /* Draw a time in tenths (t >= 0) right-aligned before x + 4 digits: an
@@ -20,8 +18,8 @@ void *Contest_DrawTime(u_long *ot, void *p, s32 x, s32 y, s32 t) {
     u8 rgb[4];
     s32 w;
 
-    *(S80089310_R *)rect = *(S80089310_R *)g_ContestSecMark;
-    *(S80089310_C *)rgb = *(S80089310_C *)g_ContestSecColour;
+    *(SpriteBytes *)rect = *(SpriteBytes *)g_ContestSecMark;
+    *(RgbBytes *)rgb = *(RgbBytes *)g_ContestSecColour;
     if (t < 0) {
         return p;
     }

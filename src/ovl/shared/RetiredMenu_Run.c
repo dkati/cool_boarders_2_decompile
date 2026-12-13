@@ -1,21 +1,13 @@
 /* for: bp comb free hp vs */
-typedef struct {
-    DRAWENV draw;
-    DISPENV disp;
-    u_long *ot;
-    void *pk;
-    void *cur;
-} S8008F078_DB;
-typedef struct { s32 x, y, z; } S8008F078_P;
+typedef struct { s32 x, y, z; } ShardVec;
 #ifdef OVL_HP
 #define RT_ARGS void
 #else
 #define RT_ARGS s32 kind
-typedef struct { TexCell c[4]; } S8008F078_W;
-extern S8008F078_W g_RetiredWords;
+extern TexCells4 g_RetiredWords;
 #endif
 extern TexCell g_RetiredPlate;
-extern S8008EE7C_T g_EndMenuItems;
+extern EndMenuCells g_EndMenuItems;
 extern s16 g_DrawBuffer;
 extern s16 g_GsActiveBuffer;
 extern u16 g_FrameCount;
@@ -39,24 +31,24 @@ extern void *Records_DrawArrows(u32 *ot, void *p, s32 x, s32 y, s32 w);
    in and bursts into 160 triangles, then the menu of three items can be used
    with up and down; X returns the item. kind: which word (HP has one). */
 s32 RetiredMenu_Run(RT_ARGS) {
-    S8008F078_DB db[2];
+    MenuBuffer db[2];
     u_long ot0[3], ot1[3];
-    S8008F078_P pos[160]; /* z: size */
-    S8008F078_P vel[160];
+    ShardVec pos[160]; /* z: size */
+    ShardVec vel[160];
     struct { u8 r, g, b, on; } piece[160];
 #ifdef OVL_HP
     TexCell word = g_RetiredPlate;
     s32 off = -0x20;
 #else
-    S8008F078_W words = g_RetiredWords;
+    TexCells4 words = g_RetiredWords;
     TexCell plate = g_RetiredPlate;
     TexCell word = words.c[kind];
     s32 off = kind == 0 ? -0x20 : 0;
 #endif
-    S8008F078_DB *d;
+    MenuBuffer *d;
     SPRT *sp;
     POLY_F3 *t;
-    S8008EE7C_T menu;
+    EndMenuCells menu;
     s32 state = 0, next;
     s32 frame = 0;
     s32 sel = 0, shown = 0, result = -1;
@@ -142,7 +134,7 @@ s32 RetiredMenu_Run(RT_ARGS) {
         if (burst >= 0) {
             fall = burst * burst / 12;
             for (i = 0; i < 160; i++) {
-                S8008F078_P *p = &pos[i];
+                ShardVec *p = &pos[i];
                 s32 s, c, a;
 
                 if (piece[i].on == 0) {

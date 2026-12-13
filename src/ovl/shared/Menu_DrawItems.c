@@ -1,5 +1,5 @@
 /* for: main_sel mode_sel */
-typedef struct { s16 px, py, cx, cy, u, v, x, y, w, h; } S8006E608;
+typedef struct { s16 px, py, cx, cy, u, v, x, y, w, h; } MenuItemPicture;
 #ifdef OVL_MODE_SEL
 #define PIC_LAST g_MenuPicture
 #else
@@ -16,19 +16,19 @@ extern POLY_FT4 *PIC_LAST;
 #endif
 void *Menu_DrawItems(ShGsOT *ot, void *p, s16 sel) {
 #ifdef OVL_MODE_SEL
-    static const S8006E608 t[4] = {
+    static const MenuItemPicture t[4] = {
         { 0x200, 0, 0x330, 0x1CB, 0xB0, 0x80, -0x28, -0x3C, 0x50, 0x10 },
         { 0x200, 0, 0x340, 0x1CF, 0, 0x80, -0x28, -0x1E, 0x50, 0x10 },
         { 0x200, 0, 0x340, 0x1CF, 0x80, 0x60, -0x28, 0, 0x50, 0x10 },
         { 0x200, 0, 0x330, 0x1CB, 0x80, 0x30, -0x28, 0x1E, 0x60, 0x10 },
     };
 #else
-    static const S8006E608 t[2] = {
+    static const MenuItemPicture t[2] = {
         { 0x200, 0x100, 0x350, 0x1C7, 0xD0, 0x40, 0x1F, -0x44, 0x30, 0x80 },
         { 0x240, 0x100, 0x350, 0x1C7, 0, 0, 0x4F, -0x44, 0x50, 0x80 },
     };
 #endif
-    const S8006E608 *c = t;
+    const MenuItemPicture *c = t;
     s32 buf = GsGetActiveBuff();
     POLY_FT4 *q = p;
     s32 i;

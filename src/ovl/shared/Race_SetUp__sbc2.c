@@ -43,7 +43,7 @@ extern u8 *g_Forks;       /* the places where riders can meet */
 extern s32 g_ForkCount;       /* how many */
 extern u8 g_ForksA[], g_ForksB[], g_ForksC[], g_ForksD[], g_ForksE[];
 extern s16 g_CourseTalks2[];     /* 10 lines of 3 per course */
-extern s32 D_8009A4E8;
+extern s32 g_UnusedTalk2;
 extern u8 g_ChampContinueText[], g_ChampExitText[], g_ChampRetireText[];
 extern s32 g_LeaderTimes[];     /* times of the leader */
 extern void Rider_FillStart2();
@@ -136,7 +136,7 @@ void Race_SetUp(s32 mode, s32 back, s16 trickNames, s32 snow, s32 play) {
     for (i = 0; i < 10; i++) {
         talk[i * 3 + 2] = ~talk[i * 3] >> 31;
     }
-    D_8009A4E8 = -1;
+    g_UnusedTalk2 = -1;
     g_ScreenDarkness = 0;
     FADE(&g_FadeTile)
     SetDrawMode((DR_MODE *)&g_FadeMode, 0, 0, GetTPage(0, 1, 0, 0), 0);

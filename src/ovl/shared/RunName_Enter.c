@@ -1,13 +1,4 @@
 /* for: bp comb free hp omt tm vs */
-typedef struct {
-    DRAWENV draw;
-    DISPENV disp;
-    u_long *ot;
-    void *pk;
-    void *cur;
-} S8008C29C_DB;
-typedef struct { u8 b[8]; } S8008C29C_F;
-typedef struct { u8 b[4]; } S8008C29C_K;
 /* who: the course; first, res: which of the three tables and the results */
 #if defined(OVL_HP) || defined(OVL_TM)
 #define NE_ARGS void *wheel, u32 *name, s32 place
@@ -75,17 +66,17 @@ extern void *CourseRecords_DrawTotals();
    ends it. `name` gets four characters, '@' for an empty one; the last name
    used is filled in at the start. place: which line of the table is new. */
 void RunName_Enter(NE_ARGS) {
-    S8008C29C_DB db[2];
+    MenuBuffer db[2];
     u_long ot0[3], ot1[3];
     u8 rgb[4];
     u8 letter[4]; /* the letters picked */
     s32 fly[4];   /* frames until each has arrived, -1: it has */
     TexCell plate = *(TexCell *)NE_PLATE;
 #ifndef NE_NO_TITLE
-    S8008C29C_F font = *(S8008C29C_F *)g_AfterRunTitleFont;
-    S8008C29C_K col = *(S8008C29C_K *)g_AfterRunTitleColour;
+    FontBytes font = *(FontBytes *)g_AfterRunTitleFont;
+    RgbBytes col = *(RgbBytes *)g_AfterRunTitleColour;
 #endif
-    S8008C29C_DB *d;
+    MenuBuffer *d;
     s32 buf, i, v, dx;
     s32 n = 0;       /* letters picked */
     s32 turn = 0;    /* 16 to 1 or -16 to -1: the wheel is turning */

@@ -4,8 +4,8 @@ extern s16 g_BlockedSide[8]; /* last side the rider was blocked on */
 extern s16 g_GivesWay[8]; /* whether the rider gives way */
 typedef struct {
     s16 v[8];
-} S8007EAC8;
-extern S8007EAC8 g_GiveWayChance; /* how often each rider gives way, % */
+} GiveWayChances;
+extern GiveWayChances g_GiveWayChance; /* how often each rider gives way, % */
 extern s16 Track_Direction(s32 x0, s32 y0, s32 x1, s32 y1);
 
 #ifdef NON_MATCHING

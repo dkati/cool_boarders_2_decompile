@@ -2,11 +2,11 @@ typedef struct {
     s32 unk0;
     s32 count;
     u8 entries[1]; /* count entries of 0x1C bytes */
-} S80074CC8;
+} PartIdList;
 
 #ifdef NON_MATCHING
 /* The entry whose id (from ids) matches, or NULL */
-u8 *Parts_FindListed2(S80074CC8 *t, s32 *ids, s32 id) {
+u8 *Parts_FindListed2(PartIdList *t, s32 *ids, s32 id) {
     s32 *q = &t->count;
     s32 n = *q++;
     u8 *p = (u8 *)q;

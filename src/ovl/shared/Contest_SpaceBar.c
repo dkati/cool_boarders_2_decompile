@@ -1,21 +1,7 @@
-typedef struct {
-    s16 unk0;
-    s16 sc[2];
-    u8 pad6[0x88];
-    u16 gap;          /* 0x8E */
-    s32 unk90;
-    s16 pts[10];      /* 0x94 */
-} S80087080_E; /* 0xA8 */
-typedef struct {
-    s32 n;
-    s32 unk4, pad8;
-    S80087080_E e[8];
-} S80087080;
-
 #ifdef NON_MATCHING
 /* Spacing on the results bar: each rider after the first is placed after
    the one before by the score difference + 200 (at most 400) */
-void Contest_SpaceBar(S80087080 *t, s32 *order) {
+void Contest_SpaceBar(ContestTable *t, s32 *order) {
     s32 sc[8];
     s32 i;
     s32 *o;

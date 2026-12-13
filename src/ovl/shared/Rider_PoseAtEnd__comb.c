@@ -1,9 +1,3 @@
-typedef struct {
-    s32 anim[2];  /* the first one, then the one that repeats */
-    s32 which;
-    s32 step;
-    s32 base;
-} S80073F68_P;
 extern void Speaker_Say();  /* start a tune */
 extern void Race_StartFrame();
 extern void Race_DrawFrame();
@@ -25,8 +19,8 @@ extern void VIEW_MOVE();
    winner (result -1: the second rider, -2: the first) with another pose,
    until the panel of resultSign is done; a button ends it early */
 void Rider_PoseAtEnd(Rider *r, Rider *r2, s32 result) {
-    S80073F68_P pose[RIDERS];
-    S80073F68_P *p;
+    EndPose pose[RIDERS];
+    EndPose *p;
     Rider *o;
     s32 i;
     u32 pad = 0, prev;

@@ -1,11 +1,4 @@
 /* for: hp omt */
-typedef struct {
-    u32 value;
-    u8 name[4];
-    u8 board;
-    u8 kind;
-    u8 pad[2];
-} S8008BAC8_HE;                /* one ranking entry (12 bytes) */
 extern s32 g_SaveNeeded;         /* save data changed */
 extern s32 Records_FindPointsPlace();
 extern s32 File_Load(char *name, void **out, s32 high);
@@ -42,7 +35,7 @@ s32 Run_EnterRecords(s32 who, s32 board, s32 kind, u32 v, u8 *name0, u8 *name1) 
 #endif
     u8 *names[2];
     void *file;
-    S8008BAC8_HE *e;
+    RecordEntry *e;
     s32 rank, i, j, live;
 
     names[0] = name0;
@@ -72,7 +65,7 @@ s32 Run_EnterRecords(s32 who, s32 board, s32 kind, u32 v, u8 *name0, u8 *name1) 
     }
     if (rank >= 0) {
         g_SaveNeeded = 1;
-        e = (S8008BAC8_HE *)rec;
+        e = (RecordEntry *)rec;
         for (i = 2; i > rank; i--) {
             e[i] = e[i - 1];
         }

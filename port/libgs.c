@@ -365,7 +365,7 @@ static void buffer_changed(void)
     set_offset((s16)MEM_LH(GS_CENTER), (s16)MEM_LH(GS_CENTER + 2));
 }
 
-void pc_func_8001F824(void) /* InitGeom, without its patch of the PS1's system */
+void pc_InitGeom(void) /* without its patch of the PS1's system */
 {
     static const s32 start[7] = { 0, 0, 1000, -4194, 0x1400000, 341, 256 }; /* ofx ofy h dqa dqb zsf3 zsf4 */
     for (int i = 0; i < 7; i++)
@@ -397,7 +397,7 @@ void pc_GsInitGraph(u32 w, u32 h, u32 mode, u32 dither, u32 rgb24)
     MEM_SH(GS_GPU_OFFSET, mode & 4);
     pc_PutDispEnv((DISPENV *)(uintptr_t)GS_DISPENV);
 
-    pc_func_8001F824();
+    pc_InitGeom();
     pc_SetFarColor(0, 0, 0);
     MEM_SW(GS_OFFSET, 0);
     MEM_SH(GS_ACTIVE, 0);

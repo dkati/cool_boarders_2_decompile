@@ -4,11 +4,11 @@ typedef struct {
     u8 pad2[2];
     s32 count;
     s32 ptr[1];
-} S80097B44;
+} AnimFile;
 
 #ifdef NON_MATCHING
 /* Turn the offsets into pointers, once. -1 if it did. */
-s32 Anim_Relocate(S80097B44 *h) {
+s32 Anim_Relocate(AnimFile *h) {
     s32 done = 0;
     s32 n = h->count;
     s32 *p;

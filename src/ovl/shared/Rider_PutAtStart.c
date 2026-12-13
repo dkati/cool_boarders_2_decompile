@@ -2,8 +2,8 @@ extern s32 Rider_PutOnGround();
 
 #ifdef NON_MATCHING
 void Rider_PutAtStart(Rider *o, s32 i, s32 dir) {
-    S80064418_T a = g_StartX;
-    S80064418_T b = g_StartZ;
+    StartPlaces a = g_StartX;
+    StartPlaces b = g_StartZ;
     s32 k;
     s32 v;
 

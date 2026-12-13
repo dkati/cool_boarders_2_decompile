@@ -24,7 +24,7 @@ extern s16 g_MenuShowDebugText, g_MenuVSyncs;
 extern int rand();
 extern int strlen();
 extern int sprintf();
-extern s32 func_80045300();    /* memcmp */
+extern s32 Memory_Compare();
 extern void Sound_LoadFromMemory();   /* sound: load */
 extern void Sound_PlayEffect();   /* sound: effect */
 extern void Sound_PlayPhraseOn();   /* sound: voice */
@@ -1733,8 +1733,8 @@ void *SaveCard_Update(ShGsOT *ot, void *p, s16 *state) {
     s32 n, w, h;
 
     if (*state == 2 || *state == 5) {
-        if (*state == 2 && func_80045300(&g_SavedProgress, g_Setup->playerName, 26) == 0
-            && func_80045300(&g_SavedVolumes, &g_SetupBlock.cdVolume, 4) == 0) {
+        if (*state == 2 && Memory_Compare(&g_SavedProgress, g_Setup->playerName, 26) == 0
+            && Memory_Compare(&g_SavedVolumes, &g_SetupBlock.cdVolume, 4) == 0) {
             *state = 0;
             return p;
         }
@@ -1911,10 +1911,10 @@ typedef struct {
 } ModeBuffer;
 typedef struct { TexCell c[2]; } ModeArrows;
 extern TexCell g_CourseRecordsTitle;     /* "records" */
-extern S800896C0_F g_SmallFont;  /* font cells */
+extern FontBytes g_SmallFont;  /* font cells */
 extern ModeArrows g_CourseRecordsArrows;  /* arrows left and right */
 extern TexCell g_BigAirRecordsTitle;
-extern S800896C0_F g_SmallFont2;
+extern FontBytes g_SmallFont2;
 extern ModeArrows g_BigAirRecordsArrows;
 extern TexCell g_HalfPipeRankingTitle;
 extern char *g_CourseNames[10];     /* the names of the courses */
@@ -1984,7 +1984,7 @@ static void _records(void *(*screen)(u_long *, void *, s32, s32 *, s32, s32), s3
 
 /* The title picture and the name at its right; while the page slides the old name
    fades out */
-static void *_records_title(u_long *ot, void *p, TexCell *title, S800896C0_F *font, char *now, char *old, s32 slide,
+static void *_records_title(u_long *ot, void *p, TexCell *title, FontBytes *font, char *now, char *old, s32 slide,
                             s32 x, s32 y) {
     u8 rgb[4];
 
@@ -2067,7 +2067,7 @@ INCLUDE_ASM(OVL_ASM_DIR, CourseRecords_Browse);
    the course still slides, 6 new records */
 void *CourseRecords_DrawBrowse(u_long *ot, void *p, s32 hit, s32 *st, s32 x, s32 y) {
     TexCell title = g_CourseRecordsTitle;
-    S800896C0_F font = g_SmallFont;
+    FontBytes font = g_SmallFont;
     ModeArrows arrows = g_CourseRecordsArrows;
     s32 *news = FROM32(s32 *, st[6]);
     s32 courses = g_Setup->coursesOpen;
@@ -2231,7 +2231,7 @@ INCLUDE_ASM(OVL_ASM_DIR, BigAirRecords_Browse);
    the course still slides */
 void *BigAirRecords_DrawBrowse(u_long *ot, void *p, s32 hit, s32 *st, s32 x, s32 y) {
     TexCell title = g_BigAirRecordsTitle;
-    S800896C0_F font = g_SmallFont2;
+    FontBytes font = g_SmallFont2;
     ModeArrows arrows = g_BigAirRecordsArrows;
     s32 state = st[2];
     s32 course = -1;

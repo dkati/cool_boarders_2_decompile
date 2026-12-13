@@ -1,6 +1,6 @@
 /* for: main_sel */
-typedef struct { s16 v[7]; } S80066B00_T;
-extern S80066B00_T g_CoursePictureGrow;
+typedef struct { s16 v[7]; } PictureGrow;
+extern PictureGrow g_CoursePictureGrow;
 extern s16 g_CoursePictureStep;         /* step of the growing */
 extern s16 g_CoursePictureWait;         /* its frame counter */
 extern POLY_FT4 *g_MenuPicture;
@@ -9,7 +9,7 @@ extern POLY_FT4 *g_MenuPicture;
 /* The course's picture at (x, y). In state 2 it grows and shrinks back every
    31 frames; bright in states 2 and 10, darkest in 11. */
 void *CourseSelect_DrawPicture(ShGsOT *ot, void *p, s32 x, s32 y, s16 sel) {
-    S80066B00_T grow = g_CoursePictureGrow;
+    PictureGrow grow = g_CoursePictureGrow;
     POLY_FT4 *q = p;
     s32 g;
 

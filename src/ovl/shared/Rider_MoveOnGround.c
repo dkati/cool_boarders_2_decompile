@@ -4,14 +4,12 @@ extern s32 Rider_HitCourseEdge();
 extern s32 Rider_HitWalls();
 extern void Rider_CrossLines();
 extern void Rider_Bounce();
-typedef struct { s32 x, y, z, w; } S8006D510_V;
-typedef struct { s16 x, y, z, w; } S8006D510_SV;
 
 #ifdef NON_MATCHING
 /* Would the move from the old place to the new one cross a wall of
    triangle idx? r->piece points at that triangle while the check runs. */
 static s32 Rider_CrossesWall(Rider *r, RiderStep *q, RiderStep *nq, s32 idx, s32 gnd) {
-    S8006D510_V a, b;
+    Vec4 a, b;
     CoursePiece *save;
     s32 hit;
 
@@ -20,10 +18,10 @@ static s32 Rider_CrossesWall(Rider *r, RiderStep *q, RiderStep *nq, s32 idx, s32
     }
     save = r->piece;
     r->piece = &g_CoursePieces[idx];
-    a = *(S8006D510_V *)q->pos;
+    a = *(Vec4 *)q->pos;
     a.x += AROUND(g_WallCheckShiftZ)[-1];
     a.z += g_WallCheckShiftZ[0];
-    b = *(S8006D510_V *)nq->pos;
+    b = *(Vec4 *)nq->pos;
     b.x += AROUND(g_WallCheckShiftZ)[-1];
     b.z += g_WallCheckShiftZ[0];
     hit = Rider_HitWalls(r, &a, &b, gnd);
@@ -41,15 +39,15 @@ s32 Rider_MoveOnGround(Rider *r, s32 fast) {
     RiderStep *nq = &r->now;
     RiderStep *q = &r->last;
     RiderStep *sq = &r->slide;
-    S8006D510_V push, vel, v, op, np;
-    S8006D510_SV d, e, dir, nrm;
+    Vec4 push, vel, v, op, np;
+    SVec4 d, e, dir, nrm;
     s32 oldgnd, keep, state, gnd, drop, lim, flag, ok;
     s32 dot, len, l0, l1, n;
     RiderStep *t;
 
-    push = *(S8006D510_V *)r->push;
-    vel = *(S8006D510_V *)r->velocity;
-    op = *(S8006D510_V *)r->last.pos;
+    push = *(Vec4 *)r->push;
+    vel = *(Vec4 *)r->velocity;
+    op = *(Vec4 *)r->last.pos;
     flag = 0;
     ok = 0;
     oldgnd = r->last.height;

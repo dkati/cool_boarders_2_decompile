@@ -1,17 +1,10 @@
 typedef struct {
-    u8 u, v;
-    u16 w;
-    s16 h;
-    u16 clut;
-    u16 tpage;
-} S80085AB4_C; /* TexCell */
-typedef struct {
     u8 digit[4];
     u8 sign[4];
-} S80085AB4_K;
-extern S80085AB4_C g_SixScoresDigit;
-extern S80085AB4_C g_SixScoresUnit;
-extern S80085AB4_K g_SixScoresColours;
+} ScoreColours;
+extern ScoreCell g_SixScoresDigit;
+extern ScoreCell g_SixScoresUnit;
+extern ScoreColours g_SixScoresColours;
 extern void *Sprite_DrawTurned();
 
 #ifdef NON_MATCHING
@@ -19,9 +12,9 @@ extern void *Sprite_DrawTurned();
    and each character pops in one frame after the one to its right,
    shrinking from large to normal size */
 void *SixScores_DrawScore(u_long *ot, void *p, s32 x, s32 y, s32 val, s32 t) {
-    S80085AB4_C digit = g_SixScoresDigit;
-    S80085AB4_C sign = g_SixScoresUnit;
-    S80085AB4_K col = g_SixScoresColours;
+    ScoreCell digit = g_SixScoresDigit;
+    ScoreCell sign = g_SixScoresUnit;
+    ScoreColours col = g_SixScoresColours;
     s32 d[4];
     s32 i, k;
 
