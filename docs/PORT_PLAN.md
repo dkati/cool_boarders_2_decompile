@@ -49,7 +49,8 @@ from now on is used by the PC build automatically.
 - A C function passed as a callback (a PC address) is called directly by
   `rt_call`; C code calling a PS1 code address through a pointer faults on the
   non-executable PS1 RAM and is redirected to the recompiled code.
-- `GAME_C=0 sh port/build.sh` builds with recompiled code only, to compare.
+- `GAME_C=0 sh port/build.sh` builds with recompiled code only, to compare
+  (it cannot play the movies any more).
 - Policy (step 97): a function is first decompiled to match byte for byte. If
   it doesn't match after a reasonable effort, the working C is kept inside
   `#ifdef NON_MATCHING ... #else INCLUDE_ASM(...) #endif`: the PC build
@@ -79,36 +80,7 @@ from now on is used by the PC build automatically.
 
 ## Final goal: a PS1-independent modern Windows game (set 2026-12-12)
 
-The user's goal is a source tree that builds a normal modern Windows .exe.
-The game plays as it did on the console, but it no longer depends on the
-PS1 so it can be improved: a modern compiler, shaders, higher resolution,
-60 fps, new features. Rebuilding the original disc byte for byte is NOT a
-goal. The matching PS1 build stays only as a free regression check (the
-`INCLUDE_ASM` fallback costs nothing), and functions go straight to
-NON_MATCHING unless a match comes quickly.
-
-The game data still comes from the user's own disc at runtime.
-
-Where we are (step 120): the game runs on PC, but most code is still
-recompiled MIPS running on emulated PS1 hardware (RAM at 0x80000000, GPU,
-GTE, MDEC, CD, DMA, interrupts). Hand-written C runs 1226 of the 4610
-function copies the PC build has (the overlays repeat shared code). The
-main executable has 146 in C out of 1178, and many of those 1178 are PsyQ
-library code.
-
-Step 208: stage 1 is done for single player. All game code that is not sound,
-movie player or two-player mode is C. Those three wait for the end; until then
-the recompiler covers them and the PsyQ libraries. Stage 2 has begun: libgpu's
-system functions are native (step 210, port/libgpu.c), and so are
-all libgte functions the game calls (steps 214 to 216, port/libgte.c) and
-all libgs functions it calls (steps 217 and 218, port/libgs.c). Disc
-reading and the memory card had PC versions already; the program now also comes
-from the disc image (step 219). The small set-up functions of
-libgpu, libcd, libapi, libetc and libc are native too, and so are the movies
-(port/movie.c; the emulated MDEC chip is gone, so a `GAME_C=0` build cannot play
-them). Still original: sound (Spu*, and the movies' sound), a step of its own; the link cable
-(func_8003D714, func_8003D0D4, func_8003D10C: two-player); debug text
-(FntPrint, FntFlush) and the dev kit's PC files (PCcreat...).
+**Current stage: 2.** Only sound is left for single player; two-player mode comes later.
 
 Stages, each leaving the game playable:
 
