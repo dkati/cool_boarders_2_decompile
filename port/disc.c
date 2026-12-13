@@ -125,29 +125,52 @@ static const char *use_image(const wchar_t *path)
                     : "The game's program in this image is not the known US version.";
 }
 
-static int from_ini(wchar_t *path)
+/* cb2.ini has lines like name=value */
+static const char *ini_value(char *line, const char *name)
+{
+    char *p = line + strspn(line, " \t");
+    size_t n = strlen(name);
+    if (_strnicmp(p, name, n))
+        return NULL;
+    p += n + strspn(p + n, " \t");
+    if (*p++ != '=')
+        return NULL;
+    p += strspn(p, " \t");
+    p[strcspn(p, "\r\n")] = 0;
+    return p;
+}
+
+extern int skip_loading; /* cdrom.c */
+static int skip_in_ini;
+
+static int from_ini(wchar_t *path) /* 1 = it names a disc image */
 {
     char line[PATH_MAX_ * 3];
+    const char *v;
     FILE *f = _wfopen(INI, L"r");
     int found = 0;
-    while (f && !found && fgets(line, sizeof line, f))
-        if (!strncmp(line, "disc=", 5)) {
-            line[strcspn(line, "\r\n")] = 0;
-            found = MultiByteToWideChar(CP_UTF8, 0, line + 5, -1, path, PATH_MAX_) > 1;
+    while (f && fgets(line, sizeof line, f)) {
+        if ((v = ini_value(line, "disc")))
+            found = MultiByteToWideChar(CP_UTF8, 0, v, -1, path, PATH_MAX_) > 1;
+        else if ((v = ini_value(line, "skip_loading"))) {
+            skip_in_ini = 1;
+            skip_loading = !(_strnicmp(v, "false", 5) == 0 || _strnicmp(v, "no", 2) == 0 || *v == '0');
         }
+    }
     if (f)
         fclose(f);
     return found;
 }
 
-static void to_ini(const wchar_t *path)
+static void to_ini(const wchar_t *path) /* NULL = no image to remember */
 {
     char s[PATH_MAX_ * 3];
     FILE *f = _wfopen(INI, L"w");
     if (!f)
         return;
-    if (WideCharToMultiByte(CP_UTF8, 0, path, -1, s, sizeof s, NULL, NULL))
+    if (path && WideCharToMultiByte(CP_UTF8, 0, path, -1, s, sizeof s, NULL, NULL))
         fprintf(f, "disc=%s\n", s);
+    fprintf(f, "skip_loading=%s\n", skip_loading ? "true" : "false");
     fclose(f);
 }
 
@@ -170,7 +193,7 @@ static int ask(wchar_t *path)
 /* 1 = there is an image and disc_exe has the program */
 int disc_start(const char *dropped)
 {
-    wchar_t path[PATH_MAX_];
+    wchar_t path[PATH_MAX_], ini[PATH_MAX_];
     const char *env = getenv("CB2_DISC"), *wrong;
     int named = 1, save = 0;
     if (!env && dropped) { /* before the folder changes */
@@ -181,11 +204,12 @@ int disc_start(const char *dropped)
         save = 1;
     }
     find_folder();
+    int in_ini = from_ini(ini);
     if (env)
         MultiByteToWideChar(CP_ACP, 0, env, -1, path, PATH_MAX_);
-    else if (!dropped && !from_ini(path)) {
-        wcscpy(path, DEFAULT_IMAGE);
-        named = 0;
+    else if (!dropped) {
+        wcscpy(path, in_ini ? ini : DEFAULT_IMAGE);
+        named = in_ini;
     }
     while ((wrong = use_image(path))) {
         fprintf(stderr, "disc image %ls: %s\n", path, wrong);
@@ -199,5 +223,12 @@ int disc_start(const char *dropped)
     }
     if (save)
         to_ini(path);
+    else if (!skip_in_ini) { /* add it, so that the player can see what can be set */
+        FILE *f = _wfopen(INI, L"a");
+        if (f) {
+            fprintf(f, "%sskip_loading=true\n", in_ini ? "\n" : "");
+            fclose(f);
+        }
+    }
     return 1;
 }

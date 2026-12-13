@@ -1268,6 +1268,12 @@ void func_800143E0(s32 mode, s32 *info) {
         if (mode == 0 && (sel = func_80013C70() - 1) < 0 && (trig & 0x840)) {
             break;
         }
+#ifdef PORT
+        /* the player skipped the loading with a button: that press counts here too */
+        if (mode == 0 && sel < 0 && port_loading_skipped()) {
+            break;
+        }
+#endif
         if (mode == 1 && t > 0xB4 && (trig & 0x840)) {
             break;
         }

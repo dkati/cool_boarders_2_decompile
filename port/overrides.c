@@ -75,8 +75,8 @@ u32 rt_vblank_count_cycles(void);
 void vblank_irq(CPU *c)
 {
     vsync_count++;
-    pad_update();
     cd_frame();
+    pad_update();
     plat_frame();
     if (vsync_callback)
         rt_call_guest(c, vsync_callback, 0);

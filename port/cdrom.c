@@ -397,35 +397,69 @@ void rt_time_changed(void);
 
 #define SKIP_SPEED 40
 void gm_func_800140A0(void);       /* src/game.c: the file loader's callback; movies use others */
+#define SOUND_LOADER 0x80016354u   /* the same for sound data (func_80016354), read before each ride and menu */
+#define SOUND_WAITING 0x80050568u  /* not 0 until that is done */
 extern u16 rt_pad_buttons;         /* active low */
-static int skip, load_frames, idle_frames = 1000;
+int skip_loading = 1;              /* cb2.ini, read by disc.c */
+static int skip, skipped, load_frames, idle_frames = 1000;
+#define SKIP_BUTTONS (1 << 3 | 1 << 13 | 1 << 14) /* start, circle, cross */
 
 static int file_loading(void)
 {
-    return reading && ready_cb == (u32)(uintptr_t)gm_func_800140A0;
+    return reading && (ready_cb == (u32)(uintptr_t)gm_func_800140A0 || ready_cb == SOUND_LOADER);
 }
 
-int cd_loading(void) /* long enough to tell the player about the button; 2 = being skipped */
+static int files_waiting(void) /* sound data, or files in the game's list (D_800502E8 in src/game.c) */
 {
-    return load_frames < 60 ? 0 : skip ? 2 : 1;
+    if (MEM_LH(SOUND_WAITING))
+        return 1;
+    for (int i = 0; i < 20; i++)
+        if (MEM_LW(0x800502E8u + i * 32 + 12))
+            return 1;
+    return 0;
 }
 
-void cd_frame(void) /* every vertical blank */
+int cd_loading(void) /* long enough to tell the player about the button */
 {
-    static u16 old = 0xFFFF;
+    return skip_loading && !skip && idle_frames < 5 && load_frames >= 30;
+}
+
+/* The rest of the loading runs as fast as the PC can, without showing pictures. Files can also be
+   left in the list while the game goes on, so something must have been read lately. */
+int cd_skipping(void)
+{
+    return skip && idle_frames < 5 && files_waiting();
+}
+
+int port_loading_skipped(void) /* for src/game.c: go on without another press (asked once) */
+{
+    int was = skipped;
+    skipped = 0;
+    return was;
+}
+
+void cd_frame(void) /* every vertical blank, before the game gets the buttons */
+{
+    static u16 old = 0xFFFF, held;
+    static u32 frame;
     u16 now = rt_pad_buttons, pressed = old & ~now;
     old = now;
-    idle_frames = file_loading() ? 0 : idle_frames + 1;
-    static u32 frame;
     frame++;
+    held &= ~now; /* the press that skipped is not for the game */
+    rt_pad_buttons |= held;
+    idle_frames = file_loading() ? 0 : idle_frames + 1;
     if (rt_verbose && idle_frames == 31)
         fprintf(stderr, "loading ended before frame %u, after %d frames%s\n", frame - 30, load_frames - 30, skip ? " (skipped)" : "");
     if (idle_frames > 30) { /* between two files there are a few frames */
-        skip = load_frames = 0;
+        skip = skipped = load_frames = 0;
         return;
     }
-    if (++load_frames > 10 && !skip && (pressed & (1 << 3 | 1 << 13 | 1 << 14))) { /* start, circle, cross */
-        skip = 1;
+    if (++load_frames > 10 && skip_loading && !skip && idle_frames < 5 && (pressed & SKIP_BUTTONS)) {
+        skip = skipped = 1;
+        held = pressed & SKIP_BUTTONS;
+        rt_pad_buttons |= held;
+        if (rt_verbose)
+            fprintf(stderr, "loading skipped at frame %u\n", frame);
         schedule_next();
     }
 }

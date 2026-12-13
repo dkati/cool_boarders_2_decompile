@@ -24,7 +24,8 @@ Space = Select, Q/W = L1/R1, 1/2 = L2/R2.
 
 | | PlayStation | PC version |
 |---|---|---|
-| Skipping the wait | Not possible | Press cross, circle or Start during loading. Press nothing and the loading screens stay, so the tricks on them can be read |
+| Skipping the wait | Not possible | A message at the bottom of the loading screen says which button to press (cross, circle or Start). The rest is then loaded at once. Press nothing and the screen stays, so the tricks on it can be read |
+| Turning that off | – | `skip_loading=false` in `cb2.ini`: no message, and buttons don't skip |
 | Speed without skipping | 150 sectors a second, plus the time the drive needs to find them | 60 sectors a second |
 
 ### Disc and saves
@@ -39,7 +40,7 @@ Space = Select, Q/W = L1/R1, 1/2 = L2/R2.
 | | PlayStation | PC version |
 |---|---|---|
 | Picture | TV | A window that can be resized; the picture stretches with it |
-| Title | – | Names the device used last, and says when loading can be skipped |
+| Title | – | Names the device used last |
 | Crashes | – | Written to `crash_log.txt` |
 
 ## Not working yet
