@@ -1,0 +1,227 @@
+/* Test of the board editor (editor/) and of how the game finds its boards (port/own_boards.c),
+ * without the game: sh tools/port/boardtest.sh. Works in build/boardtest, with a copy of cb2.ini or
+ * the image in original_rom to find the disc. Leaves pictures of the window there. */
+#include <windows.h>
+#include <shellapi.h>
+#include <shlobj.h>
+#include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include "../../editor/editor.h"
+
+int port_own_boards_find(void), port_own_board_now(void), port_own_board_first(int style), port_own_board_next(int way);
+int port_own_board_use(int n);
+
+static int wrong;
+#define CHECK(what) do { if (!(what)) { wrong++; printf("wrong: %s (line %d)\n", #what, __LINE__); } } while (0)
+
+static void window_picture(HWND w, const char *path)
+{
+    RECT r;
+    void *q;
+    GetWindowRect(w, &r);
+    int wide = r.right - r.left, high = r.bottom - r.top;
+    BITMAPINFO i = {{sizeof i.bmiHeader, wide, -high, 1, 32, BI_RGB, 0, 0, 0, 0, 0}, {{0, 0, 0, 0}}};
+    HDC dc = CreateCompatibleDC(NULL);
+    HBITMAP b = CreateDIBSection(dc, &i, DIB_RGB_COLORS, &q, NULL, 0);
+    SelectObject(dc, b);
+    PrintWindow(w, dc, 2);
+    GdiFlush();
+    BITMAPFILEHEADER h = {0x4D42, 54 + (DWORD)(wide * high * 4), 0, 0, 54};
+    FILE *f = fopen(path, "wb");
+    if (f) {
+        fwrite(&h, 14, 1, f);
+        fwrite(&i.bmiHeader, 40, 1, f);
+        fwrite(q, 4, (size_t)(wide * high), f);
+        fclose(f);
+    }
+    DeleteDC(dc);
+    DeleteObject(b);
+}
+
+static void pump(int ms)
+{
+    MSG m;
+    for (DWORD end = GetTickCount() + (DWORD)ms; GetTickCount() < end; Sleep(5))
+        while (PeekMessageW(&m, NULL, 0, 0, PM_REMOVE))
+            if (!editor_message(&m)) {
+                TranslateMessage(&m);
+                DispatchMessageW(&m);
+            }
+}
+
+static double difference(const Picture *a, const Picture *b) /* mean, 0 to 255, on the board */
+{
+    double sum = 0;
+    int n = 0;
+    for (int i = 0; i < BOARD_POINTS; i++)
+        if (outlines[a->style][i]) {
+            sum += abs(red(a->p[i]) - red(b->p[i])) + abs(green(a->p[i]) - green(b->p[i])) + abs(blue(a->p[i]) - blue(b->p[i]));
+            n += 3;
+        }
+    return sum / n;
+}
+
+static LPARAM place_of(HWND c, int side, int x, int y) /* a point of the board on the canvas, at 96 dpi */
+{
+    RECT r;
+    GetClientRect(c, &r);
+    int z = (int)fmin((r.right - 8) / BOARD_W, (r.bottom - 48) / BOARD_H);
+    return MAKELPARAM((r.right - BOARD_W * z) / 2 + x * z + z / 2, 20 + side * (SIDE_H * z + 24) + y * z + z / 2);
+}
+
+int main(void)
+{
+    static Picture p, q, r;
+    static Board b, c, list[7];
+    static uint8_t card[0x20000];
+    uint8_t file[BOARD_SIZE];
+    FILE *f;
+
+    /* the outlines: our own, then those of the game */
+    outlines_make();
+    int own[STYLES], same[STYLES] = {0}, real[STYLES] = {0};
+    static uint8_t before[STYLES][BOARD_POINTS];
+    memcpy(before, outlines, sizeof before);
+    game_files();
+    for (int s = 0; s < STYLES; s++) {
+        own[s] = 0;
+        for (int i = 0; i < BOARD_POINTS; i++) {
+            own[s] += before[s][i];
+            real[s] += outlines[s][i];
+            same[s] += before[s][i] == outlines[s][i];
+        }
+        printf("outline %d: the game's %d points, our own %d, the same in %.1f%%\n", s, real[s], own[s], same[s] * 100.0 / BOARD_POINTS);
+        CHECK(real[s] > 6500 && real[s] < 8000 && same[s] > 7800);
+    }
+    CHECK(designs != NULL);
+
+    /* a picture with few colours keeps them all; black and white stay */
+    for (int i = 0; i < BOARD_POINTS; i++)
+        p.p[i] = (uint16_t)(i % 250 * 131 & 0x7FFF);
+    p.p[16 * 128 + 64] = 0;
+    p.p[16 * 128 + 65] = WHITE;
+    p.style = 1;
+    p.type = 2;
+    picture_to_board(&p, &b);
+    picture_from_board(&b, &q);
+    CHECK(q.style == 1 && q.type == 2 && difference(&p, &q) == 0);
+    CHECK(b.colours[BOARD_NONE] == 0 && (b.colours[b.points[16 * 128 + 64]] == 0x8000));
+    for (int i = 0; i < BOARD_POINTS; i++)
+        if ((b.points[i] == BOARD_NONE) == outlines[1][i]) {
+            CHECK(!"the points outside");
+            break;
+        }
+
+    /* many colours: near them */
+    for (int i = 0; i < BOARD_POINTS; i++)
+        p.p[i] = colour_of(i % 128 * 2, i / 128 * 4, (i % 128 + i / 128) * 255 / 190);
+    int many = count_colours(&p);
+    picture_to_board(&p, &b);
+    picture_from_board(&b, &q);
+    printf("%d colours to %d: mean difference %.2f of 255\n", many, count_colours(&q), difference(&p, &q));
+    CHECK(many > 255 && count_colours(&q) <= 255 && difference(&p, &q) < 6);
+
+    /* the file, and a damaged one */
+    board_pack(&b, file);
+    CHECK(board_unpack(&c, file) && !memcmp(&b, &c, sizeof b));
+    file[0x1234] ^= 1;
+    CHECK(!board_unpack(&c, file));
+    board_pack(&b, file);
+
+    /* a memory card with the board in the blocks 3 and 9 */
+    memcpy(card, "MC", 2);
+    for (int i = 1; i < 16; i++)
+        card[i * 128] = 0xA0;
+    card[3 * 128] = 0x51;
+    card[3 * 128 + 8] = 9 - 1;
+    card[9 * 128] = 0x53;
+    memcpy(card + 3 * 0x2000 + 0x200, file, 0x1E00);
+    memcpy(card + 9 * 0x2000, file + 0x1E00, BOARD_SIZE - 0x1E00);
+    if ((f = fopen("card.mcd", "wb"))) {
+        fwrite(card, 1, sizeof card, f);
+        fclose(f);
+    }
+    CHECK(card_boards(L"card.mcd", list, 7) == 1 && !memcmp(&list[0], &b, sizeof b));
+
+    /* out as a PNG and in again */
+    CHECK(picture_export(&p, L"board.png"));
+    Image m = {0};
+    CHECK(image_load(&m, L"board.png", 1024) && m.w == 1024 && m.h == 512);
+    Place a = {ACROSS, 0, 0, 0, 0, 0};
+    place_fit(&a, &m, COVER);
+    q = p;
+    picture_clear(&q, WHITE);
+    image_put(&q, &m, &a);
+    printf("out and in again: mean difference %.2f\n", difference(&p, &q));
+    CHECK(difference(&p, &q) < 8);
+    for (int i = 0; i < BOARD_POINTS; i++) /* few colours come back as they were */
+        r.p[i] = (uint16_t)(i / 128 / 8 * 1057 & 0x7FFF);
+    r.style = 0;
+    CHECK(picture_export(&r, L"few.png") && image_load(&m, L"few.png", 1024));
+    q = r;
+    picture_clear(&q, WHITE);
+    image_put(&q, &m, &a);
+    CHECK(difference(&r, &q) == 0);
+    image_free(&m);
+
+    /* what the game does with the folder */
+    CreateDirectoryW(L"boards", NULL);
+    static const struct { const wchar_t *name; int style, type; } made[] = {
+        {L"boards\\b.board", 0, 1}, {L"boards\\a.board", 2, 0}, {L"boards\\c.board", 0, 2}, {L"boards\\d.board", 1, 0}};
+    CHECK(VirtualAlloc((void *)(uintptr_t)0x801F0000u, 0x10000, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE) != NULL);
+    for (int i = 0; i < 4; i++) {
+        b.style = made[i].style;
+        b.type = made[i].type;
+        CHECK(board_write(&b, made[i].name));
+    }
+    if ((f = fopen("boards/bad.board", "wb"))) {
+        fputs("no board", f);
+        fclose(f);
+    }
+    CHECK(port_own_boards_find() == 8 && port_own_board_now() == 0); /* a */
+    CHECK(port_own_board_first(0) == 1 && port_own_board_first(1) == 3 && port_own_board_next(1) == -1);
+    CHECK(port_own_board_use(1) == 1 && port_own_board_next(1) == 2 && port_own_board_next(-1) == -1);
+    CHECK(port_own_board_use(2) == 2 && port_own_board_next(1) == -1 && port_own_board_next(-1) == 1);
+    CHECK(port_own_boards_find() == 2 && port_own_board_now() == 2); /* it stays */
+    CHECK(!memcmp((void *)(uintptr_t)0x801F1E00u, b.colours, 512) && !memcmp((void *)(uintptr_t)0x801F2000u, b.points, BOARD_POINTS));
+    DeleteFileW(L"boards\\c.board");
+    CHECK(port_own_boards_find() == 8);
+
+    /* the window: draw on it, undo, put a picture on it */
+    HWND w = editor_open(NULL), canvas = GetDlgItem(w, 140);
+    pump(200);
+    SendMessageW(canvas, WM_LBUTTONDOWN, 0, place_of(canvas, 0, 30, 10));
+    SendMessageW(canvas, WM_MOUSEMOVE, 0, place_of(canvas, 0, 90, 20));
+    SendMessageW(canvas, WM_LBUTTONUP, 0, place_of(canvas, 0, 90, 20));
+    SendMessageW(GetDlgItem(w, 105), BM_CLICK, 0, 0); /* a filled ellipse */
+    SendMessageW(canvas, WM_LBUTTONDOWN, 0, place_of(canvas, 1, 40, 4));
+    SendMessageW(canvas, WM_MOUSEMOVE, 0, place_of(canvas, 1, 80, 27));
+    SendMessageW(canvas, WM_LBUTTONUP, 0, place_of(canvas, 1, 80, 27));
+    pump(300);
+    window_picture(w, "drawn.bmp");
+    wchar_t text[300];
+    GetWindowTextW(w, text, 300);
+    CHECK(!wcscmp(text, L"New board * - Cool Boarders 2 board editor"));
+    GetWindowTextW(GetDlgItem(w, 143), text, 300);
+    CHECK(wcsstr(text, L"2 colours") != NULL);
+    SendMessageW(w, WM_COMMAND, 205, 0); /* undo, twice */
+    SendMessageW(w, WM_COMMAND, 205, 0);
+    GetWindowTextW(GetDlgItem(w, 143), text, 300);
+    CHECK(wcsstr(text, L"1 colour") != NULL);
+    HDROP none = GlobalAlloc(GHND, sizeof(DROPFILES) + 64);
+    DROPFILES *d = GlobalLock(none);
+    d->pFiles = sizeof *d;
+    d->fWide = TRUE;
+    wcscpy((wchar_t *)(d + 1), GetFileAttributesW(L"photo.png") == INVALID_FILE_ATTRIBUTES ? L"board.png" : L"photo.png");
+    GlobalUnlock(none);
+    SendMessageW(w, WM_DROPFILES, (WPARAM)none, 0);
+    pump(300);
+    window_picture(w, "placing.bmp");
+    SendMessageW(GetDlgItem(w, 156), BM_CLICK, 0, 0); /* put it there */
+    pump(300);
+    window_picture(w, "placed.bmp");
+    printf("%d wrong\n", wrong);
+    return wrong != 0;
+}

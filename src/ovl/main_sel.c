@@ -46,6 +46,63 @@ static void _area(RECT *r, s32 x, s32 y, s32 w, s32 h) {
     r->w = w;
     r->h = h;
 }
+
+/* The modes in which the player may ride the board he has made */
+static s32 _own_board_mode(void) {
+    s32 mode = g_Setup->mode;
+
+    return mode == 2 || mode == 5 || mode == 7 || mode == 8;
+}
+
+#ifdef PORT
+s32 port_own_boards_find(void); /* port/own_boards.c */
+s32 port_own_board_now(void);
+s32 port_own_board_first(s32 style);
+s32 port_own_board_next(s32 way);
+s32 port_own_board_use(s32 n);
+
+/* The boards of the board editor (editor/), files in the folder boards */
+static u32 *g_OwnBoardCourses; /* the menu's file: words 5 to 7 are the model's pictures */
+
+/* The own board is of this kind now; -1 none */
+static void OwnBoard_Set(s32 kind) {
+    if (kind >= 0) {
+        g_Setup->ownBoardStyle = kind >> 2;
+        g_Setup->ownBoardType = kind & 3;
+    }
+}
+
+/* The model's picture of its style, then its colours and picture */
+static void OwnBoard_LoadPicture(void) {
+    RECT area;
+
+    Menu_LoadTim(g_OwnBoardCourses + g_OwnBoardCourses[g_Setup->ownBoardStyle + 5]);
+    _area(&area, 0x300, 0x1EA, 0x100, 1);
+    LoadImage(&area, (u_long *)0x801F1E00);
+    _area(&area, 0x340, 0x140, 0x40, 0x40);
+    LoadImage(&area, (u_long *)0x801F2000);
+}
+
+/* Take board n of the folder; returns 0 if there is none */
+static s32 OwnBoard_Use(s32 n) {
+    s32 kind = n < 0 || !_own_board_mode() ? -1 : port_own_board_use(n);
+
+    if (kind < 0) {
+        return 0;
+    }
+    OwnBoard_Set(kind);
+    OwnBoard_LoadPicture();
+    return 1;
+}
+
+/* Another style is shown: take its first board, if it has any */
+static void OwnBoard_ForStyle(s32 style) {
+    if (g_Setup->ownBoardStyle != style) {
+        OwnBoard_Use(port_own_board_first(style));
+    }
+}
+#endif
+
 #endif
 
 #ifdef NON_MATCHING
@@ -101,6 +158,13 @@ s16 ovl_main_sel_entry(GameState *state) {
         signs = g_Setup->signBoards;
         g_Setup->signBoards = 0;
     }
+#ifdef PORT
+    OwnBoard_Set(port_own_boards_find()); /* the files may be others than last time */
+    if (g_Setup->sel[0].v[4] == 23) {
+        g_Setup->sel[0].v[1] = g_Setup->ownBoardType + g_Setup->ownBoardStyle * 4;
+    }
+    g_OwnBoardCourses = courses;
+#endif
     mode = g_Setup->mode;
     if ((mode == 2 || mode == 5 || mode == 7 || mode == 8) && g_Setup->ownBoardStyle != -1) {
         /* the player's own board: the model's picture, his colours and picture */
@@ -2792,13 +2856,6 @@ void *BoardSelect_DrawOwnWord(DrawTable *ot, void *p, s32 x, s32 y, s16 state);
 void *BoardSelect_DrawFrame(DrawTable *ot, void *p, s16 state);
 
 #ifdef NON_MATCHING
-/* The modes in which the player may ride the board he has made */
-static s32 _own_board_mode(void) {
-    s32 mode = g_Setup->mode;
-
-    return mode == 2 || mode == 5 || mode == 7 || mode == 8;
-}
-
 /* The three gauges of board k */
 static void *_board_gauges(DrawTable *ot, void *p, s16 *value) {
     s32 i;
@@ -2874,6 +2931,11 @@ s16 BoardSelect_ChooseType(DrawTable *ot, s16 player) {
     s32 x = 0x68, way = 0, step = 0;
     s32 end, chosen, moved, press, k;
     void *p;
+#ifdef PORT
+    s32 before = port_own_board_now();
+
+    OwnBoard_ForStyle(*kind >> 2);
+#endif
 
     for (end = 0;;) {
         p = RaceMenu_Draw(ot, g_NextPrim, 12);
@@ -2913,6 +2975,9 @@ s16 BoardSelect_ChooseType(DrawTable *ot, s16 player) {
                 if (_no_sign(k)) {
                     k--;
                 }
+#ifdef PORT
+                OwnBoard_ForStyle(k >> 2);
+#endif
                 if (*board == 23 && g_Setup->ownBoardStyle != k >> 2) {
                     k &= ~3;
                     *board = (k >> 2) * 6;
@@ -2946,9 +3011,18 @@ s16 BoardSelect_ChooseType(DrawTable *ot, s16 player) {
         if (press & 0x30) {
             Sound_PlayEffect(5, 0x7F, 0);
             chosen = 0;
+#ifdef PORT
+            OwnBoard_Use(before);
+#endif
             break;
         }
         moved = 0;
+#ifdef PORT /* there may be several own boards of a style, above each other */
+        if (*board == 23 && (press & 0x5000) && (OwnBoard_Use(port_own_board_next(press & 0x1000 ? 1 : -1)) || (press & 0x1000))) {
+            *kind = g_Setup->ownBoardType + g_Setup->ownBoardStyle * 4;
+            moved = 1;
+        } else
+#endif
         if (g_Setup->mode != 7 && (press & 0xA000)) {
             Sound_PlayEffect(2, 0x7F, 0);
             way = press & 0x2000 ? -1 : 1;

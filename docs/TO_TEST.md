@@ -121,3 +121,28 @@ The reading of music files and the window were tried on their own, never in the 
 - [ ] In the menus (with that tick): the list plays there; trying a race's music in the menu plays that music
 - [ ] Moving the game's window for longer than 5 seconds does not end the game (it did before)
 - [ ] `extra_clothes=true`: the extra clothes can be chosen without the code, and are seen in the race
+
+## Board editor (2026-12-13)
+
+The editor's files, picture import and window were tried on their own, its boards never in the game.
+
+The options in the game:
+
+- [ ] There is no board editor any more; the name is at its place, with the four letters below it
+- [ ] Up, down, left and right reach sound, name, records and auto save, and each opens what it should
+
+The editor (`build/editor/boardeditor.exe`):
+
+- [ ] Drawing with every tool, pen sizes, Shift, taking a colour with the right button, undo and redo
+- [ ] Import a photo: move, wheel, quarter turn, the four places, with and without mixed dots
+- [ ] Save, close, open again; "Start from a design..."; a board from a PS1 memory card file
+
+The boards in the game:
+
+- [ ] In free style, big air, half pipe and board park: up from TYPE-1 shows the own board, up again the next one of the
+  style, down goes back; left and right to another style shows the boards of that style
+- [ ] The menu shows the right picture, the top and the bottom as in the editor, writing not mirrored
+- [ ] The same board is seen in the race, with the rider standing on its top, also for a rider with the other foot in front
+- [ ] Leaving the choice with circle keeps the board that was chosen before
+- [ ] A board saved while the game runs is there when the menu before a race opens the next time
+- [ ] Without the folder `boards` everything is as before

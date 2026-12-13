@@ -29,8 +29,8 @@ GitHub takes no files over 100 MB. Nothing is installed in Windows: to remove it
 next to it, because the tools that build the glue code use it. `sh port/build.sh 64clang` makes the 64-bit program
 with clang (`build/port64clang/`), to see whether a problem comes from the compiler.
 
-GCC builds with `-O3 -Wall -Wextra` and the build prints no warnings; keep it so. Only `vs.c` and `bdedit.c` (not
-worked on yet) and generated files are compiled with warnings off. Things to know when a warning or a difference appears:
+GCC builds with `-O3 -Wall -Wextra` and the build prints no warnings; keep it so. Only
+generated files are compiled with warnings off. Things to know when a warning or a difference appears:
 
 - `AROUND(p)` (`include/common.h`) is for code that reaches an array from its last element, or the variable before it:
   a modern compiler takes it that nothing is there. Two names for the same memory are just as dangerous, so there are none.
@@ -41,6 +41,10 @@ worked on yet) and generated files are compiled with warnings off. Things to kno
   agree at the PS1's size) and saves sample pictures in `build/videotest/`
 - `sh tools/port/musictest.sh FILES...` plays music files through the playlist's code without the game and makes a
   picture of its window (`build/musictest/window.bmp`); `... 64 FILES...` with the 64-bit program's compiler
+- `sh editor/build.sh` builds the board editor (`build/editor/boardeditor.exe`) with the same GCC. `editor/editor.h` says
+  what is where; the format of a board's file is in `port/board_file.h`, and `port/own_boards.c` finds them for the game.
+  `sh tools/port/boardtest.sh [PICTURE]` tests all of it without the game and leaves pictures of the window in
+  `build/boardtest/`
 - `sh tools/port/gtetest.sh 20000` compares the library functions with the PS1's, `... 20000 64` those of the
   GCC program.
 
@@ -80,8 +84,9 @@ Static recompilation, with hand-written C replacing it over time:
    - the library functions listed in `port/native.txt` (`LoadImage`, `DrawOTag`, `CdRead`, `VSync`,
      `strlen`, ...): ordinary C functions that use the pieces above
 3. **Swap-in**: every function in `src/`, including those inside `#ifdef NON_MATCHING`, replaces its
-   recompiled version. All of the game is C now except the PS1's board editor, so no
+   recompiled version. All of the game is C now, so no
    converted PS1 code is in the program; the recompiler still makes the tables of the functions.
+   The PS1's board editor (`src/ovl/bdedit.c`) is only in the PS1 build: `editor/` replaces it.
 
 ## Setup
 

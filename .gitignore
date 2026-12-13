@@ -24,5 +24,6 @@ crash_log.txt
 controller.txt
 /cb2.ini
 /playlist.m3u8
+/boards/
 /cb2.exe
 /*.log

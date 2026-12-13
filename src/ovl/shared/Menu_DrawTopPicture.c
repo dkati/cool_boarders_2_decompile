@@ -17,7 +17,11 @@ void *Menu_DrawTopPicture(DrawTable *ot, void *p, s16 sel) {
     q->tpage = GetTPage(0, 0, 0x280, 0);
     q->clut = GetClut(0x370, 0x1C9);
     q->r0 = q->g0 = q->b0 = sel == 3 ? 0x7F : 0x26;
+#ifdef PORT /* where the board editor was */
+    MENU_PIC(q, 0x58, 0xA0, 0xB8, 0xB8, 0x10, -0x3C, 0x70, -0x24);
+#else
     MENU_PIC(q, 0x58, 0xA0, 0xB8, 0xB8, 0x10, -0xA, 0x70, 0xE);
+#endif
     addPrim(&ot[GsGetActiveBuff()].org[1], q);
     return q + 1;
 }

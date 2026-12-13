@@ -1,0 +1,76 @@
+/* The board editor, a program of its own: draw a board for the game or make one from a picture.
+ * window.c is what one sees, the others have no windows and are tested by tools/port/boardtest.c. */
+#pragma once
+#include "../port/board_file.h"
+#include <stddef.h>
+
+enum { SIDE_H = BOARD_H / 2, STYLES = 3, DESIGNS = 32, WHITE = 0x7FFF };
+
+/* A board while it is edited: every point has a colour of its own (5 bits red, green, blue) */
+typedef struct {
+    int style, type;
+    uint16_t p[BOARD_POINTS];
+} Picture;
+
+static inline int red(int c) { return (c & 31) * 255 / 31; }
+static inline int green(int c) { return (c >> 5 & 31) * 255 / 31; }
+static inline int blue(int c) { return (c >> 10 & 31) * 255 / 31; }
+static inline uint16_t colour_of(int r, int g, int b) /* 0 to 255 each */
+{
+    return (uint16_t)((r * 31 + 127) / 255 | (g * 31 + 127) / 255 << 5 | (b * 31 + 127) / 255 << 10);
+}
+
+/* picture.c: side 0 is the top, 1 the bottom; y is 0 to 31 in a side. Nothing is drawn outside a side */
+void picture_clear(Picture *p, int colour);
+void draw_dot(Picture *p, int side, int x, int y, int size, int colour);
+void draw_line(Picture *p, int side, int x0, int y0, int x1, int y1, int size, int colour);
+void draw_box(Picture *p, int side, int x0, int y0, int x1, int y1, int size, int colour, int filled);
+void draw_ellipse(Picture *p, int side, int x0, int y0, int x1, int y1, int size, int colour, int filled);
+void draw_fill(Picture *p, int side, int x, int y, int colour);
+void flip_side(Picture *p, int side, int upright); /* left to right, or up to down */
+void copy_side(Picture *p, int from);
+void swap_sides(Picture *p);
+int count_colours(const Picture *p);               /* on the board, not outside its outline */
+
+void picture_to_board(const Picture *p, Board *b); /* more than 255 colours: the nearest ones */
+void picture_from_board(const Board *b, Picture *p);
+
+/* The outlines of the three styles: 1 = a point of the board */
+extern uint8_t outlines[STYLES][BOARD_POINTS];
+void outlines_make(void); /* simple ones; game_files() puts the game's in their place */
+
+/* A picture of any size: 4 bytes each, blue, green, red, how solid */
+typedef struct { uint8_t *bgra; int w, h; } Image;
+void image_free(Image *m);
+int image_turn(Image *m); /* a quarter to the right */
+
+/* Where an image is put on the board */
+enum { ON_TOP, ON_BOTTOM, ON_BOTH, ACROSS }; /* ACROSS: one image, its upper half on the top */
+typedef struct {
+    int where;
+    double x, y;     /* its middle, in points of the board (of the side) */
+    double w, h;     /* its size in points */
+    int dither;      /* mix dots of the colours there are, for photos */
+} Place;
+enum { COVER, WHOLE, STRETCH };
+void place_fit(Place *a, const Image *m, int how);
+void image_put(Picture *p, const Image *m, const Place *a);
+
+/* image.c: Windows reads PNG, JPG, BMP, GIF and so on */
+int image_load(Image *m, const wchar_t *path, int max); /* at most max points wide and high */
+int picture_export(const Picture *p, const wchar_t *path); /* a PNG, 8 times as large */
+
+/* files.c */
+typedef struct { uint16_t p[DESIGNS][BOARD_POINTS]; } Designs;
+void game_files(void);            /* the outlines and the 32 designs, from the player's disc image */
+extern Designs *designs;          /* NULL: no disc image was found */
+int card_boards(const wchar_t *path, Board *out, int max); /* the boards on a PS1 memory card; -1 = no card */
+
+/* preview.c: the board in 3D; turn and tilt in radians */
+void preview_draw(const Picture *p, uint32_t *out, int w, int h, double turn, double tilt, uint32_t behind);
+
+/* window.c */
+#ifdef _WINDEF_
+HWND editor_open(const wchar_t *file);
+int editor_message(MSG *m); /* 1 = it was a key of the editor */
+#endif

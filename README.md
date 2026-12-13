@@ -20,6 +20,8 @@ This repository contains **no game data**. You need your own copy of the game.
 - 🟡 Two players on one PC with a split screen, also in widescreen: with two controllers, or one on the keyboard
   ([how](#two-players)). Written, not played yet
 - 🟡 Your own music in a playlist together with the game's songs ([how](#your-own-music)). Written, not played yet
+- 🟡 A board editor, as a program of its own: draw your board or make it from any picture, then ride it
+  ([how](#your-own-boards)). Written, not tried in the game yet
 - 🟡 Extra clothes without the cheat code (`extra_clothes` in `cb2.ini`). Written, not played yet
 - ✅ Saves in `saves/card1.mcd`, a memory card file that emulators can read
 - ✅ Window of any size, or full screen (F11)
@@ -44,13 +46,10 @@ The core (🟡 = not finished or not played yet):
 - 🟡 **4.** Better graphics with Direct3D 11: high resolution, widescreen, smooth textures, shaders, and the PS1 look
   as an option. Done: all of it. Left: playing it
 
-The PS1's board editor is in none of these: see 9.
-
 New things:
 
 - ❌ **5.** 60 fps
 - ❌ **7.** All NPCs playable
-- ❌ **9.** Board editor as a program of its own, with picture import and export to the game
 - ❌ **10.** More boards and board types
 - ❌ **11.** New tricks
 - ❌ **12.** More NPCs and players
@@ -77,6 +76,19 @@ WAV), or drop them on the window. The game's own songs are in the list too. Only
 order or shuffled, and they replace the music chosen in the game's menu as long as "Play this list in races" is ticked.
 Without that tick everything is as on the PS1. The short tunes at a finish, for records and in the ending always stay.
 The list is kept in `playlist.m3u8`; your music files stay where they are.
+
+### Your own boards
+
+`boardeditor.exe` (build it with `sh editor/build.sh`) takes the place of the PS1's board editor, which is no longer in
+the game's options.
+
+- Draw with the mouse on the top and the bottom of the board, or "Import picture..." (PNG, JPG and others; dropping it on
+  the window works too) and move it into place. "Start from a design..." has the 32 pictures of the PS1's editor.
+- The board turns in the corner as it will look. The style gives it its outline and, with the type, how it rides.
+- "Save for the game" puts it in the folder `boards`. The game may be running; go back to the menu and into the mode again.
+- In the game: free style, big air, half pipe or board park (as on the PS1), choose the board, and press up from TYPE-1.
+  Pressing up again goes to your next board of that style.
+- Boards that you made on a PS1 or in an emulator can be opened from the memory card file (`.mcd`, `.mcr`).
 
 ### Custom settings (`cb2.ini`)
 
@@ -108,7 +120,7 @@ with a text editor and restart the game.
 |---|---|
 | The game (main program and 13 of the 14 other parts) | in C, runs on the PC; the newest changes are not play-tested ([list](docs/TO_TEST.md)) |
 | Two-player mode | in C, in both programs; not played yet. The link cable mode has no cable: online play comes later |
-| The PS1's board editor | not decompiled; a new editor will replace it |
+| The PS1's board editor | not in the PC program; `editor/` has a new one |
 | PS1 build for comparison | all 15 files are the same as the original |
 
 ## Development

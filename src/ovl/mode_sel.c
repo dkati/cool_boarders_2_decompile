@@ -344,9 +344,12 @@ s16 ovl_mode_sel_entry(GameState *state) {
     Heap_Free(FROM32(void *, state->file));
     Heap_Free(FROM32(void *, state->files[0]));
     Heap_Free(FROM32(void *, state->files[1]));
+#ifndef PORT
     if (how == 3) {
         r = State_GoBoardEditor(state);
-    } else if (how == 2) {
+    } else
+#endif
+    if (how == 2) {
         g_Setup->mode = 4;
         g_Setup->course = 0;
         g_Setup->extraClothes = 0;
@@ -1221,8 +1224,9 @@ INCLUDE_ASM(OVL_ASM_DIR, MainMenu_LoadTimAt);
 #endif
 
 #ifdef NON_MATCHING
-/* The options over the dark menu: 0 sound, 1 back to the menu, 2 records, 3 name,
-   4 saving without asking, 5 the demonstrations. Returns 2, 3 for 1 and 5, else 0, 1 */
+/* The options over the dark menu: 0 sound, 1 the board editor, 2 records, 3 name,
+   4 saving without asking, 5 the demonstrations. Returns 2, 3 for 1 and 5, else 0, 1.
+   On the PC the board editor is a program of its own (editor/) and there is no 1 */
 s16 Options_Run(DrawTable *ot) {
     s16 card = 0;
     s16 sel = 0;
@@ -1273,12 +1277,14 @@ s16 Options_Run(DrawTable *ot) {
         case 0:
             SoundOptions_Run(ot);
             break;
+#ifndef PORT
         case 1:
             if (g_AutoSave != 0) {
                 card = 2;
             }
             ret = 2;
             break;
+#endif
         case 2:
             RecordsMenu_Run(ot);
             break;
@@ -1311,7 +1317,9 @@ void *Options_Draw(DrawTable *ot, void *p, s16 sel) {
     p = Menu_DrawTitleOrMark(ot, p);
     p = Options_DrawAutoSave(ot, p, sel);
     p = Options_DrawSound(ot, p, sel);
+#ifndef PORT
     p = Options_DrawBoardEditor(ot, p, sel);
+#endif
     p = Options_DrawRecords(ot, p, sel);
     return Menu_DrawTopPicture(ot, p, sel);
 }
@@ -1351,6 +1359,7 @@ void *Options_DrawSound(DrawTable *ot, void *p, s16 sel) {
 INCLUDE_ASM(OVL_ASM_DIR, Options_DrawSound);
 #endif
 
+#ifndef PORT
 #ifdef NON_MATCHING
 /* Option 1 */
 void *Options_DrawBoardEditor(DrawTable *ot, void *p, s16 sel) {
@@ -1363,6 +1372,7 @@ void *Options_DrawBoardEditor(DrawTable *ot, void *p, s16 sel) {
 }
 #else
 INCLUDE_ASM(OVL_ASM_DIR, Options_DrawBoardEditor);
+#endif
 #endif
 
 #ifdef NON_MATCHING
@@ -1394,6 +1404,17 @@ s16 Options_Input(s16 sel) {
         Sound_PlayEffect(4, 0x7F);
         return sel | 0x8000;
     }
+#ifdef PORT
+    if (press & 0xF000) { /* 0, 2 and 4 below each other, 3 (the name) beside 0 */
+        if (press & 0x1000) {
+            n = sel == 3 ? 4 : sel == 0 ? 4 : sel - 2;
+        } else if (press & 0x4000) {
+            n = sel == 3 ? 2 : sel == 4 ? 0 : sel + 2;
+        } else {
+            n = sel == 3 ? 0 : 3;
+        }
+    }
+#else
     if (press & 0x1000) {
         n = sel - 2;
         if (n < 0) {
@@ -1409,7 +1430,9 @@ s16 Options_Input(s16 sel) {
         if (n == 5) {
             n = 4;
         }
-    } else if (press & 0x30) {
+    }
+#endif
+    else if (press & 0x30) {
         Sound_PlayEffect(5, 0x7F);
         return sel | 0x4000;
     } else {
@@ -1649,7 +1672,11 @@ void *NameEntry_Draw(DrawTable *ot, void *p, u8 *name, s16 pos) {
     text[1] = 0;
     for (i = 0; i < 4; i++) {
         text[0] = name[0] == 0 || name[i] == '@' ? '?' : name[i];
+#ifdef PORT /* where the board editor was */
+        p = Options_DrawBigText(ot, p, text, i * 0x12 + 0xE0, 0x58, name[0] != 0 && i == pos - 1);
+#else
         p = Options_DrawBigText(ot, p, text, i * 0x12 + 0xE0, 0x8A, name[0] != 0 && i == pos - 1);
+#endif
     }
     return p;
 }

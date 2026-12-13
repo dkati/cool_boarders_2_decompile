@@ -9,6 +9,7 @@ extern char *g_InitFileNames[324]; /* names of the disc files (File_InitTable) *
 int port_skip_uep_systems(void); /* port/disc.c */
 int port_extra_clothes(void);
 int port_skip_sony_presents(void);
+s32 port_own_boards_find(void); /* port/own_boards.c */
 #endif
 void Warning_Show(void);
 void Setup_SetDefaults(void);
@@ -153,6 +154,13 @@ void Setup_SetDefaults(void) {
     g_SetupBlock.showTrickDebug = 0;
     g_SetupBlock.ownBoardStyle = -1;
     g_SetupBlock.ownBoardType = -1;
+#ifdef PORT /* the boards of the board editor (editor/) */
+    k = port_own_boards_find();
+    if (k >= 0) {
+        g_SetupBlock.ownBoardStyle = k >> 2;
+        g_SetupBlock.ownBoardType = k & 3;
+    }
+#endif
     g_SetupBlock.stage = 0;
     g_SetupBlock.run = 0;
     g_SetupBlock.place = 0;

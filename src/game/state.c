@@ -110,6 +110,7 @@ s32 State_GoEnding(GameState *state, s16 *choice) {
     return 6;
 }
 
+#ifndef PORT /* on the PC the board editor is a program of its own (editor/) */
 s32 State_GoBoardEditor(GameState *state) {
     s32 i;
 
@@ -121,6 +122,7 @@ s32 State_GoBoardEditor(GameState *state) {
     File_Read(0x56, 0, &state->file, 1);
     return 3;
 }
+#endif
 
 /* (arg1 is passed on to State_SetUpRace unchanged) */
 s32 State_GoRace(GameState *state, s32 arg1) {
