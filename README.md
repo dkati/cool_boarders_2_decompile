@@ -75,8 +75,7 @@ This repository contains **no game data**. You need your own copy of the game.
 
 **Controllers**
 
-- Fast forward: hold the touchpad button (PlayStation) or the right stick button (others).
-- Buttons mixed up? Change their numbers in `controller.txt`.
+Fast forward: hold the touchpad button (PlayStation) or the right stick button (others).
 
 </details>
 
