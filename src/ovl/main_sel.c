@@ -60,6 +60,8 @@ s32 port_own_board_kind(s32 player);
 s32 port_own_board_use(s32 player, s32 n);
 void port_own_board_load(s32 player, s32 cx, s32 cy, s32 x, s32 y);
 void port_own_board_word(s32 x, s32 y);
+s32 port_own_ring_show(s32 player, const u32 *over[3], s32 *style);
+void port_own_ring_hide(void);
 
 /* port/rivals.c: the rivals 4 to 6 of the competition as riders to choose. In this menu they
    are riders 7 to 9; in the setup each is one of the first riders, with port_rival(player) */
@@ -138,9 +140,13 @@ static void OwnBoard_Use(s32 player, s32 n) {
 }
 
 /* And the one after it (way 1) or before it (-1), all around */
+static s32 g_OwnRingWay, g_OwnRingSteps; /* the ring is on its way to the next board */
+
 static void OwnBoard_Turn(s32 player, s32 way) {
     s32 n = port_own_boards();
 
+    g_OwnRingWay = way;
+    g_OwnRingSteps = 8;
     OwnBoard_Use(player, (port_own_board_now(player) + way + n) % n);
 }
 
@@ -3025,6 +3031,7 @@ void BoardSelect_Run(DrawTable *ot, s16 player) {
         }
     }
 #ifdef PORT
+    port_own_ring_hide();
     if (end != port_own_board_now(player)) { /* back: the one he had */
         OwnBoard_Use(player, end);
     }
@@ -3150,6 +3157,10 @@ static s32 _fly_board(DrawTable *ot, void *p, s16 back) {
     return FlyingWord_Move(ot, g_BoardWordBox, back, 2, q);
 }
 
+#ifdef PORT
+static void OwnBoard_DrawRing(DrawTable *ot, s16 player, s32 shade, s16 *spin, s16 *tilt);
+#endif
+
 /* The list of TYPEs, the style (sliding: at x), the gauges and the boards */
 static void *_type_list(DrawTable *ot, void *p, s16 player, s32 x, s16 *value, s16 *spin, s16 *tilt) {
     s32 k = g_BoardKindShown[player], board = g_BoardShown[player];
@@ -3173,6 +3184,13 @@ static void *_type_list(DrawTable *ot, void *p, s16 player, s32 x, s16 *value, s
 #endif
     p = BoardSelect_DrawStyle(ot, p, x, 0x40, 10, style);
     p = _board_gauges(ot, p, value);
+#ifdef PORT
+    if (own) {
+        OwnBoard_DrawRing(ot, player, 0x7F, spin, tilt);
+        return p;
+    }
+    port_own_ring_hide();
+#endif
     for (i = 0; i < 6; i++) {
         pos[0] = g_BoardRingPlaces[i][0];
         pos[1] = g_BoardRingPlaces[i][1];
@@ -3397,6 +3415,13 @@ static void *_board_ring(DrawTable *ot, void *p, s16 player, s16 place[6][3], s3
         value[i] = g_BoardGauges[style][k & 3][i] * 9;
     }
     p = _board_gauges(ot, p, value);
+#ifdef PORT
+    if (board == 23) {
+        OwnBoard_DrawRing(ot, player, shade, spin, tilt);
+        return p;
+    }
+    port_own_ring_hide();
+#endif
     for (i = 0; i < 6; i++) {
         if (board >= 18) {
             n = board == 23 ? 23 : style + 18;
@@ -3905,10 +3930,70 @@ s16 BoardModel_MakeOwnFaces(void *tmd, void *faces) {
 INCLUDE_ASM(OVL_ASM_DIR, BoardModel_MakeOwnFaces);
 #endif
 
+#ifdef PORT
+/* The player's own boards, up to six of them: the one he is at in front, the others behind it as on the
+   ring of the game's boards. shade: of the one in front */
+static void OwnBoard_DrawRing(DrawTable *ot, s16 player, s32 shade, s16 *spin, s16 *tilt) {
+    static const u8 places[6][6] = {{0}, {0, 5}, {0, 1, 5}, {0, 1, 3, 5}, {0, 1, 2, 4, 5}, {0, 1, 2, 3, 4, 5}};
+    static MsQuad faces[6][24];
+    const u32 *over[3];
+    MsQuad *own = g_BoardFaces[23], *f;
+    s32 style[6], pos[3];
+    s32 i, j, k, n, all, from;
+
+    for (i = 0; i < 3; i++) {
+        over[i] = g_OwnBoardCourses + g_OwnBoardCourses[i + 5];
+    }
+    all = port_own_ring_show(player, over, style);
+    for (i = 0; i < all; i++) {
+        const s16 *to = g_BoardRingPlaces[places[all - 1][i]], *at = to;
+
+        if (style[i] < 0) {
+            continue;
+        }
+        from = i + g_OwnRingWay;
+        if (g_OwnRingSteps > 0 && (all == port_own_boards() || (from >= 0 && from < all))) {
+            at = g_BoardRingPlaces[places[all - 1][(from + all) % all]];
+        }
+        for (k = 0; k < 3; k++) {
+            pos[k] = to[k] + (at[k] - to[k]) * g_OwnRingSteps / 8;
+        }
+        /* its faces are those of the one own board in the menu, with the pictures of the ring: the first
+           12 have what the style has over it */
+        for (j = 0; j < 24; j++) {
+            f = &faces[i][j];
+            *f = own[j];
+            n = j < 12 ? 6 + style[i] : i;
+            for (k = 0; k < 2; k++) {
+                POLY_FT4 *q = &f->q[k];
+                s32 du = n % 2 * 128, dv = n / 4 * 64 - 64;
+
+                q->tpage = GetTPage(1, q->tpage >> 5 & 3, n % 4 >= 2 ? 0x380 : 0x300, 0);
+                q->clut = GetClut(0x300, 0x1EB + n);
+                q->u0 += du;
+                q->u1 += du;
+                q->u2 += du;
+                q->u3 += du;
+                q->v0 += dv;
+                q->v1 += dv;
+                q->v2 += dv;
+                q->v3 += dv;
+            }
+        }
+        g_BoardFaces[23] = faces[i];
+        BoardModel_Draw(ot, i == 0 ? shade : 0x48, 23, player, pos, spin, tilt);
+        g_BoardFaces[23] = own;
+    }
+    if (g_OwnRingSteps > 0) {
+        g_OwnRingSteps--;
+    }
+}
+#endif
+
 void *BoardSelect_DrawFrame(DrawTable *ot, void *p, s16 state);
 
 #ifdef NON_MATCHING
-/* The frame around the board in front, 128 x 64 */
+/* The boards' maker: a logo at the top right, 128 x 64 */
 void *BoardSelect_DrawFrame(DrawTable *ot, void *p, s16 state) {
     POLY_FT4 *q = _menu_pic(&g_BoardPicture, p, 1, 0x1C0, 0x100, 0x300, 0x1D5, _board_shade(state));
 

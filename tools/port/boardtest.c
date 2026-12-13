@@ -25,6 +25,12 @@ void gpu_load(int x, int y, int w, int h, const uint16_t *p)
     for (int i = 0; i < h; i++)
         memcpy(&vram[y + i][x], p + i * w, (size_t)w * 2);
 }
+void gpu_store(int x, int y, int w, int h, uint16_t *p);
+void gpu_store(int x, int y, int w, int h, uint16_t *p)
+{
+    for (int i = 0; i < h; i++)
+        memcpy(p + i * w, &vram[y + i][x], (size_t)w * 2);
+}
 
 static int shown(const Board *b, int cx, int cy, int x, int y)
 {

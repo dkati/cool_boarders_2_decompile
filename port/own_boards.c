@@ -8,6 +8,7 @@
 #include <stdlib.h>
 
 void gpu_load(int x, int y, int w, int h, const u16 *p); /* gpu.c */
+void gpu_store(int x, int y, int w, int h, u16 *p);
 
 enum { MAX_BOARDS = 200 };
 static wchar_t boards[MAX_BOARDS][MAX_PATH]; /* names of files, sorted */
@@ -82,6 +83,66 @@ void port_own_board_load(s32 player, s32 cx, s32 cy, s32 x, s32 y)
         return;
     gpu_load(cx, cy, 256, 1, use[player].board.colours);
     gpu_load(x, y, BOARD_W / 2, BOARD_H, (const u16 *)(const void *)use[player].board.points);
+}
+
+/* The menu's ring of boards. The pictures of up to 6 own boards go to the places of the game's boards 0
+ * to 5, which are not on the screen then, and to those of 6 to 8 what the three styles have over them
+ * (over: pictures in the PS1's format). Afterwards the game's come back.
+ * Place n: 128 x 64 points at (0x300 + n % 4 * 64, n / 4 * 64), its colours at (0x300, 0x1EB + n) */
+enum { RING = 6, RING_W = 256, RING_H = 192, RING_PLACES = 9 };
+static int ring_first = -1, ring_count;
+static int ring_style[RING];
+
+static void to_ring(int n, const u16 *colours, const void *points)
+{
+    gpu_load(0x300, 0x1EB + n, 256, 1, colours);
+    gpu_load(0x300 + n % 4 * 64, n / 4 * 64, BOARD_W / 2, BOARD_H, points);
+}
+
+static void ring_keep(int back)
+{
+    static u16 points[RING_W * RING_H], colours[256 * RING_PLACES];
+    if (back) {
+        gpu_load(0x300, 0, RING_W, RING_H, points);
+        gpu_load(0x300, 0x1EB, 256, RING_PLACES, colours);
+    } else {
+        gpu_store(0x300, 0, RING_W, RING_H, points);
+        gpu_store(0x300, 0x1EB, 256, RING_PLACES, colours);
+    }
+}
+
+/* The player's board and those after it. Returns how many; style: of each, -1 if its file has gone */
+s32 port_own_ring_show(s32 player, const u32 *over[3], s32 *style)
+{
+    Board b;
+    if (use[player].n < 0)
+        return 0;
+    if (ring_first < 0) {
+        ring_keep(0);
+        for (int i = 0; i < 3; i++)
+            to_ring(RING + i, (const u16 *)(over[i] + 5), over[i] + 136);
+    }
+    if (ring_first != use[player].n) {
+        ring_first = use[player].n;
+        ring_count = count < RING ? count : RING;
+        for (int i = 0; i < ring_count; i++) {
+            ring_style[i] = -1;
+            if (load((ring_first + i) % count, &b)) {
+                ring_style[i] = b.style;
+                to_ring(i, b.colours, b.points);
+            }
+        }
+    }
+    for (int i = 0; i < ring_count; i++)
+        style[i] = ring_style[i];
+    return ring_count;
+}
+
+void port_own_ring_hide(void)
+{
+    if (ring_first >= 0)
+        ring_keep(1);
+    ring_first = -1;
 }
 
 /* The word CUSTOM in the place of the PS1's ORIGINAL, in its colours: 64 x 16 points of 4 bits */
