@@ -5,8 +5,8 @@ C source code that was written from the original game by decompiling it.
 
 - The single-player game is ordinary C code in `src/`, with no emulator under it.
 - What the PS1 did (graphics, sound, disc, controllers, memory card) is done by PC code in `port/`.
-- The same source can also be built for the PS1; together with the parts not yet in C, the result is the original
-  byte for byte. This shows that nothing got lost on the way.
+- A second build makes the PS1 files again, byte for byte the same as the original. It uses the C that matches exactly,
+  and the original's assembly for the rest (much of the C is written to work, not to match).
 
 This repository contains **no game data**. You need your own copy of the game.
 
@@ -34,7 +34,8 @@ The core (🟡 = written for single player, not finished or not played yet):
   Left: 165 structure types still named after an address, structure members with unknown meaning (`unk..`), a few
   variables and library functions
 - 🟡 **2.** Independent of the PS1's memory layout, as a 64-bit program. Done: variables and the game's data are normal
-  C variables and structures, and the 64-bit program builds. Left: playing it through, then dropping the 32-bit one
+  C variables and structures, and the 64-bit program builds. Left: playing it through, then dropping the 32-bit one. Loaded files and the game's
+  own memory are still in one block at the PS1's addresses, with 4-byte pointers inside the files; this works in 64 bit
 - 🟡 **3.** Built with the latest GCC (16.2), full optimization and all warnings on. Done: the 64-bit program, without
   warnings. Left: playing it through
 - 🟡 **4.** Better graphics with Direct3D 11: high resolution, widescreen, smooth textures, shaders, and the PS1 look
@@ -87,7 +88,7 @@ with a text editor and restart the game.
 | Part | State |
 |---|---|
 | Single-player game (main program and 12 of the 14 other parts) | in C, runs on the PC; the newest changes are not play-tested ([list](docs/TO_TEST.md)) |
-| Two-player mode | 24 functions are still converted PS1 code; works only in the 32-bit program, if at all |
+| Two-player mode | 24 functions are still converted PS1 code; the 64-bit program cannot run it |
 | The PS1's board editor | not decompiled; a new editor will replace it |
 | PS1 build for comparison | all 15 files are the same as the original |
 
