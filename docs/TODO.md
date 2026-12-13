@@ -6,3 +6,4 @@
 - [ ] workshop -> In settings, add a checkbox for 'Unlock all boards'. 
 - [ ] workshop -> also add an explaining text how to unlock all the riders and boards
 - [ ] boss' skeleton clothes
+- [ ] strange graphics blend, for example when on air and i see the board from below, i can see the boots . or some tiles of the white resort are disorded
