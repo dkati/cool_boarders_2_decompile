@@ -187,8 +187,9 @@ static const char *ini_value(char *line, const char *name)
 }
 
 extern int skip_loading; /* cdrom.c */
-static int skip_intro, skip_uep_systems, skip_sony_presents, extra_clothes;
+static int skip_intro, skip_uep_systems, skip_sony_presents, extra_clothes, unlock_players;
 int port_extra_clothes(void) { return extra_clothes; }      /* for src/ovl/init.c and mode_sel.c */
+int port_unlock_players(void) { return unlock_players; }     /* for src/ovl/main_sel.c */
 int port_skip_intro(void) { return skip_intro; }             /* for src/ovl/mode_sel.c */
 int port_skip_uep_systems(void) { return skip_uep_systems; } /* for src/ovl/init.c */
 int port_skip_sony_presents(void) { return skip_sony_presents; }
@@ -207,6 +208,7 @@ static struct { const char *name; int *value; const char *choices; int in_ini; }
     {"playlist_in_menus", &opt_playlist_menus, YES_NO, 0},
     {"playlist_shuffle", &opt_playlist_mix, YES_NO, 0},
     {"extra_clothes", &extra_clothes, YES_NO, 0},
+    {"unlock_players", &unlock_players, YES_NO, 0},
     {"skip_loading", &skip_loading, YES_NO, 0},
     {"skip_intro", &skip_intro, YES_NO, 0},
     {"skip_uep_systems", &skip_uep_systems, YES_NO, 0},

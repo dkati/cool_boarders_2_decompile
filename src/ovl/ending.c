@@ -636,6 +636,12 @@ void End_ShowPrize(DrawTable *ot) {
             g_Setup->ridersOpen |= 0x40;
             what = 3;
         }
+#ifdef PORT /* hard mode: Jicchi, Nick and Kelly (port/rivals.c) */
+        if (g_Setup->hardMode != 0 && !(g_Setup->ridersOpen & 0x80)) {
+            g_Setup->ridersOpen |= 0x80;
+            what = 3;
+        }
+#endif
     }
     if (g_Setup->place < 3) {
         if (g_Setup->mirrorMode != 0) {

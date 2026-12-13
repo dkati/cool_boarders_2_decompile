@@ -70,6 +70,8 @@ u8 *port_rival_show(s32 rival, const u8 *base);
 void port_rival_portrait(s32 rival);
 s32 port_rival_names(s32 x, s32 y, s32 cx, s32 cy);
 
+int port_unlock_players(void); /* cb2.ini */
+
 static s32 g_RivalsThere;   /* the disc has their files */
 static u8 *g_RivalModel;    /* the one shown */
 
@@ -1786,15 +1788,16 @@ s16 RiderSelect_Next(s16 who, s16 way) {
     s16 list[10];
     s32 mode = g_Setup->mode;
     s32 all = (mode >= 2 && mode <= 5) || mode == 8;
+    s32 open = g_Setup->ridersOpen | (port_unlock_players() ? 0xF0 : 0); /* not into the save */
     s32 n = 0;
     s32 i;
 
     for (i = 0; i < 7; i++) {
-        if ((g_Setup->ridersOpen >> i) & 1 && (all || i < 4 || (mode == 7 && i != 6))) {
+        if ((open >> i) & 1 && (all || i < 4 || (mode == 7 && i != 6))) {
             list[n++] = i;
         }
     }
-    for (i = 7; i < 10 && g_RivalsThere; i++) {
+    for (i = 7; i < 10 && g_RivalsThere && (open & 0x80); i++) {
         list[n++] = i;
     }
     for (i = 0; i < n - 1 && list[i] != who; i++) {

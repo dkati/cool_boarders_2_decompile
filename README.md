@@ -23,7 +23,7 @@ This repository contains **no game data**. You need your own copy of the game.
 - 🟡 A board editor, as a program of its own: draw your board or make it from any picture, then ride it
   ([how](#your-own-boards)). Written, not tried in the game yet
 - 🟡 Jicchi, Nick and Kelly, the three rivals nobody could choose, as riders in every race mode: after the last rider in the
-  menu, no unlocking. Each rides with their own look and abilities from the competition, and the voice and moves of
+  menu, once you have won the competition in hard mode in first place. Each rides with their own look and abilities from the competition, and the voice and moves of
   Yaggi, Jin or Cindy; their records show their own face. Written, not played yet
 - 🟡 Extra clothes without the cheat code (`extra_clothes` in `cb2.ini`). Written, not played yet
 - ✅ Saves in `saves/card1.mcd`, a memory card file that emulators can read
@@ -112,6 +112,7 @@ with a text editor and restart the game.
 | `playlist_in_menus` | `true` / `false` | `false` | `true`: the main menus play it too |
 | `playlist_shuffle` | `true` / `false` | `false` | `true`: in a random order |
 | `extra_clothes` | `true` / `false` | `false` | `true`: the extra clothes are open from the start, as after the cheat code. Some riders have them, and not in competition |
+| `unlock_players` | `true` / `false` | `false` | `true`: the Boss, Gray, the Snowman, Jicchi, Nick and Kelly can be chosen from the start (the first three not in competition, as on the PS1). `false`: each has to be won. Your save keeps only what you have won |
 | `skip_loading` | `true` / `false` | `false` | `true`: no waiting for the disc. `false`: the loading screens stay about as long as on a PS1, so you can read the tricks on them |
 | `skip_intro` | `true` / `false` | `false` | `true`: no snowboard video before the title screen |
 | `skip_uep_systems` | `true` / `false` | `false` | `true`: no UEP Systems logo at the start |

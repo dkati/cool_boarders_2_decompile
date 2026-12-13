@@ -157,6 +157,12 @@ The boards in the game:
 
 Their models, clothes, names and portraits were looked at as pictures made from the disc's files, never in the game.
 
+Unlocking (`unlock_players` in `cb2.ini`; `true` is the quick way to the tests below):
+
+- [ ] `false`: Jicchi, Nick and Kelly are not in the menu before hard mode is won; second or third place there is not enough
+- [ ] First place in hard mode: after the ending they are there, also after closing the game and loading
+- [ ] `true`: the Boss, Gray and the Snowman (not in competition) and the three are there; back to `false`: only what was won
+
 The menu before a race:
 
 - [ ] Left and right go on from the last free rider to Jicchi, Nick and Kelly, then to Yaggi again, in every mode
