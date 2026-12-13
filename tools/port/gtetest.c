@@ -9,6 +9,7 @@
 u64 rt_cycles, rt_next_due = ~0ull;
 u32 rt_last_loop, rt_watch;
 volatile int rt_irq_pending;
+void ovr_ClearOTagR(CPU *c) { (void)c; }
 void rt_fn_enter(u32 a) { (void)a; }
 void rt_service_irq(void) {}
 void rt_loop_check(void) {}
@@ -22,7 +23,9 @@ void rt_syscall(CPU *c, u32 pc) { (void)c; (void)pc; }
 void rt_bad_insn(CPU *c, u32 pc, u32 w) { (void)c; (void)pc; (void)w; }
 
 #define BUF 0x80100000u
-enum { SLOT = 0x40, BUF_SIZE = SLOT * 16, SP_AT = 0x1F0000 };
+enum { SLOT = 0x40, BUF_SIZE = SLOT * 16, SP_AT = 0x1F0000, AREA = 0x800, /* the special arguments' place */
+       G_AT = 0x58A00, G_SIZE = 0x2200, /* libgs's variables */
+       FRAME = 0x5AB38 };
 
 static u32 seed = 1;
 static u32 rnd(void)
@@ -278,12 +281,43 @@ static int test_near(const Test *f, int rounds)
     return bad != 0;
 }
 
+/* A special argument of a libgs function, in the area behind the buffers. */
+static u32 special(int letter)
+{
+    u32 *w = (u32 *)(rt_ram + 0x100000 + BUF_SIZE), at = BUF + BUF_SIZE;
+    static const u8 codes[] = { 0x20, 0x21, 0x24, 0x25, 0x28, 0x29, 0x2C, 0x2D, 0x30, 0x31, 0x34, 0x35, 0x38, 0x39, 0x3C, 0x3D };
+    if (letter == 'c') { /* up to 5 coordinate systems of 80 bytes, some with a ready result */
+        int n = 1 + rnd() % 5;
+        u32 frame = *(u32 *)(rt_ram + FRAME) = 5;
+        for (int i = 0; i < n; i++) {
+            w[i * 20] = rnd() % 3 == 0 ? 0 : rnd() & 1 ? frame : 4;
+            for (int j = 1; j < 18; j++)
+                w[i * 20 + j] = rnd();
+            w[i * 20 + 18] = i + 1 < n ? at + 80 * (i + 1) : 0;
+        }
+    }
+    if (letter == 'w')
+        for (int i = 0; i < AREA / 4; i++)
+            w[i] = rnd() % 3;
+    if (letter == 'm') {
+        w[4] = w[11] = w[18] = at + 0x80; /* the faces of three objects */
+        w[5] = rnd() % 20, w[12] = rnd() % 20, w[19] = rnd() % 20;
+        u32 code = 0x20, flags = 0;
+        for (int i = 0x20; i < AREA / 4; i++) {
+            if (rnd() % 12 == 0)
+                code = codes[rnd() & 15] | (rnd() & 2), flags = rnd() & 0xFF;
+            w[i] = code << 24 | flags << 16 | (rnd() & 0xFFFF);
+        }
+    }
+    return at;
+}
+
 int main(int argc, char **argv)
 {
     int rounds = argc > 2 ? atoi(argv[2]) : 100000, failed = 0;
     static CPU start, a, b;
     static u32 d0[32], k0[32], da[32], ka[32];
-    static u8 m0[BUF_SIZE], ma[BUF_SIZE];
+    static u8 m0[BUF_SIZE + AREA], ma[BUF_SIZE + AREA], g0[G_SIZE], ga[G_SIZE];
     if (VirtualAlloc((void *)0x80000000u, RAM_SIZE, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE) != rt_ram)
         return printf("no memory at 0x80000000\n");
     load_elf(argv[1]);
@@ -297,18 +331,23 @@ int main(int argc, char **argv)
             failed += test_near(f, rounds);
             continue;
         }
-        int bad = 0, want_v0 = strchr(f->sig, 'r') != 0, front = 0;
+        int bad = 0, want_v0 = strchr(f->sig, 'r') != 0, globals = strchr(f->sig, 'g') != 0, front = 0;
         for (int n = 0; n < rounds; n++) {
             random_state(n % 2);
+            if (globals)
+                for (int i = 0; i < G_SIZE / 4; i++)
+                    ((u32 *)(rt_ram + G_AT))[i] = rnd();
             memset(&start, 0, sizeof start);
             for (int i = 1; i < 32; i++)
                 start.r[i] = rnd();
             start.r[29] = 0x80000000u + SP_AT;
-            for (int i = 0; f->sig[i] && f->sig[i] != 'r' && f->sig[i] != '-'; i++) {
+            for (int i = 0; f->sig[i] && f->sig[i] != 'r' && f->sig[i] != 'g' && f->sig[i] != '-'; i++) {
                 u32 v = BUF + SLOT * i;
                 switch (f->sig[i]) {
                 case 'q': if (rnd() % 4 == 0) v = BUF; break;
                 case 'a': v = n < 65536 ? (u32)(n - 32768) : any_size(); break;
+                case 'k': v = rnd() % 3; break;
+                case 'c': case 'm': case 'w': v = special(f->sig[i]); break;
                 case 'i': v = any_size(); break;
                 case 'n': v = any_size() & 0x7FFFFFFF; break;
                 case 's': v = (s16)any_size(); break;
@@ -320,20 +359,27 @@ int main(int argc, char **argv)
             }
             memcpy(d0, d, sizeof d0);
             memcpy(k0, k, sizeof k0);
-            memcpy(m0, rt_ram + 0x100000, BUF_SIZE);
+            memcpy(m0, rt_ram + 0x100000, BUF_SIZE + AREA);
+            if (globals)
+                memcpy(g0, rt_ram + G_AT, G_SIZE);
             a = b = start;
             f->orig(&a);
             memcpy(da, d, sizeof da);
             memcpy(ka, k, sizeof ka);
-            memcpy(ma, rt_ram + 0x100000, BUF_SIZE);
+            memcpy(ma, rt_ram + 0x100000, BUF_SIZE + AREA);
+            if (globals) {
+                memcpy(ga, rt_ram + G_AT, G_SIZE);
+                memcpy(rt_ram + G_AT, g0, G_SIZE);
+            }
             memcpy(d, d0, sizeof d0);
             memcpy(k, k0, sizeof k0);
-            memcpy(rt_ram + 0x100000, m0, BUF_SIZE);
+            memcpy(rt_ram + 0x100000, m0, BUF_SIZE + AREA);
             f->ours(&b);
             front += (s32)a.r[2] > 0;
             int why = (want_v0 && a.r[2] != b.r[2]) | (memcmp(d, da, sizeof da) != 0) << 1
                     | (memcmp(k, ka, sizeof ka) != 0) << 2
-                    | (memcmp(rt_ram + 0x100000, ma, BUF_SIZE) != 0) << 3;
+                    | (memcmp(rt_ram + 0x100000, ma, BUF_SIZE + AREA)
+                       || (globals && memcmp(rt_ram + G_AT, ga, G_SIZE))) << 3;
             if (why && !bad++) {
                 printf("%s: round %d differs in%s%s%s%s; args %08X %08X %08X; v0 %08X, ours %08X\n", f->name,
                        n, why & 1 ? " result" : "", why & 2 ? " GTE-data" : "", why & 4 ? " GTE-control" : "",

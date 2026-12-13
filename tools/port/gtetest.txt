@@ -69,3 +69,20 @@ Clip3GTP C:
 RCpolyFT3 D
 RCpolyGT3 D
 GsTMDdivTF3L T
+# libgs (port/libgs.c). More letters: c a chain of coordinate systems, m a model (TMD), w small
+# words, g (last) the library's variables count too
+GsSetLsMatrix p
+GsInitCoordinate2 cpg
+GsGetLw cpg
+GsGetLs cpg
+GsGetLws cppg
+GsScaleScreen pg
+GsSetLightMatrix pg
+GsSetFlatLight kprg
+GsSetLightMode kg
+GsSetFogParam p
+GsSetAmbient iii
+GsGetActiveBuff rg
+GsMapModelingData w
+GsLinkObject3 wpr
+GsLinkObject4 mpk

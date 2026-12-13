@@ -3288,6 +3288,13 @@ functions (`_rider_jump`, `_rider_turn`, `_rider_lands`, `_rider_takes_off`,
 - 28 pictures (intro, menus, Titan's Toe, 48 seconds of free ride) are the same as the step 209 build's. Not checked how often these runs use the new near-camera code.
 - All libgte functions that the game's own code calls are native now. What is left of libgte is only called from inside the PsyQ libraries. Next: libgs.
 
+### 217. Native libgs, part 1: coordinate systems, lights, fog, model set-up
+- New `port/libgs.c`: 16 of the 26 libgs functions the game calls. GsGetLw, GsGetLs and GsGetLws were three copies of the same walk up a chain of coordinate systems; now one routine, `local_to_world`.
+- `tools/port/gtetest.sh` covers 15 of them (random chains, models, lights; 20,000 rounds each; result, memory, the library's variables and the GTE registers): 80 functions, 0 different. GsClearOt is not in the tester, because it calls the native ClearOTagR.
+- Pictures against the step 209 build: the 16 of the intro, menus and Titan's Toe are the same. In the free ride the first 4 of 12 are the same and the later 8 differ.
+- Reason: the recompiled PS1 code counts simulated time for each call, native code does not, and the game seeds random effects from the clock. Checked with a temporary build in which the new functions spend the original's time: all 12 the same again. That build is not kept; the real one looks normal in 4 pictures of the ride.
+- Left in libgs: GsInitGraph, GsSortClear, GsSetOffset, GsSetClip, GsSwapDispBuff, GsDefDispBuff, GsInit3D (screen), GsSetRefView2, GsSetRefView2L (camera), GsSortObject3 (drawing).
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.

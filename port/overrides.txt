@@ -133,5 +133,23 @@ RCpolyFT3
 RCpolyGT3
 GsTMDdivTF3L
 
+# libgs (port/libgs.c)
+GsSetLsMatrix
+GsInitCoordinate2
+GsGetLw
+GsGetLs
+GsGetLws
+GsScaleScreen
+GsSetLightMatrix
+GsSetFlatLight
+GsSetLightMode
+GsSetFogParam
+GsSetAmbient
+GsGetActiveBuff
+GsMapModelingData
+GsLinkObject3
+GsLinkObject4
+GsClearOt
+
 # Functions inside an overlay are replaced with "overlay:function" lines
 # (replacements go in port/overlays_ovr.c as ovr_<overlay>_<function>).
