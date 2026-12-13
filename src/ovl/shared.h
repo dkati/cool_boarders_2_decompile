@@ -13,7 +13,7 @@
 
 /* A busy-wait loop that waits for an interrupt (a callback setting a flag)
    calls PORT_WAIT() each round: nothing on the PS1, and in the PC port
-   (port/hw.c) it lets emulated time pass so the callback can run. */
+   (port/runtime.c) it lets emulated time pass so the callback can run. */
 #ifdef PORT
 void _port_wait(void);
 #define PORT_WAIT() _port_wait()

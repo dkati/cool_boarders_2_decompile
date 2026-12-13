@@ -328,6 +328,29 @@ u32 rt_c_to_guest(u32 addr, const u32 *args) { return leave_c(NULL, addr, args);
    replaces the PS1's function at addr */
 u32 rt_c_to_pc(void *fn, u32 addr, const u32 *args) { return leave_c(fn, addr, args); }
 
+/* Time passes while C code runs on the game's stack. What has become due (the vertical blank, a
+ * sector from the disc) runs on the PC stack; callbacks then get the game's stack below the C code. */
+static void run_due(u32 addr)
+{
+    static const u32 none[16];
+    if (rt_irq_pending)
+        leave_c((void *)rt_service_irq, addr, none);
+}
+
+/* C code of an overlay calls the C function of src/game.c that the PS1 has at addr */
+void rt_c_to_c(u32 addr)
+{
+    rt_fn_enter(addr);
+    run_due(addr);
+}
+
+/* one round of a busy-wait loop in C code (PORT_WAIT in src/ovl/shared.h) */
+void _port_wait(void)
+{
+    rt_tick(16);
+    run_due(0);
+}
+
 /* ---- start-up ------------------------------------------------------------- */
 extern u8 disc_exe[]; /* disc.c: the game's program, from the disc image */
 int disc_start(const char *dropped);

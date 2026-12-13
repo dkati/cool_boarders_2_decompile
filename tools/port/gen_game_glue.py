@@ -18,7 +18,8 @@ src/game.c itself (return types). Output, in the given directory:
                   C library. Included before src/game.c in the real compile.
   game_glue.c     - a bridge gm_NAME for every function the C code calls that is
                     still recompiled MIPS (or PsyQ library): it runs that code,
-                    or pc_NAME of port/ if port/native.txt lists the function;
+                    or pc_NAME of port/ if port/native.txt lists the function.
+                    An overlay's call of a C function in src/game.c is a direct call;
                   - a wrapper ovr_NAME for every function the C code defines:
                     recompiled callers reach the C function through it.
   game_funcs.txt  names of the functions now in C (the recompiler skips them).
@@ -99,6 +100,9 @@ def main():
 
     # functions of port/ that take ordinary arguments
     native = {l.split("#")[0].strip() for l in open("port/native.txt")} - {""}
+    # functions of src/game.c, for an overlay (game_funcs.txt is written before the overlays' files)
+    game = {l.strip() for l in open(os.path.join(out, "game_funcs.txt"))} if ovl else set()
+    game_types = return_types("src/game.c") if ovl else {}
     bridged = sorted(n for n in undefined if is_func(n))
     data = sorted(n for n in undefined if not is_func(n))
     rtypes = return_types(src)
@@ -126,11 +130,20 @@ def main():
                 "   recompiled code (see the script) */\n#include \"runtime.h\"\n\n"
                 "u32 rt_c_to_guest(u32 addr, const u32 *args);\n"
                 "u32 rt_c_to_pc(void *fn, u32 addr, const u32 *args);\n"
+                "void rt_c_to_c(u32 addr);\n"
                 "u32 rt_enter_c(void *fn, const u32 *args);\n\n"
                 "typedef u32 (*CFuncN)(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32,\n"
                 "                       u32, u32, u32, u32);\n\n"
                 "/* C code -> recompiled code */\n")
         for n in bridged:
+            if n in game:
+                ext = NARROW.get(game_types.get(n, "s32").replace("static", "").strip(), "")
+                names = [f"a{i}" for i in range(16)]
+                f.write(f"void gm_{n}(void);\n"
+                        f"u32 {pre}{n}({', '.join('u32 ' + a for a in names)})\n"
+                        f"{{\n    rt_c_to_c(0x{addr[n]:08X}u);\n"
+                        f"    return {ext}((CFuncN)(void *)gm_{n})({', '.join(names)});\n}}\n")
+                continue
             if n in native:
                 f.write(f"void pc_{n}(void);\n")
                 call = f"rt_c_to_pc((void *)pc_{n}, 0x{addr[n]:08X}u, a)"
