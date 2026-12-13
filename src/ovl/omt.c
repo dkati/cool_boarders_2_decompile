@@ -529,17 +529,17 @@ void s_comb_8007891C(s32 demo) {
 
 #include "ovl/shared/s_omt_80085D54.c"
 
-#include "ovl/shared/s_omt_80085F24.c"
+#include "ovl/shared/BigAirRecords_Run.c"
 
-#include "ovl/shared/s_omt_800860A0.c"
+#include "ovl/shared/BigAirRecords_Draw.c"
 
-#include "ovl/shared/s_omt_800862C4.c"
+#include "ovl/shared/BigAirRecords_DrawTable.c"
 
-#include "ovl/shared/s_comb_8008AFF8.c"
+#include "ovl/shared/Records_DrawRow.c"
 
-#include "ovl/shared/s_omt_80086C84.c"
+#include "ovl/shared/BigAirRecords_DrawText.c"
 
-#include "ovl/shared/s_comb_8008B68C.c"
+#include "ovl/shared/Records_DrawPoints.c"
 
 #include "ovl/shared/s_comb_8008BAC8__omt.c"
 
@@ -549,7 +549,7 @@ void s_comb_8007891C(s32 demo) {
 
 #include "ovl/shared/s_hp_8008A470.c"
 
-#include "ovl/shared/s_comb_8008B9DC.c"
+#include "ovl/shared/Records_DrawArrows.c"
 
 #include "ovl/shared/s_comb_80086EF8.c"
 

@@ -1,6 +1,6 @@
 /* Add a centred rectangle of size r in colour (cr, cg, cb) to the last OT entry */
 void s_comb_8005DE24(ShWidget *w, s32 a1, RECT *r, u8 cr, u8 cg, u8 cb) {
-    ShTile *t = (ShTile *)D_80058ACC;
+    ShTile *t = (ShTile *)g_NextPrim;
 
     setlen(t, 3);
     t->code = 0x60;
@@ -12,5 +12,5 @@ void s_comb_8005DE24(ShWidget *w, s32 a1, RECT *r, u8 cr, u8 cg, u8 cb) {
     t->w = r->w;
     t->h = r->h;
     addPrim(w->unk4 + 0x1FFC, t);
-    D_80058ACC = (u32 *)(t + 1);
+    g_NextPrim = (u32 *)(t + 1);
 }

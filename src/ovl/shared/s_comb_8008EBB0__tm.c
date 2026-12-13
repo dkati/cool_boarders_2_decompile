@@ -4,8 +4,8 @@ typedef struct {
 } S8008EBB0_T;
 extern TexCell D_80093628;
 extern S8008EBB0_T D_80093634;
-extern void *func_80012950();
-extern void *func_80012B6C();
+extern void *Draw_Sprite();
+extern void *Draw_TexturePage();
 extern void *func_80013340();
 
 #ifdef NON_MATCHING
@@ -50,8 +50,8 @@ u32 *s_comb_8008EBB0(u_long *ot, u32 *p, s32 sel, s32 *step) {
         x += (15 - t) * (15 - t);
         fade = t * 128 / 15;
     }
-    p = func_80012950(ot, p, x, -0x30, &title, 0x80);
-    p = func_80012B6C(ot, p, title.tpage);
+    p = Draw_Sprite(ot, p, x, -0x30, &title, 0x80);
+    p = Draw_TexturePage(ot, p, title.tpage);
 
     g = (POLY_G4 *)p;
     setPolyG4(g);
@@ -92,7 +92,7 @@ u32 *s_comb_8008EBB0(u_long *ot, u32 *p, s32 sel, s32 *step) {
     setRGB0(tile, fade, fade, fade);
     setSemiTrans(tile, 1);
     addPrim(ot, tile);
-    p = func_80012B6C(ot, tile + 1, 0x40);
+    p = Draw_TexturePage(ot, tile + 1, 0x40);
     if (*step >= 0) {
         (*step)++;
     }

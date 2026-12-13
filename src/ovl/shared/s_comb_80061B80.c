@@ -17,7 +17,7 @@ typedef struct {
 void s_comb_80061B80(S80061B80 *obj) {
     S80061B80_C *c = obj->cam;
 
-    c->m = D_80058E20;
+    c->m = g_IdentityMatrix;
     RotMatrixX(0x400, &c->m);
     c->m.t[1] = -1000;
     c->unk7C = 0;

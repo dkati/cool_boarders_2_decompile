@@ -41,7 +41,7 @@ void s_comb_8005DF88(s32 r, s32 ot, s32 cam, s32 a3, s32 idx) {
         list[i].piece = piece;
         list[i].model = D_80096010[(s16)part];
     }
-    GsSetLightMatrix(&D_80058E20);
+    GsSetLightMatrix(&g_IdentityMatrix);
     for (i = 0; i < sd_comb_800A5D64; i++) {
         near = 0;
         if (i >= 1 && i < 5) {

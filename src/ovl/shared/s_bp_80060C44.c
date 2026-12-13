@@ -17,7 +17,7 @@ void s_bp_80060C44(u8 *r) {
     rot.vy = -*(s16 *)(cam + 0x84);
     pos = rot;
     rot = sd_bp_800959CC;
-    *m = D_80058E20;
+    *m = g_IdentityMatrix;
     if (speed > 70) {
         pos.vy -= (speed - 70) * 100;
         rot.vz = (speed - 70) * 17;

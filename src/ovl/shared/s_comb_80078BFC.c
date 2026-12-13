@@ -1,7 +1,7 @@
 #ifdef NON_MATCHING
 /* One font character at double size (POLY_FT4) */
 void s_comb_80078BFC(u32 *ot, ShColor *c) {
-    POLY_FT4 *p = (POLY_FT4 *)D_80058ACC;
+    POLY_FT4 *p = (POLY_FT4 *)g_NextPrim;
     s16 x = c->x;
     s16 y = c->y;
     u8 u = c->u;
@@ -33,7 +33,7 @@ void s_comb_80078BFC(u32 *ot, ShColor *c) {
     p->y3 = y + h * 2;
     p->b0 = c->b;
     addPrim(ot, p);
-    D_80058ACC = (u32 *)(p + 1);
+    g_NextPrim = (u32 *)(p + 1);
 }
 #else
 INCLUDE_ASM(OVL_ASM_DIR, s_comb_80078BFC);

@@ -7,6 +7,6 @@ extern u32 *s_comb_8008EBB0();
 #endif
 
 void s_comb_8006BC04(ShWidget *w, s32 a1, s32 a2) {
-    D_80058ACC = s_comb_8008EBB0(OT_LAYER(w), D_80058ACC, a1, a2);
+    g_NextPrim = s_comb_8008EBB0(OT_LAYER(w), g_NextPrim, a1, a2);
 }
 #undef OT_LAYER

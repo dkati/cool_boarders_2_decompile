@@ -7,37 +7,37 @@ typedef struct {
     void *cur;
 } S8008A054_DB;
 typedef struct { s32 v[3]; } S8008A054_N;
-extern s16 D_8004534C;
-extern u16 D_80047DC0;
-extern void func_80012868();
-extern u32 func_8001B320(s32 port, u8 *info);
-extern s32 func_8001F378(void *ptr);
+extern s16 g_DrawBuffer;
+extern u16 g_FrameCount;
+extern void Screen_InitBuffers();
+extern u32 Pad_Read(s32 port, u8 *info);
+extern s32 Heap_Free(void *ptr);
 extern void Sound_PlayEffect();
 extern void *func_8001DE20();
 extern void *s_hp_8008A470();
 #if defined(OVL_TM)
 #define LAST_ITEM 1
 extern TexCell sd_comb_80099B90;    /* title */
-extern void *s_tm_800883D0(u_long *ot, void *p, s32 x, s32 y, s32 sel, s32 glow);
+extern void *ParkRecords_DrawTable(u_long *ot, void *p, s32 x, s32 y, s32 sel, s32 glow);
 #elif defined(OVL_OMT)
 #define LAST_ITEM 2
 typedef struct { u8 b[8]; } S8008A054_F;
 typedef struct { u8 b[4]; } S8008A054_C;
-extern char *D_80047DC4[];          /* course names */
+extern char *g_CourseNames[];          /* course names */
 extern u8 sd_comb_80099B84[0xC];    /* title */
 extern u8 sd_comb_80099B90[8];      /* font */
 extern u8 sd_comb_80099B98[4];      /* colour */
 extern S8008A054_N sd_hp_800931F8;
-extern void *func_80012C30();
-extern void *s_omt_800862C4();
+extern void *Draw_Text();
+extern void *BigAirRecords_DrawTable();
 #else
 #define LAST_ITEM 2
 extern TexCell sd_comb_80099B90;    /* title */
 extern S8008A054_N sd_hp_800931F8;
-extern void *s_hp_800885D8();
+extern void *HalfPipeRecords_DrawTable();
 #endif
-extern void *func_80012950();
-extern void *func_80012B6C();
+extern void *Draw_Sprite();
+extern void *Draw_TexturePage();
 
 #ifdef NON_MATCHING
 /* The menu after a run in HP, OMT and TM, with its own draw loop: slides in
@@ -77,18 +77,18 @@ s32 s_hp_8008A054(s32 rank, s32 v, u8 *name0, u8 *name1) {
     S8008A054_N codes = sd_hp_800931F8;
 #endif
 
-    func_80012868(db, 0x2000);
+    Screen_InitBuffers(db, 0x2000);
     db[0].ot = ot0;
     db[1].ot = ot1;
     Sound_PlayEffect(0xF, 0xC8);
 #ifdef OVL_TM
     limit = grade == 0 ? 0xFF : 0xFF - (grade - 1) * 0xFF / 10;
 #endif
-    buf = D_8004534C;
+    buf = g_DrawBuffer;
     do {
         next = state;
         old = pad;
-        pad = func_8001B320(0, 0);
+        pad = Pad_Read(0, 0);
         hit = pad ^ (old & pad);
         if (state == 0) {
             if (slide < 3) {
@@ -133,15 +133,15 @@ s32 s_hp_8008A054(s32 rank, s32 v, u8 *name0, u8 *name1) {
         d->cur = d->pk;
         ClearOTag(d->ot, 3);
         if (state == 0) {
-            d->cur = func_80012950(d->ot, d->cur, 0x10, 0x10, &title, 0x80);
-            d->cur = func_80012B6C(d->ot, d->cur, title.tpage);
+            d->cur = Draw_Sprite(d->ot, d->cur, 0x10, 0x10, &title, 0x80);
+            d->cur = Draw_TexturePage(d->ot, d->cur, title.tpage);
 #if defined(OVL_TM)
-            d->cur = s_tm_800883D0(d->ot, d->cur, 0, 0, rank, 0);
+            d->cur = ParkRecords_DrawTable(d->ot, d->cur, 0, 0, rank, 0);
 #elif defined(OVL_OMT)
-            d->cur = func_80012C30(d->ot, d->cur, &font, 0x733E, 0x80, 0x18, D_80047DC4[who], &rgb, 0);
-            d->cur = s_omt_800862C4(d->ot, d->cur, who - 10, 0, 0, rank, 0);
+            d->cur = Draw_Text(d->ot, d->cur, &font, 0x733E, 0x80, 0x18, g_CourseNames[who], &rgb, 0);
+            d->cur = BigAirRecords_DrawTable(d->ot, d->cur, who - 10, 0, 0, rank, 0);
 #else
-            d->cur = s_hp_800885D8(d->ot, d->cur, 0, 0, rank, 0);
+            d->cur = HalfPipeRecords_DrawTable(d->ot, d->cur, 0, 0, rank, 0);
 #endif
         }
         d->cur = func_8001DE20(d->ot + 1, d->cur, dx, dy, 0, 0);
@@ -161,12 +161,12 @@ s32 s_hp_8008A054(s32 rank, s32 v, u8 *name0, u8 *name1) {
             slide--;
         }
         state = next;
-        D_80047DC0++;
+        g_FrameCount++;
     } while (state >= 0);
     DrawSync(0);
-    func_8001F378(db[0].pk);
-    func_8001F378(db[1].pk);
-    D_8004534C = buf;
+    Heap_Free(db[0].pk);
+    Heap_Free(db[1].pk);
+    g_DrawBuffer = buf;
 #ifdef OVL_TM
     return codes[item];
 #else

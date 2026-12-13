@@ -20,7 +20,7 @@ extern CVECTOR sd_comb_800A5D54;
 #ifdef NON_MATCHING
 /* A new list of n entries (header and entries in one block), and the colour */
 void *s_comb_8007A104(s32 n, CVECTOR *c) {
-    S8007A104 *l = func_8001F1A0(n * sizeof(S8007A104_E) + sizeof(S8007A104));
+    S8007A104 *l = Heap_Alloc(n * sizeof(S8007A104_E) + sizeof(S8007A104));
     s32 i;
 
     l->items = (S8007A104_E *)(l + 1);

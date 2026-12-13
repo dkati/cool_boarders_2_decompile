@@ -217,11 +217,11 @@ s_comb_8006B920 128 bp comb free omt sbc1 sbc2 vs
 s_comb_80075AFC 2 bp free hp omt sbc1 sbc2 tm
 s_comb_80078470 60 comb free hp omt sbc1 tm vs
 s_comb_80081270 29 bp comb free hp omt tm vs
-s_comb_8008B9DC 59 bp comb free hp omt tm vs
+Records_DrawArrows 59 bp comb free hp omt tm vs
 s_comb_80065278 108 bp comb hp omt sbc1 tm
 s_comb_8006B2D0 40 comb free hp omt sbc1 tm
 s_comb_8006B370 110 comb free omt sbc1 tm vs
-s_comb_80089C40 156 bp comb free main_sel mode_sel vs
+CourseRecords_DrawTables 156 bp comb free main_sel mode_sel vs
 s_bp_8005F024 51 bp hp omt sbc1 tm
 s_comb_8006BBB4 20 comb free hp sbc2 tm
 s_comb_8006BC04 15 comb free hp sbc2 vs
@@ -267,9 +267,9 @@ s_comb_8005D774 103 comb sbc1 sbc2 tm
 s_comb_8006076C 18 bp omt sbc1 tm
 s_comb_80060940 166 bp omt sbc1 tm
 RaceSound_Load 72 comb hp sbc1 vs
-s_comb_80089504 111 bp comb free vs
-s_comb_800896C0 352 bp comb free vs
-s_comb_8008B418 123 bp comb free vs
+CourseRecords_Run 111 bp comb free vs
+CourseRecords_Draw 352 bp comb free vs
+Records_DrawTime 123 bp comb free vs
 s_comb_8008BAC8 487 bp comb free vs
 s_comb_8008C264 14 bp comb free vs
 s_comb_8008C29C 784 bp comb free vs
@@ -376,43 +376,43 @@ s_comb_800751B0 331 comb free
 s_comb_800971C0 386 ending main_sel
 s_hp_8006A874 22 hp tm
 s_hp_8006BCD0 187 hp vs
-s_main_sel_8005D7D0 61 ending main_sel
-s_main_sel_80069814 45 ending main_sel
+Menu_LoadTim 61 ending main_sel
+Menu_SetLights 45 ending main_sel
 s_main_sel_80074AE0 22 ending main_sel
 s_main_sel_80074B38 60 ending main_sel
 s_main_sel_80074C28 40 ending main_sel
 s_main_sel_80074CC8 18 ending main_sel
 s_main_sel_80074D10 26 ending main_sel
-s_main_sel_80079B9C 78 main_sel mode_sel
-s_main_sel_80079CD4 89 main_sel mode_sel
-s_main_sel_80079E38 4 main_sel mode_sel
-s_mode_sel_800681B0 32 ending mode_sel
-s_mode_sel_800685A8 41 ending mode_sel
-s_mode_sel_8006864C 47 ending mode_sel
-s_mode_sel_80068708 32 ending mode_sel
-s_mode_sel_80068788 93 ending mode_sel
-s_mode_sel_800688FC 36 ending mode_sel
-s_mode_sel_8006898C 74 ending mode_sel
-s_mode_sel_80068AB4 30 ending mode_sel
-s_mode_sel_8006EFA4 14 ending mode_sel
-s_mode_sel_8006EFDC 35 ending mode_sel
-s_mode_sel_8006F068 39 ending mode_sel
-s_mode_sel_8006F104 3 ending mode_sel
-s_mode_sel_8006F110 31 ending mode_sel
-s_mode_sel_8006F18C 8 ending mode_sel
-s_mode_sel_8006F1AC 15 ending mode_sel
-s_mode_sel_8006F1E8 15 ending mode_sel
-s_mode_sel_8006F224 9 ending mode_sel
-s_mode_sel_8006F248 9 ending mode_sel
-s_mode_sel_8006F26C 63 ending mode_sel
-s_mode_sel_8006F368 37 ending mode_sel
-s_mode_sel_8006F3FC 36 ending mode_sel
-s_mode_sel_8006F48C 38 ending mode_sel
-s_mode_sel_8006F524 38 ending mode_sel
-s_mode_sel_8006F5BC 6 ending mode_sel
-s_mode_sel_8006F5D4 76 ending mode_sel
-s_mode_sel_8006F738 216 ending mode_sel
-s_mode_sel_8006FA98 58 ending mode_sel
+MenuLink_WaitForOther 78 main_sel mode_sel
+MenuLink_Exchange 89 main_sel mode_sel
+MenuLink_OtherTag 4 main_sel mode_sel
+Movie_PlayNumber 32 ending mode_sel
+Movie_Init 41 ending mode_sel
+Movie_StartStream 47 ending mode_sel
+Movie_Seek 32 ending mode_sel
+Movie_OnDecoded 93 ending mode_sel
+Movie_DecodeNext 36 ending mode_sel
+Movie_NextFrame 74 ending mode_sel
+Movie_WaitDecoded 30 ending mode_sel
+DecDCTReset 14 ending mode_sel
+DecDCTGetEnv 35 ending mode_sel
+DecDCTPutEnv 39 ending mode_sel
+DecDCTBufSize 3 ending mode_sel
+DecDCTin 31 ending mode_sel
+DecDCTout 8 ending mode_sel
+DecDCTinSync 15 ending mode_sel
+DecDCToutSync 15 ending mode_sel
+DecDCTinCallback 9 ending mode_sel
+DecDCToutCallback 9 ending mode_sel
+MDEC_reset 63 ending mode_sel
+MDEC_in 37 ending mode_sel
+MDEC_out 36 ending mode_sel
+MDEC_in_sync 38 ending mode_sel
+MDEC_out_sync 38 ending mode_sel
+MDEC_status 6 ending mode_sel
+MDEC_timeout 76 ending mode_sel
+DecDCTvlc 216 ending mode_sel
+DecDCTvlcBuild 58 ending mode_sel
 s_omt_8005E874 85 omt sbc1
 s_omt_8005F918 11 omt sbc1
 s_omt_80068814 102 omt sbc1
@@ -422,10 +422,10 @@ s_omt_8008574C 75 omt sbc1
 s_omt_80085878 143 omt sbc1
 s_omt_80085AB4 168 omt sbc1
 s_omt_80085D54 116 omt sbc1
-s_omt_80085F24 95 main_sel omt
+BigAirRecords_Run 95 main_sel omt
 s_sbc1_8005FBB0 45 sbc1 sbc2
 s_sbc2_8006684C 65 sbc2 tm
-s_tm_80088A60 246 mode_sel tm
+ParkRecords_DrawGrade 246 mode_sel tm
 # by hand (their data had no shared name, see step 161)
 s_comb_800762C4 19 bp comb free hp omt sbc1 sbc2 tm vs
 s_comb_800767C4 20 bp comb free hp omt sbc1 sbc2 tm vs
@@ -638,20 +638,20 @@ s_comb_80076814 20 bp comb free hp omt sbc1 sbc2 tm vs
 s_comb_8007891C 20 hp
 s_comb_8007A648 352 vs
 s_comb_800812E4 5893 hp
-s_comb_80089504 111 main_sel
-s_comb_800896C0 352 main_sel
-s_comb_8008AFF8 264 mode_sel
-s_comb_8008AFF8 265 main_sel
-s_comb_8008AFF8 264 bp comb free hp omt vs
-s_comb_8008B418 123 mode_sel
-s_comb_8008B418 122 main_sel
-s_comb_8008B604 34 bp comb free mode_sel vs
-s_comb_8008B604 34 main_sel
-s_comb_8008B68C 212 mode_sel
-s_comb_8008B68C 211 main_sel
-s_comb_8008B68C 212 bp comb free omt vs
-s_comb_8008B9DC 59 mode_sel
-s_comb_8008B9DC 59 main_sel
+CourseRecords_Run 111 main_sel
+CourseRecords_Draw 352 main_sel
+Records_DrawRow 264 mode_sel
+Records_DrawRow 265 main_sel
+Records_DrawRow 264 bp comb free hp omt vs
+Records_DrawTime 123 mode_sel
+Records_DrawTime 122 main_sel
+Records_DrawText 34 bp comb free mode_sel vs
+Records_DrawText 34 main_sel
+Records_DrawPoints 212 mode_sel
+Records_DrawPoints 211 main_sel
+Records_DrawPoints 212 bp comb free omt vs
+Records_DrawArrows 59 mode_sel
+Records_DrawArrows 59 main_sel
 s_comb_8008BAC8 149 hp
 s_comb_8008BAC8 139 omt
 s_comb_8008C29C 678 hp
@@ -667,45 +667,45 @@ s_free_80076A04 165 comb
 s_free_80076A04 166 tm
 s_free_80076C9C 86 comb hp tm vs
 s_hp_8006BCD0 215 tm
-s_hp_8008836C 89 mode_sel tm
-s_hp_8008836C 89 hp main_sel
-s_hp_800884D0 62 mode_sel
-s_hp_800884D0 62 main_sel
-s_hp_800884D0 66 hp
-s_hp_800884D0 66 tm
-s_hp_800885D8 279 main_sel mode_sel
-s_hp_800885D8 279 hp
-s_hp_80088E54 50 mode_sel
-s_hp_80088E54 50 main_sel
-s_hp_80088E54 51 hp
-s_hp_80088F20 274 mode_sel
-s_hp_80088F20 273 main_sel
-s_hp_80088F20 274 hp
+Ranking_Run 89 mode_sel tm
+Ranking_Run 89 hp main_sel
+Ranking_Draw 62 mode_sel
+Ranking_Draw 62 main_sel
+Ranking_Draw 66 hp
+Ranking_Draw 66 tm
+HalfPipeRecords_DrawTable 279 main_sel mode_sel
+HalfPipeRecords_DrawTable 279 hp
+HalfPipeRecords_DrawTrickName 50 mode_sel
+HalfPipeRecords_DrawTrickName 50 main_sel
+HalfPipeRecords_DrawTrickName 51 hp
+HalfPipeRecords_DrawPoints 274 mode_sel
+HalfPipeRecords_DrawPoints 273 main_sel
+HalfPipeRecords_DrawPoints 274 hp
 s_hp_8008A054 263 hp
 s_hp_8008A054 301 omt
 s_hp_8008A054 289 tm
 s_hp_8008A470 194 hp
 s_hp_8008A470 194 omt
 s_hp_8008A470 326 tm
-s_main_sel_8005BA2C 133 mode_sel
-s_main_sel_8005BA2C 135 main_sel
-s_main_sel_8005BE14 79 mode_sel
-s_main_sel_8005BE14 68 main_sel
-s_main_sel_8005BE14 65 ending
-s_main_sel_8005EE0C 126 mode_sel
-s_main_sel_8005EE0C 123 main_sel
-s_main_sel_8006917C 113 mode_sel
-s_main_sel_8006917C 117 main_sel
-s_main_sel_8006E608 247 mode_sel
-s_main_sel_8006E608 246 main_sel
-s_main_sel_8007438C 185 mode_sel
-s_main_sel_8007438C 188 main_sel
-s_main_sel_800783BC 264 mode_sel
-s_main_sel_800783BC 265 main_sel
-s_main_sel_80078868 212 mode_sel
-s_main_sel_80078868 211 main_sel
-s_main_sel_8007926C 264 mode_sel
-s_main_sel_8007926C 265 main_sel
+Menu_Init 133 mode_sel
+Menu_Init 135 main_sel
+Menu_ReadPads 79 mode_sel
+Menu_ReadPads 68 main_sel
+Menu_ReadPads 65 ending
+Menu_DrawTopPicture 126 mode_sel
+Menu_DrawTopPicture 123 main_sel
+Menu_DrawTitleOrMark 113 mode_sel
+Menu_DrawTitleOrMark 117 main_sel
+Menu_DrawItems 247 mode_sel
+Menu_DrawItems 246 main_sel
+Menu_DrawPadButton 185 mode_sel
+Menu_DrawPadButton 188 main_sel
+BigAirRecords_DrawRow 264 mode_sel
+BigAirRecords_DrawRow 265 main_sel
+BigAirRecords_DrawPoints 212 mode_sel
+BigAirRecords_DrawPoints 211 main_sel
+HalfPipeRecords_DrawRow 264 mode_sel
+HalfPipeRecords_DrawRow 265 main_sel
 s_omt_8005E874 80 bp
 s_omt_8005E874 215 comb
 s_omt_8005E874 191 free
@@ -721,10 +721,10 @@ s_omt_80071CD0 250 vs
 s_omt_800739F0 80 bp
 s_omt_800739F0 80 hp
 s_omt_800739F0 80 sbc2
-s_omt_800862C4 360 main_sel mode_sel
-s_omt_800862C4 360 omt
-s_omt_80086C84 34 mode_sel omt
-s_omt_80086C84 34 main_sel
+BigAirRecords_DrawTable 360 main_sel mode_sel
+BigAirRecords_DrawTable 360 omt
+BigAirRecords_DrawText 34 mode_sel omt
+BigAirRecords_DrawText 34 main_sel
 s_sbc1_8005FBB0 21 bp
 s_sbc1_8005FBB0 23 free
 s_sbc1_8005FBB0 21 hp
@@ -733,10 +733,10 @@ s_sbc2_80073DE4 109 sbc2
 s_sbc2_80073DE4 95 tm
 s_tm_80087A08 157 ending
 s_tm_80087A08 154 tm
-s_tm_800883D0 177 mode_sel tm
-s_tm_80088694 150 mode_sel
-s_tm_80088694 150 tm
-s_tm_800888EC 93 mode_sel
-s_tm_800888EC 93 tm
-s_tm_80088E38 106 mode_sel
-s_tm_80088E38 106 tm
+ParkRecords_DrawTable 177 mode_sel tm
+ParkRecords_DrawRow 150 mode_sel
+ParkRecords_DrawRow 150 tm
+ParkRecords_DrawTime 93 mode_sel
+ParkRecords_DrawTime 93 tm
+ParkRecords_DrawTrickCounts 106 mode_sel
+ParkRecords_DrawTrickCounts 106 tm

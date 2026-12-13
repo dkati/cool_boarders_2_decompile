@@ -30,10 +30,10 @@ enum { BD_CANVAS = 1, BD_PALETTE, BD_SLIDERS, BD_PREVIEW, BD_MENU };
 #define BD_CLUT ((u16 *)0x801F1E00)
 #define BD_PIXELS ((u8 *)0x801F2000)
 
-extern s16 D_8004534C;         /* display buffer */
+extern s16 g_DrawBuffer;         /* display buffer */
 extern s32 D_80045370;
 extern s32 D_8004536C;
-extern u16 D_80047DC0;         /* frame counter */
+extern u16 g_FrameCount;         /* frame counter */
 extern char D_80062B88[], D_80062B94[], D_80062BA0[], D_80062BAC[], D_80062BBC[];
 extern char D_80062BC8[], D_80062BD0[], D_80062BD8[], D_80062BDC[];
 extern s16 D_800631E8;         /* show the mouse's arrow */
@@ -42,14 +42,14 @@ extern s32 D_800631F0, D_800631F4; /* last place of the cursor in the picture */
 extern s32 D_800631F8;         /* colour */
 extern s32 D_800631FC;         /* first column on the screen */
 extern s32 D_80063200, D_80063204; /* first corner of a line or box, or -1 */
-extern u32 func_8001B320(s32 port, u8 *info);
+extern u32 Pad_Read(s32 port, u8 *info);
 extern void Sound_LoadFromMemory();   /* sound: load */
 extern void Sound_PlayEffect();   /* sound: play */
-extern void *func_8001F1A0();
-extern s32 func_8001F378(void *ptr);
-extern void func_80012868();
-extern void *func_80012950();
-extern void *func_80012B6C();
+extern void *Heap_Alloc();
+extern s32 Heap_Free(void *ptr);
+extern void Screen_InitBuffers();
+extern void *Draw_Sprite();
+extern void *Draw_TexturePage();
 extern void *func_800130F0();
 extern s32 func_80017DE8(void);
 extern s32 func_8001A900(u32 slot, s16 kind, u16 *clut, u8 *pixels);
@@ -161,7 +161,7 @@ static void _back(BdCursor *cur) { /* to the picture */
 }
 
 static s32 _blink(void) {
-    s32 a = (D_80047DC0 & 0x1F) - 0x10;
+    s32 a = (g_FrameCount & 0x1F) - 0x10;
 
     return (a < 0 ? -a : a) * 8 + 0x60;
 }
@@ -182,8 +182,8 @@ static s32 _repeat(void) {
 
 /* A picture with its page */
 static void *_cell(u_long *ot, void *p, s32 x, s32 y, const BdCell *c, s32 shade) {
-    p = func_80012950(ot, p, x, y, c, shade);
-    return func_80012B6C(ot, p, c->tpage);
+    p = Draw_Sprite(ot, p, x, y, c, shade);
+    return Draw_TexturePage(ot, p, c->tpage);
 }
 #endif
 
@@ -193,10 +193,10 @@ s32 ovl_bdedit_entry(GameState *state) {
     Sound_LoadFromMemory(state->unk8, 0x41, 0, -1);
     func_8005AC10();
     /* a secret: leave the editor with these buttons held */
-    if (D_80045370 != 0 && (func_8001B320(0, NULL) & 0x401F) == 0x401F) {
+    if (D_80045370 != 0 && (Pad_Read(0, NULL) & 0x401F) == 0x401F) {
         D_8004536C = rand() % 2 + 10;
     }
-    func_8001C130(state, 1);
+    State_GoMainMenu(state, 1);
     return 3;
 }
 #else
@@ -227,29 +227,29 @@ void func_8005AC10(void) {
     s32 buf, area, i;
     s32 held = 0, old, down, up;
 
-    masks = func_8001F1A0(0xC00);
+    masks = Heap_Alloc(0xC00);
     func_8005FB54(masks);
-    func_80012868(buffer, 0x20000);
+    Screen_InitBuffers(buffer, 0x20000);
     for (i = 0; i < 2; i++) {
         buffer[i].ot = ot[i];
         buffer[i].draw.dtd = 0;
-        img[i] = func_8001F1A0(0x2000);
-        copy[i] = func_8001F1A0(0x2000);
+        img[i] = Heap_Alloc(0x2000);
+        copy[i] = Heap_Alloc(0x2000);
     }
-    clut = func_8001F1A0(0x200);
-    clut_copy = func_8001F1A0(0x200);
-    pal = func_8001F1A0(0x400);
+    clut = Heap_Alloc(0x200);
+    clut_copy = Heap_Alloc(0x200);
+    pal = Heap_Alloc(0x400);
     func_8005EC7C(copy, clut_copy);
     board.style = 0;
     board.type = 0;
-    if (g_Setup->unk4A < 0) { /* no board yet */
+    if (g_Setup->ownBoardStyle < 0) { /* no board yet */
         mode = 7;
         mask = masks;
         func_8005C020(img);
         func_8005CF8C(pal, clut);
     } else {
-        board.style = g_Setup->unk4A;
-        board.type = g_Setup->unk4C;
+        board.style = g_Setup->ownBoardStyle;
+        board.type = g_Setup->ownBoardType;
         mask = masks + board.style * 0x400;
         func_8005C0A8(img, mask);
         func_8005D0F0(pal, clut);
@@ -262,7 +262,7 @@ void func_8005AC10(void) {
     func_8005E244(&cur);
     area = func_8005E90C(&cur);
     func_8005FF08();
-    buf = D_8004534C;
+    buf = g_DrawBuffer;
     while (mode >= 0) {
         b = &buffer[buf];
         b->p = b->prims;
@@ -271,7 +271,7 @@ void func_8005AC10(void) {
         if ((mode & 0x7F) < 5) {
             held = func_8005E284(&cur, area, pal, clut);
         } else {
-            held = func_8001B320(0, NULL);
+            held = Pad_Read(0, NULL);
         }
         down = held & ~old;
         up = old & ~held;
@@ -437,23 +437,23 @@ void func_8005AC10(void) {
         PutDrawEnv(&b->draw);
         DrawOTag(b->ot);
         buf = (buf + 1) % 2;
-        D_80047DC0++;
+        g_FrameCount++;
     }
     DrawSync(0);
     func_8005C204(img, mask);
     func_8005D194(clut);
-    g_Setup->unk4A = board.style;
-    g_Setup->unk4C = board.type;
-    func_8001F378(pal);
-    func_8001F378(clut_copy);
-    func_8001F378(clut);
+    g_Setup->ownBoardStyle = board.style;
+    g_Setup->ownBoardType = board.type;
+    Heap_Free(pal);
+    Heap_Free(clut_copy);
+    Heap_Free(clut);
     for (i = 0; i < 2; i++) {
-        func_8001F378(buffer[i].prims);
-        func_8001F378(copy[i]);
-        func_8001F378(img[i]);
+        Heap_Free(buffer[i].prims);
+        Heap_Free(copy[i]);
+        Heap_Free(img[i]);
     }
-    func_8001F378(masks);
-    D_8004534C = buf;
+    Heap_Free(masks);
+    g_DrawBuffer = buf;
 }
 #else
 INCLUDE_ASM(OVL_ASM_DIR, func_8005AC10);
@@ -532,14 +532,14 @@ s32 func_8005B76C(s32 *state, char **text, s32 *timer, s32 up, u8 **img, u16 *cl
         }
         break;
     case 1:
-        pixels = func_8001F1A0(0x2000);
+        pixels = Heap_Alloc(0x2000);
         for (i = 0; i < 0x1000; i++) {
             pixels[i] = img[0][i];
             pixels[0x1000 + i] = img[1][i];
         }
         clut[0xFF] = 0;
         r = func_8001A900(0, b->style * 4 + b->type, clut, pixels);
-        func_8001F378(pixels);
+        Heap_Free(pixels);
         switch (r) {
         case 0:
             _show(state, text, timer, D_80062CD8, 120, 4);
@@ -628,8 +628,8 @@ s32 func_8005BBAC(s32 *state, char **text, s32 *timer, s32 up, u8 **img, u16 *cl
         }
         break;
     case 2:
-        pixels = func_8001F1A0(0x2000);
-        c = func_8001F1A0(0x200);
+        pixels = Heap_Alloc(0x2000);
+        c = Heap_Alloc(0x200);
         r = func_8001AFD0(0, c, pixels);
         if (r >= 0) {
             for (i = 0; i < 0x1000; i++) {
@@ -648,8 +648,8 @@ s32 func_8005BBAC(s32 *state, char **text, s32 *timer, s32 up, u8 **img, u16 *cl
                   r == -1 ? D_80062C44 : r == -5 || r == -2 ? D_80062DE8 : r == -4 ? D_80062D10 : D_80062D20,
                   240, 4);
         }
-        func_8001F378(c);
-        func_8001F378(pixels);
+        Heap_Free(c);
+        Heap_Free(pixels);
         return r >= 0 ? -1 : 0;
     case 4:
         if (_shown(timer, up)) {
@@ -795,7 +795,7 @@ static void *_tile(u_long *ot, void *p, s32 x, s32 y, s32 size, s32 r, s32 g, s3
 /* 40 columns of the picture, four times as large, with the line or box under way */
 void *func_8005C374(u_long *ot, void *p, s32 mode, BdCursor *cur, u8 **img, BdColour *pal, s32 area, u8 *mask,
                     s32 style, s32 flags) {
-    s32 grey = (D_80047DC0 & 0x3F) - 0x20;
+    s32 grey = (g_FrameCount & 0x3F) - 0x20;
     s32 i, x, y, c, half;
 
     grey = (grey < 0 ? -grey : grey) * 2 + 0x30;
@@ -841,7 +841,7 @@ void *func_8005C7CC(u_long *ot, void *p, s32 on, s32 style, s32 flags) {
         {0, 0x20, 0x80, 0x20, 0x7332, 5}, {0x80, 0x20, 0x80, 0x20, 0x7332, 5}, {0, 0x60, 0x80, 0x20, 0x7332, 5},
     };
     BdCell c;
-    s32 shade = (D_80047DC0 & 0x3F) - 0x20;
+    s32 shade = (g_FrameCount & 0x3F) - 0x20;
     u8 colour[4];
     s32 i;
 
@@ -1265,11 +1265,11 @@ INCLUDE_ASM(OVL_ASM_DIR, func_8005E244);
    move the cursor. Returns the held buttons */
 s32 func_8005E284(BdCursor *cur, s32 area, BdColour *pal, u16 *clut) {
     u8 mouse[40];
-    s32 held = func_8001B320(0, NULL) & 0xFFFF;
+    s32 held = Pad_Read(0, NULL) & 0xFFFF;
     s32 x, y, n;
 
     mouse[0] = mouse[1] = mouse[3] = mouse[4] = 0;
-    func_8001B320(1, mouse);
+    Pad_Read(1, mouse);
     if (!(held & 0xF000)) {
         D_800631EC = 0;
     }
@@ -1843,7 +1843,7 @@ void *func_8005FCFC(u_long *ot, void *p, s32 x, s32 y, char *text, const u8 *c) 
         }
         addPrim(ot, q);
     }
-    return func_80012B6C(ot, q, 5);
+    return Draw_TexturePage(ot, q, 5);
 }
 #else
 INCLUDE_ASM(OVL_ASM_DIR, func_8005FCFC);
@@ -2313,11 +2313,11 @@ void func_80061C98(u8 **img, s32 x, s32 y, s32 colour, u8 *mask) {
     if (old == colour) {
         return;
     }
-    seen = func_8001F1A0(0x200);
+    seen = Heap_Alloc(0x200);
     for (i = 0; i < 0x200; i++) {
         seen[i] = 0;
     }
-    todo = func_8001F1A0(0x802);
+    todo = Heap_Alloc(0x802);
     todo[0] = x;
     todo[1] = y;
     n = 1;
@@ -2325,8 +2325,8 @@ void func_80061C98(u8 **img, s32 x, s32 y, s32 colour, u8 *mask) {
         n--;
         n = func_80061DC4(half, todo[n * 2], todo[n * 2 + 1], colour, mask, seen, todo, n, old);
     } while (n > 0);
-    func_8001F378(todo);
-    func_8001F378(seen);
+    Heap_Free(todo);
+    Heap_Free(seen);
 }
 #else
 INCLUDE_ASM(OVL_ASM_DIR, func_80061C98);
@@ -2461,7 +2461,7 @@ void *func_8006230C(u_long *ot, void *p, BdBoard *b) {
     for (i = 0; i < 4; i++) {
         p = func_8005FCFC(ot, p, at[i][0], at[i][1], rows[i], i == b->row ? lit : plain);
     }
-    a = (D_80047DC0 & 0x1F) - 0x10;
+    a = (g_FrameCount & 0x1F) - 0x10;
     shade[2][0] = shade[2][1] = shade[2][2] = (a < 0 ? -a : a) * 6 + 0x60;
     for (i = 0; i < 3; i++) {
         p = func_8005FCFC(ot, p, at_style[i], 0x38, styles[i], shade[(b->style == i) << (b->row == 0)]);
@@ -2477,7 +2477,7 @@ void *func_8006230C(u_long *ot, void *p, BdBoard *b) {
     font.h = 0xC;
     p = func_800130F0(ot, p, &font, 0x7334, 0xF0, 0x72, b->design, 2, shade[i]);
     /* the picture in the shape of the board */
-    a = (D_80047DC0 & 0x3F) - 0x20;
+    a = (g_FrameCount & 0x3F) - 0x20;
     p = _cell(ot, p, 0x60, 0x80, &shape[b->style], (a < 0 ? -a : a) + 0x1C);
     x = b->design % 4 * 0x40 + 0x200;
     y = b->design / 4 * 0x40;

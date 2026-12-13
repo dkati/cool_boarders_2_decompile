@@ -5,8 +5,8 @@ extern s16 sd_comb_8009FF48;     /* digit width */
 extern u8 sd_comb_8009FF44[];    /* font for the separator */
 extern u8 sd_comb_8009FF4C[];    /* digit strip */
 extern u8 sd_comb_8009FF54[];    /* separator colour */
-extern void *func_800129E8();
-extern void *func_80012C30();
+extern void *Draw_SpriteRgb();
+extern void *Draw_Text();
 extern void *func_80012EA0();
 extern void *func_800130F0();
 typedef struct { u8 b[10]; } S80089310_R;
@@ -27,12 +27,12 @@ void *s_comb_80089310(u_long *ot, void *p, s32 x, s32 y, s32 t) {
     }
     w = sd_comb_8009FF48;
     x += w * 4;
-    p = func_800129E8(ot, p, x, y, rect, rgb, 0);
-    p = func_80012B6C(ot, p, *(u16 *)(rect + 8));
+    p = Draw_SpriteRgb(ot, p, x, y, rect, rgb, 0);
+    p = Draw_TexturePage(ot, p, *(u16 *)(rect + 8));
     x -= sd_comb_8009FF48;
     p = func_80012EA0(ot, p, sd_comb_8009FF4C, 0x733E, x, y, (t / 10) % 10, 0);
     x -= sd_comb_8009FF48;
-    p = func_80012C30(ot, p, sd_comb_8009FF44, 0x733E, x, y, sd_comb_80099A1C, sd_comb_8009FF54, 0);
+    p = Draw_Text(ot, p, sd_comb_8009FF44, 0x733E, x, y, sd_comb_80099A1C, sd_comb_8009FF54, 0);
     x -= sd_comb_8009FF48 * 2;
     return func_800130F0(ot, p, sd_comb_8009FF4C, 0x733E, x, y, t / 10 / 10, 2, 0);
 }

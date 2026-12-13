@@ -44,29 +44,29 @@ extern TexCell sd_comb_80099B90;
 extern u8 sd_comb_80099B84[0xC]; /* title plate */
 extern u8 sd_comb_80099B90[8];   /* title font */
 extern u8 sd_comb_80099B98[4];   /* title colour */
-extern char *D_80047DC4[];
-extern void *func_80012C30();
+extern char *g_CourseNames[];
+extern void *Draw_Text();
 #endif
-extern s16 D_8004534C;
-extern u16 D_80047DC0;
+extern s16 g_DrawBuffer;
+extern u16 g_FrameCount;
 extern u8 D_80047D6C[];   /* the characters of the wheel */
 extern u8 D_800570F4[];   /* the last name used */
-extern void func_80012868();
-extern u32 func_8001B320(s32 port, u8 *info);
+extern void Screen_InitBuffers();
+extern u32 Pad_Read(s32 port, u8 *info);
 extern void Sound_PlayEffect();
-extern void *func_80012950();
-extern void *func_80012B6C();
+extern void *Draw_Sprite();
+extern void *Draw_TexturePage();
 extern void *func_8001DB10();
 #if defined(OVL_HP)
-extern void *s_hp_800885D8();
+extern void *HalfPipeRecords_DrawTable();
 #elif defined(OVL_TM)
-extern void *s_tm_800883D0(u_long *ot, void *p, s32 x, s32 y, s32 sel, s32 glow);
+extern void *ParkRecords_DrawTable(u_long *ot, void *p, s32 x, s32 y, s32 sel, s32 glow);
 #elif defined(OVL_OMT)
-extern void *s_omt_800862C4(u_long *ot, void *p, s32 course, s32 x, s32 y, s32 sel, s32 glow);
+extern void *BigAirRecords_DrawTable(u_long *ot, void *p, s32 course, s32 x, s32 y, s32 sel, s32 glow);
 #else
-extern void *s_comb_80089EB0();
-extern void *s_comb_8008A50C();
-extern void *s_comb_8008AB98();
+extern void *CourseRecords_DrawTimes();
+extern void *CourseRecords_DrawTricks();
+extern void *CourseRecords_DrawTotals();
 #endif
 
 #ifdef NON_MATCHING
@@ -97,7 +97,7 @@ void s_comb_8008C29C(NE_ARGS) {
     u8 cur, prev = 0;
     s32 row = NE_ROW;
 
-    func_80012868(db, 0x2000);
+    Screen_InitBuffers(db, 0x2000);
     db[0].ot = ot0;
     db[1].ot = ot1;
     if (D_800570F4[0] != 0) {
@@ -111,10 +111,10 @@ void s_comb_8008C29C(NE_ARGS) {
         letter[i] = 0;
         fly[i] = -1;
     }
-    buf = D_8004534C;
+    buf = g_DrawBuffer;
     do {
         old = pad;
-        pad = func_8001B320(0, 0);
+        pad = Pad_Read(0, 0);
         hit = pad ^ (old & pad);
         if (!(pad & 0xA000)) {
             hold = 0;
@@ -165,38 +165,38 @@ void s_comb_8008C29C(NE_ARGS) {
         d = &db[buf];
         d->cur = d->pk;
         ClearOTag(d->ot, 3);
-        d->cur = func_80012950(d->ot + 1, d->cur, 0x10, 0x10, &plate, 0x80);
-        d->cur = func_80012B6C(d->ot + 1, d->cur, plate.tpage);
+        d->cur = Draw_Sprite(d->ot + 1, d->cur, 0x10, 0x10, &plate, 0x80);
+        d->cur = Draw_TexturePage(d->ot + 1, d->cur, plate.tpage);
 #ifndef NE_NO_TITLE
-        d->cur = func_80012C30(d->ot + 1, d->cur, &font, 0x733E, 0x80, 0x18, D_80047DC4[who], &col, 0);
+        d->cur = Draw_Text(d->ot + 1, d->cur, &font, 0x733E, 0x80, 0x18, g_CourseNames[who], &col, 0);
 #endif
         v = glow * 0xFF / 32;
 #if defined(OVL_HP)
-        d->cur = s_hp_800885D8(d->ot + 1, d->cur, 0, 0, place, v);
+        d->cur = HalfPipeRecords_DrawTable(d->ot + 1, d->cur, 0, 0, place, v);
 #elif defined(OVL_TM)
-        d->cur = s_tm_800883D0(d->ot + 1, d->cur, 0, 0, place, v);
+        d->cur = ParkRecords_DrawTable(d->ot + 1, d->cur, 0, 0, place, v);
 #elif defined(OVL_OMT)
-        d->cur = s_omt_800862C4(d->ot + 1, d->cur, who - 10, 0, 0, place, v);
+        d->cur = BigAirRecords_DrawTable(d->ot + 1, d->cur, who - 10, 0, 0, place, v);
 #else
         switch (first) {
         case 0:
-            d->cur = s_comb_80089EB0(d->ot + 1, d->cur, who, 0, 0, 0x100, res, v);
+            d->cur = CourseRecords_DrawTimes(d->ot + 1, d->cur, who, 0, 0, 0x100, res, v);
             break;
         case 1:
-            d->cur = s_comb_8008A50C(d->ot + 1, d->cur, who, 0, 0, 0x100, res, v);
+            d->cur = CourseRecords_DrawTricks(d->ot + 1, d->cur, who, 0, 0, 0x100, res, v);
             break;
         case 2:
-            d->cur = s_comb_8008AB98(d->ot + 1, d->cur, who, 0, 0, 0x100, res, v);
+            d->cur = CourseRecords_DrawTotals(d->ot + 1, d->cur, who, 0, 0, 0x100, res, v);
             break;
         }
 #endif
         if (close < 0) {
             /* the place of the next letter: red, green, blue in turn */
-            v = (D_80047DC0 + 0x10) % 32 - 0x10;
+            v = (g_FrameCount + 0x10) % 32 - 0x10;
             if (v < 0) {
                 v = -v;
             }
-            i = D_80047DC0 / 32 - D_80047DC0 / 96 * 3;
+            i = g_FrameCount / 32 - g_FrameCount / 96 * 3;
             rgb[0] = i == 0 ? v * 12 : v * 4;
             rgb[1] = i == 1 ? v * 12 : v * 4;
             rgb[2] = i == 2 ? v * 12 : v * 4;
@@ -259,7 +259,7 @@ void s_comb_8008C29C(NE_ARGS) {
         PutDrawEnv(&d->draw);
         DrawOTag(d->ot);
         buf = (buf + 1) % 2;
-        D_80047DC0++;
+        g_FrameCount++;
         if (close > 0) {
             close--;
         }
@@ -271,9 +271,9 @@ void s_comb_8008C29C(NE_ARGS) {
         }
     } while (close != 0);
     DrawSync(0);
-    func_8001F378(db[0].pk);
-    func_8001F378(db[1].pk);
-    D_8004534C = buf;
+    Heap_Free(db[0].pk);
+    Heap_Free(db[1].pk);
+    g_DrawBuffer = buf;
 }
 #else
 INCLUDE_ASM(OVL_ASM_DIR, s_comb_8008C29C);

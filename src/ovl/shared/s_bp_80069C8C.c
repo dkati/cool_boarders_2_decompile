@@ -5,7 +5,7 @@ typedef struct {
 } S_s_bp_80069C8C_C;
 extern s32 sd_comb_800A5AE8;
 extern s32 sd_comb_80099ED4;
-extern void func_8002EE40();
+extern void GsSetProjection();
 extern void func_80032908();
 extern void GsGetLw();
 extern void GsGetLs();
@@ -42,7 +42,7 @@ s32 s_bp_80069C8C(u_long *ot, s32 *grow, s32 hold, u8 *r, u8 *obj, s32 prev, s32
 #else
     *(volatile s32 *)0 = 0;
 #endif
-    func_8002EE40(400);
+    GsSetProjection(400);
     GsSetRefView2(view);
     n = *(s16 *)(r + 0x94);
     for (i = 0; i < 3; i++) {
@@ -79,7 +79,7 @@ s32 s_bp_80069C8C(u_long *ot, s32 *grow, s32 hold, u8 *r, u8 *obj, s32 prev, s32
     }
     a = (a << 20) >> 20;
     c = *(S_s_bp_80069C8C_C **)(obj + 4);
-    c->coord = D_80058E20;
+    c->coord = g_IdentityMatrix;
     RotMatrixZ(a, &c->coord);
     RotMatrixX(0x288, &c->coord);
     c->flg = 0;
@@ -116,7 +116,7 @@ s32 s_bp_80069C8C(u_long *ot, s32 *grow, s32 hold, u8 *r, u8 *obj, s32 prev, s32
             *grow -= 1;
         }
     }
-    func_8002EE40(*(u16 *)(cam + 0xA));
+    GsSetProjection(*(u16 *)(cam + 0xA));
     return a;
 }
 #else

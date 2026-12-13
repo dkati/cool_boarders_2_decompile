@@ -1,4 +1,4 @@
-extern u16 D_80047DC0; /* frame counter */
+extern u16 g_FrameCount; /* frame counter */
 extern void Sound_PlayEffect();
 extern void *func_8001DE20();
 extern void *s_comb_8008DECC();
@@ -31,12 +31,12 @@ u32 *s_comb_8008D91C(u_long *ot, u32 *p, s32 a2, s32 *step, s32 hold, s32 a5) {
         hold = 1;
     }
     if (*step >= 0) {
-        p = func_8001DE20(ot, s_comb_8008DECC(ot, p, dx, dy, -0xA0, -0x78, 0, -1, a2, a5, D_80047DC0),
+        p = func_8001DE20(ot, s_comb_8008DECC(ot, p, dx, dy, -0xA0, -0x78, 0, -1, a2, a5, g_FrameCount),
                           dx, dy, -0xA0, -0x78);
     }
     if (hold == 0) {
         (*step)++;
-        D_80047DC0 += 2;
+        g_FrameCount += 2;
     }
     return p;
 }

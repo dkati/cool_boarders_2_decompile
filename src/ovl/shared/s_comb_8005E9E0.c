@@ -15,7 +15,7 @@ void s_comb_8005E9E0(s32 a0, s32 a1, s32 kind, s32 id) {
         if (kind == sd_comb_800980DC[i * 2] && id == sd_comb_800980DE[i * 2]) {
             switch (kind) {
             case 2:
-                D_80058ACC = s_comb_8007F2D4(a0, *(s16 *)&sd_comb_8009A4FC, D_80058ACC, a1);
+                g_NextPrim = s_comb_8007F2D4(a0, *(s16 *)&sd_comb_8009A4FC, g_NextPrim, a1);
                 break;
             case 7:
                 s_comb_80080FD8();

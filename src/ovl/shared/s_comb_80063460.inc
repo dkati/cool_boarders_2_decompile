@@ -49,7 +49,7 @@ extern void s_comb_8005AF30(s32 mode, s32 back, s16 halfpipe, s32 snow, s32 play
 extern void s_comb_80070CC4(void);
 #ifdef OVL_FREE
 extern s32 func_8001E968();
-extern s32 func_8001F378(void *ptr);
+extern s32 Heap_Free(void *ptr);
 extern s32 sd_bp_8009EA3C;             /* the file of the demo */
 extern ShBlock3BF4 *sd_comb_800A5D4C;  /* the saved run to race against */
 #endif
@@ -112,7 +112,7 @@ static void s_comb_80063460_start(ShRace *race, s32 state, s32 demo, s32 half) {
 
         func_8001E968(sd_bp_8009EA3C, &run, 0);
         *(ShBlock3BF4 *)((u8 *)sd_comb_800A5B10[0] + RO(0xCC4)) = *run;
-        func_8001F378(run);
+        Heap_Free(run);
         play = 0;
     }
 #endif

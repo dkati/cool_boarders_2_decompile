@@ -79,12 +79,12 @@ void s_comb_800915B0(u32 *obj, ShGsOT *ot, s32 shift, u32 *scr) {
                 gte_strgb(rgb);
             }
             for (i = 1; i < m - 1; i++) {
-                t = (POLY_F3 *)D_80058ACC;
+                t = (POLY_F3 *)g_NextPrim;
                 *(u32 *)&t->x0 = kind == 1 ? scr[0] : e[i]->sxy;
                 *(u32 *)&t->x1 = kind == 1 ? scr[1] : e[i + 1]->sxy;
                 *(u32 *)&t->x2 = kind == 1 ? scr[2] : e[0]->sxy;
                 *(u32 *)&t->r0 = *(u32 *)rgb;
-                D_80058ACC = (u32 *)(t + 1);
+                g_NextPrim = (u32 *)(t + 1);
                 NEAR_LINK(entry, t, 4, glass ? 0x22 : 0x20);
                 if (glass) {
                     s_comb_80096D78(entry, &sd_comb_800A57E0);
@@ -94,77 +94,77 @@ void s_comb_800915B0(u32 *obj, ShGsOT *ot, s32 shift, u32 *scr) {
             left--;
             break;
         case 0x21:
-            D_80058ACC = GsTMDfastNF3(p, verts, D_80058ACC, n, shift, ot);
+            g_NextPrim = GsTMDfastNF3(p, verts, g_NextPrim, n, shift, ot);
             p += n * 0x10;
             left -= n;
             break;
         case 0x24:
-            D_80058ACC = s_comb_80094A30(p, verts, norms, D_80058ACC, n, shift, ot, scr);
+            g_NextPrim = s_comb_80094A30(p, verts, norms, g_NextPrim, n, shift, ot, scr);
             p += n * 0x18;
             left -= n;
             break;
         case 0x25:
-            D_80058ACC = s_comb_800922A8(p, verts, D_80058ACC, n, shift, ot, scr);
+            g_NextPrim = s_comb_800922A8(p, verts, g_NextPrim, n, shift, ot, scr);
             p += n * 0x1C;
             left -= n;
             break;
         case 0x28:
-            D_80058ACC = GsTMDfastF4L(p, verts, norms, D_80058ACC, n, shift, ot);
+            g_NextPrim = GsTMDfastF4L(p, verts, norms, g_NextPrim, n, shift, ot);
             p += n * 0x14;
             left -= n;
             break;
         case 0x29:
-            D_80058ACC = GsTMDfastNF4(p, verts, D_80058ACC, n, shift, ot);
+            g_NextPrim = GsTMDfastNF4(p, verts, g_NextPrim, n, shift, ot);
             p += n * 0x10;
             left -= n;
             break;
         case 0x2C:
-            D_80058ACC = GsTMDfastTF4L(p, verts, norms, D_80058ACC, n, shift, ot);
+            g_NextPrim = GsTMDfastTF4L(p, verts, norms, g_NextPrim, n, shift, ot);
             p += n * 0x20;
             left -= n;
             break;
         case 0x2D:
-            D_80058ACC = GsTMDfastTNF4(p, verts, D_80058ACC, n, shift, ot);
+            g_NextPrim = GsTMDfastTNF4(p, verts, g_NextPrim, n, shift, ot);
             p += n * 0x20;
             left -= n;
             break;
         case 0x30:
-            D_80058ACC = s_comb_80093894(p, verts, norms, D_80058ACC, n, shift, ot, scr);
+            g_NextPrim = s_comb_80093894(p, verts, norms, g_NextPrim, n, shift, ot, scr);
             p += n * 0x14;
             left -= n;
             break;
         case 0x31:
-            D_80058ACC = GsTMDfastNG3(p, verts, D_80058ACC, n, shift, ot);
+            g_NextPrim = GsTMDfastNG3(p, verts, g_NextPrim, n, shift, ot);
             p += n * 0x18;
             left -= n;
             break;
         case 0x34:
-            D_80058ACC = s_comb_80093F20(p, verts, norms, D_80058ACC, n, shift, ot, scr);
+            g_NextPrim = s_comb_80093F20(p, verts, norms, g_NextPrim, n, shift, ot, scr);
             p += n * 0x1C;
             left -= n;
             break;
         case 0x35:
-            D_80058ACC = s_comb_80092DCC(p, verts, D_80058ACC, n, shift, ot, scr);
+            g_NextPrim = s_comb_80092DCC(p, verts, g_NextPrim, n, shift, ot, scr);
             p += n * 0x24;
             left -= n;
             break;
         case 0x38:
-            D_80058ACC = GsTMDfastG4L(p, verts, norms, D_80058ACC, n, shift, ot);
+            g_NextPrim = GsTMDfastG4L(p, verts, norms, g_NextPrim, n, shift, ot);
             p += n * 0x18;
             left -= n;
             break;
         case 0x39:
-            D_80058ACC = GsTMDfastNG4(p, verts, D_80058ACC, n, shift, ot);
+            g_NextPrim = GsTMDfastNG4(p, verts, g_NextPrim, n, shift, ot);
             p += n * 0x1C;
             left -= n;
             break;
         case 0x3C:
-            D_80058ACC = GsTMDfastTG4L(p, verts, norms, D_80058ACC, n, shift, ot);
+            g_NextPrim = GsTMDfastTG4L(p, verts, norms, g_NextPrim, n, shift, ot);
             p += n * 0x24;
             left -= n;
             break;
         case 0x3D:
-            D_80058ACC = GsTMDfastTNG4(p, verts, D_80058ACC, n, shift, ot);
+            g_NextPrim = GsTMDfastTNG4(p, verts, g_NextPrim, n, shift, ot);
             p += n * 0x2C;
             left -= n;
             break;

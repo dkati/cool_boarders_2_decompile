@@ -5,12 +5,12 @@ typedef struct {
     void *pk;
     void *cur;
 } S_8008FE70_DB;
-extern s16 D_8004534C;
-extern u16 D_80047DC0;
-extern void func_80012868();
-extern u32 func_8001B320(s32 port, u8 *info);
+extern s16 g_DrawBuffer;
+extern u16 g_FrameCount;
+extern void Screen_InitBuffers();
+extern u32 Pad_Read(s32 port, u8 *info);
 extern void Sound_PlayEffect();
-extern void func_8002EE40();
+extern void GsSetProjection();
 extern void *s_comb_80090094(u_long *ot, void *p, s32 a2, s32 kind, s32 t);
 
 #ifdef NON_MATCHING
@@ -30,14 +30,14 @@ u32 s_comb_8008FE70(s32 kind, s32 a1) {
     s32 buf;
 
     Sound_PlayEffect(0x12, 0x80);
-    func_80012868(db, 0x2000);
+    Screen_InitBuffers(db, 0x2000);
     db[0].ot = ot0;
     db[1].ot = ot1;
-    func_8002EE40(0x200);
-    buf = D_8004534C;
+    GsSetProjection(0x200);
+    buf = g_DrawBuffer;
     do {
         prev = cur;
-        cur = func_8001B320(0, 0);
+        cur = Pad_Read(0, 0);
         if (((cur ^ (prev & cur)) & 0x70) || t >= 0x12D) {
             done = -1;
         }
@@ -56,13 +56,13 @@ u32 s_comb_8008FE70(s32 kind, s32 a1) {
         PutDrawEnv(&d->draw);
         t++;
         DrawOTag(d->ot);
-        D_80047DC0++;
+        g_FrameCount++;
         buf = (buf + 1) % 2;
     } while (done >= 0);
     DrawSync(0);
-    func_8001F378(db[0].pk);
-    func_8001F378(db[1].pk);
-    D_8004534C = buf;
+    Heap_Free(db[0].pk);
+    Heap_Free(db[1].pk);
+    g_DrawBuffer = buf;
     return t;
 }
 #else

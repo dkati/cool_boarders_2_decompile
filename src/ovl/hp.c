@@ -550,7 +550,7 @@ s32 func_8006A1C4(s32 unused, s32 hold) {
     s32 mark[5];
     s32 total = _hp_marks(mark);
 
-    D_80058ACC = func_800866C4(sd_comb_800A5D0C[0]->org + 3, D_80058ACC, mark[0], mark[1], mark[2], mark[3], mark[4],
+    g_NextPrim = func_800866C4(sd_comb_800A5D0C[0]->org + 3, g_NextPrim, mark[0], mark[1], mark[2], mark[3], mark[4],
                                total, 60, 50, hold >= 0);
     return total;
 }
@@ -1012,17 +1012,17 @@ INCLUDE_ASM(OVL_ASM_DIR, func_800870C0);
 
 #include "ovl/shared/s_comb_8008F078.c"
 
-#include "ovl/shared/s_hp_8008836C.c"
+#include "ovl/shared/Ranking_Run.c"
 
-#include "ovl/shared/s_hp_800884D0.c"
+#include "ovl/shared/Ranking_Draw.c"
 
-#include "ovl/shared/s_hp_800885D8.c"
+#include "ovl/shared/HalfPipeRecords_DrawTable.c"
 
-#include "ovl/shared/s_comb_8008AFF8.c"
+#include "ovl/shared/Records_DrawRow.c"
 
-#include "ovl/shared/s_hp_80088E54.c"
+#include "ovl/shared/HalfPipeRecords_DrawTrickName.c"
 
-#include "ovl/shared/s_hp_80088F20.c"
+#include "ovl/shared/HalfPipeRecords_DrawPoints.c"
 
 #include "ovl/shared/s_comb_8008BAC8__omt.c"
 
@@ -1032,7 +1032,7 @@ INCLUDE_ASM(OVL_ASM_DIR, func_800870C0);
 
 #include "ovl/shared/s_hp_8008A470.c"
 
-#include "ovl/shared/s_comb_8008B9DC.c"
+#include "ovl/shared/Records_DrawArrows.c"
 
 #include "ovl/shared/s_comb_800910E0.c"
 

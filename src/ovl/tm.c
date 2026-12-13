@@ -842,7 +842,7 @@ void func_800752F8(ShWidget *w, s32 way) {
     S80074F6C t;
 
     if (D_8009CB44 == -1 && D_8009CB28 < 19) {
-        D_80058ACC = func_80086DF0((u_long *)(w->unk4 + 0xC), D_80058ACC, D_8009CB2C, D_8009CB38, way);
+        g_NextPrim = func_80086DF0((u_long *)(w->unk4 + 0xC), g_NextPrim, D_8009CB2C, D_8009CB38, way);
     }
     s_comb_80074F6C(&t);
     t.unk1C = k->unk0;
@@ -1331,19 +1331,19 @@ INCLUDE_ASM(OVL_ASM_DIR, func_80087948);
 
 #include "ovl/shared/s_comb_8008EBB0__tm.c"
 
-#include "ovl/shared/s_hp_8008836C.c"
+#include "ovl/shared/Ranking_Run.c"
 
-#include "ovl/shared/s_hp_800884D0.c"
+#include "ovl/shared/Ranking_Draw.c"
 
-#include "ovl/shared/s_tm_800883D0.c"
+#include "ovl/shared/ParkRecords_DrawTable.c"
 
-#include "ovl/shared/s_tm_80088694.c"
+#include "ovl/shared/ParkRecords_DrawRow.c"
 
-#include "ovl/shared/s_tm_800888EC.c"
+#include "ovl/shared/ParkRecords_DrawTime.c"
 
-#include "ovl/shared/s_tm_80088A60.c"
+#include "ovl/shared/ParkRecords_DrawGrade.c"
 
-#include "ovl/shared/s_tm_80088E38.c"
+#include "ovl/shared/ParkRecords_DrawTrickCounts.c"
 
 typedef struct {
     u8 name[4];
@@ -1351,16 +1351,16 @@ typedef struct {
     s16 pad;
     u32 time;
 } TmRecord;
-extern u8 D_80057F88[];        /* the best three */
-extern s32 D_80047D14;         /* something to save */
+extern u8 g_ParkRecords[];        /* the best three */
+extern s32 g_SaveNeeded;         /* something to save */
 extern char D_80093770[];      /* the file of the name entry */
 extern void Music_Play();
 extern void Music_Stop();
 extern void Sound_PlayPhraseOn();
 extern s32 func_8001E968();
-extern s32 func_8001F378(void *ptr);
+extern s32 Heap_Free(void *ptr);
 extern void s_comb_8008C29C();
-extern void s_hp_8008836C(s32 mark);
+extern void Ranking_Run(s32 mark);
 extern s32 s_hp_8008A054();
 s32 func_8008918C(TmRecord *list, s32 grade, s32 made, u32 time);
 
@@ -1368,14 +1368,14 @@ s32 func_8008918C(TmRecord *list, s32 grade, s32 made, u32 time);
 /* The contest is over: put it in the ranking and let the player write the name, or
    show the ranking; then the menu, whose choice is returned */
 s32 func_80088FE0(s32 grade, s32 made, s32 missed, s32 time) {
-    TmRecord *list = (TmRecord *)D_80057F88;
+    TmRecord *list = (TmRecord *)g_ParkRecords;
     s32 rank = func_8008918C(list, grade, made, time);
     void *pictures;
     TmRecord *e;
     s32 i, ret;
 
     if (rank >= 0) {
-        D_80047D14 = 1;
+        g_SaveNeeded = 1;
         for (i = 2; i > rank; i--) {
             list[i] = list[i - 1];
         }
@@ -1391,14 +1391,14 @@ s32 func_80088FE0(s32 grade, s32 made, s32 missed, s32 time) {
         Music_Play(0x12, 2);
         Sound_PlayPhraseOn(0x20000, 0x19);
         s_comb_8008C29C(pictures, e, rank);
-        func_8001F378(pictures);
+        Heap_Free(pictures);
     } else {
         Music_Play(0x12, 2);
-        s_hp_8008836C(-1);
+        Ranking_Run(-1);
     }
-    if (grade == 0 && !(g_Setup->unk38 & 0x20)) { /* the best grade for the first time */
-        g_Setup->unk38 |= 0x20;
-        D_80047D14 = 1;
+    if (grade == 0 && !(g_Setup->ridersOpen & 0x20)) { /* the best grade for the first time */
+        g_Setup->ridersOpen |= 0x20;
+        g_SaveNeeded = 1;
     }
     ret = s_hp_8008A054(rank, grade, made, missed, time);
     Music_Stop();
@@ -1441,7 +1441,7 @@ extern TexCell D_800938A4;     /* the mark */
 extern RECT D_800938B0;        /* letters */
 extern char D_800938B8[];      /* the words at its ends */
 extern char D_800938C0[];
-extern void *func_80012C30();
+extern void *Draw_Text();
 
 #ifdef NON_MATCHING
 /* The bar of the grade, filled up to fill (0 to 255), moved right by x */
@@ -1456,9 +1456,9 @@ void *func_8008A6E0(u_long *ot, void *p, s32 x, s32 fill) {
 
 #define BAR_X(t) (b.x0 + (b.x1 - b.x0) * (t) / 287 + x)
 #define BAR_Y(t) (b.y0 + (b.y1 - b.y0) * (t) / 287)
-    p = func_80012950(ot, p, BAR_X(fill + 0x20) - ((s16)mark.w / 2 + 6), BAR_Y(fill + 0x20) - ((s16)mark.h + 2),
+    p = Draw_Sprite(ot, p, BAR_X(fill + 0x20) - ((s16)mark.w / 2 + 6), BAR_Y(fill + 0x20) - ((s16)mark.h + 2),
                       &mark, 0x80);
-    f3 = func_80012B6C(ot, p, mark.tpage);
+    f3 = Draw_TexturePage(ot, p, mark.tpage);
     setlen(f3, 4);
     setcode(f3, 0x20);
     f3->r0 = 0xC0;
@@ -1510,8 +1510,8 @@ void *func_8008A6E0(u_long *ot, void *p, s32 x, s32 fill) {
     f4->x3 = b.x1 + x - 0xC;
     f4->y3 = b.y1 - 5;
     addPrim(ot, f4);
-    p = func_80012C30(ot, f4 + 1, &font, 0x7330, x + 0xA0, 0x72, D_800938B8, &rgb, 0);
-    return func_80012C30(ot, p, &font, 0x7330, x + 0x30, 0xD2, D_800938C0, &rgb, 0);
+    p = Draw_Text(ot, f4 + 1, &font, 0x7330, x + 0xA0, 0x72, D_800938B8, &rgb, 0);
+    return Draw_Text(ot, p, &font, 0x7330, x + 0x30, 0xD2, D_800938C0, &rgb, 0);
 #undef BAR_X
 #undef BAR_Y
 }
@@ -1519,7 +1519,7 @@ void *func_8008A6E0(u_long *ot, void *p, s32 x, s32 fill) {
 INCLUDE_ASM(OVL_ASM_DIR, func_8008A6E0);
 #endif
 
-#include "ovl/shared/s_comb_8008B9DC.c"
+#include "ovl/shared/Records_DrawArrows.c"
 
 #include "ovl/shared/s_comb_800910E0.c"
 

@@ -632,9 +632,9 @@ void ovr_GsSortObject3(CPU *c) /* object handler, ordering table, shift */
     }
 }
 
-void ovr_func_8002EE40(CPU *c) { lib(ovr_SetGeomScreen, ARG(0), 0, 0); }         /* GsSetProjection */
-void ovr_func_8002F688(CPU *c) { lib(ovr_DrawOTag, MEM_LW(ARG(0) + 16), 0, 0); } /* GsDrawOt */
-void ovr_func_8002F750(CPU *c) { MEM_SW(GS_WORK, ARG(0)); }                      /* GsSetWorkBase */
+void ovr_GsSetProjection(CPU *c) { lib(ovr_SetGeomScreen, ARG(0), 0, 0); }
+void ovr_GsDrawOt(CPU *c) { lib(ovr_DrawOTag, MEM_LW(ARG(0) + 16), 0, 0); }
+void ovr_GsSetWorkBase(CPU *c) { MEM_SW(GS_WORK, ARG(0)); }
 
 /* ---- reading a model face by face ---------------------------------------- */
 enum { TMD_VERTS = 0x80054C0Cu, TMD_NORMS = 0x80054C10u, TMD_FACE = 0x80054C14u, TMD_COUNT = 0x80054C18u };

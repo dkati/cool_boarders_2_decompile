@@ -1,0 +1,315 @@
+/* Going from one part of the game to the next: each function clears the state, names the
+   program to run (state->mode) and loads its files. Part of src/game.c. */
+
+void State_Clear(s32 *arg0) {
+    s32 i;
+
+    for (i = 15; i >= 0; i--) {
+        arg0[i] = 0;
+    }
+}
+
+s32 State_GoInit(GameState *state, s32 arg1) {
+    s32 i;
+
+    for (i = 15; i >= 0; i--) {
+        ((s32 *)state)[i] = 0;
+    }
+    state->mode = 0;
+    state->unk4 = 0;
+    if (arg1 != 0) {
+        state->unk8 = -1;
+    } else {
+        state->unk8 = 0;
+    }
+    return 3;
+}
+
+s32 State_GoMainMenu(GameState *state, s16 arg1) {
+    s32 i;
+
+    for (i = 15; i >= 0; i--) {
+        ((s32 *)state)[i] = 0;
+    }
+    state->mode = 1;
+    File_Read(0x5B, 0, NULL, 0x104);
+    File_Read(0x5C, 0, &state->unk8, 1);
+    File_Read(0x13, 0, &state->unkC[0], 1);
+    File_Read(0x14, 0, &state->unkC[1], 1);
+    state->unkC[2] = arg1;
+    File_Read(0x17, 0, &state->unkC[3], 1);
+    File_Read(0x18, 0, &state->unkC[4], 1);
+    return 6;
+}
+
+/* Init game mode 2: load the mode's files and the course for g_SetupMode/g_SetupCourse */
+s32 State_GoRaceMenu(GameState *state, s16 arg1) {
+    FileIds10 ids = D_80010C58;
+    s32 i;
+    s32 id;
+    s32 *mode;
+
+    for (i = 15; i >= 0; i--) {
+        ((s32 *)state)[i] = 0;
+    }
+    state->mode = 2;
+    mode = &g_SetupMode;
+    state->unk4 = 0x4000;
+    if (*mode == 0) {
+        g_SetupCourse = g_SetupStage;
+    }
+    File_Read(0x5D, 0, NULL, 0x104);
+    id = 0x5E;
+    if (g_SetupExtraClothes != 0 && *mode != 0) {
+        id = 0x5F;
+    }
+    File_Read(id, 0, &state->unk8, 1);
+    switch (g_SetupMode) {
+        case 0:
+            File_Read(ids.v[g_SetupCourse], 0, &state->unkC[0], 1);
+            break;
+        case 2:
+        case 3:
+        case 4:
+            File_Read(0x60, 0, &state->unkC[0], 1);
+            break;
+        case 7:
+            File_Read(0x62, 0, &state->unkC[0], 1);
+            break;
+        case 8:
+            File_Read(0x63, 0, &state->unkC[0], 1);
+            break;
+        case 5:
+            File_Read(0x61, 0, &state->unkC[0], 1);
+            break;
+    }
+    state->unkC[1] = arg1;
+    return 6;
+}
+
+/* Init game mode 13: load its files, picked by g_SetupBlock[0] and the 3 choices */
+s32 State_GoEnding(GameState *state, s16 *choice) {
+    FileIds8 a = D_80010C94;
+    FileIds8 b = D_80010CA4;
+    FileIds8 c = D_80010CB4;
+    FileIds8 d = D_80010CC4;
+    s32 i;
+
+    for (i = 15; i >= 0; i--) {
+        ((s32 *)state)[i] = 0;
+    }
+    state->mode = 13;
+    File_Read(0x6E, 0, NULL, 0x104);
+    File_Read(0x6F, 0, &state->unk8, 1);
+    File_Read(a.v[g_SetupBlock.sel[0].v[0]], 0, &state->unkC[0], 1);
+    File_Read(b.v[choice[0]], 0, &state->unkC[1], 1);
+    File_Read(c.v[choice[1]], 0, &state->unkC[2], 1);
+    File_Read(d.v[choice[2]], 0, &state->unkC[3], 1);
+    File_Read(0x3E, 0, &state->unkC[4], 1);
+    File_Read(0x3F, 0, &state->unkC[5], 1);
+    return 6;
+}
+
+s32 State_GoBoardEditor(GameState *state) {
+    s32 i;
+
+    for (i = 15; i >= 0; i--) {
+        ((s32 *)state)[i] = 0;
+    }
+    state->mode = 3;
+    state->unk4 = 0;
+    File_Read(0x56, 0, &state->unk8, 1);
+    return 3;
+}
+
+/* (arg1 is passed on to State_SetUpRace unchanged) */
+s32 State_GoRace(GameState *state, s32 arg1) {
+    s32 i;
+
+    if (g_SetupMode == 6) {
+        g_SetupBlock.sel[0].v[0] = 0;
+        D_800570CA = 0;
+        D_800570CC = 0;
+        D_800570CE = 0;
+        D_800570D0 = 0;
+    }
+    for (i = 15; i >= 0; i--) {
+        ((s32 *)state)[i] = 0;
+    }
+    return State_SetUpRace(state, arg1);
+}
+
+/* GameSetup, RiderRec and g_Setup are in include/game.h */
+
+extern s16 D_80010D3C[];   /* 10 values: course setting per stage */
+extern s16 D_80010CD4[];   /* points per result; D_80010CD6 = D_80010CD4 + 1: rank thresholds */
+extern s16 D_80047D20[][10];
+extern void func_8001CC14();
+extern void func_8001D0EC();
+extern void func_8001D5C8();
+extern s32 func_8001D8B4();
+extern s16 func_8001D968();
+
+typedef struct {
+    s16 v[10];
+} S16x10;
+
+#ifdef NON_MATCHING
+/* NON_MATCHING: works like the original (used by the PC build) but not yet
+   checked byte for byte: its switch needs a jump table in game.c's .rodata,
+   and the data between that and State_GoRaceMenu's table (0x80010C94-0x80010D54:
+   file id tables, demo file names, D_80010D3C) would have to move into C first. */
+/* Set up the next race or event for the current game mode (g_SetupMode): load
+   its files, pick the overlay to run next, then work out the competition
+   standing (points so far, points needed, rank reached) */
+s32 State_SetUpRace(GameState *state, s32 arg1) {
+    S16x10 tbl;
+    GameSetup *g;
+    RiderRec *rec;
+    s32 ret;
+    s32 two;
+    s32 i;
+    s32 k;
+    s32 sum;
+    s32 left;
+    s16 v;
+
+    tbl = *(S16x10 *)D_80010D3C;
+    ret = 6;
+    g = g_Setup;
+    state->unk4 = 4;
+    two = g_SetupHardMode != 0;
+    switch (g->mode) {
+        case 0:
+            g->unk54 = 0;
+            rec = (RiderRec *)D_80057124;
+            for (i = 0; i < 8; i++, rec++) {
+                rec->unk0 = g->sel[0].v[1];
+                for (k = 0; k < 2; k++) {
+                    rec->unk2[k] = -1;
+                    rec->name[k][0][0] = 0;
+                    rec->name[k][1][0] = 0;
+                    rec->unk8E = 0;
+                    rec->unk90 = 0;
+                }
+                if (g->stage == 0) {
+                    g->place = 7;
+                    for (k = 9; k >= 0; k--) {
+                        rec->unk94[k] = -1;
+                    }
+                }
+            }
+            v = tbl.v[g->stage] + 10;
+            if (g->stage == 1) {
+                g->course = 16;
+            } else if (g->stage == 6) {
+                g->course = 17;
+            } else {
+                g->course = v;
+            }
+            ret = 7;
+            func_8001CC14(state, g, g->stage, arg1);
+            g->course = v;
+            state->mode = 5;
+            state->unk4 = 0x6BA70;
+            break;
+        case 1:
+            ret = 7;
+            g->course = g->stage;
+            func_8001CC14(state, g, g->stage, arg1);
+            state->mode = 6;
+            state->unk4 = 0x5CA70;
+            break;
+        case 5:
+            func_8001D5C8(state, g, g->course);
+            state->mode = 9;
+            state->unk4 = 0x4000;
+            break;
+        case 6:
+            func_8001D5C8(state, g, g->course);
+            state->mode = 10;
+            state->unk4 = 0x4000;
+            break;
+        case 7:
+            func_8001D5C8(state, g, g->course);
+            state->mode = 11;
+            state->unk4 = 0xBE00;
+            break;
+        case 8:
+            func_8001D5C8(state, g, g->course);
+            state->mode = 12;
+            state->unk4 = 0x4000;
+            break;
+        case 4:
+            state->unkC[8] = 0;
+            func_8001D0EC(state, g);
+            if (g_LinkState == 1 || g_LinkState == 2) {
+                state->mode = 8;
+            } else {
+                g->mode = 2;
+                state->mode = 7;
+            }
+            state->unk4 = 0x4000;
+            break;
+        case 3:
+            state->unkC[8] = 0;
+            func_8001D0EC(state, g);
+            state->mode = 4;
+            state->unk4 = 0xBE00;
+            break;
+        default:
+            state->unk4 = 0x4000;
+            state->mode = 7;
+            state->unkC[8] = arg1;
+            v = func_8001D8B4(0x801F1E00 - state->unk4);
+            switch (arg1) {
+                case 1:
+                    g->sel[0] = g->sel[1];
+                    g->course = v;
+                    break;
+                case 2:
+                    state->unkC[8] = ~func_8001D968(state);
+                    g->sel[1] = g->sel[0];
+                    break;
+            }
+            func_8001D0EC(state, g);
+            break;
+    }
+    if (state->mode != 8) {
+        Link_Close();
+    }
+    if ((u32)g->mode < 2) {
+        sum = 0;
+        rec = &g->rec[g->sel[0].v[0]];
+        for (i = 0; i < g->stage; i++) {
+            if (rec->unk94[i] >= 0) {
+                sum += D_80010CD4[rec->unk94[i]];
+            }
+        }
+        left = D_80047D20[two][g->stage];
+        D_80058090[0] = g->stage;
+        D_80058090[3] = sum;
+        D_80058090[2] = left;
+        left -= sum;
+        D_80058090[4] = g->place;
+        for (i = 0; i < 7; i++) {
+            if (D_80010CD4[i + 1] < left) {
+                left = i;
+                break;
+            }
+        }
+        if (i >= 7) {
+            left = -1;
+        }
+        D_80058090[5] = left;
+        if (g->mode == 0) {
+            D_80058090[1] = 0;
+        } else {
+            D_80058090[1] = 1;
+        }
+    }
+    return ret;
+}
+#else
+INCLUDE_ASM("asm/nonmatchings/game", State_SetUpRace);
+#endif

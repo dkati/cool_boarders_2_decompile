@@ -20,7 +20,7 @@ static void _movie_volume(s32 volume) {
     CdMix(v);
 }
 
-extern u32 func_8001B320();
+extern u32 Pad_Read();
 
 /* Play a movie (30 pictures a second) up to picture `frames`; start, cross, circle or triangle
    end it. The original streams it from the CD and decodes it with the PS1's MDEC chip
@@ -60,7 +60,7 @@ void Movie_Play(S80068230_F *file, s32 frames) {
         }
         PutDispEnv(&disp);
         SetDispMask(1);
-        if (func_8001B320(0, 0) & 0x870) {
+        if (Pad_Read(0, 0) & 0x870) {
             break;
         }
     }

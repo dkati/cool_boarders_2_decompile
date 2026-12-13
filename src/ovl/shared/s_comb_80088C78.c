@@ -8,10 +8,10 @@ extern s16 sd_comb_8009FF48;
 extern u8 sd_comb_8009FF44[];
 extern u8 sd_comb_8009FF4C[];
 extern u8 sd_comb_8009FF54[];
-extern void *func_80012950();
-extern void *func_800129E8();
-extern void *func_80012B6C();
-extern void *func_80012C30();
+extern void *Draw_Sprite();
+extern void *Draw_SpriteRgb();
+extern void *Draw_TexturePage();
+extern void *Draw_Text();
 extern void *func_80012EA0();
 extern void *func_800130F0();
 extern void *s_comb_80089310(u_long *ot, void *p, s32 x, s32 y, s32 t);
@@ -42,33 +42,33 @@ void *s_comb_80088C78(u_long *ot, void *p, s32 x, s32 y, s32 rank, s16 *e, s32 w
     *(S80088C78_C *)rgb = *(S80088C78_C *)sd_comb_80099A04;
     nm = names + who * 10;
     p = func_80012EA0(ot, p, sd_comb_8009FF4C, 0x733E, x + 0x1C, y, rank + 1, rgb + 4);
-    p = func_80012950(ot, p, x - (*(s16 *)(nm + 2) / 2 - 0x48), y, nm, 0x80);
-    p = func_80012B6C(ot, p, *(u16 *)(nm + 8));
+    p = Draw_Sprite(ot, p, x - (*(s16 *)(nm + 2) / 2 - 0x48), y, nm, 0x80);
+    p = Draw_TexturePage(ot, p, *(u16 *)(nm + 8));
     k = (s16)(e[0] % 4);
-    p = func_80012C30(ot, p, sd_comb_8009FF44, 0x733E, x + 0x70 + (k == 3 ? sd_comb_8009FF48 / 2 : 0), y,
+    p = Draw_Text(ot, p, sd_comb_8009FF44, 0x733E, x + 0x70 + (k == 3 ? sd_comb_8009FF48 / 2 : 0), y,
                       nums[k], sd_comb_8009FF54, 0);
-    p = func_80012950(ot, p, x + 0x64, y, kinds + (e[0] / 4) * 10, 0x80);
-    p = func_80012B6C(ot, p, *(u16 *)(kinds + (e[0] / 4) * 10 + 8));
+    p = Draw_Sprite(ot, p, x + 0x64, y, kinds + (e[0] / 4) * 10, 0x80);
+    p = Draw_TexturePage(ot, p, *(u16 *)(kinds + (e[0] / 4) * 10 + 8));
     if (tw == 0) {
         if (e[1] >= 0) {
             p = func_800130F0(ot, p, sd_comb_8009FF4C, 0x733E, x + 0x99, y, e[1], 4, 0);
         } else {
-            p = func_80012C30(ot, p, sd_comb_8009FF44, 0x733E, x + 0xA1, y, sd_comb_80099A00, sd_comb_8009FF54, 0);
+            p = Draw_Text(ot, p, sd_comb_8009FF44, 0x733E, x + 0xA1, y, sd_comb_80099A00, sd_comb_8009FF54, 0);
         }
-        p = func_80012B6C(ot, func_800129E8(ot, p, x + 0xB9, y, pts, rgb, 0), *(u16 *)(pts + 8));
+        p = Draw_TexturePage(ot, Draw_SpriteRgb(ot, p, x + 0xB9, y, pts, rgb, 0), *(u16 *)(pts + 8));
         if (e[2] >= 0) {
             p = func_800130F0(ot, p, sd_comb_8009FF4C, 0x733E, x + 0xCC, y, e[2], 4, 0);
         } else {
-            p = func_80012C30(ot, p, sd_comb_8009FF44, 0x733E, x + 0xD4, y, sd_comb_80099A00, sd_comb_8009FF54, 0);
+            p = Draw_Text(ot, p, sd_comb_8009FF44, 0x733E, x + 0xD4, y, sd_comb_80099A00, sd_comb_8009FF54, 0);
         }
-        p = func_80012B6C(ot, func_800129E8(ot, p, x + 0xEC, y, pts, rgb, 0), *(u16 *)(pts + 8));
+        p = Draw_TexturePage(ot, Draw_SpriteRgb(ot, p, x + 0xEC, y, pts, rgb, 0), *(u16 *)(pts + 8));
     }
     if (e[1] >= 0 && e[2] >= 0) {
         p = func_800130F0(ot, p, sd_comb_8009FF4C, 0x733E, x - (tw - 0xFF), y, e[1] + e[2], 4, 0);
     } else {
-        p = func_80012C30(ot, p, sd_comb_8009FF44, 0x733E, x - (tw - 0x107), y, sd_comb_80099A00, sd_comb_8009FF54, 0);
+        p = Draw_Text(ot, p, sd_comb_8009FF44, 0x733E, x - (tw - 0x107), y, sd_comb_80099A00, sd_comb_8009FF54, 0);
     }
-    p = func_80012B6C(ot, func_800129E8(ot, p, x - (tw - 0x11F), y, pts, rgb, 0), *(u16 *)(pts + 8));
+    p = Draw_TexturePage(ot, Draw_SpriteRgb(ot, p, x - (tw - 0x11F), y, pts, rgb, 0), *(u16 *)(pts + 8));
     if (tw > 0) {
         p = s_comb_80089310(ot, p, x - (tw - 0x150), y, e[0x47]);
     }

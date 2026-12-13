@@ -14,7 +14,7 @@ typedef struct {
     u8 pad88[0x94];
     s32 back;     /* 0x11C */
 } S80060940;
-extern void func_8002EE40();
+extern void GsSetProjection();
 #ifdef OVL_VS
 extern s32 D_800A3234; /* 1: the screen is not split */
 #define VIEW_FAR 0x190
@@ -54,7 +54,7 @@ void s_comb_80060940(u8 *r, u32 view) {
         c->super = NULL;
     }
     if (player) {
-        func_8002EE40(c->proj);
+        GsSetProjection(c->proj);
     }
     if (view == 5 || view == 2) {
         c->unk2C = 0;

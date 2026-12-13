@@ -61,10 +61,10 @@ extern s32 D_800640A8;         /* the longest frame */
 extern EndLight D_800640AC[3];
 extern EndLight D_800640E0[3];
 extern s32 D_800630EC[];
-extern u16 D_80047D10;         /* save to the memory card without asking */
-extern u16 sd_main_sel_8007CDA6, sd_main_sel_8007CDA8, sd_main_sel_8007CDAA;
-extern u16 sd_main_sel_8007CDAC, sd_main_sel_8007CDAE, sd_main_sel_8007CDB0;
-extern u32 sd_main_sel_8007AE2C, sd_main_sel_8007AE34;
+extern u16 g_AutoSave;         /* save to the memory card without asking */
+extern u16 g_Pad1Held, g_Pad2Held, g_Pad1Repeated;
+extern u16 g_Pad2Repeated, g_Pad1Pressed, g_Pad2Pressed;
+extern u32 g_PadsPressed, g_PadsHeld;
 extern void Sound_LoadFromMemory();   /* sound: load */
 extern void Sound_PlayEffectOn();   /* sound: play */
 extern void Sound_SetVoiceVolume();   /* sound: volume */
@@ -73,12 +73,12 @@ extern void Music_SeekTune();   /* music: find */
 extern void Music_Play();   /* music: play */
 extern void Music_Stop();   /* music: stop */
 extern s32 func_80018808(void); /* save */
-extern s32 func_8001F378(void *ptr);
-extern void *func_8001F1A0();
-extern void func_80012770();
-extern void func_8002EE40();   /* SetGeomScreen */
-extern void func_8002F688();
-extern void func_8002F750();
+extern s32 Heap_Free(void *ptr);
+extern void *Heap_Alloc();
+extern void Screen_SetSize();
+extern void GsSetProjection();   /* SetGeomScreen */
+extern void GsDrawOt();
+extern void GsSetWorkBase();
 extern void func_80032908();   /* GsSortObject4 */
 extern s32 GetGraphType();
 extern MATRIX *TransMatrix();
@@ -99,13 +99,13 @@ extern void GsSetLightMode();
 extern void GsSetRefView2L();
 extern void GsSetFlatLight();
 extern void GsSetAmbient();
-void s_main_sel_8005BE14(void);
-void s_main_sel_8005D7D0(u32 *tim);
+void Menu_ReadPads(void);
+void Menu_LoadTim(u32 *tim);
 struct S80069814;
-void s_main_sel_80069814(struct S80069814 *lights, s16 n);
+void Menu_SetLights(struct S80069814 *lights, s16 n);
 void s_main_sel_80074D10();
 void *s_comb_8009711C();
-void s_mode_sel_800681B0(s32 i);
+void Movie_PlayNumber(s32 i);
 void s_comb_80078D80(u8 r, u8 g, u8 b, s32 a, s32 el);
 void s_comb_80078FAC();
 void *s_tm_80087A08(u_long *ot, void *p, char *text, u16 x, u16 y);
@@ -146,28 +146,28 @@ s32 ovl_ending_entry(GameState *state) {
     s32 i, j;
 
     Sound_LoadFromMemory(state->unkC[4], 0x29, state->unkC[5], 0x2A);
-    func_8001F378((void *)state->unkC[4]);
-    func_8001F378((void *)state->unkC[5]);
+    Heap_Free((void *)state->unkC[4]);
+    Heap_Free((void *)state->unkC[5]);
     func_8005B158(ot);
     scene = func_8005C7BC((u32 *)state->unk8);
     for (i = 0; i < 3; i++) {
         func_8005CCA8(&rider[i], (u32 *)state->unkC[1 + i]);
     }
     pictures = (u32 *)state->unkC[0];
-    s_main_sel_8005D7D0((u32 *)_file_part(pictures, 1 + g_Setup->sel[0].v[2] * 2));
-    s_main_sel_8005D7D0((u32 *)_file_part(pictures, 2 + g_Setup->sel[0].v[3] * 2));
+    Menu_LoadTim((u32 *)_file_part(pictures, 1 + g_Setup->sel[0].v[2] * 2));
+    Menu_LoadTim((u32 *)_file_part(pictures, 2 + g_Setup->sel[0].v[3] * 2));
     func_8005B644();
-    if (g_Setup->unk58 < 3) {
+    if (g_Setup->place < 3) {
         func_8005B780(ot, scene, rider);
     }
-    s_mode_sel_800681B0(2);
-    if (g_Setup->unk58 < 3) {
+    Movie_PlayNumber(2);
+    if (g_Setup->place < 3) {
         func_8005CECC(ot);
     }
     /* the competition is over: a new one starts from nothing */
     g_Setup->stage = 0;
     g_Setup->unk54 = 0;
-    g_Setup->unk58 = 0;
+    g_Setup->place = 0;
     for (i = 0; i < 8; i++) {
         RiderRec *r = &g_Setup->rec[i];
 
@@ -182,7 +182,7 @@ s32 ovl_ending_entry(GameState *state) {
             r->unk94[j] = -1;
         }
     }
-    func_8001C130(state, 1);
+    State_GoMainMenu(state, 1);
     return 3;
 }
 #else
@@ -201,7 +201,7 @@ void func_8005AEDC(ShGsOT *ot, s32 white) {
     s32 c = white ? 0xFF : 0;
     s32 t;
 
-    s_main_sel_8005BE14();
+    Menu_ReadPads();
     if (D_80064094 != 0) {
         FntFlush(-1);
     }
@@ -209,21 +209,21 @@ void func_8005AEDC(ShGsOT *ot, s32 white) {
     t = VSync(D_80064090);
     GsSwapDispBuff();
     GsSortClear(c, c, c, &ot[buf]);
-    func_8002F688(&ot[buf]);
+    GsDrawOt(&ot[buf]);
     buf = GsGetActiveBuff();
     GsClearOt(0, 0, &ot[buf]);
-    func_8002F750(D_80064088[buf]);
-    if (sd_main_sel_8007CDB0 & 0x100) {
+    GsSetWorkBase(D_80064088[buf]);
+    if (g_Pad2Pressed & 0x100) {
         D_80064094 = (D_80064094 + 1) % 2;
     }
-    if (sd_main_sel_8007CDB0 & 0x800) {
+    if (g_Pad2Pressed & 0x800) {
         D_800640A8 = 0;
     }
-    if (sd_main_sel_8007CDA8 & 4) {
-        if ((sd_main_sel_8007CDB0 & 0x1000) && ++D_80064090 >= 31) {
+    if (g_Pad2Held & 4) {
+        if ((g_Pad2Pressed & 0x1000) && ++D_80064090 >= 31) {
             D_80064090 = 30;
         }
-        if ((sd_main_sel_8007CDB0 & 0x4000) && --D_80064090 < 0) {
+        if ((g_Pad2Pressed & 0x4000) && --D_80064090 < 0) {
             D_80064090 = 0;
         }
     }
@@ -248,11 +248,11 @@ void func_8005B158(ShGsOT *ot) {
     };
     s32 i;
 
-    func_80012770(0x140, 0xF0);
-    func_8002EE40(0x200);
+    Screen_SetSize(0x140, 0xF0);
+    GsSetProjection(0x200);
     GsInitCoordinate2(0, &D_80075198);
     for (i = 0; i < 2; i++) {
-        D_80064080[i] = func_8001F1A0(0x4180);
+        D_80064080[i] = Heap_Alloc(0x4180);
         ot[i].length = 12;
         ot[i].org = D_80064080[i];
         ot[i].offset = 0;
@@ -261,35 +261,35 @@ void func_8005B158(ShGsOT *ot) {
     }
     i = GsGetActiveBuff();
     GsClearOt(0, 0, &ot[i]);
-    D_80064088[0] = func_8001F1A0(0x1D4C0);
-    D_80064088[1] = func_8001F1A0(0x1D4C0);
-    func_8002F750(D_80064088[i]);
+    D_80064088[0] = Heap_Alloc(0x1D4C0);
+    D_80064088[1] = Heap_Alloc(0x1D4C0);
+    GsSetWorkBase(D_80064088[i]);
     D_80064090 = 3;
     D_80064094 = 0;
     GsSetLightMode(0);
     for (i = 0; i < 3; i++) {
         D_800640AC[i] = light[i];
     }
-    s_main_sel_80069814((struct S80069814 *)D_800640AC, 4);
-    sd_main_sel_8007AE2C = 0;
-    sd_main_sel_8007AE34 = 0;
+    Menu_SetLights((struct S80069814 *)D_800640AC, 4);
+    g_PadsPressed = 0;
+    g_PadsHeld = 0;
     D_800640A8 = 0;
-    sd_main_sel_8007CDAE = 0;
-    sd_main_sel_8007CDA6 = 0;
-    sd_main_sel_8007CDB0 = 0;
-    sd_main_sel_8007CDA8 = 0;
-    sd_main_sel_8007CDAA = 0;
-    sd_main_sel_8007CDAC = 0;
+    g_Pad1Pressed = 0;
+    g_Pad1Held = 0;
+    g_Pad2Pressed = 0;
+    g_Pad2Held = 0;
+    g_Pad1Repeated = 0;
+    g_Pad2Repeated = 0;
 }
 #else
 INCLUDE_ASM(OVL_ASM_DIR, func_8005B158);
 #endif
 
-#include "ovl/shared/s_main_sel_8005BE14.c"
+#include "ovl/shared/Menu_ReadPads.c"
 
-#include "ovl/shared/s_main_sel_80069814.c"
+#include "ovl/shared/Menu_SetLights.c"
 
-#include "ovl/shared/s_main_sel_8005D7D0.c"
+#include "ovl/shared/Menu_LoadTim.c"
 
 #ifdef NON_MATCHING
 /* The winner's clothes have three colours below each other in the picture: turn them
@@ -354,14 +354,14 @@ static void _camera(s32 *at, const VECTOR *pos, s32 x, s32 y, s32 z) {
 }
 
 static s32 _skip(void) {
-    return (sd_main_sel_8007CDAE & 0x800) != 0;
+    return (g_Pad1Pressed & 0x800) != 0;
 }
 #endif
 
 #ifdef NON_MATCHING
 /* The award scene; start ends it */
 void func_8005B780(ShGsOT *ot, EndPiece *scene, EndRider *rider) {
-    const VECTOR *winner = &D_80062F1C[g_Setup->unk58];
+    const VECTOR *winner = &D_80062F1C[g_Setup->place];
     s32 who = g_Setup->sel[0].v[0];
     struct { u32 tag, code[2]; } list_area[2], full_area[2]; /* DR_AREA */
     s16 move[3] = {0, 0, 0};
@@ -410,7 +410,7 @@ void func_8005B780(ShGsOT *ot, EndPiece *scene, EndRider *rider) {
     for (t = 0; !skip; t++) {
         _award_scene(ot, scene, rider, &view, at, move, 0);
         if (t <= 0x40) {
-            D_80058ACC = func_8005F894(&ot[GsGetActiveBuff()], D_80058ACC, 0xFF - t * 4, 1);
+            g_NextPrim = func_8005F894(&ot[GsGetActiveBuff()], g_NextPrim, 0xFF - t * 4, 1);
         }
         func_8005AEDC(ot, 1);
         if (t == 0x37) {
@@ -437,7 +437,7 @@ void func_8005B780(ShGsOT *ot, EndPiece *scene, EndRider *rider) {
         _award_scene(ot, scene, rider, &view, at, move, 1);
         func_8005AEDC(ot, 1);
         if (++t == 50) {
-            Sound_PlayPhraseOn(0x10000, g_Setup->unk58 + 4);
+            Sound_PlayPhraseOn(0x10000, g_Setup->place + 4);
         }
         if (t >= 61) {
             break;
@@ -498,12 +498,12 @@ void func_8005B780(ShGsOT *ot, EndPiece *scene, EndRider *rider) {
         buf = GsGetActiveBuff();
         o = &ot[buf];
         if (t >= 861) {
-            D_80058ACC = func_8005F894(o, D_80058ACC, (t - 860) * 5, 2);
+            g_NextPrim = func_8005F894(o, g_NextPrim, (t - 860) * 5, 2);
         }
-        D_80058ACC = func_8005D8D4(o, D_80058ACC);
+        g_NextPrim = func_8005D8D4(o, g_NextPrim);
         addPrim(&o->org[3], &full_area[buf]);
         y = scroll / 100 + 0xD0;
-        D_80058ACC = func_8005DB70(o, D_80058ACC, 0, y);
+        g_NextPrim = func_8005DB70(o, g_NextPrim, 0, y);
         addPrim(&o->org[3], &list_area[buf]);
         if (y >= -0x1C8) {
             scroll -= 0x53;
@@ -524,7 +524,7 @@ void func_8005B780(ShGsOT *ot, EndPiece *scene, EndRider *rider) {
         } else {
             break;
         }
-        skip = _skip() || ((sd_main_sel_8007CDA6 & 0x100) && (sd_main_sel_8007CDA6 & 0x800));
+        skip = _skip() || ((g_Pad1Held & 0x100) && (g_Pad1Held & 0x800));
     }
     Music_Stop();
     Sound_SetVoiceVolume(0x100000, 0);
@@ -549,9 +549,9 @@ EndPiece *func_8005C7BC(u32 *file) {
 
     D_80075190 = head[0];
     GsMapModelingData(tmd);
-    coord = func_8001F1A0(D_80075190 * sizeof(EndCoord));
+    coord = Heap_Alloc(D_80075190 * sizeof(EndCoord));
     for (k = 0; k < 6; k++) {
-        obj[k] = func_8001F1A0(D_80075190 * sizeof(EndObj));
+        obj[k] = Heap_Alloc(D_80075190 * sizeof(EndObj));
     }
     for (i = 0; i < D_80075190; i++) {
         EndPiece *e = &scene[i];
@@ -629,46 +629,46 @@ static void _prize(ShGsOT *ot, s32 what, char *below) {
     u_long *org = (u_long *)&ot[GsGetActiveBuff()].org[1];
 
     if (what != 2) {
-        D_80058ACC = s_tm_80087A08(org, D_80058ACC, D_80062F7C, 0x3C, 0x60);
-        D_80058ACC = s_tm_80087A08(org, D_80058ACC, D_80062F90, 0x3C, 0x70);
-        D_80058ACC = s_tm_80087A08(org, D_80058ACC, D_80062F70[what], 0x44, 0x88);
-        D_80058ACC = func_8005FCF0(org, D_80058ACC, what, 0xA4, 0x86);
+        g_NextPrim = s_tm_80087A08(org, g_NextPrim, D_80062F7C, 0x3C, 0x60);
+        g_NextPrim = s_tm_80087A08(org, g_NextPrim, D_80062F90, 0x3C, 0x70);
+        g_NextPrim = s_tm_80087A08(org, g_NextPrim, D_80062F70[what], 0x44, 0x88);
+        g_NextPrim = func_8005FCF0(org, g_NextPrim, what, 0xA4, 0x86);
     }
     if (below != NULL) {
-        D_80058ACC = s_tm_80087A08(org, D_80058ACC, below, 0x74, 0xD0);
+        g_NextPrim = s_tm_80087A08(org, g_NextPrim, below, 0x74, 0xD0);
     }
     func_8005AEDC(ot, 0);
 }
 #endif
 
 #ifdef NON_MATCHING
-/* What the place has won: 0 after the hard mode (unk26) the next one (unk3E), 1 the
-   hard mode (unk3C) and all courses, 2 nothing new to show, only to save */
+/* What the place has won: 0 (after mirror mode) hard mode, 1 mirror mode and all
+   courses, 2 nothing new to show, only to save */
 void func_8005CECC(ShGsOT *ot) {
     s32 what = 0;
     s32 i;
 
-    if (g_Setup->unk58 == 0) {
-        if (g_Setup->unk26 != 0) {
-            g_Setup->unk38 |= 0x10;
-        } else if (g_Setup->unk3E != 0 && !(g_Setup->unk38 & 0x40)) {
-            g_Setup->unk38 |= 0x40;
+    if (g_Setup->place == 0) {
+        if (g_Setup->mirrorMode != 0) {
+            g_Setup->ridersOpen |= 0x10;
+        } else if (g_Setup->hardWon != 0 && !(g_Setup->ridersOpen & 0x40)) {
+            g_Setup->ridersOpen |= 0x40;
             what = 3;
         }
     }
-    if (g_Setup->unk58 < 3) {
-        if (g_Setup->unk26 != 0) {
-            if (g_Setup->unk3E == 0) {
-                g_Setup->unk3E = 1;
-                g_Setup->unk36 = 10;
+    if (g_Setup->place < 3) {
+        if (g_Setup->mirrorMode != 0) {
+            if (g_Setup->hardWon == 0) {
+                g_Setup->hardWon = 1;
+                g_Setup->mirrorCoursesOpen = 10;
                 what = 0;
             } else {
                 what = -1;
             }
-        } else if (g_Setup->unk3C == 0) {
-            g_Setup->unk3C = 1;
-            g_Setup->unk36 = 3;
-            g_Setup->unk34 = 10;
+        } else if (g_Setup->mirrorWon == 0) {
+            g_Setup->mirrorWon = 1;
+            g_Setup->mirrorCoursesOpen = 3;
+            g_Setup->coursesOpen = 10;
             what = 1;
         } else {
             what = what == 3 ? 2 : -1;
@@ -676,11 +676,11 @@ void func_8005CECC(ShGsOT *ot) {
     }
     if (what >= 0) {
         for (i = 0; i < 90; i++) {
-            _prize(ot, what, i > 60 && D_80047D10 != 0 ? D_80062FB0 : NULL);
+            _prize(ot, what, i > 60 && g_AutoSave != 0 ? D_80062FB0 : NULL);
         }
-        if (D_80047D10 != 0) {
+        if (g_AutoSave != 0) {
             func_80018808();
-            if (D_80047D10 != 0) {
+            if (g_AutoSave != 0) {
                 for (i = 0; i < 45; i++) {
                     _prize(ot, what, D_80062FBC);
                 }
@@ -744,7 +744,7 @@ s32 func_8005D63C(ShGsOT *ot, EndRider *r, s32 move) {
     if (move) {
         r->cur = s_comb_8009711C(r->time, r->cur, r->list, D_800630EC, r->tmd, 2);
     }
-    m = D_80058E20;
+    m = g_IdentityMatrix;
     RotMatrix(&r->rot, &m);
     TransMatrix(&m, &r->pos);
     r->coord.coord = m;
@@ -768,7 +768,7 @@ s32 func_8005D63C(ShGsOT *ot, EndRider *r, s32 move) {
             r->cur = r->move[r->no];
         }
     }
-    if (sd_main_sel_8007CDB0 & 0x800) { /* pad 2: start */
+    if (g_Pad2Pressed & 0x800) { /* pad 2: start */
         r->no = 1;
         r->time = r->first[1];
         r->cur = r->move[1];
@@ -835,7 +835,7 @@ void *func_8005DB70(ShGsOT *ot, void *p, s32 x, s32 y) {
     for (i = 0; i < 10; i++) {
         sum += points[place[i] + 1];
     }
-    for (i = 0; i < g_Setup->unk2A; i++) {
+    for (i = 0; i < g_Setup->stages; i++) {
         if (y + i * 0x30 < 0xF1 && y + i * 0x30 >= 0x38) {
             p = func_8005DDA8(ot, p, x, y, i, place[i]);
         }
@@ -872,7 +872,7 @@ void *func_8005DDA8(ShGsOT *ot, void *p, s32 x, s32 y, s32 n, s32 place) {
     static const EndPic final = {0x3A0, 0x1CC, 0x70, 0x38, -0x88, -0x78, 0x30, 0x10};
     static const EndPic rank = {0x310, 0x1CC, 0, 0x28, 0x64, -0x78, 0x18, 0x10};
     static const EndPic none = {0x320, 0x1CC, 0xC0, 0x48, 0x54, -0x78, 0x30, 0x10};
-    s32 last = g_Setup->unk2A == 9 ? 8 : 9;
+    s32 last = g_Setup->stages == 9 ? 8 : 9;
     s32 row = y + n * 0x30;
     SPRT *s;
     DR_TPAGE *d;
@@ -950,7 +950,7 @@ void *func_8005F234(ShGsOT *ot, void *p, s32 x, s32 y) {
 
     p = _end_pic(ot, p, &t[0], x, y, 0, 1, 3);
     p = _end_pic(ot, p, &t[1], x, y, 0, 1, 3);
-    p = _end_pic(ot, p, &t[2], x, y, g_Setup->unk58 * 0x20, 0, 3);
+    p = _end_pic(ot, p, &t[2], x, y, g_Setup->place * 0x20, 0, 3);
     return _end_pic(ot, p, &t[3], x, y, 0, 0, 3);
 }
 #else
@@ -1066,61 +1066,61 @@ INCLUDE_ASM(OVL_ASM_DIR, func_8005FCF0);
 
 #include "ovl/shared/s_comb_800971C0.c"
 
-#include "ovl/shared/s_mode_sel_800681B0.c"
+#include "ovl/shared/Movie_PlayNumber.c"
 
 extern s16 g_CdVolume; /* CD volume */
 #include "ovl/shared/Movie_Play.c"
 
-#include "ovl/shared/s_mode_sel_800685A8.c"
+#include "ovl/shared/Movie_Init.c"
 
-#include "ovl/shared/s_mode_sel_8006864C.c"
+#include "ovl/shared/Movie_StartStream.c"
 
-#include "ovl/shared/s_mode_sel_80068708.c"
+#include "ovl/shared/Movie_Seek.c"
 
-#include "ovl/shared/s_mode_sel_80068788.c"
+#include "ovl/shared/Movie_OnDecoded.c"
 
-#include "ovl/shared/s_mode_sel_800688FC.c"
+#include "ovl/shared/Movie_DecodeNext.c"
 
-#include "ovl/shared/s_mode_sel_8006898C.c"
+#include "ovl/shared/Movie_NextFrame.c"
 
-#include "ovl/shared/s_mode_sel_80068AB4.c"
+#include "ovl/shared/Movie_WaitDecoded.c"
 
-#include "ovl/shared/s_mode_sel_8006EFA4.c"
+#include "ovl/shared/DecDCTReset.c"
 
-#include "ovl/shared/s_mode_sel_8006EFDC.c"
+#include "ovl/shared/DecDCTGetEnv.c"
 
-#include "ovl/shared/s_mode_sel_8006F068.c"
+#include "ovl/shared/DecDCTPutEnv.c"
 
-#include "ovl/shared/s_mode_sel_8006F104.c"
+#include "ovl/shared/DecDCTBufSize.c"
 
-#include "ovl/shared/s_mode_sel_8006F110.c"
+#include "ovl/shared/DecDCTin.c"
 
-#include "ovl/shared/s_mode_sel_8006F18C.c"
+#include "ovl/shared/DecDCTout.c"
 
-#include "ovl/shared/s_mode_sel_8006F1AC.c"
+#include "ovl/shared/DecDCTinSync.c"
 
-#include "ovl/shared/s_mode_sel_8006F1E8.c"
+#include "ovl/shared/DecDCToutSync.c"
 
-#include "ovl/shared/s_mode_sel_8006F224.c"
+#include "ovl/shared/DecDCTinCallback.c"
 
-#include "ovl/shared/s_mode_sel_8006F248.c"
+#include "ovl/shared/DecDCToutCallback.c"
 
-#include "ovl/shared/s_mode_sel_8006F26C.c"
+#include "ovl/shared/MDEC_reset.c"
 
-#include "ovl/shared/s_mode_sel_8006F368.c"
+#include "ovl/shared/MDEC_in.c"
 
-#include "ovl/shared/s_mode_sel_8006F3FC.c"
+#include "ovl/shared/MDEC_out.c"
 
-#include "ovl/shared/s_mode_sel_8006F48C.c"
+#include "ovl/shared/MDEC_in_sync.c"
 
-#include "ovl/shared/s_mode_sel_8006F524.c"
+#include "ovl/shared/MDEC_out_sync.c"
 
-#include "ovl/shared/s_mode_sel_8006F5BC.c"
+#include "ovl/shared/MDEC_status.c"
 
-#include "ovl/shared/s_mode_sel_8006F5D4.c"
+#include "ovl/shared/MDEC_timeout.c"
 
 INCLUDE_ASM("asm/ovl/ending/nonmatchings/ending", s_mode_sel_8006F704);
 
-INCLUDE_ASM("asm/ovl/ending/nonmatchings/ending", s_mode_sel_8006F738);
+INCLUDE_ASM("asm/ovl/ending/nonmatchings/ending", DecDCTvlc);
 
-#include "ovl/shared/s_mode_sel_8006FA98.c"
+#include "ovl/shared/DecDCTvlcBuild.c"

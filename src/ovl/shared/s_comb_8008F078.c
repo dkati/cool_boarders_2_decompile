@@ -16,23 +16,23 @@ extern S8008F078_W sd_comb_80099D70;
 #endif
 extern TexCell sd_comb_80099D98;
 extern S8008EE7C_T sd_comb_80099D50; /* the menu items */
-extern s16 D_8004534C;
+extern s16 g_DrawBuffer;
 extern s16 D_8005AB3C;
-extern u16 D_80047DC0;
+extern u16 g_FrameCount;
 extern int rand();
 extern int rsin(int a);
 extern int rcos(int a);
-extern void func_80012868();
+extern void Screen_InitBuffers();
 extern void Sound_PlayEffect();
 extern void Music_Play();
 extern void Music_Stop();
 extern u32 s_comb_80075A68(void);
 extern s32 s_comb_80075AFC(u32 pad);
-extern void *func_80012950();
-extern void *func_80012B6C();
+extern void *Draw_Sprite();
+extern void *Draw_TexturePage();
 extern void *func_8001DE20();
 extern void *s_comb_8007BF24(u32 *ot, POLY_FT4 *p, s32 x, s32 y, TexCell *t, s32 scale, s32 ang);
-extern void *s_comb_8008B9DC(u32 *ot, void *p, s32 x, s32 y, s32 w);
+extern void *Records_DrawArrows(u32 *ot, void *p, s32 x, s32 y, s32 w);
 
 #ifdef NON_MATCHING
 /* The run ended early ("retired", or the other ways to end): the word drops
@@ -67,7 +67,7 @@ s32 s_comb_8008F078(RT_ARGS) {
     s32 i, v, w, y, buf;
     s32 pad = -1, old, hit;
 
-    func_80012868(db, 0x8000);
+    Screen_InitBuffers(db, 0x8000);
     db[0].ot = ot0;
     db[1].ot = ot1;
     for (i = 0; i < 160; i++) {
@@ -190,25 +190,25 @@ s32 s_comb_8008F078(RT_ARGS) {
             setRGB0(sp, 0, 0, 0);
             sp->clut = word.clut;
             addPrim(d->ot + 1, sp);
-            d->cur = func_80012B6C(d->ot + 1, d->cur, word.tpage);
+            d->cur = Draw_TexturePage(d->ot + 1, d->cur, word.tpage);
         }
 #ifndef OVL_HP
         if (kind != 0) {
-            d->cur = func_80012950(d->ot + 2, d->cur, 0x3C, dy + 0x30, &plate, 0x80);
-            d->cur = func_80012B6C(d->ot + 2, d->cur, plate.tpage);
+            d->cur = Draw_Sprite(d->ot + 2, d->cur, 0x3C, dy + 0x30, &plate, 0x80);
+            d->cur = Draw_TexturePage(d->ot + 2, d->cur, plate.tpage);
         }
 #endif
         menu = sd_comb_80099D50;
-        v = D_80047DC0;
+        v = g_FrameCount;
         y = 0x30;
         for (i = 0; i < 3; i++) {
             TexCell *c = &((TexCell *)&menu)[i];
 
-            d->cur = func_80012950(d->ot + 2, d->cur, 0xF0, y + dy, c, 0x80);
-            d->cur = func_80012B6C(d->ot + 2, d->cur, c->tpage);
+            d->cur = Draw_Sprite(d->ot + 2, d->cur, 0xF0, y + dy, c, 0x80);
+            d->cur = Draw_TexturePage(d->ot + 2, d->cur, c->tpage);
             if (i == shown) {
                 w = (s16)c->w;
-                d->cur = s_comb_8008B9DC((u32 *)(d->ot + 2), d->cur, w / 2 + 0xF0, y + (s16)c->h / 2 + dy - 8, w + 0x16 - v % 16 / 2);
+                d->cur = Records_DrawArrows((u32 *)(d->ot + 2), d->cur, w / 2 + 0xF0, y + (s16)c->h / 2 + dy - 8, w + 0x16 - v % 16 / 2);
             }
             y += 0x10 + (s16)c->h;
         }
@@ -222,12 +222,12 @@ s32 s_comb_8008F078(RT_ARGS) {
         DrawOTag(d->ot);
         burst++;
         buf = (buf + 1) % 2;
-        D_80047DC0++;
+        g_FrameCount++;
     } while (result < 0);
     DrawSync(0);
-    func_8001F378(db[0].pk);
-    func_8001F378(db[1].pk);
-    D_8004534C = buf;
+    Heap_Free(db[0].pk);
+    Heap_Free(db[1].pk);
+    g_DrawBuffer = buf;
     Music_Stop();
     return result;
 }

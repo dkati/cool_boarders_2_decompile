@@ -18,14 +18,14 @@ typedef struct {
     s32 unk8;
 } Unk12;
 
-/* Texture page coordinates of a 16x16 sprite (func_80012AE8) */
+/* Texture page coordinates of a 16x16 sprite (Draw_Sprite16) */
 typedef struct {
     u8 u;
     u8 v;
     u16 clut;
 } SpriteUV;
 
-/* Source rectangle of a free-size sprite (func_80012950) */
+/* Source rectangle of a free-size sprite (Draw_Sprite) */
 typedef struct {
     u8 u;
     u8 v;
@@ -46,7 +46,7 @@ typedef struct {
     s32 remaining; /* bytes left */
 } FileRequest;
 
-/* One of the two display buffers (func_80012868) */
+/* One of the two display buffers (Screen_InitBuffers) */
 typedef struct {
     DRAWENV draw;
     DISPENV disp;
@@ -114,8 +114,8 @@ extern CardClut D_80010350;
 extern CardIcon D_80010370;
 extern s32 func_80018044(u8 *buf, s32 type, s32 frames, u8 *clut, u8 *icon, u8 *title);
 extern TILE *func_80018604(u_long *ot, TILE *tile);
-/* Draw string `text` at (x, y) with font cells from `font` (func_80012C30) */
-extern void *func_80012C30(u_long *ot, void *p, RECT *font, s32 clut, s32 x, s32 y, char *text, u8 *rgb, u16 flag);
+/* Draw string `text` at (x, y) with font cells from `font` (Draw_Text) */
+extern void *Draw_Text(u_long *ot, void *p, RECT *font, s32 clut, s32 x, s32 y, char *text, u8 *rgb, u16 flag);
 typedef struct { u8 c[8]; } RgbPair; /* two 4-byte colours */
 extern RECT D_80010250;
 extern RgbPair D_80010258;
@@ -124,13 +124,13 @@ extern char D_800102B4[], D_800102C4[], D_800102D4[];
 extern s32 func_80013C70(void);
 extern s32 func_8001EC78(u16 *tim); /* upload a TIM image */
 extern void func_80013FB8(s32 slot);
-extern void *func_8001579C(void); /* load a random loading screen */
-extern s32 func_8001EFE4(u16 *img, s32 x, s32 y, s32 cx, s32 cy); /* image upload at given places */
-extern s16 D_8004534C;
-extern u32 func_8001B320(s32 port, u8 *info); /* read pad */
-extern s32 func_8001F378(void *ptr);
+extern void *LoadScreen_ShowRandom(void); /* load a random loading screen */
+extern s32 Image_LoadAt(u16 *img, s32 x, s32 y, s32 cx, s32 cy); /* image upload at given places */
+extern s16 g_DrawBuffer;
+extern u32 Pad_Read(s32 port, u8 *info); /* read pad */
+extern s32 Heap_Free(void *ptr);
 extern s32 func_8003D714(s32, s32, s32);
-extern s32 func_8001C6EC(GameState *state, s32 arg1);
+extern s32 State_SetUpRace(GameState *state, s32 arg1);
 extern void func_8001BA78(void);
 extern void __main(void);
 extern void LoadingScreen_Show(s32 type);
@@ -146,7 +146,7 @@ extern u8 D_80010514[]; /* "bu00:BASCUS-94358SAVE0" */
 extern u8 D_800104F0[]; /* card file name of the second save */
 extern char *D_80047D5C[3];
 extern s32 D_80047D68;
-extern s16 D_800570DC;
+extern s16 g_SetupCourse;
 typedef struct Blob5C { s32 v[23]; } Blob5C;
 typedef struct Blob14 { s16 v[10]; } Blob14;
 extern Blob5C D_80058BA0, D_80058E68;
@@ -154,8 +154,8 @@ extern Blob14 D_80058C00, D_80058EC8;
 extern RECT D_80058F70, D_8005AA90;
 extern s16 D_80058ADC, D_80058ADE, D_80058B00, D_80058B02;
 extern s32 func_80019154(u8 *data, u8 *out);
-extern s32 func_8001BF48(s32 tries);
-extern s32 func_8001BFFC(void);
+extern s32 Link_OpenAsLeader(s32 tries);
+extern s32 Link_OpenAsFollower(void);
 extern u8 D_800506A7[]; /* last byte of the 8-byte link cable send buffer */
 extern u8 D_800506A8[8]; /* link cable receive buffer */
 #define LINK_SEND (D_800506A7 - 7)
@@ -164,13 +164,13 @@ extern void func_8001228C(void);
 extern void Sound_Init(void);
 extern void Music_FindTunes(void);
 extern void func_8001B9A4(void);
-extern s32 func_8001C0F4(GameState *state, s32 arg1);
+extern s32 State_GoInit(GameState *state, s32 arg1);
 extern void func_80012508(void);
 extern void func_8001B59C(void);
 extern void func_8001B64C(void);
 extern void func_8001263C(void);
 extern void func_80044938(void);
-extern void *func_8001F1A0(u32 size); /* heap alloc */
+extern void *Heap_Alloc(u32 size); /* heap alloc */
 extern void *func_8001F28C(s32 size);
 extern void *func_8001F4A8(void *ptr, u32 size);
 extern s32 func_80018768(u8 *data);
@@ -180,8 +180,8 @@ extern void func_8001E8C0(void);
 extern void func_800140A0(u8 intr, u8 *result); /* CD ready callback */
 extern s16 func_8001AEE0(s32 slot);
 extern void func_8003D0D4(void);
-extern s32 func_8001C068(s32 which);
-extern DR_TPAGE *func_80012B6C(u_long *ot, DR_TPAGE *p, s32 tpage);
+extern s32 Link_CountDown(s32 which);
+extern DR_TPAGE *Draw_TexturePage(u_long *ot, DR_TPAGE *p, s32 tpage);
 extern void func_800178CC(s32 *events);
 extern s32 func_80017B64(s32 *events);
 extern s32 func_80017CFC(s32 *events);
@@ -190,17 +190,17 @@ extern void func_80015508(void);
 extern void func_80014388(void);
 extern void func_800143E0(s32 mode, s32 *info);
 extern void func_800178AC(void);
-extern void func_8001BF08(void);
+extern void Link_Close(void);
 extern void func_8003D10C(void);
 extern s32 func_8001E968(char *name, void **out, s32 high);
-extern s32 func_8001EEE0(u16 *img);
+extern s32 Image_Load(u16 *img);
 extern void *func_8001EA54(char *name, void *buf, s32 sector, s32 count);
 extern u32 func_800181D4(u8 *data, u32 size);
 extern s32 File_Read(s32 index, void *dest, void *arg2, s32 arg3);
 
 /* Globals (names to come as their purpose becomes clear) */
-extern u16 D_80047D10;
-extern s32 D_80047D14;
+extern u16 g_AutoSave;
+extern s32 g_SaveNeeded;
 extern s32 D_80047D18[];
 extern s32 D_8005802C;
 extern u8 D_80010508[]; /* save magic, byte 7 = version */
@@ -249,9 +249,9 @@ extern s32 func_8001E6F4(char *name, s32 x, s32 y, s32 w, s32 h, u8 *buf);
 extern int func_80044860(int fd, void *buf, int len); /* PCwrite */
 extern s32 func_80018968(char *name, u8 *buf);
 extern void func_80018CC0(u8 *body);
-extern s32 D_80057118;    /* 8 records of 0xA8 bytes start around here */
+extern s32 g_SetupStage;    /* 8 records of 0xA8 bytes start around here */
 extern u16 D_80057124[];
-extern s16 D_800570EC, D_800570EE, D_800570F2;
+extern s16 g_SetupHardMode, g_SetupMirrorMode, D_800570F2;
 typedef struct CardResults { s32 v[5]; } CardResults;
 extern CardResults D_80010224;
 typedef struct CardResults4 { s32 v[4]; } CardResults4;
@@ -293,7 +293,7 @@ typedef struct {
 } Mesh2D;
 typedef struct { u8 c[4]; } Rgb4;
 extern Rgb4 D_80011258; /* default mesh colour */
-extern s16 D_800570EA; /* {0, -1, -2, 1, -3}: ok, error, timeout, new card (ok), new card (error) */    /* card file name, byte 22 = slot digit */    /* "bu00:BASCUS-94358BOARDn" */
+extern s16 g_SetupExtraClothes; /* {0, -1, -2, 1, -3}: ok, error, timeout, new card (ok), new card (error) */    /* card file name, byte 22 = slot digit */    /* "bu00:BASCUS-94358BOARDn" */
 extern char D_8001006C[]; /* "\\INIT.BIN;1" */
 extern s16 D_80058C0A;   /* GsDISPENV.screen.y? */
 extern s16 D_80058C0E;   /* GsDISPENV.screen.h? */
@@ -329,7 +329,7 @@ extern s16 D_800570CA;
 extern s16 D_800570CC;
 extern s16 D_800570CE;
 extern s16 D_800570D0;
-extern s32 D_800570E0;
+extern s32 g_SetupMode;
 extern char D_80010200[]; /* "\\LOAD\\LOAD.DAT;1" */
 extern u8 D_80010C44[];   /* "ORGBOARD" save magic */
 extern s16 g_CdVolume; /* CD audio volume */
@@ -345,7 +345,7 @@ extern HeapBlock *D_80058F7C; /* first heap block */
 extern s32 D_8005A7C0;
 extern HeapBlock *D_8005AB1C; /* last heap block */
 extern s32 D_8005AB54;
-extern s32 D_8005AB5C;
+extern s32 g_LinkState;
 
 void main(void) {
     GameState state;
@@ -361,7 +361,7 @@ void main(void) {
     CdSearchFile(&file, D_8001006C);
     g_FileTable[0].pos = *(u32 *)&file.pos;
     g_FileTable[0].size = file.size;
-    func_8001C0F4(&state, 1);
+    State_GoInit(&state, 1);
     do {
         state.unk4 = Overlay_Load(state.mode, state.unk4);
         LoadingScreen_Show(next);
@@ -453,7 +453,7 @@ void func_8001263C(void) {
 }
 
 /* Set the screen resolution (interlaced if taller than 256) */
-void func_80012770(s32 w, s32 h) {
+void Screen_SetSize(s32 w, s32 h) {
     s32 noninterlaced = h < 257;
 
     D_80058C0E = 239;
@@ -482,7 +482,7 @@ void func_80012770(s32 w, s32 h) {
     GsInit3D();
 }
 
-void func_80012868(DisplayBuffer *db, s32 size) {
+void Screen_InitBuffers(DisplayBuffer *db, s32 size) {
     SetDefDrawEnv(&db[0].draw, 0, 256, 320, 240);
     SetDefDrawEnv(&db[1].draw, 0, 0, 320, 240);
     db[0].draw.r0 = db[0].draw.g0 = db[0].draw.b0 = 0;
@@ -495,13 +495,13 @@ void func_80012868(DisplayBuffer *db, s32 size) {
     db[1].disp.screen.h = 239;
     db[0].disp.screen.y = 0;
     db[1].disp.screen.y = 0;
-    db[0].unk74 = func_8001F1A0(size);
-    db[1].unk74 = func_8001F1A0(size);
+    db[0].unk74 = Heap_Alloc(size);
+    db[1].unk74 = Heap_Alloc(size);
 }
 
 /* Add a free-size sprite at (x, y), shaded grey by `shade` */
 /* Old-style (K&R) definition: callers pass x, y, shade as plain ints */
-SPRT *func_80012950(ot, sprt, x, y, rect, shade)
+SPRT *Draw_Sprite(ot, sprt, x, y, rect, shade)
     u_long *ot;
     SPRT *sprt;
     s16 x;
@@ -522,7 +522,7 @@ SPRT *func_80012950(ot, sprt, x, y, rect, shade)
 }
 
 /* Add a free-size sprite, coloured by rgb (or neutral grey), optionally semi-transparent */
-SPRT *func_800129E8(u_long *ot, SPRT *p, s16 x, s16 y, SpriteRect *rect, u8 *rgb, s32 semi) {
+SPRT *Draw_SpriteRgb(u_long *ot, SPRT *p, s16 x, s16 y, SpriteRect *rect, u8 *rgb, s32 semi) {
     SPRT *sprt = p++;
 
     setSprt(sprt);
@@ -543,7 +543,7 @@ SPRT *func_800129E8(u_long *ot, SPRT *p, s16 x, s16 y, SpriteRect *rect, u8 *rgb
 }
 
 /* Add a 16x16 sprite at (x, y), shaded grey by `shade` */
-SPRT_16 *func_80012AE8(u_long *ot, SPRT_16 *sprt, s16 x, s16 y, SpriteUV *uv, u8 shade) {
+SPRT_16 *Draw_Sprite16(u_long *ot, SPRT_16 *sprt, s16 x, s16 y, SpriteUV *uv, u8 shade) {
     setSprt16(sprt);
     setXY0(sprt, x, y);
     sprt->r0 = sprt->g0 = sprt->b0 = shade;
@@ -555,7 +555,7 @@ SPRT_16 *func_80012AE8(u_long *ot, SPRT_16 *sprt, s16 x, s16 y, SpriteUV *uv, u8
 }
 
 /* Add a texture-page change (GP0 0xE1) to the ordering table */
-DR_TPAGE *func_80012B6C(u_long *ot, DR_TPAGE *p, s32 tpage) {
+DR_TPAGE *Draw_TexturePage(u_long *ot, DR_TPAGE *p, s32 tpage) {
     DR_TPAGE *tp = p++;
 
     setlen(tp, 1);
@@ -575,7 +575,7 @@ DR_TPAGE *func_80012B6C(u_long *ot, DR_TPAGE *p, s32 tpage) {
    the sheet's texture page. `rgb` (NULL = neutral) gives the colour, and rgb[3]
    is subtracted from each code (the sheet's first character). flag >= 0x80
    makes the text semi-transparent with blend mode flag & 3 */
-void *func_80012C30(u_long *ot, void *prims, RECT *font, s32 clut, s32 x, s32 y, char *text, u8 *rgb, u16 flag) {
+void *Draw_Text(u_long *ot, void *prims, RECT *font, s32 clut, s32 x, s32 y, char *text, u8 *rgb, u16 flag) {
     SPRT *p = prims;
     SPRT *sprt;
     DR_TPAGE *tp;
@@ -626,7 +626,7 @@ void *func_80012C30(u_long *ot, void *prims, RECT *font, s32 clut, s32 x, s32 y,
     return dp;
 }
 #else
-INCLUDE_ASM("asm/nonmatchings/game", func_80012C30);
+INCLUDE_ASM("asm/nonmatchings/game", Draw_Text);
 #endif
 
 #ifdef NON_MATCHING
@@ -637,7 +637,7 @@ INCLUDE_ASM("asm/nonmatchings/game", func_80012C30);
    pointer `dp = tp + 1` is computed before the GetGraphType calls (keeps y in s3
    like the original). Left: the original keeps ot in s1 and shares s2 between the
    constant 4 and tpage, and reads `value` into a0. Tried reusing u/v/i/n/x/value
-   for tpage (worse). Earlier: inlining func_80012B6C, K&R, s16 params. */
+   for tpage (worse). Earlier: inlining Draw_TexturePage, K&R, s16 params. */
 
 /* Draw `value` in decimal at (x, y) with digit sprites cut from the strip at `strip`
    (VRAM rect, one w x h cell per digit), then set the strip's texture page */
@@ -692,7 +692,7 @@ INCLUDE_ASM("asm/nonmatchings/game", func_80012EA0);
 #ifdef NON_MATCHING
 /* NON_MATCHING: works like the original (used by the PC build) but does not yet
    compile to the same bytes; the matching build uses the assembly.
-   Same family as func_80012EA0 / func_80012C30. */
+   Same family as func_80012EA0 / Draw_Text. */
 /* Draw `value` in decimal, right-aligned in a field of `width` digits starting at
    (x, y), with digit sprites cut from the strip at `strip` (one w x h cell per
    digit); stops early when the remaining value is 0. Then sets the strip's page */
@@ -966,7 +966,7 @@ void func_80013C24(void) {
 }
 
 /* Service the file queue once: finish the current slot (bit 0 = still reading;
-   bit 1 / bit 2 = upload as image with func_8001EC78 / func_8001EEE0, bit 8 =
+   bit 1 / bit 2 = upload as image with func_8001EC78 / Image_Load, bit 8 =
    free the buffer afterwards), then start the next slot. Returns the number of
    busy slots, 0 when the queue is empty or -2 when out of memory */
 s32 func_80013C70(void) {
@@ -978,15 +978,15 @@ s32 func_80013C70(void) {
             func_8001EC78(D_800502E8[D_80045368].dest);
             DrawSync(0);
             if (D_800502E8[D_80045368].flags & 0x100) {
-                func_8001F378(D_800502E8[D_80045368].dest);
+                Heap_Free(D_800502E8[D_80045368].dest);
             }
             D_800502E8[D_80045368].flags = 0;
         }
         if (D_800502E8[D_80045368].flags & 4) {
-            func_8001EEE0(D_800502E8[D_80045368].dest);
+            Image_Load(D_800502E8[D_80045368].dest);
             DrawSync(0);
             if (D_800502E8[D_80045368].flags & 0x100) {
-                func_8001F378(D_800502E8[D_80045368].dest);
+                Heap_Free(D_800502E8[D_80045368].dest);
             }
             D_800502E8[D_80045368].flags = 0;
         }
@@ -1001,7 +1001,7 @@ s32 func_80013C70(void) {
                     func_8001F28C(g_FileTable[D_800502E8[count].index].size);
             } else {
                 D_800502E8[D_80045368].dest = D_800502E8[D_80045368].cur =
-                    func_8001F1A0(g_FileTable[D_800502E8[count].index].size);
+                    Heap_Alloc(g_FileTable[D_800502E8[count].index].size);
             }
             if (D_800502E8[D_80045368].dest == NULL) {
                 return -2;
@@ -1116,7 +1116,7 @@ void func_80014388(void) {
 
     for (;;) {
         remaining = func_80013C70() - 1;
-        func_8001B320(0, 0);
+        Pad_Read(0, 0);
         if (remaining < 0) {
             break;
         }
@@ -1163,7 +1163,7 @@ extern TexCell D_800101E4;   /* panels faded in at the end */
 extern TexCell D_800101F0;
 extern char D_800101FC[];    /* "___" */
 extern void func_8001507C(DRAWENV *draw, DISPENV *disp);
-extern u16 D_80047DC0;       /* frame counter for blinking */
+extern u16 g_FrameCount;       /* frame counter for blinking */
 
 #ifdef NON_MATCHING
 /* NON_MATCHING: works like the original (used by the PC build) but does not yet
@@ -1228,11 +1228,11 @@ void func_800143E0(s32 mode, s32 *info) {
     panelA = D_800101E4;
     panelB = D_800101F0;
     func_8001507C(draw, disp);
-    buf = D_8004534C;
+    buf = g_DrawBuffer;
     draw[0].dtd = 1;
     draw[1].dtd = 1;
     for (;;) {
-        pad = func_8001B320(0, 0);
+        pad = Pad_Read(0, 0);
         trig = pad ^ (prev & pad);
         prev = pad;
         if (mode == 0 && (sel = func_80013C70() - 1) < 0 && (trig & 0x840)) {
@@ -1254,9 +1254,9 @@ void func_800143E0(s32 mode, s32 *info) {
             num.b[2] = (info[0] + 1) % 10;
         }
         p = func_8001514C(o, p, &fonts.c[2], 0, 0x19, 0xBC, 0x30, num.b, n, t - 0x96);
-        p = func_80012B6C(o, func_80012950(o, p, 0x10, 0x40, (SpriteRect *)&names.c[info[1] * 2], 0x80),
+        p = Draw_TexturePage(o, Draw_Sprite(o, p, 0x10, 0x40, (SpriteRect *)&names.c[info[1] * 2], 0x80),
                           names.c[info[1] * 2].tpage);
-        p = func_80012B6C(o, func_80012950(o, p, 0x10, 0x50, (SpriteRect *)&names.c[info[1] * 2 + 1], 0x80),
+        p = Draw_TexturePage(o, Draw_Sprite(o, p, 0x10, 0x50, (SpriteRect *)&names.c[info[1] * 2 + 1], 0x80),
                           names.c[info[1] * 2 + 1].tpage);
         if (info[1] != 0) {
             n = 4;
@@ -1266,43 +1266,43 @@ void func_800143E0(s32 mode, s32 *info) {
             n = 1;
         }
         for (i = 0; i < n; i++) {
-            p = func_80012B6C(o, func_80012950(o, p, pos.p[i].x, pos.p[i].y, (SpriteRect *)&labels.c[i], 0x80),
+            p = Draw_TexturePage(o, Draw_Sprite(o, p, pos.p[i].x, pos.p[i].y, (SpriteRect *)&labels.c[i], 0x80),
                               labels.c[i].tpage);
         }
         if (((mode == 0 && sel < 0) || mode == 1) && t > 0xB4) {
-            a = (D_80047DC0 & 0x1F) - 0x10;
+            a = (g_FrameCount & 0x1F) - 0x10;
             if (a < 0) {
                 a = -a;
             }
-            p = func_80012B6C(o, func_80012950(o, p, 0xE0, 0x40, (SpriteRect *)&blink, (a * 0x84 / 16 + 0x40) & 0xFF),
+            p = Draw_TexturePage(o, Draw_Sprite(o, p, 0xE0, 0x40, (SpriteRect *)&blink, (a * 0x84 / 16 + 0x40) & 0xFF),
                               blink.tpage);
         }
         rgb[1] = 0x80;
         rgb[2] = 0x30;
         rgb[0] = 0x80;
         rgb2[3] = 0x20;
-        shade = (0x10 - (D_80047DC0 & 0xF)) * 6 + 0x40;
+        shade = (0x10 - (g_FrameCount & 0xF)) * 6 + 0x40;
         rgb2[2] = rgb2[1] = rgb2[0] = shade;
-        p = func_80012B6C(o, func_800129E8(o, (SPRT *)func_800130F0(o, p, &strip, 0x733E, 0x81, 0xB2, info[2], 2, rgb2),
+        p = Draw_TexturePage(o, Draw_SpriteRgb(o, (SPRT *)func_800130F0(o, p, &strip, 0x733E, 0x81, 0xB2, info[2], 2, rgb2),
                                            0x92, 0xB3, (SpriteRect *)&pts, rgb, 0),
                           pts.tpage);
         if (n >= 2) {
-            p = func_80012B6C(o, func_800129E8(o, (SPRT *)func_800130F0(o, p, &strip, 0x733E, 0x81, 0xC2, info[3], 2, rgb2),
+            p = Draw_TexturePage(o, Draw_SpriteRgb(o, (SPRT *)func_800130F0(o, p, &strip, 0x733E, 0x81, 0xC2, info[3], 2, rgb2),
                                                0x92, 0xC3, (SpriteRect *)&pts, rgb, 0),
                               pts.tpage);
         }
         if (n >= 3) {
             letters.c[0].u = info[4] * 16 - 0x80;
-            p = func_80012B6C(o, func_80012950(o, p, 0x108, 0xB0, (SpriteRect *)&letters.c[0], shade),
+            p = Draw_TexturePage(o, Draw_Sprite(o, p, 0x108, 0xB0, (SpriteRect *)&letters.c[0], shade),
                               letters.c[0].tpage);
             if (info[5] >= 0) {
                 letters.c[0].u = info[5] * 16 - 0x80;
-                p = func_80012B6C(o, func_80012950(o, p, 0x108, 0xC0, (SpriteRect *)&letters.c[0], shade),
+                p = Draw_TexturePage(o, Draw_Sprite(o, p, 0x108, 0xC0, (SpriteRect *)&letters.c[0], shade),
                                   letters.c[0].tpage);
-                p = func_80012B6C(o, func_80012950(o, p, 0x11C, 0xC0, (SpriteRect *)&letters.c[1], shade),
+                p = Draw_TexturePage(o, Draw_Sprite(o, p, 0x11C, 0xC0, (SpriteRect *)&letters.c[1], shade),
                                   letters.c[1].tpage);
             } else {
-                p = func_80012C30(o, p, &font2, 0x733E, 0x104, 0xC3, D_800101FC, rgb2, 0);
+                p = Draw_Text(o, p, &font2, 0x733E, 0x104, 0xC3, D_800101FC, rgb2, 0);
             }
         }
         if (t > 0xB4) {
@@ -1310,8 +1310,8 @@ void func_800143E0(s32 mode, s32 *info) {
             if (a > 0x80) {
                 a = 0x80;
             }
-            p = func_80012B6C(o, func_80012950(o, p, 0x20, 0x38, (SpriteRect *)&panelA, a & 0xFF), panelA.tpage);
-            func_80012B6C(o, func_80012950(o, p, 0xB8, 0x58, (SpriteRect *)&panelB, a & 0xFF), panelB.tpage);
+            p = Draw_TexturePage(o, Draw_Sprite(o, p, 0x20, 0x38, (SpriteRect *)&panelA, a & 0xFF), panelA.tpage);
+            Draw_TexturePage(o, Draw_Sprite(o, p, 0xB8, 0x58, (SpriteRect *)&panelB, a & 0xFF), panelB.tpage);
         }
         rand();
         DrawSync(0);
@@ -1320,11 +1320,11 @@ void func_800143E0(s32 mode, s32 *info) {
         PutDrawEnv(&draw[buf]);
         DrawOTag(ot[buf]);
         t++;
-        D_80047DC0++;
+        g_FrameCount++;
         buf = (buf + 1) % 2;
     }
     DrawSync(0);
-    D_8004534C = buf;
+    g_DrawBuffer = buf;
 }
 #else
 INCLUDE_ASM("asm/nonmatchings/game", func_800143E0);
@@ -1357,7 +1357,7 @@ void func_8001507C(DRAWENV *draw, DISPENV *disp) {
  * Left: register allocation. The original spills `step` to a local stack slot (sp+0x28)
  * and keeps `count` in fp, with frame 0x68; the draft has frame 0x58. The original
  * also walks the quad with a second pointer (a3 = p - 0x28, then += 0x28 at the top)
- * and uses `p` for the OT link. Needs SpriteRect, func_80012950 and func_80012B6C
+ * and uses `p` for the OT link. Needs SpriteRect, Draw_Sprite and Draw_TexturePage
  * from src/game.c. */
 
 /* Animated text: `text` is `count` (glyph, x offset) byte pairs. Glyph i appears
@@ -1400,7 +1400,7 @@ loop:
         d = len - d;
         xx = x + off;
         if (d < 0) {
-            p = func_80012B6C(ot, (DR_TPAGE *)func_80012950(ot, p, xx, y, (SpriteRect *)&cell, 0x80), font->tpage);
+            p = Draw_TexturePage(ot, (DR_TPAGE *)Draw_Sprite(ot, p, xx, y, (SpriteRect *)&cell, 0x80), font->tpage);
         } else {
             for (j = 0; j < n; j++) {
                 poly = p;
@@ -1447,10 +1447,10 @@ void func_80015508(void) {
     s32 remaining;
     void *image;
 
-    image = func_8001579C();
-    func_8001EFE4(image, 0, 0x1FF, 0, 0x100);
+    image = LoadScreen_ShowRandom();
+    Image_LoadAt(image, 0, 0x1FF, 0, 0x100);
     DrawSync(0);
-    func_8001F378(image);
+    Heap_Free(image);
     SetDefDrawEnv(&draw, 0, 0, 320, 240);
     draw.dtd = 0;
     draw.r0 = draw.g0 = draw.b0 = 0;
@@ -1497,7 +1497,7 @@ void func_80015508(void) {
 
     for (;;) {
         remaining = func_80013C70() - 1;
-        func_8001B320(0, 0);
+        Pad_Read(0, 0);
         if (remaining < 0) {
             break;
         }
@@ -1505,7 +1505,7 @@ void func_80015508(void) {
         DrawSync(0);
         VSync(0);
     }
-    D_8004534C = 1;
+    g_DrawBuffer = 1;
     rect.x = 0;
     rect.y = 0;
     rect.w = 320;
@@ -1515,7 +1515,7 @@ void func_80015508(void) {
 }
 
 /* Show one of 11 random loading screens from LOAD.DAT (0x26 sectors each) */
-void *func_8001579C(void) {
+void *LoadScreen_ShowRandom(void) {
     s32 screen = rand() % 11;
 
     return func_8001EA54(D_80010200, 0, screen * 0x26, 0x26);
@@ -1834,14 +1834,14 @@ u32 func_800181D4(u8 *data, u32 size) {
 }
 
 s32 func_80018230(void) {
-    D_80047D10 = 1;
-    D_80047D14 = 0;
+    g_AutoSave = 1;
+    g_SaveNeeded = 0;
     return func_80018808();
 }
 
 void func_80018264(void) {
-    D_80047D10 = 0;
-    D_80047D14 = 0;
+    g_AutoSave = 0;
+    g_SaveNeeded = 0;
 }
 
 #ifdef NON_MATCHING
@@ -1853,7 +1853,7 @@ void func_80018264(void) {
  * instead of 0x10D0). The original recomputes it at each call. After the switch,
  * the original also uses fresh registers for ot/font/colour (s2/s1/s0), which hints
  * at an inline helper. Tried: a block with fresh local pointers for the two hint
- * lines. Needs func_80012C30 / RgbPair / string externs from src/game.c. */
+ * lines. Needs Draw_Text / RgbPair / string externs from src/game.c. */
 /* Memory card check screen: show a "checking" message, run the check
    (func_80018808) and show the result (an error with two hint lines for 3 s,
    or the OK message for 2 s); a new button press skips the wait */
@@ -1872,7 +1872,7 @@ void func_8001827C(void) {
 
     font = D_80010250;
     col = D_80010258;
-    if (D_80047D10 == 0 || D_80047D14 == 0) {
+    if (g_AutoSave == 0 || g_SaveNeeded == 0) {
         return;
     }
     SetDefDrawEnv(&draw, 0, 0, 320, 240);
@@ -1884,7 +1884,7 @@ void func_8001827C(void) {
     PutDrawEnv(&draw);
     PutDispEnv(&disp);
     ClearOTag(ot, 1);
-    func_80018604(ot, func_80012C30(ot, prims, &font, 0x733E, 0xB0, 0xC0, D_80010260, &col.c[0], 0));
+    func_80018604(ot, Draw_Text(ot, prims, &font, 0x733E, 0xB0, 0xC0, D_80010260, &col.c[0], 0));
     DrawOTag(ot);
     DrawSync(0);
     SetDispMask(1);
@@ -1893,22 +1893,22 @@ void func_8001827C(void) {
     if (ret < 0) {
         switch (ret) {
             case -1:
-                p = func_80012C30(ot, prims, &font, 0x733E, 0x64, 0x72, D_80010270, &col.c[4], 0);
+                p = Draw_Text(ot, prims, &font, 0x733E, 0x64, 0x72, D_80010270, &col.c[4], 0);
                 break;
             case -2:
             case -3:
             case -7:
-                p = func_80012C30(ot, prims, &font, 0x733E, 0x20, 0x72, D_80010280, &col.c[4], 0);
+                p = Draw_Text(ot, prims, &font, 0x733E, 0x20, 0x72, D_80010280, &col.c[4], 0);
                 break;
             default:
-                p = func_80012C30(ot, prims, &font, 0x733E, 0x70, 0x72, D_800102A4, &col.c[4], 0);
+                p = Draw_Text(ot, prims, &font, 0x733E, 0x70, 0x72, D_800102A4, &col.c[4], 0);
                 break;
         }
-        p = func_80012C30(ot, p, &font, 0x733E, 0x6C, 0x8A, D_800102B4, &col.c[4], 0);
-        p = func_80012C30(ot, p, &font, 0x733E, 0x68, 0xA2, D_800102C4, &col.c[4], 0);
+        p = Draw_Text(ot, p, &font, 0x733E, 0x6C, 0x8A, D_800102B4, &col.c[4], 0);
+        p = Draw_Text(ot, p, &font, 0x733E, 0x68, 0xA2, D_800102C4, &col.c[4], 0);
         wait = 180;
     } else {
-        p = func_80012C30(ot, prims, &font, 0x733E, 0xA0, 0xC0, D_800102D4, &col.c[0], 0);
+        p = Draw_Text(ot, prims, &font, 0x733E, 0xA0, 0xC0, D_800102D4, &col.c[0], 0);
         wait = 120;
     }
     func_80018604(ot, p);
@@ -1918,7 +1918,7 @@ void func_8001827C(void) {
     pad = -1;
     while (--wait > 0) {
         prev = pad;
-        pad = func_8001B320(0, 0);
+        pad = Pad_Read(0, 0);
         if (pad != (prev & pad)) {
             break;
         }
@@ -2008,10 +2008,10 @@ s32 func_80018808(void) {
     s32 fd;
     s32 result = 0;
 
-    if (D_80047D10 == 0) {
+    if (g_AutoSave == 0) {
         return 0;
     }
-    D_80047D10 = 0;
+    g_AutoSave = 0;
     func_800178CC(events);
     r = func_80017B64(events);
     if (r == 0) {
@@ -2028,8 +2028,8 @@ s32 func_80018808(void) {
                 if (func_80017A58(events) > 0) {
                     result = -6;
                 } else {
-                    D_80047D10 = 1;
-                    D_80047D14 = 0;
+                    g_AutoSave = 1;
+                    g_SaveNeeded = 0;
                 }
                 close(fd);
             } else {
@@ -2123,9 +2123,9 @@ typedef struct {
     SaveRec10 rec10[3];
 } SaveBody;
 extern SaveBlob1A D_800570F4;
-extern SaveRec68 D_80057DE4[3];
-extern SaveRec6C D_80057F1C;
-extern SaveRec10 D_80057F88[3];
+extern SaveRec68 g_BigAirRecords[3];
+extern SaveRec6C g_HalfPipeRecords;
+extern SaveRec10 g_ParkRecords[3];
 
 /* Pack the main save body: option blocks, audio settings, pad calibration and
    the record tables */
@@ -2144,15 +2144,15 @@ void func_80018CC0(u8 *data) {
         body->recC0[i] = *src++;
     }
     for (i = 0; i < 3; i++) {
-        body->rec68[i] = D_80057DE4[i];
+        body->rec68[i] = g_BigAirRecords[i];
     }
-    body->rec6C = D_80057F1C;
+    body->rec6C = g_HalfPipeRecords;
     for (i = 0; i < 3; i++) {
-        body->rec10[i] = D_80057F88[i];
+        body->rec10[i] = g_ParkRecords[i];
     }
 }
 
-/* Read the second save file from the memory card; sets D_80047D10 when it's loaded */
+/* Read the second save file from the memory card; sets g_AutoSave when it's loaded */
 s32 func_80018F44(void) {
     u8 buf[0xA80];
     s32 events[8];
@@ -2189,7 +2189,7 @@ s32 func_80018F44(void) {
         result = -1;
     }
     func_80017A00(events);
-    D_80047D10 = result > 0;
+    g_AutoSave = result > 0;
     return result;
 }
 
@@ -2246,11 +2246,11 @@ s32 func_80019154(u8 *data, u8 *in) {
         src[i] = body->recC0[i];
     }
     for (i = 0; i < 3; i++) {
-        D_80057DE4[i] = body->rec68[i];
+        g_BigAirRecords[i] = body->rec68[i];
     }
-    D_80057F1C = body->rec6C;
+    g_HalfPipeRecords = body->rec6C;
     for (i = 0; i < 3; i++) {
-        D_80057F88[i] = body->rec10[i];
+        g_ParkRecords[i] = body->rec10[i];
     }
     return 0;
 }
@@ -2338,11 +2338,11 @@ s32 func_800195F8(u8 *data, u8 *body) {
     if (func_800181D4(body, 0xC4) != *(u32 *)(data + 0x18)) {
         return -2;
     }
-    base = &D_80057118;
+    base = &g_SetupStage;
     *base = *(s16 *)(body + 4);
-    D_800570EC = *(u16 *)(body + 0x10);
-    D_800570EE = *(u16 *)(body + 0x12);
-    D_800570C8.sel[0].v[0] = *(u16 *)(body + 6);
+    g_SetupHardMode = *(u16 *)(body + 0x10);
+    g_SetupMirrorMode = *(u16 *)(body + 0x12);
+    g_SetupBlock.sel[0].v[0] = *(u16 *)(body + 6);
     i = 0;
     D_800570CA = *(u16 *)(body + 8);
     p = body;
@@ -2361,7 +2361,7 @@ s32 func_800195F8(u8 *data, u8 *body) {
             *dst++ = *src++;
         }
     }
-    if (D_800570EC != 0) {
+    if (g_SetupHardMode != 0) {
         D_800570F2 = 10;
     } else {
         D_800570F2 = 9;
@@ -2384,7 +2384,7 @@ s32 func_80019748(u32 slot, u8 *data, s32 size) {
         return -6;
     }
     name.s[22] = slot + '1';
-    buf = func_8001F1A0(0x4000);
+    buf = Heap_Alloc(0x4000);
     func_800178CC(events);
     if (func_80017B64(events) >= 0) {
         r = func_80017CFC(events);
@@ -2413,7 +2413,7 @@ s32 func_80019748(u32 slot, u8 *data, s32 size) {
         result = -1;
     }
     func_80017A00(events);
-    func_8001F378(buf);
+    Heap_Free(buf);
     return result;
 }
 
@@ -2579,7 +2579,7 @@ s32 func_8001A6B8(s32 slot, u8 *out) {
     u8 *body;
 
     name = D_80010A00;
-    buf = func_8001F1A0(0x3F00);
+    buf = Heap_Alloc(0x3F00);
     func_800178CC(events);
     name.s[22] = slot + '1';
     if (func_80017B64(events) >= 0) {
@@ -2653,7 +2653,7 @@ s32 func_8001A900(u32 slot, s16 kind, u16 *clut, u8 *pixels) {
         return -6;
     }
     name.s[22] = slot + '1';
-    buf = func_8001F1A0(0x4000);
+    buf = Heap_Alloc(0x4000);
     func_800178CC(events);
     if (func_80017B64(events) >= 0) {
         r = func_80017CFC(events);
@@ -2680,7 +2680,7 @@ s32 func_8001A900(u32 slot, s16 kind, u16 *clut, u8 *pixels) {
         result = -1;
     }
     func_80017A00(events);
-    func_8001F378(buf);
+    Heap_Free(buf);
     return result;
 }
 
@@ -2817,7 +2817,7 @@ s32 func_8001AFD0(s32 slot, u16 *clut, u8 *pixels) {
     s32 i;
 
     name = D_80010C2C;
-    buf = func_8001F1A0(0x4000);
+    buf = Heap_Alloc(0x4000);
     name.s[0x16] = slot + '1';
     ret = (s32)buf;
     func_800178CC(events);
@@ -2909,7 +2909,7 @@ INCLUDE_ASM("asm/nonmatchings/game", func_8001B228);
 
 /* Read pad `port`: its buttons (1 = pressed), or 0xFFFF0000 if no valid data.
    If info is given it gets the 4 analog (or mouse) bytes and, at [4], the pad type. */
-u32 func_8001B320(s32 port, u8 *info) {
+u32 Pad_Read(s32 port, u8 *info) {
     u32 buttons;
     u32 old;
 
@@ -3107,13 +3107,13 @@ void func_8001B9A4(void) {
     ExitCriticalSection();
     func_8003D714(1, 3, 2073600);
     func_8003D714(1, 4, 8);
-    func_8003D714(4, 0, (s32)func_8001C068);
-    func_8001BF08();
+    func_8003D714(4, 0, (s32)Link_CountDown);
+    Link_Close();
 }
 
 void func_8001BA78(void) {
     EnterCriticalSection();
-    func_8001BF08();
+    Link_Close();
     if (D_80050698 != -1) {
         close(D_80050698);
         D_80050698 = -1;
@@ -3127,13 +3127,13 @@ void func_8001BA78(void) {
 }
 
 /* Link cable: send up to 8 bytes (last byte = tag), receive the other side's 8 */
-u8 func_8001BAFC(u8 n, u8 *buf, u8 tag) {
+u8 Link_Exchange(u8 n, u8 *buf, u8 tag) {
     u8 ret = 0;
     s32 i;
     u8 *s;
 
-    if (D_8005AB5C < 3) {
-        if (D_8005AB5C > 0) {
+    if (g_LinkState < 3) {
+        if (g_LinkState > 0) {
             for (i = 0; i < 8; i++) {
                 if (i < n) {
                     LINK_SEND[i] = buf[i];
@@ -3145,14 +3145,14 @@ u8 func_8001BAFC(u8 n, u8 *buf, u8 tag) {
             *s = tag;
             D_800506B0 = 500000;
             D_800506B4 = 500000;
-            if (D_8005AB5C == 1) {
+            if (g_LinkState == 1) {
                 write(D_8005069C, s - 7, 8);
-                if (D_8005AB5C != -1) {
+                if (g_LinkState != -1) {
                     read(D_80050698, D_800506A8, 8);
                 }
             } else {
                 read(D_80050698, D_800506A8, 8);
-                if (D_8005AB5C != -1) {
+                if (g_LinkState != -1) {
                     write(D_8005069C, s - 7, 8);
                 }
             }
@@ -3171,7 +3171,7 @@ end:
 }
 
 /* Link cable: swap one byte with the other console (sender writes first) */
-u8 func_8001BCB4(s32 timeout, u8 value) {
+u8 Link_SwapByte(s32 timeout, u8 value) {
     s32 i;
     u8 *s;
     u8 *q;
@@ -3189,16 +3189,16 @@ u8 func_8001BCB4(s32 timeout, u8 value) {
     *s = 0xDD;
     D_800506B0 = timeout;
     D_800506B4 = timeout;
-    if (D_8005AB5C < 3) {
-        if (D_8005AB5C > 0) {
-            if (D_8005AB5C == 1) {
+    if (g_LinkState < 3) {
+        if (g_LinkState > 0) {
+            if (g_LinkState == 1) {
                 write(D_8005069C, s - 7, 8);
-                if (D_8005AB5C != -1) {
+                if (g_LinkState != -1) {
                     read(D_80050698, D_800506A8, 8);
                 }
             } else {
                 read(D_80050698, D_800506A8, 8);
-                if (D_8005AB5C != -1) {
+                if (g_LinkState != -1) {
                     write(D_8005069C, s - 7, 8);
                 }
             }
@@ -3212,46 +3212,46 @@ end:
 }
 
 /* Link cable: try to connect; decides which console is master */
-s32 func_8001BDD8(s32 timeout) {
+s32 Link_Connect(s32 timeout) {
     if (timeout < 0) {
         timeout = 500000;
     }
-    switch (D_8005AB5C) {
+    switch (g_LinkState) {
         case 0:
-            D_8005AB5C = 3;
+            g_LinkState = 3;
             if ((func_8003D714(0, 0, 0) & 0x180) == 0x180) {
                 func_8003D714(1, 1, 2);
-                func_8001BF48(timeout);
+                Link_OpenAsLeader(timeout);
             } else if ((func_8003D714(0, 0, 0) & 0x180) == 0x100) {
                 func_8003D714(1, 1, 1);
-                func_8001BFFC();
+                Link_OpenAsFollower();
             } else {
-                D_8005AB5C = 0;
+                g_LinkState = 0;
                 func_8003D714(1, 1, 3);
             }
             break;
         case 3:
             if ((func_8003D714(0, 0, 0) & 0x180) == 0x80) {
-                func_8001BF48(timeout);
+                Link_OpenAsLeader(timeout);
             }
             break;
         default:
             if ((func_8003D714(0, 0, 0) & 0x180) == 0x180) {
-                D_8005AB5C = 0;
+                g_LinkState = 0;
                 func_8003D714(1, 1, 3);
             }
             break;
     }
-    return D_8005AB5C;
+    return g_LinkState;
 }
 
-void func_8001BF08(void) {
-    D_8005AB5C = 0;
+void Link_Close(void) {
+    g_LinkState = 0;
     func_8003D714(2, 0, 0);
     func_8003D714(1, 1, 3);
 }
 
-s32 func_8001BF48(s32 tries) {
+s32 Link_OpenAsLeader(s32 tries) {
     s32 ret;
     s32 i;
 
@@ -3263,7 +3263,7 @@ s32 func_8001BF48(s32 tries) {
             func_8003D714(5, 0, 0);
             SetDispMask(1);
             VSync(0);
-            D_8005AB5C = 1;
+            g_LinkState = 1;
             ret = 0;
             break;
         }
@@ -3271,346 +3271,35 @@ s32 func_8001BF48(s32 tries) {
     return ret;
 }
 
-s32 func_8001BFFC(void) {
+s32 Link_OpenAsFollower(void) {
     while (func_8003D714(0, 0, 0) & 0x100) {
     }
     func_8003D714(1, 1, 0);
     func_8003D714(5, 0, 0);
     SetDispMask(1);
     VSync(0);
-    D_8005AB5C = 2;
+    g_LinkState = 2;
     return 0;
 }
 
-s32 func_8001C068(s32 which) {
+s32 Link_CountDown(s32 which) {
     s32 ret = 1;
 
     if (which == 1) {
         if (--D_800506B0 == 0) {
-            D_8005AB5C = -1;
+            g_LinkState = -1;
             ret = 0;
         }
     } else if (which == 2) {
         if (--D_800506B4 == 0) {
-            D_8005AB5C = -1;
+            g_LinkState = -1;
             ret = 0;
         }
     }
     return ret;
 }
 
-void func_8001C0D4(s32 *arg0) {
-    s32 i;
-
-    for (i = 15; i >= 0; i--) {
-        arg0[i] = 0;
-    }
-}
-
-s32 func_8001C0F4(GameState *state, s32 arg1) {
-    s32 i;
-
-    for (i = 15; i >= 0; i--) {
-        ((s32 *)state)[i] = 0;
-    }
-    state->mode = 0;
-    state->unk4 = 0;
-    if (arg1 != 0) {
-        state->unk8 = -1;
-    } else {
-        state->unk8 = 0;
-    }
-    return 3;
-}
-
-s32 func_8001C130(GameState *state, s16 arg1) {
-    s32 i;
-
-    for (i = 15; i >= 0; i--) {
-        ((s32 *)state)[i] = 0;
-    }
-    state->mode = 1;
-    File_Read(0x5B, 0, NULL, 0x104);
-    File_Read(0x5C, 0, &state->unk8, 1);
-    File_Read(0x13, 0, &state->unkC[0], 1);
-    File_Read(0x14, 0, &state->unkC[1], 1);
-    state->unkC[2] = arg1;
-    File_Read(0x17, 0, &state->unkC[3], 1);
-    File_Read(0x18, 0, &state->unkC[4], 1);
-    return 6;
-}
-
-/* Init game mode 2: load the mode's files and the course for D_800570E0/D_800570DC */
-s32 func_8001C208(GameState *state, s16 arg1) {
-    FileIds10 ids = D_80010C58;
-    s32 i;
-    s32 id;
-    s32 *mode;
-
-    for (i = 15; i >= 0; i--) {
-        ((s32 *)state)[i] = 0;
-    }
-    state->mode = 2;
-    mode = &D_800570E0;
-    state->unk4 = 0x4000;
-    if (*mode == 0) {
-        D_800570DC = D_80057118;
-    }
-    File_Read(0x5D, 0, NULL, 0x104);
-    id = 0x5E;
-    if (D_800570EA != 0 && *mode != 0) {
-        id = 0x5F;
-    }
-    File_Read(id, 0, &state->unk8, 1);
-    switch (D_800570E0) {
-        case 0:
-            File_Read(ids.v[D_800570DC], 0, &state->unkC[0], 1);
-            break;
-        case 2:
-        case 3:
-        case 4:
-            File_Read(0x60, 0, &state->unkC[0], 1);
-            break;
-        case 7:
-            File_Read(0x62, 0, &state->unkC[0], 1);
-            break;
-        case 8:
-            File_Read(0x63, 0, &state->unkC[0], 1);
-            break;
-        case 5:
-            File_Read(0x61, 0, &state->unkC[0], 1);
-            break;
-    }
-    state->unkC[1] = arg1;
-    return 6;
-}
-
-/* Init game mode 13: load its files, picked by D_800570C8[0] and the 3 choices */
-s32 func_8001C3C4(GameState *state, s16 *choice) {
-    FileIds8 a = D_80010C94;
-    FileIds8 b = D_80010CA4;
-    FileIds8 c = D_80010CB4;
-    FileIds8 d = D_80010CC4;
-    s32 i;
-
-    for (i = 15; i >= 0; i--) {
-        ((s32 *)state)[i] = 0;
-    }
-    state->mode = 13;
-    File_Read(0x6E, 0, NULL, 0x104);
-    File_Read(0x6F, 0, &state->unk8, 1);
-    File_Read(a.v[D_800570C8.sel[0].v[0]], 0, &state->unkC[0], 1);
-    File_Read(b.v[choice[0]], 0, &state->unkC[1], 1);
-    File_Read(c.v[choice[1]], 0, &state->unkC[2], 1);
-    File_Read(d.v[choice[2]], 0, &state->unkC[3], 1);
-    File_Read(0x3E, 0, &state->unkC[4], 1);
-    File_Read(0x3F, 0, &state->unkC[5], 1);
-    return 6;
-}
-
-s32 func_8001C628(GameState *state) {
-    s32 i;
-
-    for (i = 15; i >= 0; i--) {
-        ((s32 *)state)[i] = 0;
-    }
-    state->mode = 3;
-    state->unk4 = 0;
-    File_Read(0x56, 0, &state->unk8, 1);
-    return 3;
-}
-
-/* (arg1 is passed on to func_8001C6EC unchanged) */
-s32 func_8001C67C(GameState *state, s32 arg1) {
-    s32 i;
-
-    if (D_800570E0 == 6) {
-        D_800570C8.sel[0].v[0] = 0;
-        D_800570CA = 0;
-        D_800570CC = 0;
-        D_800570CE = 0;
-        D_800570D0 = 0;
-    }
-    for (i = 15; i >= 0; i--) {
-        ((s32 *)state)[i] = 0;
-    }
-    return func_8001C6EC(state, arg1);
-}
-
-/* GameSetup, RiderRec and g_Setup are in include/game.h */
-
-extern s16 D_80010D3C[];   /* 10 values: course setting per stage */
-extern s16 D_80010CD4[];   /* points per result; D_80010CD6 = D_80010CD4 + 1: rank thresholds */
-extern s16 D_80047D20[][10];
-extern void func_8001CC14();
-extern void func_8001D0EC();
-extern void func_8001D5C8();
-extern s32 func_8001D8B4();
-extern s16 func_8001D968();
-
-typedef struct {
-    s16 v[10];
-} S16x10;
-
-#ifdef NON_MATCHING
-/* NON_MATCHING: works like the original (used by the PC build) but not yet
-   checked byte for byte: its switch needs a jump table in game.c's .rodata,
-   and the data between that and func_8001C208's table (0x80010C94-0x80010D54:
-   file id tables, demo file names, D_80010D3C) would have to move into C first. */
-/* Set up the next race or event for the current game mode (D_800570E0): load
-   its files, pick the overlay to run next, then work out the competition
-   standing (points so far, points needed, rank reached) */
-s32 func_8001C6EC(GameState *state, s32 arg1) {
-    S16x10 tbl;
-    GameSetup *g;
-    RiderRec *rec;
-    s32 ret;
-    s32 two;
-    s32 i;
-    s32 k;
-    s32 sum;
-    s32 left;
-    s16 v;
-
-    tbl = *(S16x10 *)D_80010D3C;
-    ret = 6;
-    g = g_Setup;
-    state->unk4 = 4;
-    two = D_800570EC != 0;
-    switch (g->mode) {
-        case 0:
-            g->unk54 = 0;
-            rec = (RiderRec *)D_80057124;
-            for (i = 0; i < 8; i++, rec++) {
-                rec->unk0 = g->sel[0].v[1];
-                for (k = 0; k < 2; k++) {
-                    rec->unk2[k] = -1;
-                    rec->name[k][0][0] = 0;
-                    rec->name[k][1][0] = 0;
-                    rec->unk8E = 0;
-                    rec->unk90 = 0;
-                }
-                if (g->stage == 0) {
-                    g->unk58 = 7;
-                    for (k = 9; k >= 0; k--) {
-                        rec->unk94[k] = -1;
-                    }
-                }
-            }
-            v = tbl.v[g->stage] + 10;
-            if (g->stage == 1) {
-                g->unk14 = 16;
-            } else if (g->stage == 6) {
-                g->unk14 = 17;
-            } else {
-                g->unk14 = v;
-            }
-            ret = 7;
-            func_8001CC14(state, g, g->stage, arg1);
-            g->unk14 = v;
-            state->mode = 5;
-            state->unk4 = 0x6BA70;
-            break;
-        case 1:
-            ret = 7;
-            g->unk14 = g->stage;
-            func_8001CC14(state, g, g->stage, arg1);
-            state->mode = 6;
-            state->unk4 = 0x5CA70;
-            break;
-        case 5:
-            func_8001D5C8(state, g, g->unk14);
-            state->mode = 9;
-            state->unk4 = 0x4000;
-            break;
-        case 6:
-            func_8001D5C8(state, g, g->unk14);
-            state->mode = 10;
-            state->unk4 = 0x4000;
-            break;
-        case 7:
-            func_8001D5C8(state, g, g->unk14);
-            state->mode = 11;
-            state->unk4 = 0xBE00;
-            break;
-        case 8:
-            func_8001D5C8(state, g, g->unk14);
-            state->mode = 12;
-            state->unk4 = 0x4000;
-            break;
-        case 4:
-            state->unkC[8] = 0;
-            func_8001D0EC(state, g);
-            if (D_8005AB5C == 1 || D_8005AB5C == 2) {
-                state->mode = 8;
-            } else {
-                g->mode = 2;
-                state->mode = 7;
-            }
-            state->unk4 = 0x4000;
-            break;
-        case 3:
-            state->unkC[8] = 0;
-            func_8001D0EC(state, g);
-            state->mode = 4;
-            state->unk4 = 0xBE00;
-            break;
-        default:
-            state->unk4 = 0x4000;
-            state->mode = 7;
-            state->unkC[8] = arg1;
-            v = func_8001D8B4(0x801F1E00 - state->unk4);
-            switch (arg1) {
-                case 1:
-                    g->sel[0] = g->sel[1];
-                    g->unk14 = v;
-                    break;
-                case 2:
-                    state->unkC[8] = ~func_8001D968(state);
-                    g->sel[1] = g->sel[0];
-                    break;
-            }
-            func_8001D0EC(state, g);
-            break;
-    }
-    if (state->mode != 8) {
-        func_8001BF08();
-    }
-    if ((u32)g->mode < 2) {
-        sum = 0;
-        rec = &g->rec[g->sel[0].v[0]];
-        for (i = 0; i < g->stage; i++) {
-            if (rec->unk94[i] >= 0) {
-                sum += D_80010CD4[rec->unk94[i]];
-            }
-        }
-        left = D_80047D20[two][g->stage];
-        D_80058090[0] = g->stage;
-        D_80058090[3] = sum;
-        D_80058090[2] = left;
-        left -= sum;
-        D_80058090[4] = g->unk58;
-        for (i = 0; i < 7; i++) {
-            if (D_80010CD4[i + 1] < left) {
-                left = i;
-                break;
-            }
-        }
-        if (i >= 7) {
-            left = -1;
-        }
-        D_80058090[5] = left;
-        if (g->mode == 0) {
-            D_80058090[1] = 0;
-        } else {
-            D_80058090[1] = 1;
-        }
-    }
-    return ret;
-}
-#else
-INCLUDE_ASM("asm/nonmatchings/game", func_8001C6EC);
-#endif
+#include "game/state.c"
 
 #ifdef NON_MATCHING
 /* NON_MATCHING: works like the original (used by the PC build) but does not yet
@@ -3690,7 +3379,7 @@ void func_8001CC14(RaceFiles *rf, s16 *setup, s32 board, s32 mode) {
     extraFile = D_80010CE4[course] * 4 + 0xE8;
     tex3File = board + 0x137;
     tex2File = board + 0x12D;
-    buf = func_8001F1A0(r2.w * 2 * r2.h * 2);
+    buf = Heap_Alloc(r2.w * 2 * r2.h * 2);
     if (mode < 0) {
         goto other;
     }
@@ -3713,7 +3402,7 @@ void func_8001CC14(RaceFiles *rf, s16 *setup, s32 board, s32 mode) {
         DrawSync(0);
         File_Read(0x90, NULL, NULL, 0x104);
     }
-    func_8001F378(buf);
+    Heap_Free(buf);
     rf->f14 = (void *)0x80195394;
     File_Read(courseFile, NULL, &rf->f0C, 1);
     switch (mode) {
@@ -3733,7 +3422,7 @@ void func_8001CC14(RaceFiles *rf, s16 *setup, s32 board, s32 mode) {
         break;
     case 2:
         File_Read(courseIds2.v[course], NULL, &rf->f10, 1);
-        File_Read(D_800570EC != 0 ? tex3File : tex2File, NULL, &rf->f18, 1);
+        File_Read(g_SetupHardMode != 0 ? tex3File : tex2File, NULL, &rf->f18, 1);
         break;
     }
     File_Read(setFile, NULL, &rf->f24, 1);
@@ -3844,7 +3533,7 @@ void func_8001D0EC(RaceFiles2 *rf, RaceSetup2 *setup) {
     File_Read(f, NULL, &rf->f18, 1);
     File_Read(0xED, NULL, &rf->f1C, 1);
 
-    who = (D_8005AB5C == 0 || D_8005AB5C == 1) ? 0 : D_8005AB5C != 3;
+    who = (g_LinkState == 0 || g_LinkState == 1) ? 0 : g_LinkState != 3;
     switch (ch1) {
     case 4:
         f = who + 0xD8;
@@ -3857,7 +3546,7 @@ void func_8001D0EC(RaceFiles2 *rf, RaceSetup2 *setup) {
         break;
     default:
         f = set1;
-        if (rf->f2C < 2 && D_800570EA != 0) {
+        if (rf->f2C < 2 && g_SetupExtraClothes != 0) {
             c = who != 0 ? ch2 : ch1;
             switch (c) {
             case 2:
@@ -3872,7 +3561,7 @@ void func_8001D0EC(RaceFiles2 *rf, RaceSetup2 *setup) {
     }
     File_Read(f, NULL, &rf->f24, 1);
 
-    who = D_8005AB5C != 2;
+    who = g_LinkState != 2;
     switch (ch2) {
     case 4:
         f = who + 0xD8;
@@ -3885,7 +3574,7 @@ void func_8001D0EC(RaceFiles2 *rf, RaceSetup2 *setup) {
         break;
     default:
         f = set2;
-        if (rf->f2C < 2 && D_800570EA != 0) {
+        if (rf->f2C < 2 && g_SetupExtraClothes != 0) {
             c = who != 0 ? ch2 : ch1;
             switch (c) {
             case 2:
@@ -3986,7 +3675,7 @@ void func_8001D5C8(GameState *state, RaceSetup *setup, s32 rider) {
             break;
         default:
             last = extra;
-            if (D_800570EA != 0) {
+            if (g_SetupExtraClothes != 0) {
                 switch (course) {
                     case 2:
                         last = setup->unk4 + 0xDE;
@@ -4048,7 +3737,7 @@ INCLUDE_ASM("asm/nonmatchings/game", func_8001D8B4);
 /* NON_MATCHING: works like the original (used by the PC build) but does not yet
    compile to the same bytes; the matching build uses the assembly. */
 /* func_8001D968 - load the next of 3 rotating race files. NEAR MATCH (75 vs 76).
- * Same problem as func_8001D8B4: the original keeps &D_800570C8 in s0 (set at the
+ * Same problem as func_8001D8B4: the original keeps &g_SetupBlock in s0 (set at the
  * very top) and stores through it at offsets 0 and 8, while the other setup
  * globals (CA, CC, CE) are addressed directly. GCC folds the pointer away.
  * Tried: local pointer, `register` pointer. */
@@ -4056,13 +3745,13 @@ INCLUDE_ASM("asm/nonmatchings/game", func_8001D8B4);
    the race setup (and derive the course slot), then advance the rotation.
    Returns the rotation index used */
 s16 func_8001D968(void) {
-    s16 *setup = (s16 *)&D_800570C8;
+    s16 *setup = (s16 *)&g_SetupBlock;
     u8 *hdr;
     s16 a, c;
     s32 idx;
 
     if (func_8001E968(D_80047D5C[D_80047D68], (void **)&hdr, 0) > 0) {
-        D_800570DC = hdr[9];
+        g_SetupCourse = hdr[9];
         a = *(s16 *)(hdr + 0xA);
         setup[0] = a;
         c = *(s16 *)(hdr + 0xC);
@@ -4152,7 +3841,7 @@ DR_TPAGE *func_8001DB10(u_long *ot, POLY_F3 *p, Mesh2D *mesh, s32 x, s32 y, s32 
         setSemiTrans(poly, 1);
         addPrim(ot, poly);
     }
-    return func_80012B6C(ot, (DR_TPAGE *)p, 0x20);
+    return Draw_TexturePage(ot, (DR_TPAGE *)p, 0x20);
 }
 #else
 INCLUDE_ASM("asm/nonmatchings/game", func_8001DB10);
@@ -4165,7 +3854,7 @@ DR_TPAGE *func_8001DD60(u_long *ot, TILE_16 *tile, s32 row, s32 col, u8 *rgb) {
     setRGB0(tile, rgb[0], rgb[1], rgb[2]);
     setSemiTrans(tile, 1);
     addPrim(ot, tile);
-    return func_80012B6C(ot, (DR_TPAGE *)(tile + 1), 0x20);
+    return Draw_TexturePage(ot, (DR_TPAGE *)(tile + 1), 0x20);
 }
 
 #ifdef NON_MATCHING
@@ -4186,16 +3875,16 @@ DR_TPAGE *func_8001DE20(u_long *ot, SPRT *p, s32 x, s32 y2, s32 ox, s32 oy) {
     tiles = D_8001125C;
     for (row = 0; row < 5; row++) {
         for (col = 0; col < 4; col++) {
-            p = func_80012950(ot, p, (x - 32) + col * 64 + ox, row * 48 + oy, &tiles.t[0].r, 0x80);
+            p = Draw_Sprite(ot, p, (x - 32) + col * 64 + ox, row * 48 + oy, &tiles.t[0].r, 0x80);
         }
     }
-    p = (SPRT *)func_80012B6C(ot, (DR_TPAGE *)p, 0x16);
+    p = (SPRT *)Draw_TexturePage(ot, (DR_TPAGE *)p, 0x16);
     for (row = 0; row < 5; row++) {
         for (col = 0; col < 2; col++) {
-            p = func_80012950(ot, p, col * 64 + ox + 0xE0, (y2 + row * 48) + oy, &tiles.t[1].r, 0x80);
+            p = Draw_Sprite(ot, p, col * 64 + ox + 0xE0, (y2 + row * 48) + oy, &tiles.t[1].r, 0x80);
         }
     }
-    return func_80012B6C(ot, (DR_TPAGE *)p, 0x16);
+    return Draw_TexturePage(ot, (DR_TPAGE *)p, 0x16);
 }
 #else
 INCLUDE_ASM("asm/nonmatchings/game", func_8001DE20);
@@ -4204,7 +3893,7 @@ INCLUDE_ASM("asm/nonmatchings/game", func_8001DE20);
 #ifdef NON_MATCHING
 /* NON_MATCHING: works like the original (used by the PC build) but does not yet
    compile to the same bytes; the matching build uses the assembly. */
-/* func_8001DFCC - framed panel (bevel lines + gradient fill + blend tpage).
+/* Draw_Panel - framed panel (bevel lines + gradient fill + blend tpage).
  * NEAR MATCH: same size (274 instructions), same instruction order; only register
  * numbers differ. The original keeps w/h/e in s3/s1/s2 and the rest shifts from
  * there; here h lands in t9. Found while matching:
@@ -4217,7 +3906,7 @@ INCLUDE_ASM("asm/nonmatchings/game", func_8001DE20);
 /* Draw a framed panel of w x h at (x, y) with a border of e: bevel lines (shade
    from `alpha`), a vertical gradient fill from `rgb`, and a texture page that
    sets the blend mode (flags & 3; flags & 0x80 = semi-transparent fill) */
-void *func_8001DFCC(u_long *ot, void *p, s32 x, s32 y, s32 w, s32 h, s32 e, u8 *rgb, u32 alpha, s32 flags) {
+void *Draw_Panel(u_long *ot, void *p, s32 x, s32 y, s32 w, s32 h, s32 e, u8 *rgb, u32 alpha, s32 flags) {
     LINE_F4 *l1;
     LINE_F4 *l2;
     LINE_F2 *l3;
@@ -4290,7 +3979,7 @@ void *func_8001DFCC(u_long *ot, void *p, s32 x, s32 y, s32 w, s32 h, s32 e, u8 *
     return p;
 }
 #else
-INCLUDE_ASM("asm/nonmatchings/game", func_8001DFCC);
+INCLUDE_ASM("asm/nonmatchings/game", Draw_Panel);
 #endif
 
 void func_8001E414(void) {
@@ -4501,7 +4190,7 @@ s32 func_8001E968(char *name, void **out, s32 high) {
     if (high) {
         buf = func_8001F28C(size);
     } else {
-        buf = func_8001F1A0(size);
+        buf = Heap_Alloc(size);
     }
     *out = buf;
     if (buf == NULL) {
@@ -4525,7 +4214,7 @@ void *func_8001EA54(char *name, void *buf, s32 offset, s32 count) {
     void *dest;
 
     if (buf == NULL) {
-        dest = func_8001F1A0(count << 11);
+        dest = Heap_Alloc(count << 11);
         if (dest == NULL) {
             return NULL;
         }
@@ -4544,7 +4233,7 @@ void *func_8001EA54(char *name, void *buf, s32 offset, s32 count) {
     return dest;
 }
 
-/* Load file `name` into the heap, process it with func_8001EEE0, then free it */
+/* Load file `name` into the heap, process it with Image_Load, then free it */
 s32 func_8001EB28(char *name) {
     void *buf;
     s32 ret;
@@ -4552,9 +4241,9 @@ s32 func_8001EB28(char *name) {
     if (func_8001E968(name, &buf, 0) < 0) {
         return -1;
     }
-    ret = func_8001EEE0(buf);
+    ret = Image_Load(buf);
     DrawSync(0);
-    func_8001F378(buf);
+    Heap_Free(buf);
     if (ret == 0) {
         return -1;
     }
@@ -4656,7 +4345,7 @@ s32 func_8001ED74(u16 *p, s32 cx, s32 cy, s32 x, s32 y) {
 
 /* Upload a packed image: a 4-byte header, two rectangles, then their pixels;
    an empty rectangle is skipped. Returns 2 + 1 as func_8001EC78, or -1 if neither */
-s32 func_8001EEE0(u16 *p) {
+s32 Image_Load(u16 *p) {
     RECT r[2];
     s32 n;
 
@@ -4685,9 +4374,9 @@ s32 func_8001EEE0(u16 *p) {
     return n;
 }
 
-/* Like func_8001EEE0, with the first rectangle moved to (x, y) and the second
+/* Like Image_Load, with the first rectangle moved to (x, y) and the second
    to (cx, cy); a negative coordinate keeps the stored one */
-s32 func_8001EFE4(u16 *p, s32 x, s32 y, s32 cx, s32 cy) {
+s32 Image_LoadAt(u16 *p, s32 x, s32 y, s32 cx, s32 cy) {
     RECT r[2];
     s32 n;
 
@@ -4749,7 +4438,7 @@ void func_8001F150(s32 start, s32 end) {
 #ifdef NON_MATCHING
 /* NON_MATCHING: works like the original (used by the PC build) but does not yet
    compile to the same bytes; the matching build uses the assembly. */
-/* func_8001F1A0 - heap alloc from the front. NEAR MATCH (56 vs 59 instructions).
+/* Heap_Alloc - heap alloc from the front. NEAR MATCH (56 vs 59 instructions).
  * The out-of-memory trap is `break 1, 7`: maspsx turns `break N` into
  * `break N>>10, N&0x3FF`, so write it as __asm__ volatile("break 0x407").
  * The loop must stay a goto loop (unrotated). Left: the original reloads
@@ -4757,7 +4446,7 @@ void func_8001F150(s32 start, s32 end) {
  * Tried: for(;;) with break and while(...): both get rotated. */
 /* Heap alloc from the front: first free block big enough, split off the rest.
    Out of memory hits a debug trap and returns NULL */
-void *func_8001F1A0(u32 size) {
+void *Heap_Alloc(u32 size) {
     HeapBlock *b;
     HeapBlock *n;
 
@@ -4794,14 +4483,14 @@ oom:
     return NULL;
 }
 #else
-INCLUDE_ASM("asm/nonmatchings/game", func_8001F1A0);
+INCLUDE_ASM("asm/nonmatchings/game", Heap_Alloc);
 #endif
 
 #ifdef NON_MATCHING
 /* NON_MATCHING: works like the original (used by the PC build) but does not yet
    compile to the same bytes; the matching build uses the assembly. */
 /* func_8001F28C - heap alloc from the back. NEAR MATCH (58 vs 59 instructions).
- * Same problem as func_8001F1A0: the original reloads b->size after the search
+ * Same problem as Heap_Alloc: the original reloads b->size after the search
  * loop, while GCC reuses the value from the loop test. The original also puts the
  * out-of-memory block between the "last block" and "else" branches.
  * Needs the u32 prototype; break 1,7 is written as break 0x407. */
@@ -4849,7 +4538,7 @@ INCLUDE_ASM("asm/nonmatchings/game", func_8001F28C);
 #endif
 
 /* Heap free: mark the block unused and merge it with free neighbours */
-s32 func_8001F378(void *ptr) {
+s32 Heap_Free(void *ptr) {
     HeapBlock *b;
     HeapBlock *prev;
     HeapBlock *next;

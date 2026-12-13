@@ -11,7 +11,7 @@ void s_comb_80079BB8(s32 n) {
     s32 i;
 
     sd_comb_800A5AF0 = n;
-    sd_comb_800A5D08 = func_8001F1A0(n * 0xC);
+    sd_comb_800A5D08 = Heap_Alloc(n * 0xC);
     for (i = 0; i < n; i++) {
         ((S80079BB8 *)sd_comb_800A5D08)[i].x = rand() * 2;
         ((S80079BB8 *)sd_comb_800A5D08)[i].y = rand() * 2;

@@ -4,7 +4,7 @@ typedef struct {
     u16 clut;
     u16 tpage;
 } S8008EBB0_C;
-extern u16 D_80047DC0; /* frame counter */
+extern u16 g_FrameCount; /* frame counter */
 extern S8008EBB0_C sd_comb_80099D44;
 extern void Sound_PlayEffect();
 extern void Music_Play();
@@ -54,7 +54,7 @@ u32 *s_comb_8008EBB0(u_long *ot, u32 *p, s32 *step, s32 hold) {
             }
         }
         if (t >= 0 && *step >= 0) {
-            p = func_8001DE20(ot, s_comb_8008EE7C(ot, p, dx, dy, -0xA0, -0x78, -1, D_80047DC0), dx, dy, -0xA0, -0x78);
+            p = func_8001DE20(ot, s_comb_8008EE7C(ot, p, dx, dy, -0xA0, -0x78, -1, g_FrameCount), dx, dy, -0xA0, -0x78);
         }
     }
     if (*step < 15) {
@@ -69,7 +69,7 @@ u32 *s_comb_8008EBB0(u_long *ot, u32 *p, s32 *step, s32 hold) {
     }
     if (hold == 0) {
         (*step)++;
-        D_80047DC0 += 2;
+        g_FrameCount += 2;
     }
     return p;
 }

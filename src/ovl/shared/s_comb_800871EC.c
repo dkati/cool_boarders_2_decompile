@@ -6,15 +6,15 @@ typedef struct {
     void *pk;
     void *cur;
 } S800871EC_DB;
-extern s16 D_8004534C;
-extern u16 D_80047DC0;
-extern void func_80012868();
+extern s16 g_DrawBuffer;
+extern u16 g_FrameCount;
+extern void Screen_InitBuffers();
 extern void Speech_Clear();
 extern void Speech_Say();
 extern int Speech_Update();
 extern void SoundQueue_Clear();
 extern int SoundQueue_Play();
-extern u32 func_8001B320();
+extern u32 Pad_Read();
 extern void *s_comb_800874E0();
 
 #ifdef NON_MATCHING
@@ -40,7 +40,7 @@ s32 s_comb_800871EC(s32 mode, u8 *table, s32 *order, s32 who) {
     S800871EC_DB *d;
     s32 buf, pad, score;
 
-    func_80012868(db, 0x4000);
+    Screen_InitBuffers(db, 0x4000);
     db[0].ot = ot0;
     db[1].ot = ot1;
     SoundQueue_Clear();
@@ -86,10 +86,10 @@ s32 s_comb_800871EC(s32 mode, u8 *table, s32 *order, s32 who) {
         st.unk20 = 60;
         break;
     }
-    buf = D_8004534C;
+    buf = g_DrawBuffer;
     while (st.mode >= 0) {
         d = &db[buf];
-        pad = func_8001B320(0, 0);
+        pad = Pad_Read(0, 0);
         d->cur = d->pk;
         ClearOTag(d->ot, 3);
         d->cur = s_comb_800874E0(d->ot, d->cur, pad, &st, order, 0, 0);
@@ -101,12 +101,12 @@ s32 s_comb_800871EC(s32 mode, u8 *table, s32 *order, s32 who) {
         PutDrawEnv(&d->draw);
         DrawOTag(d->ot);
         buf = (buf + 1) % 2;
-        D_80047DC0++;
+        g_FrameCount++;
     }
     DrawSync(0);
-    func_8001F378(db[0].pk);
-    func_8001F378(db[1].pk);
-    D_8004534C = buf;
+    Heap_Free(db[0].pk);
+    Heap_Free(db[1].pk);
+    g_DrawBuffer = buf;
     return 0;
 }
 #else

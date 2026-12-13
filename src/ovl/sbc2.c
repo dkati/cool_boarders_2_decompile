@@ -913,7 +913,7 @@ extern u32 *func_80081A3C();
 #ifdef NON_MATCHING
 /* The lap sign */
 void func_8006C6C0(ShWidget *w, s32 unused, s32 *count, s32 hold, s32 kind) {
-    D_80058ACC = func_80081A3C((u32 *)(w->unk4 + 0xC), D_80058ACC, count, kind == 1, hold);
+    g_NextPrim = func_80081A3C((u32 *)(w->unk4 + 0xC), g_NextPrim, count, kind == 1, hold);
 }
 #else
 INCLUDE_ASM(OVL_ASM_DIR, func_8006C6C0);
@@ -1210,17 +1210,17 @@ void s_comb_8007891C(s32 demo) {
 
 #include "ovl/shared/s_comb_80081184.c"
 
-extern void *func_80012950();
-extern void *func_80012B6C();
-extern void *func_80012C30();
+extern void *Draw_Sprite();
+extern void *Draw_TexturePage();
+extern void *Draw_Text();
 extern void *func_80012EA0();
-extern void *func_800129E8();
+extern void *Draw_SpriteRgb();
 extern void *func_800130F0();
 extern void *func_80013340();
-extern void *func_8001DFCC();
+extern void *Draw_Panel();
 extern u32 *func_80013654();
 extern s16 sd_comb_8009C50C[11];
-extern u16 D_80047DC0;        /* frame counter */
+extern u16 g_FrameCount;        /* frame counter */
 extern s32 D_80047DA0[];      /* points of each place */
 extern TexCell D_8008E220;    /* a digit, and the dot */
 extern TexCell D_8008E22C;
@@ -1229,8 +1229,8 @@ extern TexCell D_8008E244[2]; /* the signs of func_80081A3C */
 #ifdef NON_MATCHING
 /* A picture at (x, y), shaded grey, and its texture page */
 static void *_res_cell(u32 *ot, void *p, s32 x, s32 y, TexCell *c, s32 shade) {
-    p = func_80012950(ot, p, x, y, c, shade & 0xFF);
-    return func_80012B6C(ot, p, c->tpage);
+    p = Draw_Sprite(ot, p, x, y, c, shade & 0xFF);
+    return Draw_TexturePage(ot, p, c->tpage);
 }
 #endif
 
@@ -1413,7 +1413,7 @@ typedef struct {
     s32 sel;         /* 0x38 */
     s32 result;      /* 0x3C, 0 next round, 1 gear select, 3 the last races again */
 } Results;
-/* One of the two display buffers (func_80012868) */
+/* One of the two display buffers (Screen_InitBuffers) */
 typedef struct {
     DRAWENV draw;
     DISPENV disp;
@@ -1422,16 +1422,16 @@ typedef struct {
     void *next;      /* 0x78 */
 } ResBuffer;
 
-extern s16 D_8004534C;   /* the display buffer to draw into */
-extern s32 D_80047D14;   /* save data changed */
-extern void func_80012868();
+extern s16 g_DrawBuffer;   /* the display buffer to draw into */
+extern s32 g_SaveNeeded;   /* save data changed */
+extern void Screen_InitBuffers();
 extern void Sound_PlayEffect();
 extern void Speech_Clear();
 extern void Speech_Say();
 extern void SoundQueue_Clear();
 extern void Music_Play();
 extern void Music_Stop();
-extern u32 func_8001B320();
+extern u32 Pad_Read();
 void *func_8008244C(u32 *ot, void *p, s32 press, Results *r, RankList *places, RankList *points, s32 x, s32 y);
 
 #ifdef NON_MATCHING
@@ -1448,16 +1448,16 @@ s32 func_800820B8(s32 state, S8005FBB0 *t, s32 me, s32 need, RankList *places, R
     if (need >= 0 && (need < place || place < 0)) {
         Music_Play(0x11, 1);
         SpuSetKey(0, 0x800000);
-    } else if (g_Setup->unk24 == 0 && g_Setup->unk28 == 0) {
+    } else if (g_Setup->hardMode == 0 && g_Setup->unk28 == 0) {
         /* stages 3 and 6 of the championship open new courses */
-        open = g_Setup->unk26 != 0 ? &g_Setup->unk36 : &g_Setup->unk34;
+        open = g_Setup->mirrorMode != 0 ? &g_Setup->mirrorCoursesOpen : &g_Setup->coursesOpen;
         if (t->unk0 == 2 && *open < 6) {
             *open = 6;
-            D_80047D14 = 1;
+            g_SaveNeeded = 1;
         }
         if (t->unk0 == 5 && *open < 9) {
             *open = 9;
-            D_80047D14 = 1;
+            g_SaveNeeded = 1;
         }
     }
     SoundQueue_Clear();
@@ -1477,14 +1477,14 @@ s32 func_800820B8(s32 state, S8005FBB0 *t, s32 me, s32 need, RankList *places, R
         }
         Speech_Say(place < 0 ? 9 : place + 1);
     }
-    func_80012868(db, 0x2000);
+    Screen_InitBuffers(db, 0x2000);
     pad = -1;
-    draw = D_8004534C;
+    draw = g_DrawBuffer;
     db[0].ot = ot[0];
     db[1].ot = ot[1];
     while (r.state >= 0) {
         old = pad;
-        pad = func_8001B320(0, 0);
+        pad = Pad_Read(0, 0);
         d = &db[draw];
         d->next = d->packets;
         ClearOTag((u_long *)d->ot, 3);
@@ -1497,13 +1497,13 @@ s32 func_800820B8(s32 state, S8005FBB0 *t, s32 me, s32 need, RankList *places, R
         PutDrawEnv(&d->draw);
         DrawOTag((u_long *)d->ot);
         draw = (draw + 1) % 2;
-        D_80047DC0++;
+        g_FrameCount++;
     }
     DrawSync(0);
     PutDispEnv(&db[draw].disp);
-    D_8004534C = (draw + 1) % 2;
-    func_8001F378(db[0].packets);
-    func_8001F378(db[1].packets);
+    g_DrawBuffer = (draw + 1) % 2;
+    Heap_Free(db[0].packets);
+    Heap_Free(db[1].packets);
     Music_Stop();
     return r.result;
 }
@@ -1599,7 +1599,7 @@ static s32 _results_next(Results *r, s32 press, RankList *places, s32 *timer, s3
     case RES_POINTS:
         if (ok) {
             Sound_PlayEffect(1, 0x80);
-            if (r->t->unk0 < g_Setup->unk2A - 1) {
+            if (r->t->unk0 < g_Setup->stages - 1) {
                 next = RES_MENU;
                 *timer = 0xF;
                 D_80090FA4 = 0;
@@ -1638,7 +1638,7 @@ static s32 _results_next(Results *r, s32 press, RankList *places, s32 *timer, s3
         if (r->timer == 0) {
             next = RES_POINTS;
             *timer = 0;
-            if (r->t->unk0 < g_Setup->unk2A - 1) {
+            if (r->t->unk0 < g_Setup->stages - 1) {
                 Speech_Say(rand() % 4 + 0xB);
             }
         }
@@ -1748,7 +1748,7 @@ static s32 _results_next(Results *r, s32 press, RankList *places, s32 *timer, s3
 }
 
 static void *_res_text(u32 *ot, void *p, s32 x, s32 y, char *s) {
-    return func_80012C30(ot, p, &D_80090F90, 0x733E, x, y, s, D_80090FA0, 0);
+    return Draw_Text(ot, p, &D_80090F90, 0x733E, x, y, s, D_80090FA0, 0);
 }
 #endif
 
@@ -1772,7 +1772,7 @@ void *func_8008244C(u32 *ot, void *p, s32 press, Results *r, RankList *places, R
     s32 titles = 1;  /* bit 0: of the race, bit 1: of the championship */
     s32 ask = -1, menu = -1;
     s32 line = 0, line_y = -1;
-    s32 blink = (0x20 - (D_80047DC0 & 0x1F)) * 0x5F / 32 + 0xA0;
+    s32 blink = (0x20 - (g_FrameCount & 0x1F)) * 0x5F / 32 + 0xA0;
     s32 next, i, k, n, t, q, best, sx, sy;
 
     _results_lines(r, places, points, ly, col);
@@ -1888,9 +1888,9 @@ void *func_8008244C(u32 *ot, void *p, s32 press, Results *r, RankList *places, R
             p = _res_text(ot, p, 0x6C, 0xA0, D_8008E3A0);
         }
         p = _res_text(ot, p, 0x64, 0xB4, D_8008E390);
-        p = func_80012950(ot, p, 0x64, 0xB2, &D_8008E304[1], 0x80);
-        p = func_80012950(ot, p, 0x9C, 0xB2, &D_8008E304[0], 0x80);
-        p = func_80012B6C(ot, p, D_8008E304[1].tpage);
+        p = Draw_Sprite(ot, p, 0x64, 0xB2, &D_8008E304[1], 0x80);
+        p = Draw_Sprite(ot, p, 0x9C, 0xB2, &D_8008E304[0], 0x80);
+        p = Draw_TexturePage(ot, p, D_8008E304[1].tpage);
         break;
     }
 
@@ -1912,19 +1912,19 @@ void *func_8008244C(u32 *ot, void *p, s32 press, Results *r, RankList *places, R
     if (titles & 1) {
         sx = slide + out + 0x10 + x;
         p = _res_cell(ot, p, sx, sy, &D_8008E258[0], shade);
-        p = func_8001DFCC(ot, p, sx, sy, D_8008E258[0].w, D_8008E258[0].h, 2, D_8008E2E8, shade, 0);
+        p = Draw_Panel(ot, p, sx, sy, D_8008E258[0].w, D_8008E258[0].h, 2, D_8008E2E8, shade, 0);
     }
     if (titles & 2) {
         sx = slide + in + 0x10 + x;
         p = _res_cell(ot, p, sx, sy, &D_8008E2A8, shade);
-        p = func_8001DFCC(ot, p, sx, sy, D_8008E2A8.w, D_8008E2A8.h, 2, D_8008E2E8, shade, 0);
+        p = Draw_Panel(ot, p, sx, sy, D_8008E2A8.w, D_8008E2A8.h, 2, D_8008E2E8, shade, 0);
     }
     sx = slide + x + 0xB0;
     p = _res_cell(ot, p, sx, sy, &D_8008E258[1], shade);
     rgb[0] = rgb[1] = rgb[2] = shade;
     rgb[3] = 0;
     p = func_80012EA0(ot, p, &D_8008E2E0, 0x7472, slide + x + 0xE4, sy, r->t->unk0 + 1, rgb);
-    p = func_8001DFCC(ot, p, sx, sy, D_8008E258[1].w + (r->t->unk0 < 9 ? 8 : 16) + 4, D_8008E258[1].h, 2,
+    p = Draw_Panel(ot, p, sx, sy, D_8008E258[1].w + (r->t->unk0 < 9 ? 8 : 16) + 4, D_8008E258[1].h, 2,
                       D_8008E2E8, shade, 0);
 
     /* the place needed to go on */
@@ -1943,7 +1943,7 @@ void *func_8008244C(u32 *ot, void *p, s32 press, Results *r, RankList *places, R
         } else {
             p = _res_text(ot, p, sx + 0x66, y + 0x29, D_8008E3C0);
         }
-        p = func_8001DFCC(ot, p, sx + 0x10, sy, 0x7C, 0x10, 2, D_8008E2E8, shade, 0);
+        p = Draw_Panel(ot, p, sx + 0x10, sy, 0x7C, 0x10, 2, D_8008E2E8, shade, 0);
     }
 
     /* the headings of the columns */
@@ -1954,7 +1954,7 @@ void *func_8008244C(u32 *ot, void *p, s32 press, Results *r, RankList *places, R
         p = _res_cell(ot, p, sx + D_8008E2F0[i], sy, &D_8008E258[3 + i], shade);
     }
     p = _res_cell(ot, p, sx + D_8008E2F0[4] + hx, sy, &D_8008E258[7], shade);
-    p = func_8001DFCC(ot, p, sx, sy, 0x120, 0xC, 2, D_8008E2E8, shade, 0);
+    p = Draw_Panel(ot, p, sx, sy, 0x120, 0xC, 2, D_8008E2E8, shade, 0);
 
     /* the eight riders, every other line from the other side */
     for (i = 0; i < 8; i++) {
@@ -1963,12 +1963,12 @@ void *func_8008244C(u32 *ot, void *p, s32 press, Results *r, RankList *places, R
         p = func_800842A0(ot, p, x + sx, ly[i] + y, places->same[places->rank[i]],
                           points->same[points->rank[i]], i, r->t->unk0, &r->t->e[i], gain, mode, dx, shade);
         if (i == r->me) { /* his line is blinking */
-            t = ~D_80047DC0 & 0x1F;
+            t = ~g_FrameCount & 0x1F;
             for (k = 0; k < 3; k++) {
                 col[i][k] += (0xC0 - col[i][k]) * t / 32;
             }
         }
-        p = func_8001DFCC(ot, p, x + 0x10 + sx, ly[i] + y, 0x120, 0xC, 2, col[i], shade, 0);
+        p = Draw_Panel(ot, p, x + 0x10 + sx, ly[i] + y, 0x120, 0xC, 2, col[i], shade, 0);
     }
 
     if (r->timer > 0) {
@@ -2037,25 +2037,25 @@ void *func_800842A0(u32 *ot, void *p, s32 x, s32 y, s32 place, s32 rank, s32 who
     _res_shade(rgb, D_8008E530[0], shade);
     p = func_800130F0(ot, p, &D_8008E53C, 0x733E, dx + x + 0xDA, y, total, 2, rgb);
     _res_shade(rgb, D_8008E530[2], shade);
-    p = func_800129E8(ot, p, dx + x + 0xEB, y, &D_8008E4E0, rgb, 0);
-    p = func_80012B6C(ot, p, D_8008E4E0.tpage);
+    p = Draw_SpriteRgb(ot, p, dx + x + 0xEB, y, &D_8008E4E0, rgb, 0);
+    p = Draw_TexturePage(ot, p, D_8008E4E0.tpage);
 
     if (mode == 0) {
         p = func_80084FC0(ot, p, &D_8008E544, 0x7376, x + 0x62, y, e->unk90, shade);
         n = e->unk0 % 4;
         _res_shade(rgb, D_80090FA0, shade);
-        p = func_80012C30(ot, p, &D_8008E54C, 0x733E, (n == 3 ? D_80090F90.w / 2 : 0) + x + 0xB0, y, D_8008E520[n],
+        p = Draw_Text(ot, p, &D_8008E54C, 0x733E, (n == 3 ? D_80090F90.w / 2 : 0) + x + 0xB0, y, D_8008E520[n],
                           rgb, 0);
         p = _res_cell(ot, p, x + 0xA4, y, &D_8008E4C0[e->unk0 / 4], shade);
         if (place >= 0 && D_80047DA0[place] - gain > 0) {
             _res_shade(rgb, D_8008E530[2], shade);
-            p = func_800129E8(ot, p, x + 0xFD, y, &D_8008E4EC, rgb, 0);
-            p = func_80012B6C(ot, p, D_8008E4EC.tpage);
+            p = Draw_SpriteRgb(ot, p, x + 0xFD, y, &D_8008E4EC, rgb, 0);
+            p = Draw_TexturePage(ot, p, D_8008E4EC.tpage);
             _res_shade(rgb, D_8008E530[0], shade);
             p = func_800130F0(ot, p, &D_8008E53C, 0x733E, x + 0x107, y, D_80047DA0[place] - gain, 2, rgb);
             _res_shade(rgb, D_8008E530[2], shade);
-            p = func_800129E8(ot, p, x + 0x118, y, &D_8008E4E0, rgb, 0);
-            p = func_80012B6C(ot, p, D_8008E4E0.tpage);
+            p = Draw_SpriteRgb(ot, p, x + 0x118, y, &D_8008E4E0, rgb, 0);
+            p = Draw_TexturePage(ot, p, D_8008E4E0.tpage);
         }
     } else if (mode == 2) {
         _res_shade(rgb, D_8008E530[0], shade);
@@ -2122,7 +2122,7 @@ void *func_80084FC0(u32 *ot, void *p, RECT *strip, s32 clut, s32 x, s32 y, s32 t
         }
         p = _res_digit(ot, p, strip, clut, x + strip->w * i, y, n, shade);
     }
-    p = func_80012B6C(ot, p, _res_page(strip));
+    p = Draw_TexturePage(ot, p, _res_page(strip));
     if (time < 0) {
         for (i = 7; i >= 0; i--) {
             if (i != 1 && i != 4) {
@@ -2130,7 +2130,7 @@ void *func_80084FC0(u32 *ot, void *p, RECT *strip, s32 clut, s32 x, s32 y, s32 t
             }
         }
     }
-    return func_80012B6C(ot, p, _res_page(&D_8008E554));
+    return Draw_TexturePage(ot, p, _res_page(&D_8008E554));
 }
 #else
 INCLUDE_ASM(OVL_ASM_DIR, func_80084FC0);
@@ -2143,7 +2143,7 @@ extern TexCell D_8008E57C[2]; /* the arrows beside the selected line */
 #ifdef NON_MATCHING
 /* The two arrows, moving to and fro */
 static void *_res_arrows(u32 *ot, void *p, s32 left, s32 right, s32 y) {
-    s32 t = (D_80047DC0 & 0xF) >> 1;
+    s32 t = (g_FrameCount & 0xF) >> 1;
 
     p = _res_cell(ot, p, left + (t >> 1), y, &D_8008E57C[0], 0x80);
     return _res_cell(ot, p, right - ((t + 1) >> 1), y, &D_8008E57C[1], 0x80);
@@ -2151,7 +2151,7 @@ static void *_res_arrows(u32 *ot, void *p, s32 left, s32 right, s32 y) {
 
 /* How bright the selected line is */
 static s32 _res_blink(void) {
-    s32 t = (D_80047DC0 & 0x1F) - 0x10;
+    s32 t = (g_FrameCount & 0x1F) - 0x10;
 
     return (t < 0 ? -t : t) * 8 + 0x40;
 }
@@ -2204,13 +2204,13 @@ void *func_800856E4(u32 *ot, void *p, s32 x, s32 y, s32 fade, Results *r, s32 ms
     if (msg < 0) {
         rgb[0] = rgb[1] = rgb[2] = 0x40;
         if (msg >= -6) {
-            rgb[0] = 0xC0 - (D_80047DC0 & 0x1F) * 4;
+            rgb[0] = 0xC0 - (g_FrameCount & 0x1F) * 4;
         } else {
             rgb[2] = _res_blink();
         }
         rgb[3] = 0x20;
         s = D_8008E638[~msg];
-        p = func_80012C30(ot, p, &D_80090F90, 0x733E, 0xA0 - (strlen(s) - 1) * 4, 0xB4, s, rgb, 0);
+        p = Draw_Text(ot, p, &D_80090F90, 0x733E, 0xA0 - (strlen(s) - 1) * 4, 0xB4, s, rgb, 0);
     }
     return p;
 }
@@ -2326,8 +2326,8 @@ void func_80085D28(ContestSave *out, S8005FBB0 *t) {
 
     out->size = 0xC4;
     out->stage = t->unk0 + 1;
-    out->unk10 = g_Setup->unk24;
-    out->unk12 = g_Setup->unk26;
+    out->unk10 = g_Setup->hardMode;
+    out->unk12 = g_Setup->mirrorMode;
     for (i = 0; i < 5; i++) {
         out->sel[i] = g_Setup->sel[0].v[i];
     }

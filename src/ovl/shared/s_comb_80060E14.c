@@ -156,7 +156,7 @@ s32 s_comb_80060E14(u8 *r, s32 bounce, s32 hold) {
         }
         yaw = (yaw << 20) >> 20;
     }
-    *m = D_80058E20;
+    *m = g_IdentityMatrix;
     px = (pitch << 16) / 57600;
     tilt = *(s16 *)(r + 0xC54) == 0 ? *(s16 *)(r + 0xCB0) : -*(s16 *)(r + 0xCB0);
     *(s16 *)(cam + 0x2C) = px + tilt;

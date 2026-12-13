@@ -25,7 +25,7 @@ void s_bp_80073CE4(void *p, s32 pad) {
     if (btn & (sd_comb_8009FF58[2] << pad * 16)) {
         H(0x1DA) -= 0x28;
     }
-    *(MATRIX *)((u8 *)p + 0x18C) = D_80058E20;
+    *(MATRIX *)((u8 *)p + 0x18C) = g_IdentityMatrix;
     RotMatrixY(H(0x1DA), (MATRIX *)((u8 *)p + 0x18C));
     W(0x188) = 0;
     k = H(RO(0xC54)) + 7;

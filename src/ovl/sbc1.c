@@ -259,7 +259,7 @@ extern s32 sd_bp_80097BAC[];    /* points of each grab */
 extern u16 sd_bp_80097BE0[];
 extern u16 sd_bp_80097C00[];
 extern s16 sd_bp_80097C10[];
-extern s32 D_80057118, D_80057120;
+extern s32 g_SetupStage, D_80057120;
 extern s32 s_comb_8006B920(u8 *t, char *s, s32 part);
 extern void s_comb_8006A1A0();
 extern s32 s_comb_8006A230();
@@ -306,7 +306,7 @@ s32 func_80068EF0(s32 first, u32 i, char **name, u8 *cmd) {
     if (hard != 0) {
         want -= course == 2 ? 150 : 200;
     }
-    if (D_80057118 >= 2) {
+    if (g_SetupStage >= 2) {
         want += D_8008B028[hard][course][D_80057120];
     }
     v[1] = want < 701 ? rand() % 2 * 40 : 40;

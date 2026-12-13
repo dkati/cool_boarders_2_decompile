@@ -549,27 +549,27 @@ void s_comb_8007891C(s32 demo) {
 
 #include "ovl/shared/s_comb_80089310.c"
 
-#include "ovl/shared/s_comb_80089504.c"
+#include "ovl/shared/CourseRecords_Run.c"
 
-#include "ovl/shared/s_comb_800896C0.c"
+#include "ovl/shared/CourseRecords_Draw.c"
 
-#include "ovl/shared/s_comb_80089C40.c"
+#include "ovl/shared/CourseRecords_DrawTables.c"
 
-#include "ovl/shared/s_comb_80089EB0.c"
+#include "ovl/shared/CourseRecords_DrawTimes.c"
 
-#include "ovl/shared/s_comb_8008A50C.c"
+#include "ovl/shared/CourseRecords_DrawTricks.c"
 
-#include "ovl/shared/s_comb_8008AB98.c"
+#include "ovl/shared/CourseRecords_DrawTotals.c"
 
-#include "ovl/shared/s_comb_8008AFF8.c"
+#include "ovl/shared/Records_DrawRow.c"
 
-#include "ovl/shared/s_comb_8008B418.c"
+#include "ovl/shared/Records_DrawTime.c"
 
-#include "ovl/shared/s_comb_8008B604.c"
+#include "ovl/shared/Records_DrawText.c"
 
-#include "ovl/shared/s_comb_8008B68C.c"
+#include "ovl/shared/Records_DrawPoints.c"
 
-#include "ovl/shared/s_comb_8008B9DC.c"
+#include "ovl/shared/Records_DrawArrows.c"
 
 #include "ovl/shared/s_comb_8008BAC8.c"
 

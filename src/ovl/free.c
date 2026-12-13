@@ -90,7 +90,7 @@ extern void Speaker_Say(); /* start a tune */
    The total is the trick points plus 2500, 1 for each 20 units of time under
    the time to beat, and 500 without a fall or -10 for each. */
 void func_8005FBF0(u8 *r) {
-    CourseRecords *rec = &D_800570C8.course[sd_comb_800A5D5C->unk14];
+    CourseRecords *rec = &g_SetupBlock.courseRec[sd_comb_800A5D5C->unk14];
     u8 *track = *(u8 **)(r + 0x850);
     s32 time = *(s32 *)(r + 0xE1C);
     s32 falls = *(s16 *)(r + 0xCD6);
@@ -609,27 +609,27 @@ void s_comb_8007891C(s32 demo) {
 
 #include "ovl/shared/s_comb_800812E4.c"
 
-#include "ovl/shared/s_comb_80089504.c"
+#include "ovl/shared/CourseRecords_Run.c"
 
-#include "ovl/shared/s_comb_800896C0.c"
+#include "ovl/shared/CourseRecords_Draw.c"
 
-#include "ovl/shared/s_comb_80089C40.c"
+#include "ovl/shared/CourseRecords_DrawTables.c"
 
-#include "ovl/shared/s_comb_80089EB0.c"
+#include "ovl/shared/CourseRecords_DrawTimes.c"
 
-#include "ovl/shared/s_comb_8008A50C.c"
+#include "ovl/shared/CourseRecords_DrawTricks.c"
 
-#include "ovl/shared/s_comb_8008AB98.c"
+#include "ovl/shared/CourseRecords_DrawTotals.c"
 
-#include "ovl/shared/s_comb_8008AFF8.c"
+#include "ovl/shared/Records_DrawRow.c"
 
-#include "ovl/shared/s_comb_8008B418.c"
+#include "ovl/shared/Records_DrawTime.c"
 
-#include "ovl/shared/s_comb_8008B604.c"
+#include "ovl/shared/Records_DrawText.c"
 
-#include "ovl/shared/s_comb_8008B68C.c"
+#include "ovl/shared/Records_DrawPoints.c"
 
-#include "ovl/shared/s_comb_8008B9DC.c"
+#include "ovl/shared/Records_DrawArrows.c"
 
 #include "ovl/shared/s_comb_8008BAC8.c"
 

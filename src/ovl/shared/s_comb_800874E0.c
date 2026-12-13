@@ -24,21 +24,21 @@ extern S800874E0_X sd_comb_800998E8; /* places of the column headings */
 extern s16 sd_comb_8009FF4A;         /* height of a line of trick names */
 extern u8 sd_comb_8009FF44[];
 extern u8 sd_comb_8009FF54[];
-extern u16 D_80047DC0; /* frame counter */
+extern u16 g_FrameCount; /* frame counter */
 extern void Sound_PlayEffect();
 extern void Speech_Say();
-extern void *func_80012950();
-extern void *func_80012B6C();
-extern void *func_80012C30();
+extern void *Draw_Sprite();
+extern void *Draw_TexturePage();
+extern void *Draw_Text();
 extern void *func_80012EA0();
-extern void *func_8001DFCC();
+extern void *Draw_Panel();
 extern void *s_comb_80088C78(u_long *ot, void *p, s32 x, s32 y, s32 rank, s16 *e, s32 who, s32 tw);
 #define ENTRY(i) (st->table + 0xC + order[i] * 0xA8)        /* rider in place i */
 #define TRICK(i) (ENTRY(i) + 6 + *(s32 *)(st->table + 4) * 0x44) /* name, second line at + 0x22 */
 #define PIC(cell, X, Y, shade) \
-    p = func_80012950(ot, p, X, Y, &(cell), shade); \
-    p = func_80012B6C(ot, p, (cell).tpage)
-#define BAR(X, Y, W, H, rgb, alpha) p = func_8001DFCC(ot, p, X, Y, W, H, 2, rgb, alpha, 0)
+    p = Draw_Sprite(ot, p, X, Y, &(cell), shade); \
+    p = Draw_TexturePage(ot, p, (cell).tpage)
+#define BAR(X, Y, W, H, rgb, alpha) p = Draw_Panel(ot, p, X, Y, W, H, 2, rgb, alpha, 0)
 
 #ifdef NON_MATCHING
 /* One frame of the standings: heading, column titles and the 8 riders in
@@ -253,7 +253,7 @@ void *s_comb_800874E0(u_long *ot, void *p, s32 pad, S800874E0 *st, s32 *order, s
     BAR(x + 0xB0 + slide, y + 0x10, cells.c[10].w + (v < 9 ? 8 : 16) + 4, cells.c[10].h, &grey, shade);
     if (arrow != 0) {
         /* "press a button", pulsing */
-        v = (D_80047DC0 & 0x1F) - 16;
+        v = (g_FrameCount & 0x1F) - 16;
         PIC(cells.c[11], x + 0xD0, y + 0x2B, (u8)((v < 0 ? -v : v) * 9 + 0x30));
     }
 
@@ -287,7 +287,7 @@ void *s_comb_800874E0(u_long *ot, void *p, s32 pad, S800874E0 *st, s32 *order, s
             rgb[1] = (7 - i) * 0x80 / 7 + 0x20;
             rgb[2] = 0x18;
             if (order[i] == st->who) {
-                n = ~D_80047DC0 & 0x1F;
+                n = ~g_FrameCount & 0x1F;
                 rgb[0] += (0xC0 - rgb[0]) * n / 32;
                 rgb[1] += (0xC0 - rgb[1]) * n / 32;
                 rgb[2] = n * 0xA8 / 32 + 0x18;
@@ -302,12 +302,12 @@ void *s_comb_800874E0(u_long *ot, void *p, s32 pad, S800874E0 *st, s32 *order, s
             /* two lines, as far as they are open */
             n = v - names + sd_comb_8009FF4A * 2 + 6;
             if (n < 16 && sd_comb_8009FF4A < names) {
-                p = func_80012C30(ot, p, sd_comb_8009FF44, 0x733E, x + 0x10 + slide, y + 0x4E - n, TRICK(i),
+                p = Draw_Text(ot, p, sd_comb_8009FF44, 0x733E, x + 0x10 + slide, y + 0x4E - n, TRICK(i),
                                   sd_comb_8009FF54, 0);
             }
             n -= sd_comb_8009FF4A;
             if (n < 16 && names > 0) {
-                p = func_80012C30(ot, p, sd_comb_8009FF44, 0x733E, x + 0x10 + slide, y + 0x4E - n, TRICK(i) + 0x22,
+                p = Draw_Text(ot, p, sd_comb_8009FF44, 0x733E, x + 0x10 + slide, y + 0x4E - n, TRICK(i) + 0x22,
                                   sd_comb_8009FF54, 0);
             }
             v -= names;

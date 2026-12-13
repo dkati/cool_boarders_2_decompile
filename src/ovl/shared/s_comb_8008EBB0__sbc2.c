@@ -1,6 +1,6 @@
 /* for: sbc2 */
 extern TexCell D_8008E238;
-extern void *func_80012B6C();
+extern void *Draw_TexturePage();
 extern void *func_80013340();
 
 #ifdef NON_MATCHING
@@ -19,7 +19,7 @@ u32 *s_comb_8008EBB0(u_long *ot, u32 *p, s32 *step, s32 hold) {
     } else {
         p = func_80013340(ot, p, &title, 0, -0x20, 0, 0x100, 0);
     }
-    p = func_80012B6C(ot, p, title.tpage);
+    p = Draw_TexturePage(ot, p, title.tpage);
     if (hold == 0) {
         (*step)++;
     }

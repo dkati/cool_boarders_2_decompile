@@ -26,14 +26,14 @@ void s_comb_8005B808(void) {
 
     for (i = 0; i < RIDERS; i++) {
         s_comb_8007AC50(*(void **)(sd_comb_800A5B10[i] + RO(0x4914)));
-        func_8001F378(RACE_BLOCKS[i]);
-        func_8001F378(sd_comb_800A5B10[i]);
+        Heap_Free(RACE_BLOCKS[i]);
+        Heap_Free(sd_comb_800A5B10[i]);
     }
     for (i = 0; i < RACE_BUFS; i++) {
-        func_8001F378(RACE_BUF0[i][0]);
-        func_8001F378(RACE_BUF1[i][0]);
+        Heap_Free(RACE_BUF0[i][0]);
+        Heap_Free(RACE_BUF1[i][0]);
     }
-    func_8001F378(sd_comb_800A4A2C);
+    Heap_Free(sd_comb_800A4A2C);
     s_comb_80079B90();
 }
 #undef RACE_BLOCKS

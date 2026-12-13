@@ -8,7 +8,7 @@ extern s32 GetGraphType();
    still != 0: only draw; nothing moves. */
 void s_comb_80079C84(ShGsOT *ot, s32 x, s32 y, s32 z, s32 a4, void *work, s32 still) {
     S80079BB8 *f = (S80079BB8 *)sd_comb_800A5D08;
-    u8 *p = (u8 *)D_80058ACC;
+    u8 *p = (u8 *)g_NextPrim;
     MATRIX m;
     SVECTOR v;
     LINE_G2 *l;
@@ -64,7 +64,7 @@ void s_comb_80079C84(ShGsOT *ot, s32 x, s32 y, s32 z, s32 a4, void *work, s32 st
             f->z += z * 8;
         }
     }
-    D_80058ACC = (u32 *)p;
+    g_NextPrim = (u32 *)p;
     PopMatrix();
 }
 #else

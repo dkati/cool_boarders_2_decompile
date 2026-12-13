@@ -7,7 +7,7 @@ extern long RotTransPers4();
    matrix is the current one) */
 void s_comb_8006AC7C(ShGsOT *w, u8 *r, s32 shift) {
     SVECTOR v[4];
-    POLY_FT4 *p = (POLY_FT4 *)D_80058ACC;
+    POLY_FT4 *p = (POLY_FT4 *)g_NextPrim;
     s32 y = *(s32 *)(r + 0x88);
     s32 gnd, otz, i;
     long depth, flag;
@@ -36,7 +36,7 @@ void s_comb_8006AC7C(ShGsOT *w, u8 *r, s32 shift) {
         addPrim((u32 *)w->org + (otz >> shift), p);
         p++;
     }
-    D_80058ACC = (u32 *)p;
+    g_NextPrim = (u32 *)p;
     PopMatrix();
 }
 #else

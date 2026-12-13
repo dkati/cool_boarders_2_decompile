@@ -3,7 +3,7 @@
 extern SVECTOR *sd_comb_800A4D50; /* the points of the dome */
 extern u8 sd_comb_800A4D54[3];    /* colour of its top */
 extern long ReadGeomScreen(void);
-extern void func_8002EE40();      /* SetGeomScreen */
+extern void GsSetProjection();      /* SetGeomScreen */
 extern void PushMatrix(void);
 extern void PopMatrix(void);
 #define NO_POINT 0x7FFF7FFF
@@ -35,7 +35,7 @@ void s_comb_80078FAC(ShGsOT *ot, u32 *scr, s32 geom) {
     PushMatrix();
     if (geom > 0) {
         old = ReadGeomScreen();
-        func_8002EE40(geom);
+        GsSetProjection(geom);
     }
     gte_ldtr(0, 0, 0); /* it turns with the camera but never comes nearer */
     top.vx = 0;
@@ -43,7 +43,7 @@ void s_comb_80078FAC(ShGsOT *ot, u32 *scr, s32 geom) {
     top.vz = 0;
     SKY_POINT(peak, &top)
     entry = &ot->org[(1 << ot->length) - 1];
-    pk = (u8 *)D_80058ACC;
+    pk = (u8 *)g_NextPrim;
 
     for (i = 0; i < 16; i++) {
         SKY_POINT(xy[i], &sd_comb_800A4D50[n])
@@ -129,9 +129,9 @@ void s_comb_80078FAC(ShGsOT *ot, u32 *scr, s32 geom) {
             v = v2;
         }
     }
-    D_80058ACC = (u32 *)pk;
+    g_NextPrim = (u32 *)pk;
     if (old > 0) {
-        func_8002EE40(old);
+        GsSetProjection(old);
     }
     PopMatrix();
 }

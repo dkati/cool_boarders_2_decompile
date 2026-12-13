@@ -16,7 +16,7 @@ void s_comb_80061C20(u8 *r) {
     rot.vy = -*(s16 *)(cam + 0x84);
     pos = rot;
     rot = sd_comb_800981C8;
-    *m = D_80058E20;
+    *m = g_IdentityMatrix;
     if (speed > 70) {
         pos.vy -= (speed - 70) * 100;
         rot.vz = (speed - 70) * 17;

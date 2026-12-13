@@ -1,0 +1,69 @@
+/* for: main_sel */
+extern s32 g_LinkState;
+extern u32 *g_CourseTims[];      /* course pictures */
+extern s16 g_CourseCounted;
+extern s16 g_CoursesOpen;         /* number of courses to choose from */
+extern s16 g_FirstCourse;         /* the first of them */
+extern s16 g_SetupCourse, g_SetupMusic;
+extern s32 g_SetupMode;
+extern u32 g_PadsPressed;   /* new presses, port 2 in the upper half */
+extern u32 g_PadsRepeated;   /* the same, repeating while held */
+extern u32 g_PadsHeld;   /* held buttons */
+extern u16 g_Pad1Held, g_Pad2Held;   /* held, ports 1 and 2 */
+extern u16 g_Pad1Repeated, g_Pad2Repeated;   /* repeating */
+extern u16 g_Pad1Pressed, g_Pad2Pressed;   /* new presses */
+extern void Sound_PlayEffect();
+extern void Menu_LoadTim(u32 *tim);
+extern void *CourseSelect_DrawPicture(ShGsOT *ot, void *p, s32 x, s32 y, s16 sel);
+extern void *CourseSelect_DrawPanel(ShGsOT *ot, void *p, s32 x, s32 y, s16 sel);
+extern void *CourseSelect_DrawMap(ShGsOT *ot, void *p, s32 x, s32 y, s16 sel);
+
+#ifdef NON_MATCHING
+/* The course panel. While R1 is held in state 2, left and right change the
+   course. In state 7 the first picture is bright and the rest dark. */
+void *CourseSelect_DrawMenuPart(ShGsOT *ot, void *p, s16 sel) {
+    u32 held, edge;
+    s16 n;
+
+    g_CourseCounted = -1;
+    if (g_LinkState == 2) {     /* the other console chooses */
+        held = 0;
+        edge = 0;
+        Menu_LoadTim(g_CourseTims[g_SetupCourse]);
+    } else {
+        held = g_Pad1Held | g_Pad2Held;
+        edge = g_Pad1Pressed | g_Pad2Pressed;
+    }
+    if (g_SetupMode != 0 && (held & 8) && sel == 2) {
+        s32 step = 0;
+
+        n = g_SetupCourse - g_FirstCourse;
+        if (edge & 0x8000) {
+            if (n != 0) {
+                step = -1;
+            }
+        } else if ((edge & 0x2000) && n != g_CoursesOpen - 1) {
+            step = 1;
+        }
+        if (step != 0) {
+            n += step;
+            Sound_PlayEffect(3, 0x7F);
+            Menu_LoadTim(g_CourseTims[n]);
+            g_SetupCourse = n + g_FirstCourse;
+            if (g_SetupMode >= 2 && g_SetupMode <= 4 && g_SetupMusic != 10) {
+                g_SetupMusic = g_SetupCourse;
+            }
+        }
+    }
+    if (sel == 7) {
+        p = CourseSelect_DrawPicture(ot, p, 0xC, 0x52, 10);
+        sel = 11;
+    } else {
+        p = CourseSelect_DrawPicture(ot, p, 0xC, 0x52, sel);
+    }
+    p = CourseSelect_DrawPanel(ot, p, 7, 0x51, sel);
+    return CourseSelect_DrawMap(ot, p, 0x57, 0x59, sel);
+}
+#else
+INCLUDE_ASM(OVL_ASM_DIR, CourseSelect_DrawMenuPart);
+#endif

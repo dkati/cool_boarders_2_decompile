@@ -23,7 +23,7 @@ void s_comb_80080D78(u32 *ot, s32 i, s32 on, s32 a3, s32 *cam, s32 shift, s32 wo
     VECTOR pos;
 
     i = (s16)i;
-    m = D_80058E20;
+    m = g_IdentityMatrix;
     if ((s16)on != 0) {
         sd_comb_800A51AC[i]++;
         if (sd_comb_800A5198[i] < sd_comb_800A51AC[i]) {

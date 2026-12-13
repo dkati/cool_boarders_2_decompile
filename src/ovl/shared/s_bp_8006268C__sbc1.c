@@ -1,7 +1,7 @@
 extern s16 D_80010CE4[];
 extern s32 func_8001ED74(u16 *p, s32 cx, s32 cy, s32 x, s32 y);
-extern s32 func_8001EFE4(u16 *p, s32 x, s32 y, s32 cx, s32 cy);
-extern s32 func_8001F378(void *ptr);
+extern s32 Image_LoadAt(u16 *p, s32 x, s32 y, s32 cx, s32 cy);
+extern s32 Heap_Free(void *ptr);
 extern u8 s_comb_80091424(u8 *h);
 extern s32 s_comb_80097B44();
 extern void s_comb_80070C78();
@@ -40,9 +40,9 @@ s32 s_bp_8006268C(u8 *f, s16 *pl) {
     s32 i, n;
     RECT r;
 
-    func_8001EFE4(*(u16 **)(f + 0x24), 0x300, 0x1ED, 0x240, 0);
+    Image_LoadAt(*(u16 **)(f + 0x24), 0x300, 0x1ED, 0x240, 0);
     DrawSync(0);
-    func_8001F378(*(void **)(f + 0x24));
+    Heap_Free(*(void **)(f + 0x24));
     *(void **)(f + 0x24) = NULL;
     t = *(u32 **)(f + 0x20);
     s_comb_80091424((u8 *)t);
@@ -58,7 +58,7 @@ s32 s_bp_8006268C(u8 *f, s16 *pl) {
         func_8001ED74((u16 *)t[c2], 0x300, 0x1F7, 0x220, 0x80);
         DrawSync(0);
     }
-    func_8001F378(*(void **)(f + 0x20));
+    Heap_Free(*(void **)(f + 0x20));
     *(void **)(f + 0x20) = NULL;
     if (pl[4] == 0x17) {
         r.x = 0x300;

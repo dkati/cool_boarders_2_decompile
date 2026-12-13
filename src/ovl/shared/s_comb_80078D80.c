@@ -14,7 +14,7 @@ void s_comb_80078D80(u8 r, u8 g, u8 b, s32 a, s32 el) {
     s32 j;
     SVECTOR *v;
 
-    sd_comb_800A4D50 = func_8001F1A0(0x500);
+    sd_comb_800A4D50 = Heap_Alloc(0x500);
     sd_comb_800A4D54[0] = r;
     sd_comb_800A4D54[1] = g;
     sd_comb_800A4D54[2] = b;

@@ -25,16 +25,16 @@ extern RACE_CHAMP *sd_sbc1_80090BFC; /* the championship */
 extern s32 *sd_bp_8009FA40;         /* best split times of the course */
 extern ShRace *sd_comb_800A5D5C;
 extern ShBlock3BF4 *RACE_RUN;       /* the saved run to race against */
-extern s32 D_80047D14;              /* save data changed */
+extern s32 g_SaveNeeded;              /* save data changed */
 extern s16 g_RandomTunes[];            /* music of each course */
 extern void SpuSetKey();
 extern s32 DrawSync();
-extern void func_8001BF08();
-extern void func_80012770();
+extern void Link_Close();
+extern void Screen_SetSize();
 extern void Sound_PlayEffectOn();
 extern s32 func_8001EC78();
-extern s32 func_8001C67C();
-extern s32 func_8001C208();
+extern s32 State_GoRace();
+extern s32 State_GoRaceMenu();
 extern s32 s_bp_80061FB0();
 #ifdef RACE_SAVES
 extern void func_8001827C();
@@ -43,7 +43,7 @@ extern void func_8001827C();
 extern u8 s_comb_80091424(u8 *h);
 #endif
 #ifdef OVL_SBC2
-extern s32 func_8001C3C4();
+extern s32 State_GoEnding();
 extern s16 D_8009B7D4[];
 #endif
 
@@ -57,28 +57,28 @@ s32 RACE_ENTRY(GameState *state) {
     s32 end, ret;
     s16 keep;
 
-    func_8001BF08();
-    sd_comb_800A5B1C = (u8 *)&D_800570C8.unk2C;
-    RACE_NAMES = &D_800570C8.unk46;
-    sd_comb_800A5D5C = (ShRace *)&D_800570C8;
-    sd_sbc1_80090BFC = (RACE_CHAMP *)&D_800570C8.stage;
-    sd_bp_8009FA40 = (s32 *)&D_800570C8.course[D_800570C8.unk14];
+    Link_Close();
+    sd_comb_800A5B1C = (u8 *)&g_SetupBlock.unk2C;
+    RACE_NAMES = &g_SetupBlock.unk46;
+    sd_comb_800A5D5C = (ShRace *)&g_SetupBlock;
+    sd_sbc1_80090BFC = (RACE_CHAMP *)&g_SetupBlock.stage;
+    sd_bp_8009FA40 = (s32 *)&g_SetupBlock.courseRec[g_SetupBlock.course];
 #if defined(OVL_SBC2)
-    if (D_800570C8.stage == 0) {
-        D_80047D14 = 0;
+    if (g_SetupBlock.stage == 0) {
+        g_SaveNeeded = 0;
     }
 #elif defined(RACE_SAVES)
-    D_80047D14 = 0;
+    g_SaveNeeded = 0;
 #endif
     SpuSetKey(0, 0x800000);
-    if (D_800570C8.mode == 0) {
+    if (g_SetupBlock.mode == 0) {
 #ifdef RACE_OPENING
         head = (u32 *)state->unkC[4];
         s_comb_80091424((u8 *)head);
 #endif
         state->unk8 = 0;
     }
-    func_80012770(320, 240);
+    Screen_SetSize(320, 240);
     RACE_RUN = (ShBlock3BF4 *)state->unk4;
 #ifdef OVL_FREE
     if (state->unkC[8] == 1 || state->unkC[8] < 0) {
@@ -86,57 +86,57 @@ s32 RACE_ENTRY(GameState *state) {
     }
 #endif
 
-    /* the race runs with the music number in unk16 */
-    keep = D_800570C8.unk16;
-    switch (D_800570C8.mode) {
+    /* the race runs with its own music number */
+    keep = g_SetupBlock.music;
+    switch (g_SetupBlock.mode) {
     case 0:
     case 5:
-        D_800570C8.unk16 = 14;
+        g_SetupBlock.music = 14;
         break;
     case 1:
-        D_800570C8.unk16 = g_RandomTunes[D_800570C8.unk14];
+        g_SetupBlock.music = g_RandomTunes[g_SetupBlock.course];
         break;
     case 2:
     case 3:
     case 4: /* chosen in the menu, 10 = none */
-        D_800570C8.unk16 = keep != 10 ? g_RandomTunes[keep] : 0;
+        g_SetupBlock.music = keep != 10 ? g_RandomTunes[keep] : 0;
         break;
     case 7:
-        D_800570C8.unk16 = 15;
+        g_SetupBlock.music = 15;
         break;
     case 8:
-        D_800570C8.unk16 = 20;
+        g_SetupBlock.music = 20;
         break;
     default:
-        D_800570C8.unk16 = 0;
+        g_SetupBlock.music = 0;
         break;
     }
 #ifdef OVL_FREE
     if (state->unkC[8] < 0) {
-        D_800570C8.unk16 = g_RandomTunes[D_800570C8.unk14];
+        g_SetupBlock.music = g_RandomTunes[g_SetupBlock.course];
     }
 #endif
     end = s_bp_80061FB0(state, demo);
-    D_800570C8.unk16 = keep;
+    g_SetupBlock.music = keep;
 #ifdef OVL_FREE
     if (demo == 1 || demo < 0) {
-        D_800570C8.sel[0].v[0] = 0;
-        D_800570C8.sel[0].v[1] = 0;
-        D_800570C8.sel[0].v[4] = 0;
-        D_800570C8.unk14 = 0;
+        g_SetupBlock.sel[0].v[0] = 0;
+        g_SetupBlock.sel[0].v[1] = 0;
+        g_SetupBlock.sel[0].v[4] = 0;
+        g_SetupBlock.course = 0;
     }
 #endif
 
     if (end < 2 || end > 5) {
-        func_8001BF08();
-        func_8001C130(state, 1);
+        Link_Close();
+        State_GoMainMenu(state, 1);
     } else if (end == 5) {
 #ifdef OVL_SBC2
-        func_8001C3C4(state, D_8009B7D4);
+        State_GoEnding(state, D_8009B7D4);
         return 6;
 #endif
-    } else if (D_800570C8.mode == 0) {
-        D_800570C8.mode = 1;
+    } else if (g_SetupBlock.mode == 0) {
+        g_SetupBlock.mode = 1;
         Sound_PlayEffectOn(0xDC9, 0x800000, 12, 0xC0);
         if (head != 0) { /* the original always does this, also without a block */
             func_8001EC78(head[3]);
@@ -145,21 +145,21 @@ s32 RACE_ENTRY(GameState *state) {
             DrawSync(0);
         }
         s_comb_8005AEA4((u32 *)state);
-        return func_8001C67C(state, 2);
-    } else if (D_800570C8.mode == 1) {
+        return State_GoRace(state, 2);
+    } else if (g_SetupBlock.mode == 1) {
         Sound_PlayEffectOn(0xDC9, 0x800000, 12, 0xC0);
-        D_800570C8.mode = 0;
-        D_800570C8.stage++;
+        g_SetupBlock.mode = 0;
+        g_SetupBlock.stage++;
         if (end == 2) {
             s_comb_8005AEA4((u32 *)state);
-            ret = func_8001C67C(state, 1);
+            ret = State_GoRace(state, 1);
             state->unk8 = 0;
             return ret;
         }
-        func_8001C208(state, end == 4);
+        State_GoRaceMenu(state, end == 4);
         return 6;
     } else {
-        func_8001C208(state, 0);
+        State_GoRaceMenu(state, 0);
     }
 #ifdef RACE_SAVES
     func_8001827C();

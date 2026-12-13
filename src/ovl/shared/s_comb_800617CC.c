@@ -39,7 +39,7 @@ void s_comb_800617CC(u8 *r, s32 steer, s32 t) {
         yaw = ang;
     }
     yaw = (yaw << 20) >> 20;
-    *m = D_80058E20;
+    *m = g_IdentityMatrix;
     i = (pitch << 12) / 3600;
     if (*(s32 *)(r + 0x48EC) < 0 && *(s16 *)(r + 0x3E) != 0) {
         h += 10;

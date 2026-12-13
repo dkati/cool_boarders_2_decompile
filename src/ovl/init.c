@@ -31,7 +31,7 @@ s32 ovl_init_entry(GameState *state) {
 #endif
         func_8005B694(0);
     }
-    func_8001C130(state, 0);
+    State_GoMainMenu(state, 0);
     return 6;
 }
 
@@ -111,162 +111,162 @@ void func_8005ADC4(void) {
     s32 j;
     s32 k;
 
-    D_800570C8.mode = 1;
-    D_800570C8.unk16 = 0;
-    D_800570C8.unk14 = 0;
+    g_SetupBlock.mode = 1;
+    g_SetupBlock.music = 0;
+    g_SetupBlock.course = 0;
     for (i = 0; i < 2; i++) {
-        D_800570C8.sel[i].v[0] = 0;
-        D_800570C8.sel[i].v[1] = 0;
-        D_800570C8.sel[i].v[2] = i;
-        D_800570C8.sel[i].v[3] = i;
-        D_800570C8.sel[i].v[4] = 0;
+        g_SetupBlock.sel[i].v[0] = 0;
+        g_SetupBlock.sel[i].v[1] = 0;
+        g_SetupBlock.sel[i].v[2] = i;
+        g_SetupBlock.sel[i].v[3] = i;
+        g_SetupBlock.sel[i].v[4] = 0;
     }
-    D_800570C8.unk1C = 0;
-    D_800570C8.unk2A = 9;
-    D_800570C8.unk34 = 3;
-    D_800570C8.unk38 = 0xF;
-    D_800570C8.unk1E = 0;
-    D_800570C8.unk20 = 0;
-    D_800570C8.unk22 = 0;
-    D_800570C8.unk24 = 0;
-    D_800570C8.unk26 = 0;
-    D_800570C8.unk28 = 0;
-    D_800570C8.unk2C = 0;
-    D_800570C8.unk2D = 0;
-    D_800570C8.unk2E = 0;
-    D_800570C8.unk2F = 0;
-    D_800570C8.unk30 = 0;
-    D_800570C8.unk32 = 0;
-    D_800570C8.unk36 = 0;
-    D_800570C8.unk3A = 0;
-    D_800570C8.unk3C = 0;
-    D_800570C8.unk3E = 0;
-    D_800570C8.unk42 = 0;
-    D_800570C8.unk44 = 0;
-    D_800570C8.unk40 = 0;
-    D_800570C8.unk46 = 0;
-    D_800570C8.unk48 = 0;
-    D_800570C8.unk4A = -1;
-    D_800570C8.unk4C = -1;
-    D_800570C8.stage = 0;
-    D_800570C8.unk54 = 0;
-    D_800570C8.unk58 = 0;
+    g_SetupBlock.rules = 0;
+    g_SetupBlock.stages = 9;
+    g_SetupBlock.coursesOpen = 3;
+    g_SetupBlock.ridersOpen = 0xF;
+    g_SetupBlock.handicap = 0;
+    g_SetupBlock.ghost = 0;
+    g_SetupBlock.extraClothes = 0;
+    g_SetupBlock.hardMode = 0;
+    g_SetupBlock.mirrorMode = 0;
+    g_SetupBlock.unk28 = 0;
+    g_SetupBlock.unk2C = 0;
+    g_SetupBlock.unk2D = 0;
+    g_SetupBlock.unk2E = 0;
+    g_SetupBlock.unk2F = 0;
+    g_SetupBlock.unk30 = 0;
+    g_SetupBlock.unk32 = 0;
+    g_SetupBlock.mirrorCoursesOpen = 0;
+    g_SetupBlock.signBoards = 0;
+    g_SetupBlock.mirrorWon = 0;
+    g_SetupBlock.hardWon = 0;
+    g_SetupBlock.ownTricks = 0;
+    g_SetupBlock.ownTotals = 0;
+    g_SetupBlock.ownTimes = 0;
+    g_SetupBlock.unk46 = 0;
+    g_SetupBlock.unk48 = 0;
+    g_SetupBlock.ownBoardStyle = -1;
+    g_SetupBlock.ownBoardType = -1;
+    g_SetupBlock.stage = 0;
+    g_SetupBlock.unk54 = 0;
+    g_SetupBlock.place = 0;
     for (i = 0; i < 8; i++) {
-        D_800570C8.rec[i].unk0 = 0;
-        D_800570C8.rec[i].unk2[1] = -1;
-        D_800570C8.rec[i].unk2[0] = -1;
+        g_SetupBlock.rec[i].unk0 = 0;
+        g_SetupBlock.rec[i].unk2[1] = -1;
+        g_SetupBlock.rec[i].unk2[0] = -1;
         for (j = 0; j < 4; j++) {
             for (k = 0x21; k >= 0; k--) {
-                D_800570C8.rec[i].name[j / 2][j % 2][k] = 0;
+                g_SetupBlock.rec[i].name[j / 2][j % 2][k] = 0;
             }
         }
-        D_800570C8.rec[i].unk8E = 0;
-        D_800570C8.rec[i].unk90 = 0;
+        g_SetupBlock.rec[i].unk8E = 0;
+        g_SetupBlock.rec[i].unk90 = 0;
         for (j = 9; j >= 0; j--) {
-            D_800570C8.rec[i].unk94[j] = -1;
+            g_SetupBlock.rec[i].unk94[j] = -1;
         }
     }
     for (i = 0; i < 10; i++) {
         for (k = 0; k < 3; k++) {
-            D_800570C8.course[i].unk0[k] = D_8005ECB0[i].v[k];
+            g_SetupBlock.courseRec[i].unk0[k] = D_8005ECB0[i].v[k];
         }
         for (j = 0; j < 3; j++) {
-            D_800570C8.course[i].table[0][j].value = D_8005ED28[i][j].value;
+            g_SetupBlock.courseRec[i].table[0][j].value = D_8005ED28[i][j].value;
             for (k = 0; k < 4; k++) {
-                D_800570C8.course[i].table[0][j].name[k] = D_8005ED28[i][j].name[k];
+                g_SetupBlock.courseRec[i].table[0][j].name[k] = D_8005ED28[i][j].name[k];
             }
-            D_800570C8.course[i].table[0][j].unk8 = D_8005ED28[i][j].unk8;
-            D_800570C8.course[i].table[0][j].unk9 = D_8005ED28[i][j].unk9;
+            g_SetupBlock.courseRec[i].table[0][j].unk8 = D_8005ED28[i][j].unk8;
+            g_SetupBlock.courseRec[i].table[0][j].unk9 = D_8005ED28[i][j].unk9;
         }
         for (j = 0; j < 3; j++) {
-            D_800570C8.course[i].table[1][j].value = D_8005EE90[i][j].value;
+            g_SetupBlock.courseRec[i].table[1][j].value = D_8005EE90[i][j].value;
             for (k = 0; k < 4; k++) {
-                D_800570C8.course[i].table[1][j].name[k] = D_8005EE90[i][j].name[k];
+                g_SetupBlock.courseRec[i].table[1][j].name[k] = D_8005EE90[i][j].name[k];
             }
-            D_800570C8.course[i].table[1][j].unk8 = D_8005EE90[i][j].unk8;
-            D_800570C8.course[i].table[1][j].unk9 = D_8005EE90[i][j].unk9;
+            g_SetupBlock.courseRec[i].table[1][j].unk8 = D_8005EE90[i][j].unk8;
+            g_SetupBlock.courseRec[i].table[1][j].unk9 = D_8005EE90[i][j].unk9;
         }
         for (j = 0; j < 3; j++) {
-            D_800570C8.course[i].table[2][j].value = D_8005EFF8[i][j].value;
+            g_SetupBlock.courseRec[i].table[2][j].value = D_8005EFF8[i][j].value;
             for (k = 0; k < 4; k++) {
-                D_800570C8.course[i].table[2][j].name[k] = D_8005EFF8[i][j].name[k];
+                g_SetupBlock.courseRec[i].table[2][j].name[k] = D_8005EFF8[i][j].name[k];
             }
-            D_800570C8.course[i].table[2][j].unk8 = D_8005EFF8[i][j].unk8;
-            D_800570C8.course[i].table[2][j].unk9 = D_8005EFF8[i][j].unk9;
+            g_SetupBlock.courseRec[i].table[2][j].unk8 = D_8005EFF8[i][j].unk8;
+            g_SetupBlock.courseRec[i].table[2][j].unk9 = D_8005EFF8[i][j].unk9;
         }
-        D_800570C8.course[i].unk78 = D_8005F160[i];
+        g_SetupBlock.courseRec[i].unk78 = D_8005F160[i];
         for (k = 0; k < 0x22; k++) {
-            D_800570C8.course[i].name[k] = 0;
-            D_800570C8.course[i].name2[k] = 0;
+            g_SetupBlock.courseRec[i].name[k] = 0;
+            g_SetupBlock.courseRec[i].name2[k] = 0;
         }
         for (k = 0; k < 0x22; k++) {
             if (D_8005F188[i][k] == 0) {
                 break;
             }
-            D_800570C8.course[i].name[k] = D_8005F188[i][k];
+            g_SetupBlock.courseRec[i].name[k] = D_8005F188[i][k];
         }
     }
     for (i = 0; i < 3; i++) {
         for (j = 0; j < 3; j++) {
-            D_800570C8.event[i].best[j].value = D_8005F1B0[i][j].value;
+            g_SetupBlock.eventRec[i].best[j].value = D_8005F1B0[i][j].value;
             for (k = 0; k < 4; k++) {
-                D_800570C8.event[i].best[j].name[k] = D_8005F1B0[i][j].name[k];
+                g_SetupBlock.eventRec[i].best[j].name[k] = D_8005F1B0[i][j].name[k];
             }
-            D_800570C8.event[i].best[j].unk8 = D_8005F1B0[i][j].unk8;
-            D_800570C8.event[i].best[j].unk9 = D_8005F1B0[i][j].unk9;
+            g_SetupBlock.eventRec[i].best[j].unk8 = D_8005F1B0[i][j].unk8;
+            g_SetupBlock.eventRec[i].best[j].unk9 = D_8005F1B0[i][j].unk9;
         }
         for (k = 0; k < 0x22; k++) {
-            D_800570C8.event[i].name[k] = 0;
-            D_800570C8.event[i].name2[k] = 0;
+            g_SetupBlock.eventRec[i].name[k] = 0;
+            g_SetupBlock.eventRec[i].name2[k] = 0;
         }
         for (k = 0; k < 0x22; k++) {
             if (D_8005F21C[i][k] == 0) {
                 break;
             }
-            D_800570C8.event[i].name[k] = D_8005F21C[i][k];
+            g_SetupBlock.eventRec[i].name[k] = D_8005F21C[i][k];
         }
     }
     for (j = 0; j < 3; j++) {
-        D_800570C8.best[j].value = D_8005F228[j].value;
+        g_SetupBlock.pipeRec[j].value = D_8005F228[j].value;
         for (k = 0; k < 4; k++) {
-            D_800570C8.best[j].name[k] = D_8005F228[j].name[k];
+            g_SetupBlock.pipeRec[j].name[k] = D_8005F228[j].name[k];
         }
-        D_800570C8.best[j].unk8 = D_8005F228[j].unk8;
-        D_800570C8.best[j].unk9 = D_8005F228[j].unk9;
+        g_SetupBlock.pipeRec[j].unk8 = D_8005F228[j].unk8;
+        g_SetupBlock.pipeRec[j].unk9 = D_8005F228[j].unk9;
     }
     for (k = 0; k < 0x22; k++) {
-        D_800570C8.name[k] = 0;
-        D_800570C8.name2[k] = 0;
+        g_SetupBlock.name[k] = 0;
+        g_SetupBlock.name2[k] = 0;
     }
-    D_800570C8.unkE78 = 800;
+    g_SetupBlock.unkE78 = 800;
     for (k = 0; k < 0x22; k++) {
         if (D_8005F24C[k] == 0) {
             break;
         }
-        D_800570C8.name[k] = D_8005F24C[k];
+        g_SetupBlock.name[k] = D_8005F24C[k];
     }
     for (j = 0; j < 3; j++) {
         for (k = 0; k < 4; k++) {
-            D_800570C8.unkEC0[j].unk0[k] = D_8005F250[j].unk0[k];
+            g_SetupBlock.unkEC0[j].unk0[k] = D_8005F250[j].unk0[k];
         }
-        D_800570C8.unkEC0[j].unk4 = D_8005F250[j].unk4;
-        D_800570C8.unkEC0[j].unk6 = D_8005F250[j].unk6;
-        D_800570C8.unkEC0[j].unk8 = D_8005F250[j].unk8;
-        D_800570C8.unkEC0[j].unkC = D_8005F250[j].unkC;
+        g_SetupBlock.unkEC0[j].unk4 = D_8005F250[j].unk4;
+        g_SetupBlock.unkEC0[j].unk6 = D_8005F250[j].unk6;
+        g_SetupBlock.unkEC0[j].unk8 = D_8005F250[j].unk8;
+        g_SetupBlock.unkEC0[j].unkC = D_8005F250[j].unkC;
     }
-    D_800570C8.unkF14 = 0;
+    g_SetupBlock.unkF14 = 0;
     for (j = 0; j < 2; j++) {
-        D_800570C8.unkF18[j].v[0] = 0;
-        D_800570C8.unkF18[j].v[1] = 0;
-        D_800570C8.unkF18[j].v[2] = 0;
-        D_800570C8.unkF18[j].v[3] = 0;
+        g_SetupBlock.unkF18[j].v[0] = 0;
+        g_SetupBlock.unkF18[j].v[1] = 0;
+        g_SetupBlock.unkF18[j].v[2] = 0;
+        g_SetupBlock.unkF18[j].v[3] = 0;
     }
-    D_800570C8.unkF38 = 0;
+    g_SetupBlock.unkF38 = 0;
     for (j = 0; j < 2; j++) {
-        D_800570C8.unkF3C[j].v[0] = 0;
-        D_800570C8.unkF3C[j].v[1] = 0;
-        D_800570C8.unkF3C[j].v[2] = 0;
-        D_800570C8.unkF3C[j].v[3] = 0;
+        g_SetupBlock.unkF3C[j].v[0] = 0;
+        g_SetupBlock.unkF3C[j].v[1] = 0;
+        g_SetupBlock.unkF3C[j].v[2] = 0;
+        g_SetupBlock.unkF3C[j].v[3] = 0;
     }
 }
 #else
@@ -281,9 +281,9 @@ typedef struct {
     s32 unkC;
 } Particle;
 
-extern s32 func_8001B320(s32 port, u8 *info); /* read pad */
+extern s32 Pad_Read(s32 port, u8 *info); /* read pad */
 extern s32 func_8001E968(char *name, void **out, s32 high); /* load a file */
-extern s32 func_8001F378(void *ptr); /* heap free */
+extern s32 Heap_Free(void *ptr); /* heap free */
 extern void Sound_LoadFromMemory(); /* sound: load a VAB */
 extern void Sound_PlayPhraseOn(); /* sound: key on */
 extern char D_8005CBDC[]; /* "\\ETC\\PRESENTS.DAT" */
@@ -349,13 +349,13 @@ s32 func_8005B694(s32 skippable) {
     func_8005CA34((u8 *)dat + dat[3] * 4, &text);
     func_8005C87C((u16 *)logo, 0x300, 0x1FD, 0x280, 0x100);
     func_8005C87C((u16 *)text, 0x300, 0x1FF, 0x280, 0);
-    func_8001F378(dat);
+    Heap_Free(dat);
     DrawSync(0);
-    func_8001F378(logo);
+    Heap_Free(logo);
     t = -0x87;
-    func_8001F378(text);
+    Heap_Free(text);
     func_8005C7C0();
-    parts = func_8001F1A0(0x1400);
+    parts = Heap_Alloc(0x1400);
     dur = func_8005C2A4(parts, &kind, 320);
     func_8001E968(D_8005CBF0, &vb, 0);
     Sound_LoadFromMemory(0, -1, vb, 0);
@@ -365,8 +365,8 @@ s32 func_8005B694(s32 skippable) {
     SetDefDispEnv(&disp, 0, 0, 640, 480);
     disp.screen.h = 0xEF;
     disp.screen.y = 0;
-    prims[0] = func_8001F1A0(0x10000);
-    prims[1] = func_8001F1A0(0x10000);
+    prims[0] = Heap_Alloc(0x10000);
+    prims[1] = Heap_Alloc(0x10000);
     r.w = 640;
     r.x = 0;
     r.y = 0;
@@ -389,7 +389,7 @@ s32 func_8005B694(s32 skippable) {
             break;
         }
 #endif
-        pad = func_8001B320(0, 0);
+        pad = Pad_Read(0, 0);
         if (skippable != 0 && ((pad ^ (prev & pad)) & 0x940)) {
             skipped = 1;
             break;
@@ -559,9 +559,9 @@ s32 func_8005B694(s32 skippable) {
     }
     DrawSync(0);
     SpuSetKey(0, 0x20000);
-    func_8001F378(prims[0]);
-    func_8001F378(prims[1]);
-    func_8001F378(parts);
+    Heap_Free(prims[0]);
+    Heap_Free(prims[1]);
+    Heap_Free(parts);
     SetDefDispEnv(&disp, 0, 0, 320, 240);
     VSync(0);
     SetDispMask(0);
@@ -722,7 +722,7 @@ void func_8005C7C0(void) {
     DrawSync(0);
 }
 
-/* Upload a packed image like func_8001EFE4 (header, two rectangles, pixels),
+/* Upload a packed image like Image_LoadAt (header, two rectangles, pixels),
    setting the semi-transparency bit of every non-black pixel first */
 s32 func_8005C87C(u16 *p, s32 x, s32 y, s32 cx, s32 cy) {
     RECT r[2];
@@ -789,7 +789,7 @@ s32 func_8005CA34(u8 *src, u8 **out) {
         return -2;
     }
     size = *(u32 *)(src + 4);
-    dst = func_8001F1A0(size + 0x400);
+    dst = Heap_Alloc(size + 0x400);
     if (dst == NULL) {
         return -1;
     }

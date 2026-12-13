@@ -5,11 +5,11 @@ typedef struct {
     void *pk;
     void *cur;
 } S_8008DB08_DB;
-extern s16 D_8004534C;
+extern s16 g_DrawBuffer;
 extern s16 D_8005AB3C;
-extern u16 D_80047DC0;
+extern u16 g_FrameCount;
 extern s32 sd_comb_80099C40[4]; /* what each item returns */
-extern void func_80012868();
+extern void Screen_InitBuffers();
 extern void Sound_PlayEffect();
 extern void Music_Play();
 extern void Music_Stop();
@@ -37,7 +37,7 @@ s32 s_comb_8008DB08(s32 a0, s32 *val, s32 a2) {
     ret[2] = sd_comb_80099C40[2];
     ret[3] = sd_comb_80099C40[3];
     Music_Play(0x12, 2);
-    func_80012868(db, 0x2000);
+    Screen_InitBuffers(db, 0x2000);
     db[0].ot = ot0;
     db[1].ot = ot1;
     old[0] = 0;
@@ -89,20 +89,20 @@ s32 s_comb_8008DB08(s32 a0, s32 *val, s32 a2) {
         d = &db[buf];
         d->cur = d->pk;
         ClearOTag(d->ot, 3);
-        d->cur = s_comb_8008DECC(d->ot + 2, d->cur, 0, 0, 0, 0, sub, sub ? v : item, val, a2, D_80047DC0);
+        d->cur = s_comb_8008DECC(d->ot + 2, d->cur, 0, 0, 0, 0, sub, sub ? v : item, val, a2, g_FrameCount);
         d->cur = func_8001DE20(d->ot + 1, d->cur, 0, 0, 0, 0);
         DrawSync(0);
         VSync(0);
         PutDispEnv(&d->disp);
         PutDrawEnv(&d->draw);
         DrawOTag(d->ot);
-        D_80047DC0++;
+        g_FrameCount++;
         buf = (buf + 1) % 2;
     } while (pick < 0);
     DrawSync(0);
-    func_8001F378(db[0].pk);
-    func_8001F378(db[1].pk);
-    D_8004534C = buf;
+    Heap_Free(db[0].pk);
+    Heap_Free(db[1].pk);
+    g_DrawBuffer = buf;
     Music_Stop();
     if (*val != v) {
         *val = v;

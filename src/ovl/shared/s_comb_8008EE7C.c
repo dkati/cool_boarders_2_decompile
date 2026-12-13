@@ -8,9 +8,9 @@ typedef struct {
     S8008EE7C_C c[3];
 } S8008EE7C_T;
 extern S8008EE7C_T sd_comb_80099D50;
-extern void *func_80012950();
-extern void *func_80012B6C();
-extern void *s_comb_8008B9DC();
+extern void *Draw_Sprite();
+extern void *Draw_TexturePage();
+extern void *Records_DrawArrows();
 
 #ifdef NON_MATCHING
 /* A 3-item menu of picture labels at x + 240, stacked from y + 48; the
@@ -22,10 +22,10 @@ void *s_comb_8008EE7C(u_long *ot, void *p, s32 a2, s32 y, s32 x, s32 dy, s32 sel
 
     x += 0xF0;
     for (c = tab.c; c < &tab.c[3]; c++) {
-        p = func_80012950(ot, p, x, y + off + dy, c, 0x80);
-        p = func_80012B6C(ot, p, c->tpage);
+        p = Draw_Sprite(ot, p, x, y + off + dy, c, 0x80);
+        p = Draw_TexturePage(ot, p, c->tpage);
         if (c == &tab.c[sel]) {
-            p = s_comb_8008B9DC(ot, p, c->w / 2 + x, off + c->h / 2 + (dy - 8), c->w - ((t % 16) / 2 - 0x16));
+            p = Records_DrawArrows(ot, p, c->w / 2 + x, off + c->h / 2 + (dy - 8), c->w - ((t % 16) / 2 - 0x16));
         }
         off = off + 0x10 + c->h;
     }

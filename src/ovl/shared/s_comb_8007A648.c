@@ -16,7 +16,7 @@ extern void SetTransMatrix();
    is tall near the board and shrinks along the trail, sorted by depth into
    the ordering table. coord is the board's coordinate system. */
 void s_comb_8007A648(u8 *ot, s32 *tr, void *coord) {
-    POLY_FT4 *p = (POLY_FT4 *)D_80058ACC;
+    POLY_FT4 *p = (POLY_FT4 *)g_NextPrim;
     u8 *pts = (u8 *)tr[0];
     s32 n = tr[1];
     s32 two3 = n * 2 / 3;
@@ -90,7 +90,7 @@ void s_comb_8007A648(u8 *ot, s32 *tr, void *coord) {
         addPrim((u_long *)*(u8 **)(ot + 4) + (otz >> 4), p);
         p++;
     }
-    D_80058ACC = (u32 *)p;
+    g_NextPrim = (u32 *)p;
     PopMatrix();
 }
 #else

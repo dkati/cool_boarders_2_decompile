@@ -58,7 +58,7 @@ void s_comb_8006B528(ShWidget *w, u8 *t, s32 *cnt, s32 hold, s32 time) {
         c->g = v;
         c->b = v;
         s_comb_80095E90(w->unk4 + 0xC, sd_comb_800A5D34, buf[i], x, y, 0);
-        p = (TILE *)D_80058ACC;
+        p = (TILE *)g_NextPrim;
         setlen(p, 3);
         setcode(p, 0x62);
         p->x0 = x;
@@ -67,7 +67,7 @@ void s_comb_8006B528(ShWidget *w, u8 *t, s32 *cnt, s32 hold, s32 time) {
         p->w = len[i];
         p->h = h;
         addPrim(ot, p);
-        D_80058ACC = (u32 *)(p + 1);
+        g_NextPrim = (u32 *)(p + 1);
         SetDrawMode(&mode, 0, 0, GetTPage(0, 2, 0, 0), 0);
         s_comb_80096D78(ot, &mode);
     }

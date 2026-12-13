@@ -1,8 +1,8 @@
 extern s32 sd_comb_800A5EAC;  /* pad 1 is unplugged */
 extern s32 sd_comb_800A5EB0;  /* the other console's pad is unplugged */
-extern s32 D_8005AB5C;        /* link state: 0 no link, -1 broken */
+extern s32 g_LinkState;        /* link state: 0 no link, -1 broken */
 extern s32 D_8009C500[];      /* data bytes per packet kind */
-extern u8 func_8001BAFC(u8 n, u8 *buf, u8 tag);
+extern u8 Link_Exchange(u8 n, u8 *buf, u8 tag);
 
 #ifdef NON_MATCHING
 /* Link play: send our buttons to the other console and return its buttons.
@@ -19,11 +19,11 @@ s32 s_comb_80075AFC(u32 pad) {
     for (i = 0; i < 6; i++) {
         pkt[1 + i] = i < n ? ((u8 *)&pad)[i] : 0;
     }
-    r = func_8001BAFC(8, pkt, 0xAA);
-    if (D_8005AB5C != 0) {
+    r = Link_Exchange(8, pkt, 0xAA);
+    if (g_LinkState != 0) {
         kind = pkt[0];
-        if (D_8005AB5C < 0 || D_8005AB5C >= 3 || r != 0xAA) {
-            D_8005AB5C = -1;
+        if (g_LinkState < 0 || g_LinkState >= 3 || r != 0xAA) {
+            g_LinkState = -1;
         } else if (kind < 3) {
             for (i = 0; i < D_8009C500[kind]; i++) {
                 ((u8 *)&out)[i] = pkt[1 + i];
@@ -31,7 +31,7 @@ s32 s_comb_80075AFC(u32 pad) {
         } else if (kind == 0xFE) {
             sd_comb_800A5EB0 = -1;
         } else {
-            D_8005AB5C = -1;
+            g_LinkState = -1;
         }
     }
     return out;

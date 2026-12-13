@@ -29,9 +29,9 @@ void s_comb_80074240(ShWidget *w, s16 x, s16 y, s16 ww, u16 h) {
     t.r = sd_comb_8009A90A;
     t.g = sd_comb_8009A90A;
     t.b = sd_comb_8009A90A;
-    *(ShTile *)D_80058ACC = t;
-    addPrim((u32 *)w->unk4, D_80058ACC);
-    D_80058ACC += 4;
+    *(ShTile *)g_NextPrim = t;
+    addPrim((u32 *)w->unk4, g_NextPrim);
+    g_NextPrim += 4;
     SetDrawMode(&dm, 0, 0, GetTPage(0, 1, 0, 0), 0);
     s_comb_80096D78(w->unk4, &dm);
 }

@@ -90,7 +90,7 @@ void s_bp_80060464(u8 *r, s32 t, s32 hold) {
         }
 #endif
     }
-    *m = D_80058E20;
+    *m = g_IdentityMatrix;
     i = (pitch << 12) / 3600;
     RotMatrixX(i, m);
     RotMatrixY((s16)yaw, m);

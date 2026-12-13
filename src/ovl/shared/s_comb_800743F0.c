@@ -50,7 +50,7 @@ s32 s_comb_800743F0(ShWidget *w, char *question, s32 col, s32 row, s32 keys, s32
             sd_comb_8009A908 = -1;
         }
     }
-    t = (TILE *)D_80058ACC;
+    t = (TILE *)g_NextPrim;
     setlen(t, 3);
     setcode(t, 0x62);
     t->r0 = t->g0 = t->b0 = sd_comb_8009A90A;
@@ -59,7 +59,7 @@ s32 s_comb_800743F0(ShWidget *w, char *question, s32 col, s32 row, s32 keys, s32
     t->w = half;
     t->h = c->unk12;
     addPrim(w->unk4, t);
-    D_80058ACC = (u32 *)(t + 1);
+    g_NextPrim = (u32 *)(t + 1);
     SetDrawMode(&mode, 0, 0, GetTPage(0, 1, 0, 0), 0);
     s_comb_80096D78(w->unk4, &mode);
     return ret;

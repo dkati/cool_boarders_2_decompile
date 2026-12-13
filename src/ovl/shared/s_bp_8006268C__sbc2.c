@@ -1,7 +1,7 @@
 extern s16 D_80010CE4[];
 extern s32 func_8001ED74(u16 *p, s32 cx, s32 cy, s32 x, s32 y);
-extern s32 func_8001EFE4(u16 *p, s32 x, s32 y, s32 cx, s32 cy);
-extern s32 func_8001F378(void *ptr);
+extern s32 Image_LoadAt(u16 *p, s32 x, s32 y, s32 cx, s32 cy);
+extern s32 Heap_Free(void *ptr);
 extern u8 s_comb_80091424(u8 *h);
 extern s32 s_comb_80097B44();
 extern void s_comb_80070C78();
@@ -14,7 +14,7 @@ extern s32 sd_comb_800A5D2C;
 extern void GsLinkObject4();
 extern u32 sd_bp_8009E9D8[];
 extern u8 sd_bp_8009E9E8[];
-extern s32 func_8001EEE0();
+extern s32 Image_Load();
 extern void func_80066614(); /* called with both values, uses the first */
 extern void func_800666A4(s32 slot, s32 board, u32 *t, s32 a);
 extern void s_comb_8007EA70();
@@ -38,13 +38,13 @@ s32 s_bp_8006268C(u8 *f, s16 *pl) {
     s32 i, n;
     RECT r;
 
-    func_8001EFE4(*(u16 **)(f + 0x24), 0x300, 0x1ED + pl[0] * 2, 0x200 + pl[0] * 0x20, 0);
+    Image_LoadAt(*(u16 **)(f + 0x24), 0x300, 0x1ED + pl[0] * 2, 0x200 + pl[0] * 0x20, 0);
     DrawSync(0);
-    func_8001F378(*(void **)(f + 0x24));
+    Heap_Free(*(void **)(f + 0x24));
     *(void **)(f + 0x24) = NULL;
-    func_8001EEE0(*(void **)(f + 0x28));
+    Image_Load(*(void **)(f + 0x28));
     DrawSync(0);
-    func_8001F378(*(void **)(f + 0x28));
+    Heap_Free(*(void **)(f + 0x28));
     *(void **)(f + 0x28) = NULL;
     t = *(u32 **)(f + 0x20);
     s_comb_80091424((u8 *)t);
@@ -55,7 +55,7 @@ s32 s_bp_8006268C(u8 *f, s16 *pl) {
             func_800666A4(i, *(s16 *)((u8 *)sd_sbc1_80090BFC + i * 0xA8 + 0xC), t, alt1);
         }
     }
-    func_8001F378(*(void **)(f + 0x20));
+    Heap_Free(*(void **)(f + 0x20));
     *(void **)(f + 0x20) = NULL;
     if (pl[4] == 0x17) {
         r.x = 0x300;

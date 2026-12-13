@@ -8,7 +8,7 @@ extern S8006457C_C sd_comb_80098794; /* per set, course, rider kind */
 extern S8006457C_D sd_comb_800988D4; /* speed percent per course */
 extern u8 sd_comb_8009A410[];     /* 16 bytes per rider kind */
 extern s32 sd_comb_8009A500;
-extern void *func_8001F1A0(u32 size);
+extern void *Heap_Alloc(u32 size);
 extern s16 s_comb_80065BA8();
 extern void s_comb_80065278();
 
@@ -25,7 +25,7 @@ void s_comb_8006457C(u8 *rec, s32 a1, s32 kind, s32 slot, s32 fixed, s32 a5, s32
     S8006457C_D td = sd_comb_800988D4;
     s16 course = sd_comb_800A5D5C->unk14;
     u8 *ln = rec + 4;
-    u8 *w = func_8001F1A0(0x4F4);
+    u8 *w = Heap_Alloc(0x4F4);
     s32 k = (s8)kind;
     s32 neg, v, spd;
 
@@ -72,7 +72,7 @@ void s_comb_8006457C(u8 *rec, s32 a1, s32 kind, s32 slot, s32 fixed, s32 a5, s32
     *(s32 *)(rec + 0x7C) = *(s32 *)(w + 0xC);
     *(u16 *)(rec + 0x1284) = *(u16 *)(w + 0x4EC);
     *(s32 *)(rec + 0x1280) = *(s32 *)(w + 0x4F0);
-    func_8001F378(w);
+    Heap_Free(w);
 }
 #else
 INCLUDE_ASM(OVL_ASM_DIR, s_comb_8006457C);

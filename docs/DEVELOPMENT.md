@@ -98,4 +98,8 @@ Names like `func_80015E18` or `D_80057FBA` are addresses. Write lines `OLD NEW` 
 `python3 tools/rename.py names.txt`; it changes the C code, the symbol lists and the assembly at once.
 Then run `make` before `port/build.sh`, because the PC build takes the addresses from the matching build.
 Functions are named `Topic_Action`, variables `g_Name`. If it isn't clear what something does, it keeps
-its address name. `src/game/` holds the parts of `src/game.c` by topic, so far `sound.c`.
+its address name. Overlays are loaded over each other, so the same address is something else in each of
+them: a line `OLD NEW OVERLAY` (for example `func_8005B6C8 RaceMenu_Input main_sel`) changes the name
+in that overlay only. `src/game/` holds the parts of `src/game.c` by topic: `sound.c` and `state.c` (what
+comes next: menus, race, ending). The menus are `src/ovl/mode_sel.c` (title, main menu, options, records)
+and `src/ovl/main_sel.c` (rider, course, board and music before a race).

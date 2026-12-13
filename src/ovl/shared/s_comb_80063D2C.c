@@ -1,5 +1,5 @@
 /* for: bp comb free sbc1 sbc2 tm vs */
-extern void *func_8001F1A0(u32 size);
+extern void *Heap_Alloc(u32 size);
 extern void *sd_comb_800A5B04;
 extern void *sd_comb_800A5D18;
 #if OVL_RIDER == 0
@@ -29,17 +29,17 @@ s32 s_comb_80063D2C(void) {
 s32 s_comb_80063D2C(void) {
     u32 n = *(u16 *)(PARTS_B + 4);
 
-    sd_comb_800A5B04 = func_8001F1A0(*(s32 *)(PARTS_A + 8) * 0x10);
+    sd_comb_800A5B04 = Heap_Alloc(*(s32 *)(PARTS_A + 8) * 0x10);
     if (sd_comb_800A5B04 == NULL) {
         return 0;
     }
-    sd_comb_800A5D18 = func_8001F1A0(n * 0x50);
+    sd_comb_800A5D18 = Heap_Alloc(n * 0x50);
 #if defined(OVL_FREE) || defined(OVL_VS)
     if (sd_comb_800A5D18 == NULL) {
         return 0;
     }
-    sd_free_800A296C = func_8001F1A0(0xABE0);
-    sd_free_800A2970 = func_8001F1A0(0xABE0);
+    sd_free_800A296C = Heap_Alloc(0xABE0);
+    sd_free_800A2970 = Heap_Alloc(0xABE0);
     memcpy(sd_free_800A296C, sd_comb_800A4AB0, 0xABE0);
     memcpy(sd_free_800A2970, sd_comb_800A4AB8, 0xABE0);
     return -1;

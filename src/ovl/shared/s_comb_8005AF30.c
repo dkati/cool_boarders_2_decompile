@@ -27,7 +27,7 @@ extern void s_bp_8005F158(u8 *r, u8 *rec, s32 reset, s32 from);
 #endif
 #ifdef OVL_COMB
 extern void s_comb_8006457C();
-extern s32 D_8005AB5C;
+extern s32 g_LinkState;
 extern s32 sd_comb_8009FF98, sd_comb_8009FFA0, sd_comb_8009FFA4;
 #else
 extern void s_bp_80063510();
@@ -125,7 +125,7 @@ void s_comb_8005AF30(s32 mode, s32 back, s16 halfpipe, s32 snow, s32 play) {
     for (i = 0; i < RIDERS; i++) {
         u8 *rec = sd_comb_8009FFC4 + i * 0x1288;
 #if defined(OVL_COMB)
-        s32 side = D_8005AB5C == 2;
+        s32 side = g_LinkState == 2;
         s32 b = back;
 
         if (i != 0) {

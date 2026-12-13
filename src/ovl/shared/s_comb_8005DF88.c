@@ -29,7 +29,7 @@ void s_comb_8005DF88(s32 a0, s32 a1, s32 a2, s32 a3, s32 idx) {
     for (i = 19; i >= 0; i--) {
         ((s32 *)sd_comb_800A4A2C)[i] = -1;
     }
-    GsSetLightMatrix(&D_80058E20);
+    GsSetLightMatrix(&g_IdentityMatrix);
     sd_comb_800A4A90 = -1;
     for (i = 0; i < 3; i++) {
         t = (S8005DF88_T *)(sd_comb_800A5AE8 + idx * 0x38);

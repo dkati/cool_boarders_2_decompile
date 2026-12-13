@@ -78,7 +78,7 @@ s32 s_bp_80060E6C(u8 *r, s32 hold) {
             break;
         case 2:
             m = (MATRIX *)(cam + 0x38);
-            *m = D_80058E20;
+            *m = g_IdentityMatrix;
             RotMatrixX(0x400, m);
             m->t[1] = -1000;
             *(s32 *)(cam + 0x7C) = 0;

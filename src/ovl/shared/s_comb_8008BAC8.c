@@ -14,13 +14,13 @@ typedef struct {
     s32 before[3];    /* first places per table before the run */
     s32 after[3];
 } S8008BAC8_R;                 /* passed on to the screens that follow */
-extern u8 D_80057664[];        /* records: 0xC0 bytes per course */
+extern u8 g_CourseRecords[];        /* records: 0xC0 bytes per course */
 extern u16 D_80057108[2];      /* courses with a 1st place, per table */
 extern u16 D_8005710C;
-extern u16 D_80057100;         /* unlocked extras */
-extern u16 D_80057102;         /* bonus boards already given */
-extern s32 D_80047D14;         /* save data changed */
-extern s16 D_800570EE;
+extern u16 g_SetupRidersOpen;         /* unlocked extras */
+extern u16 g_SetupSignBoards;         /* bonus boards already given */
+extern s32 g_SaveNeeded;         /* save data changed */
+extern s16 g_SetupMirrorMode;
 extern s16 D_800570F0;
 extern u8 sd_comb_800A5B08[];  /* last entered name */
 extern char sd_comb_80099B5C[]; /* name-entry screen file */
@@ -46,7 +46,7 @@ extern u32 s_comb_8008FE70(s32 kind, s32 a1);
    menu and return its choice. */
 s32 s_comb_8008BAC8(s32 who, u8 board, u8 kind, s32 v0, s32 v1, s32 v2, u32 *times, u32 total,
                     u8 *name0, u8 *name1) {
-    u8 *rec = D_80057664 + who * 0xC0;
+    u8 *rec = g_CourseRecords + who * 0xC0;
     S8008BAC8_E *tbl[3];
     S8008BAC8_R r;
     void *file = NULL, *bonus = NULL;
@@ -62,7 +62,7 @@ s32 s_comb_8008BAC8(s32 who, u8 board, u8 kind, s32 v0, s32 v1, s32 v2, u32 *tim
     r.vals[0] = v0;
     r.vals[1] = v1;
     r.vals[2] = v2;
-    if (D_800570EE == 0 && D_800570F0 == 0) {
+    if (g_SetupMirrorMode == 0 && D_800570F0 == 0) {
         tbl[0] = (S8008BAC8_E *)(rec + 0xC);
         tbl[1] = (S8008BAC8_E *)(rec + 0x30);
         tbl[2] = (S8008BAC8_E *)(rec + 0x54);
@@ -94,13 +94,13 @@ s32 s_comb_8008BAC8(s32 who, u8 board, u8 kind, s32 v0, s32 v1, s32 v2, u32 *tim
             if (times[k] < ((u32 *)rec)[k]) {
                 ((u32 *)rec)[k] = times[k];
                 r.isnew[k] = 1;
-                D_80047D14 = 1;
+                g_SaveNeeded = 1;
             } else {
                 r.isnew[k] = 0;
             }
         }
         if (*(u32 *)(rec + 0x78) < total) {
-            D_80047D14 = 1;
+            g_SaveNeeded = 1;
             *(u32 *)(rec + 0x78) = total;
             for (k = 0, d = rec + 0x7C; k < 2; k++, d += 0x22) {
                 live = 1;
@@ -126,7 +126,7 @@ s32 s_comb_8008BAC8(s32 who, u8 board, u8 kind, s32 v0, s32 v1, s32 v2, u32 *tim
         r.newtotal = 0;
     }
     if (first >= 0) {
-        D_80047D14 = 1;
+        g_SaveNeeded = 1;
         for (k = 0; k < 3; k++) {
             if (r.rank[k] < 0) {
                 continue;
@@ -147,45 +147,45 @@ s32 s_comb_8008BAC8(s32 who, u8 board, u8 kind, s32 v0, s32 v1, s32 v2, u32 *tim
         e = &tbl[first][r.rank[first]];
         s_comb_8008C29C(file, e->name, first, who, &r);
         *(u32 *)sd_comb_800A5B08 = *(u32 *)e->name;
-        func_8001F378(file);
+        Heap_Free(file);
         for (k = first + 1; k < 3; k++) {
             if (r.rank[k] >= 0) {
                 *(u32 *)tbl[k][r.rank[k]].name = *(u32 *)e->name;
             }
         }
-        s_comb_80089504(1, who, first, (s32)&r);
+        CourseRecords_Run(1, who, first, (s32)&r);
         r.after[0] = s_comb_8008C264(D_80057108[0]);
         r.after[1] = s_comb_8008C264(D_80057108[1]);
         r.after[2] = s_comb_8008C264(D_8005710C);
-        if (!(D_80057102 & 1) && r.before[1] == 4 && r.after[1] == 5) {
-            D_80057102 |= 1;
+        if (!(g_SetupSignBoards & 1) && r.before[1] == 4 && r.after[1] == 5) {
+            g_SetupSignBoards |= 1;
             got = 0;
             t = s_comb_8008FE70(0, (s32)bonus);
-            D_80047D14 = 1;
+            g_SaveNeeded = 1;
         }
-        if (!(D_80057102 & 2) && r.before[2] == 4 && r.after[2] == 5) {
+        if (!(g_SetupSignBoards & 2) && r.before[2] == 4 && r.after[2] == 5) {
             got = 1;
-            D_80057102 |= 2;
+            g_SetupSignBoards |= 2;
             t = s_comb_8008FE70(1, (s32)bonus);
-            D_80047D14 = 1;
+            g_SaveNeeded = 1;
         }
-        if (!(D_80057102 & 4) && r.before[0] == 4 && r.after[0] == 5) {
+        if (!(g_SetupSignBoards & 4) && r.before[0] == 4 && r.after[0] == 5) {
             got = 2;
-            D_80057102 |= 4;
+            g_SetupSignBoards |= 4;
             t = s_comb_8008FE70(2, (s32)bonus);
-            D_80047D14 = 1;
+            g_SaveNeeded = 1;
         }
-        if (!(D_80057100 & 0x40) && r.after[0] == 10 && r.after[1] == 10 && r.after[2] == 10) {
-            D_80057100 |= 0x40;
-            D_80047D14 = 1;
+        if (!(g_SetupRidersOpen & 0x40) && r.after[0] == 10 && r.after[1] == 10 && r.after[2] == 10) {
+            g_SetupRidersOpen |= 0x40;
+            g_SaveNeeded = 1;
         }
     } else {
         Music_Play(0x12, 2);
-        s_comb_80089504(0, who, 0, (s32)&r);
+        CourseRecords_Run(0, who, 0, (s32)&r);
     }
     k = s_comb_8008CEDC(got, bonus, t, who, &r);
     if (bonus != NULL) {
-        func_8001F378(bonus);
+        Heap_Free(bonus);
     }
     Music_Stop();
     return k;

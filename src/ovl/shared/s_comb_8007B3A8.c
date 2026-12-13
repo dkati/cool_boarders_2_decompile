@@ -7,8 +7,8 @@ typedef struct {
 } S8007B3A8;
 extern S8007B3A8 sd_comb_80099220;
 extern S8007B3A8 sd_comb_80099234;
-extern void *func_80012950();
-extern void *func_80012B6C();
+extern void *Draw_Sprite();
+extern void *Draw_TexturePage();
 
 /* Two pictures that drop in, wait and rise out while *t counts */
 u32 *s_comb_8007B3A8(u8 *ot, u32 *p, s32 *t, s32 paused) {
@@ -31,7 +31,7 @@ u32 *s_comb_8007B3A8(u8 *ot, u32 *p, s32 *t, s32 paused) {
         }
         if (k < 0x28) {
             for (i = 0; i < 2; i++) {
-                p = func_80012B6C(ot, func_80012950(ot, p, x + i * 0x34, -0x20 - a.c[i].w / 2, &a.c[i], 0x80),
+                p = Draw_TexturePage(ot, Draw_Sprite(ot, p, x + i * 0x34, -0x20 - a.c[i].w / 2, &a.c[i], 0x80),
                                   a.c[i].tpage);
             }
         }

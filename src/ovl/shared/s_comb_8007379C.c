@@ -68,8 +68,8 @@ void s_comb_8007379C(u8 *r, s32 pose, s32 a2, s32 from) {
     s_comb_80065968(r + 0x1E4, pose, a2, 0);
     keep = W(RO(0xC64) + 0x18);
     W(0x6C4) = pose;
-    *(MATRIX *)(r + 0x18C) = D_80058E20;
-    *(MATRIX *)(r + RO(0xC64)) = D_80058E20;
+    *(MATRIX *)(r + 0x18C) = g_IdentityMatrix;
+    *(MATRIX *)(r + RO(0xC64)) = g_IdentityMatrix;
     RotMatrixY(H(0x1DA), (MATRIX *)(r + 0x18C));
     RotMatrixX(H(RO(0xCB0)), (MATRIX *)(r + RO(0xC64)));
     W(RO(0xC64) + 0x18) = keep;

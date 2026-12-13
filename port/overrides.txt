@@ -161,9 +161,9 @@ GsSortClear
 GsSetRefView2
 GsSetRefView2L
 GsSortObject3
-func_8002EE40
-func_8002F688
-func_8002F750
+GsSetProjection
+GsDrawOt
+GsSetWorkBase
 func_8001F824
 OpenTMD
 ReadTMD

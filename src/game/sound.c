@@ -294,7 +294,7 @@ void Sound_PrepareLoad(void) {
 /* Start reading sound data from the disc (voices -1 = none); g_SoundLoading is 0 when it is done.
    Then the effect `tune` plays (-1 = none). */
 void Sound_StartLoad(s32 effects, s32 voices, s32 tune) {
-    SoundLoad *load = func_8001F1A0(sizeof(SoundLoad));
+    SoundLoad *load = Heap_Alloc(sizeof(SoundLoad));
     FileEntry *place;
 
     g_SoundLoad = (s32)load;
@@ -321,7 +321,7 @@ INCLUDE_ASM("asm/nonmatchings/game", Sound_StartLoad);
 
 s16 Sound_IsLoading(void) {
     if (g_SoundLoading == 0 && g_SoundLoad != 0) {
-        func_8001F378((void *)g_SoundLoad);
+        Heap_Free((void *)g_SoundLoad);
         g_SoundLoad = 0;
     }
     return g_SoundLoading;

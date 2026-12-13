@@ -8,28 +8,28 @@ typedef struct {
 typedef struct { u8 b[8]; } S8008CEDC_8;
 typedef struct { u8 b[0xC]; } S8008CEDC_C;
 typedef struct { s32 v[8]; } S8008CEDC_T;
-extern s16 D_8004534C;
-extern u16 D_80047DC0;
-extern char *D_80047DC4[];
-extern s16 D_800570E8;
+extern s16 g_DrawBuffer;
+extern u16 g_FrameCount;
+extern char *g_CourseNames[];
+extern s16 g_SetupGhost;
 extern s16 D_800570F0;
 extern u8 sd_comb_80099B84[0xC];  /* title plate */
 extern u8 sd_comb_80099B90[8];    /* title font */
 extern u8 sd_comb_80099B98[4];    /* title colour */
 extern s32 sd_comb_80099B9C[8];   /* item codes [item][short list] */
 extern u8 sd_comb_800A5B08[];
-extern void func_80012868();
-extern u32 func_8001B320(s32 port, u8 *info);
+extern void Screen_InitBuffers();
+extern u32 Pad_Read(s32 port, u8 *info);
 extern void Sound_PlayEffect();
 extern void SetDrawOffset();
 extern void s_comb_8006076C();
-extern void *func_80012950();
-extern void *func_80012B6C();
-extern void *func_80012C30();
+extern void *Draw_Sprite();
+extern void *Draw_TexturePage();
+extern void *Draw_Text();
 extern void *func_8001DE20();
-extern void *s_comb_80089EB0();
-extern void *s_comb_8008A50C();
-extern void *s_comb_8008AB98();
+extern void *CourseRecords_DrawTimes();
+extern void *CourseRecords_DrawTricks();
+extern void *CourseRecords_DrawTotals();
 extern void *s_comb_8008D5B0();
 extern void *s_comb_80090094(u_long *ot, void *p, s32 a2, s32 kind, s32 t);
 
@@ -54,7 +54,7 @@ s32 s_comb_8008CEDC(s32 kind, s32 a1, s32 t, s32 course, s32 *a4) {
     s32 state = 0, next, reset;
     s32 slide = 0x1C;
     s32 item = 0;
-    s32 buf = D_8004534C;
+    s32 buf = g_DrawBuffer;
     u32 pad = -1, old, hit;
     s32 full;
     s32 k;
@@ -63,7 +63,7 @@ s32 s_comb_8008CEDC(s32 kind, s32 a1, s32 t, s32 course, s32 *a4) {
     *(S8008CEDC_C *)plate = *(S8008CEDC_C *)sd_comb_80099B84;
     *(u32 *)rgb = *(u32 *)sd_comb_80099B98;
     *(S8008CEDC_T *)codes = *(S8008CEDC_T *)sd_comb_80099B9C;
-    func_80012868(db, 0x2000);
+    Screen_InitBuffers(db, 0x2000);
     db[0].ot = ot0;
     db[1].ot = ot1;
     Sound_PlayEffect(0xF, 0xC8);
@@ -72,7 +72,7 @@ s32 s_comb_8008CEDC(s32 kind, s32 a1, s32 t, s32 course, s32 *a4) {
         next = state;
         reset = -1;
         old = pad;
-        pad = func_8001B320(0, NULL);
+        pad = Pad_Read(0, NULL);
         hit = pad ^ (old & pad);
         if (state == 0) {
             if (slide < 3) {
@@ -101,7 +101,7 @@ s32 s_comb_8008CEDC(s32 kind, s32 a1, s32 t, s32 course, s32 *a4) {
                     item = 0;
                     s_comb_8006076C(sd_comb_800A5B08);
                     full = 0;
-                    D_800570E8 = 1;
+                    g_SetupGhost = 1;
                 } else {
                     next = -1;
                 }
@@ -131,12 +131,12 @@ s32 s_comb_8008CEDC(s32 kind, s32 a1, s32 t, s32 course, s32 *a4) {
                 SetDrawOffset((void *)o, xy);
                 addPrim(d->ot, o);
             } else {
-                d->cur = func_80012950(d->ot, d->cur, 0x10, 0x10, plate, 0x80);
-                d->cur = func_80012B6C(d->ot, d->cur, *(u16 *)(plate + 8));
-                d->cur = func_80012C30(d->ot, d->cur, font, 0x733E, 0x80, 0x18, D_80047DC4[course], rgb, 0);
-                d->cur = s_comb_80089EB0(d->ot, d->cur, course, 0, 0, 0, a4, 0);
-                d->cur = s_comb_8008A50C(d->ot, d->cur, course, 0, 0x30, 0, a4, 0);
-                d->cur = s_comb_8008AB98(d->ot, d->cur, course, 0, 0x60, 0, a4, 0);
+                d->cur = Draw_Sprite(d->ot, d->cur, 0x10, 0x10, plate, 0x80);
+                d->cur = Draw_TexturePage(d->ot, d->cur, *(u16 *)(plate + 8));
+                d->cur = Draw_Text(d->ot, d->cur, font, 0x733E, 0x80, 0x18, g_CourseNames[course], rgb, 0);
+                d->cur = CourseRecords_DrawTimes(d->ot, d->cur, course, 0, 0, 0, a4, 0);
+                d->cur = CourseRecords_DrawTricks(d->ot, d->cur, course, 0, 0x30, 0, a4, 0);
+                d->cur = CourseRecords_DrawTotals(d->ot, d->cur, course, 0, 0x60, 0, a4, 0);
             }
         }
         d->cur = func_8001DE20(d->ot + 1, d->cur, dx, dy, 0, 0);
@@ -155,12 +155,12 @@ s32 s_comb_8008CEDC(s32 kind, s32 a1, s32 t, s32 course, s32 *a4) {
             slide = reset;
         }
         t++;
-        D_80047DC0++;
+        g_FrameCount++;
     } while (state >= 0);
     DrawSync(0);
-    func_8001F378(db[0].pk);
-    func_8001F378(db[1].pk);
-    D_8004534C = buf;
+    Heap_Free(db[0].pk);
+    Heap_Free(db[1].pk);
+    g_DrawBuffer = buf;
     return codes[item * 2 + full];
 }
 #else

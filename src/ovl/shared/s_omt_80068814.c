@@ -25,8 +25,8 @@ void s_omt_80068814(S80068814 *p) {
     s32 ty = p->m2.t[1];
     s32 a;
 
-    p->m2 = D_80058E20;
-    p->m1 = D_80058E20;
+    p->m2 = g_IdentityMatrix;
+    p->m1 = g_IdentityMatrix;
     if (p->unk3E == 0) {
         RotMatrixX(p->unk1D8, &p->m1);
         RotMatrixZ(p->unk1DC, &p->m1);

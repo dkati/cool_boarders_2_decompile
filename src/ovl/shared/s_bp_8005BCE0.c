@@ -80,11 +80,11 @@ extern u8 *sd_comb_800A5EE0[6];
 extern s16 *sd_comb_800A4A34; /* 10 spots: cross section, voice, still to say */
 extern s16 sd_comb_8009A298[][2];
 extern s32 sd_comb_8009FFB0;  /* screen refreshes since the last frame */
-extern s32 D_8005AB5C;
+extern s32 g_LinkState;
 extern u8 *sd_comb_800A5B10[3];
 extern s32 GsGetActiveBuff();
 extern void ClearOTagR(u32 *ot, int n);
-extern void func_8002F750();
+extern void GsSetWorkBase();
 extern void Sound_PlayEffectOn();
 extern void Sound_SetVoiceVolume();
 extern void Sound_ClearPaused();
@@ -92,10 +92,10 @@ extern void SoundQueue_AddEffect();
 extern void Music_Play();
 extern void Music_Stop();
 extern void Music_FadeOut();
-extern s32 func_8001BCB4();
+extern s32 Link_SwapByte();
 extern void func_8001E414();
-extern void *func_8001F1A0();
-extern s32 func_8001F378(void *ptr);
+extern void *Heap_Alloc();
+extern s32 Heap_Free(void *ptr);
 extern void BoardSound_Start();
 extern void BoardSound_Stop();
 extern void s_omt_80071CD0();
@@ -177,7 +177,7 @@ static void _race_buffers(void) {
     s32 buf = GsGetActiveBuff();
     s32 i;
 
-    func_8002F750(sd_comb_800A4A20[buf]);
+    GsSetWorkBase(sd_comb_800A4A20[buf]);
     for (i = 0; i < 1; i++) {
         sd_comb_800A5D0C[i] = &sd_comb_800A49E4[i][buf];
         ClearOTagR(sd_comb_800A5D0C[i]->org, 0x800);
@@ -187,14 +187,14 @@ static void _race_buffers(void) {
 /* Darken the whole screen by v */
 static void _race_darken(s32 v) {
     u32 *entry = sd_comb_800A5D0C[0]->org + 3;
-    ShTile *pk = (ShTile *)D_80058ACC;
+    ShTile *pk = (ShTile *)g_NextPrim;
 
     sd_comb_800A4A40.r = v;
     sd_comb_800A4A40.g = v;
     sd_comb_800A4A40.b = v;
     *pk = sd_comb_800A4A40;
     addPrim(entry, pk);
-    D_80058ACC = (u32 *)(pk + 1);
+    g_NextPrim = (u32 *)(pk + 1);
     s_comb_80096D78(entry, &sd_comb_800A4A60);
 }
 
@@ -335,11 +335,11 @@ s32 s_bp_8005BCE0(s32 mode, s32 time) {
     func_8005F5C8(-1);
     s_comb_800871EC(1, sd_sbc1_80090BFC, D_8008E620, race->unk0);
 #endif
-    sd_comb_800A4A20[0] = func_8001F1A0(PACKETS);
+    sd_comb_800A4A20[0] = Heap_Alloc(PACKETS);
     if (sd_comb_800A4A20[0] != 0) {
-        sd_comb_800A4A20[1] = func_8001F1A0(PACKETS);
+        sd_comb_800A4A20[1] = Heap_Alloc(PACKETS);
     }
-    func_8001BCB4(-1, 2);
+    Link_SwapByte(-1, 2);
     if (time == 0) {
         sd_omt_80099974 = 2;
     }
@@ -770,7 +770,7 @@ s32 s_bp_8005BCE0(s32 mode, s32 time) {
             sd_bp_8009D664 = 5;
         }
 #endif
-        if (D_8005AB5C == -1) {
+        if (g_LinkState == -1) {
             sd_bp_8009D664 = 3;
             func_8001E414();
         }
@@ -842,8 +842,8 @@ s32 s_bp_8005BCE0(s32 mode, s32 time) {
         s_comb_80074F6C(*(u8 **)(r + RO(0x850)) + I16(r, RO(0x88A)) * 0x34);
     }
     DrawSync(0);
-    func_8001F378(sd_comb_800A4A20[0]);
-    func_8001F378(sd_comb_800A4A20[1]);
+    Heap_Free(sd_comb_800A4A20[0]);
+    Heap_Free(sd_comb_800A4A20[1]);
     Music_Stop();
     SpuSetKey(0, 0x7F0000);
 #ifdef OVL_FREE

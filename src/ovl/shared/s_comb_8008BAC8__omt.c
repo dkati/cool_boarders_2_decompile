@@ -6,25 +6,25 @@ typedef struct {
     u8 kind;
     u8 pad[2];
 } S8008BAC8_HE;                /* one ranking entry (12 bytes) */
-extern s32 D_80047D14;         /* save data changed */
+extern s32 g_SaveNeeded;         /* save data changed */
 extern s32 func_8001DAD4();
 extern s32 func_8001E968(char *name, void **out, s32 high);
-extern s32 func_8001F378(void *ptr);
+extern s32 Heap_Free(void *ptr);
 extern void Sound_PlayPhraseOn();
 extern void Music_Play();
 extern void Music_Stop();
 extern void s_comb_8008C29C();
 extern s32 s_hp_8008A054();
 #ifdef OVL_HP
-extern u8 D_80057F1C[];        /* the ranking, best trick and its name */
-extern u16 D_80057100;         /* unlocked extras */
+extern u8 g_HalfPipeRecords[];        /* the ranking, best trick and its name */
+extern u16 g_SetupRidersOpen;         /* unlocked extras */
 extern char D_800931D8[];      /* name-entry screen file */
-extern void s_hp_8008836C();
+extern void Ranking_Run();
 #define NAME_FILE D_800931D8
 #else
 extern u8 D_800579D4[];        /* 0x68 bytes per course */
 extern char D_80093538[];
-extern s32 s_omt_80085F24();
+extern s32 BigAirRecords_Run();
 #define NAME_FILE D_80093538
 #endif
 
@@ -36,7 +36,7 @@ extern s32 s_omt_80085F24();
    HP never writes the new best trick's points back, as in the original. */
 #ifdef OVL_HP
 s32 s_comb_8008BAC8(s32 board, s32 kind, u32 v, u32 trick, u8 *name0, u8 *name1) {
-    u8 *rec = (u8 *)&D_80057F1C;
+    u8 *rec = (u8 *)&g_HalfPipeRecords;
     u8 *keep = rec + 0x28;
 #else
 s32 s_comb_8008BAC8(s32 who, s32 board, s32 kind, u32 v, u8 *name0, u8 *name1) {
@@ -70,11 +70,11 @@ s32 s_comb_8008BAC8(s32 who, s32 board, s32 kind, u32 v, u8 *name0, u8 *name1) {
             }
         }
 #ifdef OVL_HP
-        D_80047D14 = 1;
+        g_SaveNeeded = 1;
 #endif
     }
     if (rank >= 0) {
-        D_80047D14 = 1;
+        g_SaveNeeded = 1;
         e = (S8008BAC8_HE *)rec;
         for (i = 2; i > rank; i--) {
             e[i] = e[i - 1];
@@ -93,19 +93,19 @@ s32 s_comb_8008BAC8(s32 who, s32 board, s32 kind, u32 v, u8 *name0, u8 *name1) {
         Sound_PlayPhraseOn(0x20000, 0x2E);
         s_comb_8008C29C(file, e->name, who, rank);
 #endif
-        func_8001F378(file);
+        Heap_Free(file);
     } else {
         Music_Play(0x12, 2);
 #ifdef OVL_HP
-        s_hp_8008836C(-1);
+        Ranking_Run(-1);
 #else
-        s_omt_80085F24(who, -1);
+        BigAirRecords_Run(who, -1);
 #endif
     }
 #ifdef OVL_HP
-    if (v >= 0x178 && !(D_80057100 & 0x20)) {
-        D_80057100 |= 0x20;
-        D_80047D14 = 1;
+    if (v >= 0x178 && !(g_SetupRidersOpen & 0x20)) {
+        g_SetupRidersOpen |= 0x20;
+        g_SaveNeeded = 1;
     }
     i = s_hp_8008A054(rank, v, name0, name1);
 #else

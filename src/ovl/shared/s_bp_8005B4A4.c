@@ -23,8 +23,8 @@
 #define RA_LIGHT_DIR sd_bp_80097A00
 #endif
 #if defined(OVL_SBC1) || defined(OVL_SBC2)
-#define RA_COURSE D_80057118
-extern s32 D_80057118;
+#define RA_COURSE g_SetupStage
+extern s32 g_SetupStage;
 #else
 #define RA_COURSE sd_comb_800A5D5C->unk14
 #endif
@@ -58,7 +58,7 @@ extern S8005B4A4_L RA_LIGHT_DIR[]; /* per course: light direction */
 extern u8 *sd_comb_800A5B10[3];     /* the riders (RO(0x4924) bytes each) */
 extern void *sd_comb_800A4A2C;
 extern s16 sd_comb_800A4A3C;
-extern void *func_8001F1A0();
+extern void *Heap_Alloc();
 extern void *s_comb_8007A104();
 extern void s_comb_8007ABC8();
 extern void s_comb_80065278();
@@ -74,8 +74,8 @@ s32 s_bp_8005B4A4(void) {
     s32 i;
 
     for (i = 0; i < RIDERS; i++) {
-        sd_comb_800A5B10[i] = func_8001F1A0(RO(0x4924));
-        RA_BLOCKS[i] = func_8001F1A0(0x1B8);
+        sd_comb_800A5B10[i] = Heap_Alloc(RO(0x4924));
+        RA_BLOCKS[i] = Heap_Alloc(0x1B8);
         if (sd_comb_800A5B10[i] == NULL || RA_BLOCKS[i] == NULL) {
             return 0;
         }
@@ -96,26 +96,26 @@ s32 s_bp_8005B4A4(void) {
 #endif
     }
     for (i = 0; i < RA_VIEWS; i++) {
-        RA_BUFS[i][0] = func_8001F1A0(0x20C0);
+        RA_BUFS[i][0] = Heap_Alloc(0x20C0);
         if (RA_BUFS[i][0] == NULL) {
             return 0;
         }
-        RA_BUFS[i][1] = func_8001F1A0(0x20C0);
+        RA_BUFS[i][1] = Heap_Alloc(0x20C0);
         if (RA_BUFS[i][1] == NULL) {
             return 0;
         }
     }
 #ifdef OVL_VS
-    D_8009D690 = func_8001F1A0(0x40);
+    D_8009D690 = Heap_Alloc(0x40);
     if (D_8009D690 == NULL) {
         return 0;
     }
-    D_8009D694 = func_8001F1A0(0x40);
+    D_8009D694 = Heap_Alloc(0x40);
     if (D_8009D694 == NULL) {
         return 0;
     }
 #endif
-    sd_comb_800A4A2C = func_8001F1A0(0x50);
+    sd_comb_800A4A2C = Heap_Alloc(0x50);
     if (sd_comb_800A4A2C == NULL) {
         return 0;
     }

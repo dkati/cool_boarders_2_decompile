@@ -1,5 +1,5 @@
 /* for: tm */
-extern void *func_80012B6C();
+extern void *Draw_TexturePage();
 
 #ifdef NON_MATCHING
 /* Draw a see-through 16x16 cell at (row, col) of the name column: TM's
@@ -11,7 +11,7 @@ DR_TPAGE *func_80089C90(u_long *ot, TILE_16 *tile, s32 row, s32 col, u8 *rgb) {
     setRGB0(tile, rgb[0], rgb[1], rgb[2]);
     setSemiTrans(tile, 1);
     addPrim(ot, tile);
-    return func_80012B6C(ot, (DR_TPAGE *)(tile + 1), 0x20);
+    return Draw_TexturePage(ot, (DR_TPAGE *)(tile + 1), 0x20);
 }
 #else
 INCLUDE_ASM(OVL_ASM_DIR, func_80089C90);

@@ -5,8 +5,8 @@ extern s32 sd_comb_80099CDC[12];  /* their x, y */
 extern u8 sd_comb_80099D0C[0x28]; /* 2 x 2 header pieces (1P / 2P) */
 extern s32 sd_comb_80099D34[4];   /* their x, y */
 extern s32 D_80058004[];          /* the 2 x 4 score table (another one 0x24 before) */
-extern void *func_80012950();
-extern void *func_80012B6C();
+extern void *Draw_Sprite();
+extern void *Draw_TexturePage();
 extern POLY_FT4 *s_comb_8008E988(u_long *ot, POLY_FT4 *p, s32 x, s32 y, s32 scale, u8 *rgb, s32 val);
 typedef struct { u8 b[0x28]; } S8008DECC_28;
 typedef struct { u8 b[0x3C]; } S8008DECC_3C;
@@ -51,21 +51,21 @@ void *s_comb_8008DECC(u_long *ot, void *p, s32 dx, s32 dy, s32 x, s32 y, s32 sub
     rgb[2] = -0x80 - v * 4;
     for (i = 0; i < 6; i++) {
         e = frame + i * 10;
-        p = func_80012950(ot, p, fpos[i * 2] + dx + x, fpos[i * 2 + 1] + y, e, 0x80);
-        p = func_80012B6C(ot, p, *(u16 *)(e + 8));
+        p = Draw_Sprite(ot, p, fpos[i * 2] + dx + x, fpos[i * 2 + 1] + y, e, 0x80);
+        p = Draw_TexturePage(ot, p, *(u16 *)(e + 8));
     }
     for (i = 0; i < 2; i++) {
         e = head + (two > 0 ? i + 2 : i) * 10;
-        p = func_80012950(ot, p, hpos[i * 2] + dx + x, hpos[i * 2 + 1] + y, e, 0x80);
-        p = func_80012B6C(ot, p, *(u16 *)(e + 8));
+        p = Draw_Sprite(ot, p, hpos[i * 2] + dx + x, hpos[i * 2 + 1] + y, e, 0x80);
+        p = Draw_TexturePage(ot, p, *(u16 *)(e + 8));
     }
     list = sub == 0 ? items : values;
     yy = 0x30;
     for (i = 0; i < 4; i++) {
         e = list + i * 10;
-        p = func_80012B6C(ot, func_80012950(ot, p, x + 0xF0, dy + yy + y, e, 0x80), *(u16 *)(e + 8));
+        p = Draw_TexturePage(ot, Draw_Sprite(ot, p, x + 0xF0, dy + yy + y, e, 0x80), *(u16 *)(e + 8));
         if (i == sel) {
-            p = s_comb_8008B9DC((u32 *)ot, p, *(s16 *)(e + 2) / 2 + 0xF0, yy + *(s16 *)(e + 4) / 2 - 8,
+            p = Records_DrawArrows((u32 *)ot, p, *(s16 *)(e + 2) / 2 + 0xF0, yy + *(s16 *)(e + 4) / 2 - 8,
                                 *(s16 *)(e + 2) - ((t % 16) / 2 - 0x16));
         }
         yy += 0x10 + *(s16 *)(e + 4);

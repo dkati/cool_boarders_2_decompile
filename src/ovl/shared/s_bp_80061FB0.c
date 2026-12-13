@@ -68,7 +68,7 @@ extern ShBlock3BF4 *sd_comb_800A5D4C;
 extern void s_free_8006514C();
 #endif
 #ifdef OVL_COMB
-extern s32 D_8005AB5C;
+extern s32 g_LinkState;
 #endif
 extern void s_bp_80074524(void);
 extern void s_bp_80063080();
@@ -175,7 +175,7 @@ s32 s_bp_80061FB0(u8 *f, s32 n) {
         }
         s_comb_8007A0DC();
 #ifdef OVL_COMB
-        if (D_8005AB5C == -1) {
+        if (g_LinkState == -1) {
             state = 0;
         }
 #endif

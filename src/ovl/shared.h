@@ -70,7 +70,7 @@ extern MATRIX *RotMatrix(SVECTOR *r, MATRIX *m);
 extern SVECTOR *ApplyMatrixSV(MATRIX *m, SVECTOR *v0, SVECTOR *v1);
 extern void PushMatrix(void);
 extern void PopMatrix(void);
-extern MATRIX D_80058E20; /* the identity matrix */
+extern MATRIX g_IdentityMatrix; /* the identity matrix */
 extern VECTOR *ApplyMatrixLV(MATRIX *m, VECTOR *v0, VECTOR *v1);
 extern int strlen();
 extern int sprintf();
@@ -97,7 +97,7 @@ typedef struct {
 } ShPrim5;
 
 /* The next free primitive in the current packet buffer (main program) */
-extern u32 *D_80058ACC;
+extern u32 *g_NextPrim;
 
 /* 10 sets of up to 58 points (0xC bytes each), ended by unk0 < 0 */
 typedef struct {

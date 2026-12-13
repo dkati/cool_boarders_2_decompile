@@ -13,9 +13,9 @@ typedef struct {
     s32 unkC[13];
 } GameState;
 
-/* ---- the setup and records block at D_800570C8 (saved on the memory card) ---- */
+/* ---- the setup and records block at g_SetupBlock (saved on the memory card) ---- */
 
-/* The 5 selections (course, ...) kept in the game setup */
+/* The 5 selections (rider, ...) kept in the game setup */
 typedef struct {
     s16 v[5];
 } Sel5;
@@ -68,41 +68,62 @@ typedef struct {
     s32 v[4];
 } S32x4;
 
-/* Game setup block at D_800570C8 (the symbols D_800570C8.. are its fields) */
+/* Game setup block at g_SetupBlock (the symbols g_SetupBlock.. are its fields) */
 typedef struct {
-    Sel5 sel[2];  /* 0x000 D_800570C8: current [0] and saved [1] */
-    s16 unk14;    /* 0x014 D_800570DC: course */
-    s16 unk16;
-    s32 mode;     /* 0x018 D_800570E0 */
-    s16 unk1C, unk1E, unk20, unk22, unk24, unk26, unk28, unk2A;
-    u8 unk2C, unk2D, unk2E, unk2F;
-    s16 unk30, unk32, unk34, unk36, unk38, unk3A, unk3C, unk3E;
-    s16 unk40, unk42, unk44, unk46, unk48, unk4A, unk4C, pad4E;
-    s32 stage;    /* 0x050 D_80057118 */
+    Sel5 sel[2];      /* 0x000 rider, board type (4 * style + type), jacket, trousers, board:
+                         current [0] and saved [1]; with two players one for each */
+    s16 course;       /* 0x014 0-9 races, 10-13 big air, 14 half pipe, 15 board park */
+    s16 music;
+    s32 mode;         /* 0x018 0 competition, 2 free style, 3 two players, 4 link cable, 5 big air,
+                         6 big air contest, 7 half pipe, 8 board park */
+    s16 rules;        /* 0x01C boost, time, trick, total */
+    s16 handicap;
+    s16 ghost;        /* 0x020 race against the ghost */
+    s16 extraClothes; /* the code for them has been given */
+    s16 hardMode;     /* 0x024 */
+    s16 mirrorMode;
+    s16 unk28;        /* square four times on free style: no records */
+    s16 stages;       /* 0x02A of the competition: 9, in hard mode 10 */
+    u8 unk2C, unk2D, unk2E, unk2F; /* the player's name */
+    s16 unk30, unk32;
+    s16 coursesOpen;  /* 0x034 how many, */
+    s16 mirrorCoursesOpen; /* and in mirror mode */
+    s16 ridersOpen;   /* 0x038 one bit each */
+    s16 signBoards;   /* boards with a sign that have been won, one bit each style */
+    s16 mirrorWon;    /* 0x03C the modes that may be chosen */
+    s16 hardWon;
+    s16 ownTimes;     /* 0x040 courses whose record is the player's, one bit each */
+    s16 ownTricks;
+    s16 ownTotals;
+    s16 unk46, unk48;
+    s16 ownBoardStyle; /* 0x04A the board from the board editor, -1 = none */
+    s16 ownBoardType;
+    s16 pad4E;
+    s32 stage;        /* 0x050 of the competition */
     s32 unk54;
-    s32 unk58;
+    s32 place;        /* 0x058 in the competition, 0 = first */
     RiderRec rec[8];               /* 0x05C D_80057124 */
-    CourseRecords course[10];      /* 0x59C D_80057664 */
-    EventRecords event[3];         /* 0xD1C D_80057DE4 */
-    Record best[3];                /* 0xE54 D_80057F1C */
+    CourseRecords courseRec[10];  /* 0x59C g_CourseRecords */
+    EventRecords eventRec[3];     /* 0xD1C g_BigAirRecords */
+    Record pipeRec[3];             /* 0xE54 g_HalfPipeRecords */
     s32 unkE78;                    /* 0xE78 D_80057F40 */
     char name[0x22];               /* 0xE7C */
     char name2[0x22];              /* 0xE9E */
-    SetupUnk16 unkEC0[3];               /* 0xEC0 D_80057F88 */
+    SetupUnk16 unkEC0[3];               /* 0xEC0 g_ParkRecords */
     u8 padEF0[0x24];
     s32 unkF14;                    /* 0xF14 D_80057FDC */
     S32x4 unkF18[2];
     s32 unkF38;                    /* 0xF38 D_80058000 */
     S32x4 unkF3C[2];
 } GameSetup; /* 0xF5C */
-extern GameSetup D_800570C8;
-#define g_Setup (&D_800570C8)
+extern GameSetup g_SetupBlock;
+#define g_Setup (&g_SetupBlock)
 
 extern void File_InitTable(char **names, s32 count);
 extern s32 func_80018F44(void);
-extern s32 func_8001C130(GameState *state, s16 arg1);
+extern s32 State_GoMainMenu(GameState *state, s16 arg1);
 extern s32 func_8001EB28(char *name);  /* load a file into VRAM */
-extern void *func_8001F1A0(u32 size);  /* heap alloc */
-extern s32 func_8001F378(void *ptr);   /* heap free */
+extern void *Heap_Alloc(u32 size);  /* heap alloc */
+extern s32 Heap_Free(void *ptr);   /* heap free */
 
 #endif /* GAME_H */

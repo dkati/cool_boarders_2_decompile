@@ -16,8 +16,8 @@ typedef struct {
 void s_bp_80068770(S80068770 *p) {
     s32 ty = p->m2.t[1];
 
-    p->m2 = D_80058E20;
-    p->m1 = D_80058E20;
+    p->m2 = g_IdentityMatrix;
+    p->m1 = g_IdentityMatrix;
     RotMatrixX(p->unk1D8, &p->m1);
     RotMatrixZ(p->unk1DC, &p->m1);
     RotMatrixY(p->unk1DA, &p->m1);

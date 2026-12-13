@@ -263,7 +263,7 @@ void func_8006AE14(ShWidget *w, s16 frame, s32 flip, s32 spin, s32 on) {
         if (power >= 0x100) {
             power = 0xFF;
         }
-        D_80058ACC = func_8008510C((u32 *)(w->unk4 + 0xC), D_80058ACC, 8, 16, 8, 112, frame, power * 100 / 255);
+        g_NextPrim = func_8008510C((u32 *)(w->unk4 + 0xC), g_NextPrim, 8, 16, 8, 112, frame, power * 100 / 255);
         LoadImage(&rect, D_8009FD18);
     } else {
         LoadImage(&rect, (u_long *)D_8009FCD8);
@@ -291,7 +291,7 @@ void func_8006AF48(ShWidget *w, u8 *r, s16 hold) {
     *(s32 *)(r + 0x860) = 0;
     fast = *(s32 *)(r + 0x48F0) > 0xE610 && *(s16 *)(r + 0x48FE) == 3 ? -1 : 0;
     fall = *(s32 *)(r + 0x73C) == 0 && *(s32 *)(r + 0x738) != 0 ? -1 : 0;
-    D_80058ACC = func_80085824((u32 *)(w->unk4 + 0xC), D_80058ACC, hold, (s16)points, fast, fall, 250, 200);
+    g_NextPrim = func_80085824((u32 *)(w->unk4 + 0xC), g_NextPrim, hold, (s16)points, fast, fall, 250, 200);
 }
 #else
 INCLUDE_ASM(OVL_ASM_DIR, func_8006AF48);
@@ -905,27 +905,27 @@ u32 *func_80086B3C(u32 *ot, u32 *p, u8 *text, s16 x, s16 y) {
 INCLUDE_ASM(OVL_ASM_DIR, func_80086B3C);
 #endif
 
-#include "ovl/shared/s_comb_80089504.c"
+#include "ovl/shared/CourseRecords_Run.c"
 
-#include "ovl/shared/s_comb_800896C0.c"
+#include "ovl/shared/CourseRecords_Draw.c"
 
-#include "ovl/shared/s_comb_80089C40.c"
+#include "ovl/shared/CourseRecords_DrawTables.c"
 
-#include "ovl/shared/s_comb_80089EB0.c"
+#include "ovl/shared/CourseRecords_DrawTimes.c"
 
-#include "ovl/shared/s_comb_8008A50C.c"
+#include "ovl/shared/CourseRecords_DrawTricks.c"
 
-#include "ovl/shared/s_comb_8008AB98.c"
+#include "ovl/shared/CourseRecords_DrawTotals.c"
 
-#include "ovl/shared/s_comb_8008AFF8.c"
+#include "ovl/shared/Records_DrawRow.c"
 
-#include "ovl/shared/s_comb_8008B418.c"
+#include "ovl/shared/Records_DrawTime.c"
 
-#include "ovl/shared/s_comb_8008B604.c"
+#include "ovl/shared/Records_DrawText.c"
 
-#include "ovl/shared/s_comb_8008B68C.c"
+#include "ovl/shared/Records_DrawPoints.c"
 
-#include "ovl/shared/s_comb_8008B9DC.c"
+#include "ovl/shared/Records_DrawArrows.c"
 
 #include "ovl/shared/s_comb_8008BAC8.c"
 

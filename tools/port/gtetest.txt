@@ -100,9 +100,9 @@ GsSetRefView2L vrg
 GsSortObject3 xohg
 # others. t the next face of a model, f a text format with two values, b 0-3, y 0-1
 func_8001F824 -
-func_8002EE40 i
-func_8002F688 o
-func_8002F750 ig
+GsSetProjection i
+GsDrawOt o
+GsSetWorkBase ig
 OpenTMD mkrg
 ReadTMD trg
 SetVideoMode yr

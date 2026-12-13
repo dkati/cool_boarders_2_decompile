@@ -42,7 +42,7 @@ extern int rand();
 #endif
 #ifdef OVL_FREE
 extern u8 *sd_comb_800A5B1C;
-extern s32 D_80047D14;
+extern s32 g_SaveNeeded;
 #endif
 /* what the announcer says */
 #if defined(OVL_COMB)
@@ -214,7 +214,7 @@ void LINES_CROSSED(u8 *r, s32 *from, s32 *to) {
                             }
                             if (rider == 0 && human != 0 && used->ncrowd == 5) {
 #ifdef OVL_FREE
-                                D_80047D14 = 1;
+                                g_SaveNeeded = 1;
                                 *(s16 *)(sd_comb_800A5B1C + 4) = -1;
                                 *(s16 *)(sd_comb_800A5B1C + 6) = -1;
 #endif
