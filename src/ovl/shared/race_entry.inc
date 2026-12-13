@@ -73,13 +73,13 @@ s32 RACE_ENTRY(GameState *state) {
     SpuSetKey(0, 0x800000);
     if (g_SetupBlock.mode == 0) {
 #ifdef RACE_OPENING
-        head = (u32 *)state->unkC[4];
+        head = FROM32(u32 *, state->unkC[4]);
         Pack_Open((u8 *)head);
 #endif
         state->unk8 = 0;
     }
     Screen_SetSize(320, 240);
-    RACE_RUN = (ShBlock3BF4 *)state->unk4;
+    RACE_RUN = FROM32(ShBlock3BF4 *, state->unk4);
 #ifdef OVL_FREE
     if (state->unkC[8] == 1 || state->unkC[8] < 0) {
         demo = state->unkC[8];
@@ -139,9 +139,9 @@ s32 RACE_ENTRY(GameState *state) {
         g_SetupBlock.mode = 1;
         Sound_PlayEffectOn(0xDC9, 0x800000, 12, 0xC0);
         if (head != 0) { /* the original always does this, also without a block */
-            Image_LoadTim(head[3]);
+            Image_LoadTim(FROM32(void *, head[3]));
             DrawSync(0);
-            Image_LoadTim(head[4]);
+            Image_LoadTim(FROM32(void *, head[4]));
             DrawSync(0);
         }
         State_FreeFiles((u32 *)state);

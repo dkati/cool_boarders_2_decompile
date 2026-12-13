@@ -12,7 +12,7 @@ extern u8 g_AnimationOrder2nd[101];
 #include "ovl/shared/Figure_Init.inc"
 
 /* Set up a figure with model `which` (Figure_InitWith) */
-void Figure_Init(S80065428 *o, s32 pos, s32 which, s32 alt) {
+void Figure_Init(S80065428 *o, void *pos, s32 which, s32 alt) {
     u8 *model = which == 0 ? g_RiderModel : which == 1 ? g_RiderModel2nd : NULL;
 
     Figure_InitWith(o, pos, model, alt, g_FigurePartNumbers, g_FigurePartNumbers2nd, g_AnimationOrder2nd);

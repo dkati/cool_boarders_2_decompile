@@ -13,7 +13,7 @@ void Link_Init(void) {
     ExitCriticalSection();
     func_8003D714(1, 3, 2073600);
     func_8003D714(1, 4, 8);
-    func_8003D714(4, 0, (s32)Link_CountDown);
+    func_8003D714(4, 0, TO32(Link_CountDown));
     Link_Close();
 }
 

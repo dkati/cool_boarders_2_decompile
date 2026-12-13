@@ -90,30 +90,30 @@ void *CourseRecords_Draw(u_long *ot, void *p, s32 hit, s32 *st, s32 x, s32 y) {
     p = Draw_Text(ot, p, font.b, MENU_CLUT, x + 0x80, y + 0x18, g_CourseNames[st[0]], rgb.b, 0x81);
     switch (st[2]) {
     case 0:
-        p = CourseRecords_DrawTimes(ot, p, st[0], x, y, 0, st[6], 0);
-        p = CourseRecords_DrawTricks(ot, p, st[0], x, y + 0x30, 0, st[6], 0);
-        p = CourseRecords_DrawTotals(ot, p, st[0], x, y + 0x60, 0, st[6], 0);
+        p = CourseRecords_DrawTimes(ot, p, st[0], x, y, 0, FROM32(s32 *, st[6]), 0);
+        p = CourseRecords_DrawTricks(ot, p, st[0], x, y + 0x30, 0, FROM32(s32 *, st[6]), 0);
+        p = CourseRecords_DrawTotals(ot, p, st[0], x, y + 0x60, 0, FROM32(s32 *, st[6]), 0);
         if (hit != -1 && st[5] == 0) {
             p = Records_DrawArrows((u32 *)ot, p, x + 0x38, y + 0x3C + st[3] * 0x30,
                                 0x64 - ((g_FrameCount & 0xF) >> 1));
         }
         break;
     case 1:
-        p = CourseRecords_DrawTables(ot, p, st[3], st[0], st[4], st[6], x, y);
+        p = CourseRecords_DrawTables(ot, p, st[3], st[0], st[4], FROM32(s32 *, st[6]), x, y);
         break;
     case 2:
-        p = CourseRecords_DrawTables(ot, p, st[3], st[0], 0x14 - st[4], st[6], x, y);
+        p = CourseRecords_DrawTables(ot, p, st[3], st[0], 0x14 - st[4], FROM32(s32 *, st[6]), x, y);
         break;
     case 3:
         switch (st[3]) {
         case 0:
-            p = CourseRecords_DrawTimes(ot, p, st[0], x, y, 0x100, st[6], 0);
+            p = CourseRecords_DrawTimes(ot, p, st[0], x, y, 0x100, FROM32(s32 *, st[6]), 0);
             break;
         case 1:
-            p = CourseRecords_DrawTricks(ot, p, st[0], x, y, 0x100, st[6], 0);
+            p = CourseRecords_DrawTricks(ot, p, st[0], x, y, 0x100, FROM32(s32 *, st[6]), 0);
             break;
         case 2:
-            p = CourseRecords_DrawTotals(ot, p, st[0], x, y, 0x100, st[6], 0);
+            p = CourseRecords_DrawTotals(ot, p, st[0], x, y, 0x100, FROM32(s32 *, st[6]), 0);
             break;
         }
         break;

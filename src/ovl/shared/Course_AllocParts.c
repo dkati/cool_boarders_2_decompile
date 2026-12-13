@@ -9,7 +9,7 @@ extern void *g_CourseCoords;
 #define PARTS_A g_PieceModels2
 #define PARTS_B g_CourseHead2
 #endif
-extern s32 PARTS_A, PARTS_B;
+extern u8 *PARTS_A, *PARTS_B;
 #if defined(OVL_FREE) || defined(OVL_VS)
 extern u8 *g_RiderModel;
 extern u8 *g_RiderModel2nd;

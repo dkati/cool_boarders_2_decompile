@@ -61,7 +61,7 @@ extern s32 Park_GetGrade(void);
 extern s32 g_PlaceNeeded;
 #endif
 #if defined(OVL_OMT) || defined(OVL_SBC1)
-extern s32 SixScores_Draw();
+extern void *SixScores_Draw();
 extern void Trick_LosePoints();
 #endif
 #define H(p, o) (*(s16 *)((p) + (o)))
@@ -504,7 +504,7 @@ s32 Rider_PoseAtFinish(u8 *r, u8 *r2) {
             _finish_pose(pose);
         }
 #if defined(OVL_OMT) || defined(OVL_SBC1)
-        g_NextPrim = (u32 *)SixScores_Draw(g_DrawTable[0]->org + 3, g_NextPrim, score, &shown);
+        g_NextPrim = SixScores_Draw(g_DrawTable[0]->org + 3, g_NextPrim, score, &shown);
 #endif
         SPEEDS(2);
         BOARD_SOUND(r, W(r, RIDER_MOVED));

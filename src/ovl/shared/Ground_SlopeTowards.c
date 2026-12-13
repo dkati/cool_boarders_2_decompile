@@ -12,7 +12,7 @@ typedef struct S800702F4 {
 typedef struct {
     s32 x, y, z;
 } S800702F4_T;
-extern s32 g_CoursePieces;
+extern u8 *g_CoursePieces;
 
 #ifdef NON_MATCHING
 /* The slope of the ground under q in direction ang (-2048..2047) */

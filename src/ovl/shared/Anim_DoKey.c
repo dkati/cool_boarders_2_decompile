@@ -81,7 +81,7 @@ static void Anim_MovePart(S80097C3C_P *p, MATRIX *m, s32 *s, s32 flags, s32 sign
    part (not in mode 2); 6 sets or (flag 1) adds to light id's direction
    (flag 2) and colour (4); 8 adds (flags 0) or removes the part (1).
    Returns the next key. Anim_DoKeyBack does the same backwards. */
-void *Anim_DoKey(u32 *key, void *list, s32 *ids, s32 a3, s32 mode) {
+void *Anim_DoKey(u32 *key, void *list, s32 *ids, void *model, s32 mode) {
     u32 w = *key;
     s32 *s = (s32 *)(key + 1);
     s32 id = w & 0xFFFF, flags = (w >> 20) & 0xF;
@@ -98,7 +98,7 @@ void *Anim_DoKey(u32 *key, void *list, s32 *ids, s32 a3, s32 mode) {
 
     if (part != NULL) {
         e = part;
-        co = (u8 *)part[1];
+        co = FROM32(u8 *, part[1]);
         p = *(S80097C3C_P **)(co + 0x44);
         m = (MATRIX *)(co + 4);
         *(s32 *)co = 0;
@@ -112,9 +112,9 @@ void *Anim_DoKey(u32 *key, void *list, s32 *ids, s32 a3, s32 mode) {
         break;
     case 2:
 #if defined(OVL_ENDING) || defined(OVL_MAIN_SEL)
-        /* the menus: link the model, once; a3 is the model file */
+        /* the menus: link the model, once; model is its file */
         if (e[2] == 0) {
-            GsLinkObject4(Parts_FindListed2((void *)a3, ids, *(u16 *)s), e, 0);
+            GsLinkObject4(Parts_FindListed2(model, ids, *(u16 *)s), e, 0);
         }
 #else
         Parts_Swap(list, ids, id, *(u16 *)s);
@@ -122,7 +122,7 @@ void *Anim_DoKey(u32 *key, void *list, s32 *ids, s32 a3, s32 mode) {
         break;
     case 3:
         if (mode != 2 && part != NULL) { /* the original has no NULL check */
-            co = (u8 *)part[1];
+            co = FROM32(u8 *, part[1]);
             if (s[0] == 0 || s[0] == 0xFFFF) {
                 *(u32 *)(co + 0x48) = 0;
             } else {

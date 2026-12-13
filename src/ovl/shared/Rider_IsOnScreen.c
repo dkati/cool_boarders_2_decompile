@@ -7,7 +7,7 @@ extern MATRIX g_GsViewMatrix;
 
 #ifdef NON_MATCHING
 /* Is the point h above the camera's target on screen? -1 if so. */
-s32 Rider_IsOnScreen(s32 unused, S8006BD38 *p, s32 a2, s32 a3) {
+s32 Rider_IsOnScreen(void *unused, S8006BD38 *p, s32 a2, s32 a3) {
     SVECTOR w;
     SVECTOR v;
     long z;

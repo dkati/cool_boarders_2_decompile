@@ -1,4 +1,4 @@
-extern s32 g_CoursePieces;
+extern u8 *g_CoursePieces;
 extern s16 Board_SetSpeeds();
 extern void Camera_Init();
 extern void Figure_PlaceAt();
@@ -46,7 +46,7 @@ void Rider_Restart(u8 *r, u8 *rec, s32 reset, s32 from) {
     *(s32 *)((u8 *)cam + 0x1A8) = 0;
     *(s32 *)((u8 *)cam + 0x1AC) = 0;
     *(s32 *)((u8 *)cam + 0x1B0) = 0;
-    Figure_PlaceAt((void *)(r + RIDER_FIGURE), (void *)rec, (s32)(r + RIDER_BOARD_COORD));
+    Figure_PlaceAt((void *)(r + RIDER_FIGURE), (void *)rec, r + RIDER_BOARD_COORD);
     *(s32 *)(r + RIDER_POSE) = 1;
     if (from == -1) {
         n = -1;

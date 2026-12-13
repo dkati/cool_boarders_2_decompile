@@ -14,7 +14,7 @@ extern u8 g_FreeAnimationOrder2nd[101];
 #include "ovl/shared/Figure_Init.inc"
 
 /* Set up a figure with model `which` (Figure_InitWith) */
-void Figure_Init(S80065428 *o, s32 pos, s32 which, s32 alt) {
+void Figure_Init(S80065428 *o, void *pos, s32 which, s32 alt) {
     u8 *model = NULL;
 
     switch (which) {

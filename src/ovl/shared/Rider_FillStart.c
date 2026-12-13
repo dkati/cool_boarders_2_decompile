@@ -18,7 +18,7 @@ extern void Figure_Init();
    speed, start slot (kinds 5 and 6 have fixed slots 12 and 13), fixed
    start `fixed` (0: none) and the start position worked out in a
    0x4F4-byte scratch block from a5..a7 */
-void Rider_FillStart(u8 *rec, s32 a1, s32 kind, s32 slot, s32 fixed, s32 a5, s32 a6, s32 a7) {
+void Rider_FillStart(u8 *rec, s32 a1, s32 kind, s32 slot, s32 fixed, void *a5, void *a6, void *a7) {
     S8006457C_A ta = g_CourseLengths;
     S8006457C_B tb = g_BaseSpeeds;
     S8006457C_C tc = g_RiderPaths;
@@ -62,9 +62,9 @@ void Rider_FillStart(u8 *rec, s32 a1, s32 kind, s32 slot, s32 fixed, s32 a5, s32
     *(s16 *)(rec + 0x60) = 0x1E;
     *(s32 *)(rec + 0x68) = spd * td.v[course] / 100;
     *(s16 *)(rec + 0x64) = fixed != 0 ? fixed : -1;
-    *(s32 *)(w + 0x10) = a5;
-    *(s32 *)(w + 0x14) = a6;
-    *(s32 *)(w + 0x18) = a7;
+    *(void **)(w + 0x10) = a5;
+    *(void **)(w + 0x14) = a6;
+    *(void **)(w + 0x18) = a7;
     Figure_Init(w, 0, a1, -(k == 6));
     *(s32 *)(rec + 0x70) = *(s32 *)(w + 0);
     *(s32 *)(rec + 0x74) = *(s32 *)(w + 4);

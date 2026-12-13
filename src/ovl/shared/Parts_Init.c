@@ -1,6 +1,6 @@
 typedef struct {
     u8 pad0[0x44];
-    s32 unk44;
+    u8 *params;
     u8 pad48[8];
 } S80096FA8_D; /* 0x50 */
 typedef struct {
@@ -18,7 +18,7 @@ extern void Model_SetUpPackets();
 
 #ifdef NON_MATCHING
 /* Set up a list of n objects for a model and link them to it */
-void Parts_Init(S80096FA8 *l, S80096FA8_E *items, S80096FA8_D *data, s32 v, s32 n, u32 model) {
+void Parts_Init(S80096FA8 *l, S80096FA8_E *items, S80096FA8_D *data, u8 *v, s32 n, u8 *model) {
     S80096FA8_E *e = items;
     s32 i;
 
@@ -28,7 +28,7 @@ void Parts_Init(S80096FA8 *l, S80096FA8_E *items, S80096FA8_D *data, s32 v, s32 
     for (i = 0; i < n; i++) {
         e->flags = 0x80000000;
         e->data = data;
-        data->unk44 = v;
+        data->params = v;
         e->unk8 = 0;
         e->unkC = 0;
         e->unk10 = 0;

@@ -74,7 +74,7 @@ void Flyer_SetUp(u8 *tmd, s32 course, s32 loaded, s32 mirror) {
         }
         GsInitCoordinate2(0, &g_FlyerCoord);
         GsLinkObject4(tmd + 0xC, g_FlyerObject, 0);
-        g_FlyerObject[1] = (s32)&g_FlyerCoord;
+        g_FlyerObject[1] = TO32(&g_FlyerCoord);
         g_FlyerObject[0] = 0;
     }
 }

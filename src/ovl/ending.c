@@ -130,8 +130,8 @@ void *End_DrawFade(ShGsOT *ot, void *p, s32 shade, s32 abr);
 void *EndPrize_DrawButtons(u_long *ot, void *p, s32 what, s32 x, s32 y);
 
 #ifdef NON_MATCHING
-static s32 _file_part(u32 *file, s32 n) {
-    return (s32)(file + file[n]);
+static u32 *_file_part(u32 *file, s32 n) {
+    return file + file[n];
 }
 #endif
 
@@ -145,17 +145,17 @@ s32 ovl_ending_entry(GameState *state) {
     u32 *pictures;
     s32 i, j;
 
-    Sound_LoadFromMemory(state->unkC[4], 0x29, state->unkC[5], 0x2A);
-    Heap_Free((void *)state->unkC[4]);
-    Heap_Free((void *)state->unkC[5]);
+    Sound_LoadFromMemory(FROM32(void *, state->unkC[4]), 0x29, FROM32(void *, state->unkC[5]), 0x2A);
+    Heap_Free(FROM32(void *, state->unkC[4]));
+    Heap_Free(FROM32(void *, state->unkC[5]));
     End_SetUp(ot);
-    scene = EndScene_Create((u32 *)state->unk8);
+    scene = EndScene_Create(FROM32(u32 *, state->unk8));
     for (i = 0; i < 3; i++) {
-        EndRider_Create(&rider[i], (u32 *)state->unkC[1 + i]);
+        EndRider_Create(&rider[i], FROM32(u32 *, state->unkC[1 + i]));
     }
-    pictures = (u32 *)state->unkC[0];
-    Menu_LoadTim((u32 *)_file_part(pictures, 1 + g_Setup->sel[0].v[2] * 2));
-    Menu_LoadTim((u32 *)_file_part(pictures, 2 + g_Setup->sel[0].v[3] * 2));
+    pictures = FROM32(u32 *, state->unkC[0]);
+    Menu_LoadTim(_file_part(pictures, 1 + g_Setup->sel[0].v[2] * 2));
+    Menu_LoadTim(_file_part(pictures, 2 + g_Setup->sel[0].v[3] * 2));
     End_SetClothes();
     if (g_Setup->place < 3) {
         End_ShowAwards(ot, scene, rider);
@@ -558,7 +558,7 @@ EndPiece *EndScene_Create(u32 *file) {
 
         GsInitCoordinate2(&g_EndWorld, &coord[i]);
         for (k = 0; k < 6; k++) {
-            n = (s32)e->model[k];
+            n = TO32(e->model[k]);
             e->model[k] = NULL;
             if (n != 0) {
                 e->model[k] = &obj[k][i];
@@ -706,7 +706,7 @@ void EndScene_Draw(ShGsOT *ot, EndPiece *scene) {
     for (i = 0; i < g_EndPieceCount; i++) {
         EndScene_DrawPiece(o, i, scene);
     }
-    Sky_Draw(o, 0x1F800000, 0xC0);
+    Sky_Draw(o, (void *)0x1F800000, 0xC0);
 }
 #else
 INCLUDE_ASM(OVL_ASM_DIR, EndScene_Draw);

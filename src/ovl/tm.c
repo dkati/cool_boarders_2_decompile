@@ -288,8 +288,7 @@ void Text_Draw(u32 *ot, s32 i, u8 *a2, s32 a3, s32 a4, s32 a5);
 
 #ifdef NON_MATCHING
 /* Show how many tricks in a row were right, from two on */
-void Hud_DrawRightInRow(s32 widget, s32 n) {
-    ShWidget *w = (ShWidget *)widget;
+void Hud_DrawRightInRow(ShWidget *w, s32 n) {
     char text[0x40];
 
     if (n >= 2) {
@@ -432,12 +431,12 @@ extern s32 g_ParkMissed;         /* missed */
 extern s32 g_ParkRightInRow;         /* made in a row */
 extern s16 g_ParkTurnTimes;         /* how many times the turn */
 extern s16 g_ParkScreenKind;         /* kind of picture on the screens (ParkScreens_Update) */
-extern s32 g_ParkScreenPictures;         /* these pictures */
+extern u32 *g_ParkScreenPictures;         /* these pictures */
 void Park_PlaceParts(void);
 
 #ifdef NON_MATCHING
 /* Start it; pictures: those of the screens beside the course */
-void Park_Start(s32 pictures) {
+void Park_Start(u32 *pictures) {
     s32 i, j;
 
     g_ParkPartModel[0] = 2;
@@ -562,7 +561,7 @@ static s32 _tm_right(const TmTrick *w, const ShTrick *t) {
 
 #ifdef NON_MATCHING
 /* The trick t is over (made == -1: landed): -1 if it was the wanted one, else 0 */
-s32 Park_CheckTrick(s32 unused, ShTrick *t, s32 pad) {
+s32 Park_CheckTrick(void *unused, ShTrick *t, s32 pad) {
     TmTrick *w = &g_ParkTricks[g_ParkTrickLevel][g_ParkTrick];
     s32 ok = 0;
 
@@ -674,9 +673,9 @@ void Park_DrawObject(s32 *obj, ShGsOT *ot, s32 shift, u32 *scr, s32 deep, s32 cu
 void Park_DrawPiece(ShGsOT *ot, s32 *cam, s32 piece, s32 model, s32 other, s32 near) {
     static const s8 order[6] = {1, 2, 3, 4, 5, 0};
     static const s16 deep[6] = {8, 0x30, 8, 0x18, 8, 0x18};
-    s32 **obj = (s32 **)(g_ParkCourses[model].parts + piece * 0x38 + 0x20);
-    s32 *pos = (s32 *)obj[0][1];
-    u32 *scr = (u32 *)(g_ScratchUsed * 4 + 0x1F800000);
+    s32 *obj = (s32 *)(g_ParkCourses[model].parts + piece * 0x38 + 0x20);
+    s32 *pos = FROM32(s32 *, FROM32(s32 *, obj[0])[1]);
+    u32 *scr = (u32 *)((u8 *)0x1F800000 + g_ScratchUsed * 4);
     s32 attr = g_CourseFog != 0 ? 8 : 0;
     MATRIX m;
     s32 i;
@@ -691,7 +690,7 @@ void Park_DrawPiece(ShGsOT *ot, s32 *cam, s32 piece, s32 model, s32 other, s32 n
         attr |= 0x400;
     }
     for (i = 0; i < 6; i++) {
-        Park_DrawObject(obj[order[i]], ot, 3, scr, deep[i], i != 0 && near != 0, attr);
+        Park_DrawObject(FROM32(s32 *, obj[order[i]]), ot, 3, scr, deep[i], i != 0 && near != 0, attr);
     }
     pos[6] += cam[0];
     pos[7] += cam[1];

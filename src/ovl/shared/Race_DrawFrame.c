@@ -26,7 +26,7 @@ void Race_DrawFrame(s32 paused, s32 mode, s32 draw) {
     u8 *c;
 
     Hud_DrawSigns(g_DrawTable[0], g_Riders[0], paused, mode);
-    view = Rider_DrawView((s32)g_DrawTable[0], 0, paused, mode, draw);
+    view = Rider_DrawView(g_DrawTable[0], 0, paused, mode, draw);
 #ifndef OVL_BP
     if (paused == mode) {
         Scenery_ScrollStrip();

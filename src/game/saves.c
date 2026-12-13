@@ -280,10 +280,10 @@ s32 Card_MakeHeader(u8 *buf, s32 type, s32 frames, u8 *clut, u8 *icon, u8 *title
     for (i = 0; i < frames; i++) {
         type = 0;
         /* the original reuses the title pointer variable for the row offset */
-        src = (u8 *)(i << 7);
+        src = FROM32(u8 *, i << 7);
         clut = buf + 0x80;
         for (; type < 0x80; type++) {
-            *clut++ = icon[(s32)src + type];
+            *clut++ = icon[TO32(src) + type];
         }
         buf += 0x80;
     }
@@ -1312,7 +1312,7 @@ s32 BoardSave_Load(s32 slot, u16 *clut, u8 *pixels) {
     name = g_BoardSaveFile2;
     buf = Heap_Alloc(0x4000);
     name.s[0x16] = slot + '1';
-    ret = (s32)buf;
+    ret = TO32(buf);
     Card_OpenEvents(events);
     if (Card_Check(events) >= 0) {
         r = Card_CheckFormat(events);
@@ -1320,9 +1320,9 @@ s32 BoardSave_Load(s32 slot, u16 *clut, u8 *pixels) {
             fd = open(name.s, 1);
             if (fd >= 0) {
                 lseek(fd, 0x200, 0);
-                if (read(fd, (u8 *)ret, 0x2280) == 0x2280) {
-                    if (BoardSave_Check((u8 *)ret) == 0) {
-                        buf = (u8 *)ret;
+                if (read(fd, FROM32(u8 *, ret), 0x2280) == 0x2280) {
+                    if (BoardSave_Check(FROM32(u8 *, ret)) == 0) {
+                        buf = FROM32(u8 *, ret);
                         ret = *(s32 *)(buf + 8);
                         for (i = 0; i < 0x100; i++) {
                             clut[i] = ((u16 *)(buf + 0x10))[i];

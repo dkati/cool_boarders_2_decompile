@@ -27,7 +27,7 @@ extern s16 *g_PathLengths[]; /* per course: length of each route */
    speed, start slot (kinds 5 and 6 have fixed slots 12 and 13), fixed
    start `fixed` (0: none) and the start position worked out in a
    0x4F4-byte scratch block from a5..a7 */
-void Rider_FillStart2(u8 *rec, s32 a1, s32 kind, s32 slot, s32 fixed, s32 a5, s32 a6, s32 a7) {
+void Rider_FillStart2(u8 *rec, s32 a1, s32 kind, s32 slot, s32 fixed, void *a5, void *a6, void *a7) {
     S80063510_A ta = g_CourseLengths2;
     S80063510_B tb = g_BaseSpeeds2;
     S80063510_C tc = g_RiderPaths2;
@@ -78,9 +78,9 @@ void Rider_FillStart2(u8 *rec, s32 a1, s32 kind, s32 slot, s32 fixed, s32 a5, s3
     *(s16 *)(rec + 0x60) = 0x1E;
 #endif
     *(s16 *)(rec + 0x64) = fixed != 0 ? fixed : -1;
-    *(s32 *)(w + 0x10) = a5;
-    *(s32 *)(w + 0x14) = a6;
-    *(s32 *)(w + 0x18) = a7;
+    *(void **)(w + 0x10) = a5;
+    *(void **)(w + 0x14) = a6;
+    *(void **)(w + 0x18) = a7;
 #if defined(OVL_SBC1)
     Figure_Init(w, 0, neg != 0, 0);
 #elif defined(OVL_SBC2)

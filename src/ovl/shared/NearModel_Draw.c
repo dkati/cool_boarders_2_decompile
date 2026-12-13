@@ -32,10 +32,10 @@ void NearModel_Draw(u32 *obj, ShGsOT *ot, s32 shift, u32 *scr) {
     u8 *p;
 
     PushMatrix();
-    tmd = (u32 *)obj[2];
-    verts = (SVECTOR *)tmd[0];
-    norms = (SVECTOR *)tmd[2];
-    p = (u8 *)tmd[4];
+    tmd = FROM32(u32 *, obj[2]);
+    verts = FROM32(SVECTOR *, tmd[0]);
+    norms = FROM32(SVECTOR *, tmd[2]);
+    p = FROM32(u8 *, tmd[4]);
     left = tmd[5];
     g_GsObjectLightMode = (obj[0] >> 3) & 3;
     g_GsOwnLightMode = (obj[0] >> 5) & 1;

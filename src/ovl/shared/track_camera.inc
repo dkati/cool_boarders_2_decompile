@@ -90,7 +90,7 @@ s32 CAMERA(u8 *r) {
     s32 speed = I32(r, RIDER_SPEED);
     u8 *list = *(u8 **)(r + RIDER_TRICK_LIST);
     s32 seed = list != 0 ? I32(list, 0x14) : 0;
-    TrackCamera *c = (TrackCamera *)g_TrackCameraList;
+    TrackCamera *c = FROM32(TrackCamera *, g_TrackCameraList);
     s32 i, n, k;
 
     for (i = 0; i < COUNT; i++, c++) {

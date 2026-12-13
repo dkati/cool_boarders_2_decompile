@@ -1,6 +1,6 @@
 typedef struct {
     u8 pad0[0x44];
-    s32 unk44;
+    u8 *params;
     u8 pad48[8];
 } S80074D10_D; /* 0x50 */
 typedef struct {
@@ -15,7 +15,7 @@ typedef struct {
     s32 max;
 } S80074D10;
 
-void Parts_Init2(S80074D10 *l, S80074D10_E *items, S80074D10_D *data, s32 v, s32 max) {
+void Parts_Init2(S80074D10 *l, S80074D10_E *items, S80074D10_D *data, u8 *v, s32 max) {
     s32 i;
 
     l->count = 0;
@@ -24,7 +24,7 @@ void Parts_Init2(S80074D10 *l, S80074D10_E *items, S80074D10_D *data, s32 v, s32
     for (i = 0; i < max; i++) {
         items->flags = 0x80000000;
         items->data = data;
-        data->unk44 = v;
+        data->params = v;
         items->unk8 = 0;
         items->id = -1;
         items++;

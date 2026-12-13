@@ -27,7 +27,7 @@ extern void Music_Stop();
 extern s32 Bits_Count();
 extern void RunName_Enter();
 extern s32 AfterRun_Menu();
-extern u32 BoardPanel_Run(s32 kind, s32 a1);
+extern u32 BoardPanel_Run(s32 kind, void *picture);
 
 #ifdef NON_MATCHING
 /* End of a single-player run on course `who`: put the run into the three
@@ -146,26 +146,26 @@ s32 Run_EnterRecords(s32 who, u8 board, u8 kind, s32 v0, s32 v1, s32 v2, u32 *ti
                 *(u32 *)tbl[k][r.rank[k]].name = *(u32 *)e->name;
             }
         }
-        CourseRecords_Run(1, who, first, (s32)&r);
+        CourseRecords_Run(1, who, first, &r);
         r.after[0] = Bits_Count((u16)g_SetupBlock.ownTimes);
         r.after[1] = Bits_Count((u16)g_SetupBlock.ownTricks);
         r.after[2] = Bits_Count((u16)g_SetupBlock.ownTotals);
         if (!(g_SetupBlock.signBoards & 1) && r.before[1] == 4 && r.after[1] == 5) {
             g_SetupBlock.signBoards |= 1;
             got = 0;
-            t = BoardPanel_Run(0, (s32)bonus);
+            t = BoardPanel_Run(0, bonus);
             g_SaveNeeded = 1;
         }
         if (!(g_SetupBlock.signBoards & 2) && r.before[2] == 4 && r.after[2] == 5) {
             got = 1;
             g_SetupBlock.signBoards |= 2;
-            t = BoardPanel_Run(1, (s32)bonus);
+            t = BoardPanel_Run(1, bonus);
             g_SaveNeeded = 1;
         }
         if (!(g_SetupBlock.signBoards & 4) && r.before[0] == 4 && r.after[0] == 5) {
             got = 2;
             g_SetupBlock.signBoards |= 4;
-            t = BoardPanel_Run(2, (s32)bonus);
+            t = BoardPanel_Run(2, bonus);
             g_SaveNeeded = 1;
         }
         if (!(g_SetupBlock.ridersOpen & 0x40) && r.after[0] == 10 && r.after[1] == 10 && r.after[2] == 10) {
@@ -174,7 +174,7 @@ s32 Run_EnterRecords(s32 who, u8 board, u8 kind, s32 v0, s32 v1, s32 v2, u32 *ti
         }
     } else {
         Music_Play(0x12, 2);
-        CourseRecords_Run(0, who, 0, (s32)&r);
+        CourseRecords_Run(0, who, 0, &r);
     }
     k = AfterRun_Menu(got, bonus, t, who, &r);
     if (bonus != NULL) {

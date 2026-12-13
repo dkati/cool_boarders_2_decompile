@@ -1,10 +1,10 @@
-extern s32 SixScores_DrawColumns();
-extern s32 SixScores_DrawTotal();
+extern void *SixScores_DrawColumns();
+extern void *SixScores_DrawTotal();
 
 #ifdef NON_MATCHING
 /* The score panel: the total of six scores drops in after a while, the
    list slides in first. *t counts the frames. */
-s32 SixScores_Draw(s32 ot, s32 p, s32 *v, s32 *t) {
+void *SixScores_Draw(u_long *ot, void *p, s32 *v, s32 *t) {
     s32 k = *t;
     s32 sum;
     s32 i;

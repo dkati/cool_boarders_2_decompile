@@ -1,5 +1,5 @@
 /* for: bp comb free hp omt sbc1 sbc2 tm vs */
-extern s32 g_CoursePieces;
+extern u8 *g_CoursePieces;
 extern s32 g_PiecesDrawnCount;  /* pieces drawn this frame */
 extern void *g_PiecesDrawn; /* their list */
 extern s32 g_MainPiece;  /* the piece it starts from */
@@ -23,7 +23,7 @@ extern u8 g_Racers[];  /* 8 of these: the riders, in a short form */
 extern u8 g_RacerDistance[];  /* how far away each slot's rider is, in pieces */
 #endif
 extern s32 Course_IsInFront();
-extern void Scenery_Move(s32 a0, s32 a1, s32 kind, s32 id);
+extern void Scenery_Move(u8 *ot, s32 a1, s32 kind, s32 id);
 extern void PushMatrix(void);
 extern void PopMatrix(void);
 extern VECTOR *ApplyMatrixLV(MATRIX *m, VECTOR *v0, VECTOR *v1);
@@ -35,7 +35,7 @@ extern VECTOR *ApplyMatrixLV(MATRIX *m, VECTOR *v0, VECTOR *v1);
    maxd. Past `near` steps a piece is drawn only when it is in view;
    up to `hi` steps its objects get the lit/highlight attribute. */
 void Course_DrawPiece(u8 *ot, u8 *cam, s32 *off, s32 piece, s32 from, s32 depth, s32 maxd, s32 near, s32 hi) {
-    u8 *t = (u8 *)(g_CoursePieces + piece * 0x38);
+    u8 *t = (g_CoursePieces + piece * 0x38);
     s32 *list = (s32 *)g_PiecesDrawn;
     s32 shift = 3;
     s32 course = g_Race->course;
@@ -99,7 +99,7 @@ void Course_DrawPiece(u8 *ot, u8 *cam, s32 *off, s32 piece, s32 from, s32 depth,
                 b |= 0x200;
             }
             close = depth < 2;
-            scr = (u32 *)(g_ScratchUsed * 4 + 0x1F800000);
+            scr = (u32 *)((u8 *)0x1F800000 + g_ScratchUsed * 4);
 #define DRAW(OFS, ATTR, BIAS, NEARFN)                              \
     o = *(u8 **)(t + (OFS));                                       \
     if (o != NULL) {                                               \
@@ -129,7 +129,7 @@ void Course_DrawPiece(u8 *ot, u8 *cam, s32 *off, s32 piece, s32 from, s32 depth,
             DRAW(0x20, a, 0x60, 1)
 #undef DRAW
 #ifndef OVL_VS
-            Scenery_Move((s32)ot, shift, course, piece);
+            Scenery_Move(ot, shift, course, piece);
 #endif
         }
         co = *(u8 **)(*(u8 **)(t + 0x20) + 4);

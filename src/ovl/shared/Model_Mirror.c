@@ -38,13 +38,13 @@ void Model_Mirror(u8 *m) {
     u8 *rec, *pr;
 
     for (i = 0; i < *(u32 *)(m + 8); i++, o += 7) {
-        for (j = 0, v = (s16 *)o[0]; j < (u32)o[1]; j++, v += 4) {
+        for (j = 0, v = FROM32(s16 *, o[0]); j < (u32)o[1]; j++, v += 4) {
             *v = -*v;
         }
-        for (j = 0, v = (s16 *)o[2]; j < (u32)o[3]; j++, v += 4) {
+        for (j = 0, v = FROM32(s16 *, o[2]); j < (u32)o[3]; j++, v += 4) {
             *v = -*v;
         }
-        rec = (u8 *)o[4];
+        rec = FROM32(u8 *, o[4]);
         for (j = 0; j < (u32)o[5]; j++) {
             for (k = 0; k < 20 && tbl[k].head != (*(u32 *)rec & 0xFD050000); k++) {
             }

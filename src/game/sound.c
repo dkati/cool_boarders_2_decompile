@@ -10,8 +10,8 @@ typedef struct {
 } QueuedSound;
 
 extern u16 g_SoundPaused;
+extern struct SoundLoad *g_SoundLoad; /* the sound data being read */
 extern CdlLOC g_TuneStart[];
-extern s32 g_SoundLoad;
 extern volatile u16 g_SoundLoading; /* changed by an interrupt callback */
 extern QueuedSound g_SoundQueue[16];
 extern s32 g_QueueFirst;
@@ -36,7 +36,7 @@ typedef struct {
 } SoundFile;
 
 /* Sound data being read: first files[1], then files[0] */
-typedef struct {
+typedef struct SoundLoad {
     s16 left;   /* the one being read */
     u8 tune;    /* sound to play at the end, 255 = none */
     u8 started; /* a sector has arrived */
@@ -56,7 +56,6 @@ extern void Sound_OnSector(u8 intr, u8 *result);
 extern s32 SoundQueue_AddPhrase(s32 voice, s32 id);
 extern void SpuInit(void);
 extern u32 SpuWrite(void *data, u32 size);
-#define SOUND_LOAD ((SoundLoad *)g_SoundLoad)
 
 static s16 _volume(s32 v) {
     return v <= 0 ? 0 : v >= 0x4000 ? 0x3FFF : v;
@@ -281,7 +280,7 @@ void Sound_StartLoad(s32 effects, s32 voices, s32 tune) {
     SoundLoad *load = Heap_Alloc(sizeof(SoundLoad));
     FileEntry *place;
 
-    g_SoundLoad = (s32)load;
+    g_SoundLoad = load;
     _set_bank(&g_SoundBanks[0], effects, 0x1010);
     place = &g_FileTable[g_SoundFiles[effects].file];
     load->pos[0] = *(CdlLOC *)&place->pos;
@@ -304,9 +303,9 @@ INCLUDE_ASM("asm/nonmatchings/game", Sound_StartLoad);
 #endif
 
 s16 Sound_IsLoading(void) {
-    if (g_SoundLoading == 0 && g_SoundLoad != 0) {
-        Heap_Free((void *)g_SoundLoad);
-        g_SoundLoad = 0;
+    if (g_SoundLoading == 0 && g_SoundLoad != NULL) {
+        Heap_Free(g_SoundLoad);
+        g_SoundLoad = NULL;
     }
     return g_SoundLoading;
 }
@@ -314,7 +313,7 @@ s16 Sound_IsLoading(void) {
 #ifdef NON_MATCHING
 /* Start reading the next sound file */
 void Sound_ReadNextFile(void) {
-    SoundLoad *load = SOUND_LOAD;
+    SoundLoad *load = g_SoundLoad;
 
     load->lba = CdPosToInt(&load->pos[load->left]) - 1;
     load->started = 0;
@@ -331,7 +330,7 @@ INCLUDE_ASM("asm/nonmatchings/game", Sound_ReadNextFile);
 #ifdef NON_MATCHING
 /* A sector of sound data has arrived */
 void Sound_OnSector(u8 intr, u8 *result) {
-    SoundLoad *load = SOUND_LOAD;
+    SoundLoad *load = g_SoundLoad;
     CdlLOC pos;
 
     CdReadyCallback(0);

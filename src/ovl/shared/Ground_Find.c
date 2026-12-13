@@ -10,7 +10,7 @@ typedef struct {
     u8 pad0[0xC];
     s16 nb[3];
 } S8006FB98_T;
-extern s32 g_CoursePieces;
+extern u8 *g_CoursePieces;
 extern s32 Ground_Height();
 #ifdef OVL_TM
 extern s16 g_ParkPart;           /* part of the course the rider is in */

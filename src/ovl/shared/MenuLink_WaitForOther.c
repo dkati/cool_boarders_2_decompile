@@ -7,9 +7,9 @@ extern void Link_Close();
 #ifdef NON_MATCHING
 /* Exchange choices over the link cable until the other console is at the same
    place (its tag is 1) or the link is gone; returns the selection */
-s16 MenuLink_WaitForOther(s16 sel, s32 a1, s16 *st) {
+s16 MenuLink_WaitForOther(s16 sel, u16 *mine, s16 *st) {
     do {
-        sel = MenuLink_Exchange(sel, a1, st, 1);
+        sel = MenuLink_Exchange(sel, mine, st, 1);
         VSync(0);
     } while ((u32)(g_LinkState - 1) < 2 && g_LinkOtherTag != 1);
     if (g_LinkState < 3) {

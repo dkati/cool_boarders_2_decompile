@@ -223,7 +223,7 @@ typedef struct {
     u8 pad0[0xC];
     u8 *model;
     void *items, *data; /* 0x10, Parts_Init */
-    s32 unk18;
+    u8 *params;
     void **lists[101];  /* 0x1C, the animations */
     s32 *unk1B0;
     s32 count[101];     /* 0x1B4 */
@@ -364,7 +364,7 @@ typedef struct {
 
 /* The 13 sets of moving parts of the course */
 typedef struct {
-    s32 parts, head, tmd;
+    u8 *parts, *head, *tmd;
     s32 unkC, unk10;
     u8 models[0x200];
     u8 coords[0x280];
@@ -384,7 +384,7 @@ extern void ClearOTagR(u32 *ot, int n);
 extern void ReadGeomOffset(long *ofx, long *ofy);
 extern long ReadGeomScreen(void);
 extern void InitClip(void *evbfad, long h, long v, long h2, long near, long far);
-extern void GsLinkObject3(u32 pmd_base, void *objp);
+extern void GsLinkObject3(void *pmd, void *objp);
 extern void SetPolyGT4(void *p);
 extern u16 GetTPage(int tp, int abr, int x, int y);
 extern void GsSetFlatLight(int id, void *lt);

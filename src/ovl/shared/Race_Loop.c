@@ -535,7 +535,7 @@ s32 Race_Loop(s32 mode, s32 time) {
                     } else {
                         if (count == 60) {
                             Rider_PutAtStart(o, race->course, I16(rec, 0x58) % 2 != 0 ? -1 : 1);
-                            SnowSpray_Clear(I32(o, RIDER_SPRAY));
+                            SnowSpray_Clear(*(void **)((u8 *)(o) + RIDER_SPRAY));
                             t = -2;
                         }
                         I16(o, RIDER_PUSH_OFF) = Rider_PushOff(o, t, 0);

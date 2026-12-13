@@ -18,7 +18,7 @@ typedef struct {
     u8 pad1A[0xE];
     S80069ACC_Q q; /* 0x28 */
 } S80069ACC;
-extern s32 g_CoursePieces;
+extern u8 *g_CoursePieces;
 extern s32 Ground_Find();
 
 #ifdef NON_MATCHING

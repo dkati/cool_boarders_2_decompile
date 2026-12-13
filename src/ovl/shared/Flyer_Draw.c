@@ -18,7 +18,7 @@ extern void func_80032908();
 /* Move part i of the flying course object (set up by Flyer_SetUp) one
    frame on while `on`, else put it back at the start; then draw it. cam is
    the camera position. */
-void Flyer_Draw(u32 *ot, s32 i, s32 on, s32 a3, s32 *cam, s32 shift, s32 work) {
+void Flyer_Draw(u32 *ot, s32 i, s32 on, s32 a3, s32 *cam, s32 shift, void *work) {
     MATRIX ls, m;
     VECTOR pos;
 

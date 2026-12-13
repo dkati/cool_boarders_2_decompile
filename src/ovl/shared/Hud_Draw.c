@@ -72,7 +72,7 @@ extern void Hud_DrawPlace();
    time, place, the last trick, the turn counter, the arrow to the rider
    behind and the score. `paused` != mode: they stand still; mode 3 is a
    replay. */
-void Hud_Draw(s32 ot, void *p, s32 paused, s32 mode) {
+void Hud_Draw(u8 *ot, void *p, s32 paused, s32 mode) {
     u8 *r = p;
     u8 *q = r + RIDER_START_SIGN;
     s32 on = -(paused != mode);
@@ -128,7 +128,7 @@ void Hud_Draw(s32 ot, void *p, s32 paused, s32 mode) {
                 }
             }
         }
-        Q(QO(0x58)) = ARROW(ot, q + QO(0x50), on, r, Q(QO(0x5C)), Q(QO(0x58)), dir, 3);
+        Q(QO(0x58)) = ARROW(ot, q + QO(0x50), on, r, *(u8 **)(q + QO(0x5C)), Q(QO(0x58)), dir, 3);
     }
 #endif
 #if defined(OVL_COMB)

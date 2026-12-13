@@ -29,7 +29,7 @@ extern void *CourseRecords_DrawTimes();
 extern void *CourseRecords_DrawTricks();
 extern void *CourseRecords_DrawTotals();
 extern void *AfterRun_Draw();
-extern void *BoardPanel_Draw(u_long *ot, void *p, s32 a2, s32 kind, s32 t);
+extern void *BoardPanel_Draw(u_long *ot, void *p, void *picture, s32 kind, s32 t);
 
 #ifdef NON_MATCHING
 /* The after-run menu, with its own draw loop. It first slides in for 28
@@ -37,7 +37,7 @@ extern void *BoardPanel_Draw(u_long *ot, void *p, s32 a2, s32 kind, s32 t);
    table (kind < 0), then lets the player move with up/down and pick with
    X. Picking the "retry" entry (code 1) resets the run and switches to the
    short list; any other entry ends the menu and returns its code. */
-s32 AfterRun_Menu(s32 kind, s32 a1, s32 t, s32 course, s32 *a4) {
+s32 AfterRun_Menu(s32 kind, void *picture, s32 t, s32 course, s32 *a4) {
     S_8008CEDC_DB db[2];
     u_long ot0[3];
     u_long ot1[3];
@@ -122,7 +122,7 @@ s32 AfterRun_Menu(s32 kind, s32 a1, s32 t, s32 course, s32 *a4) {
                 xy[1] = buf == 0 ? 0x100 : 0;
                 SetDrawOffset((void *)o, xy);
                 addPrim(d->ot, o);
-                o = BoardPanel_Draw(d->ot, d->cur, a1, kind, t);
+                o = BoardPanel_Draw(d->ot, d->cur, picture, kind, t);
                 d->cur = (u8 *)o + 0xC;
                 xy[0] = 0xA0;
                 xy[1] = buf != 0 ? 0x78 : 0x178;

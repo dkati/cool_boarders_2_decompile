@@ -1,5 +1,5 @@
 /* for: bp hp omt sbc1 sbc2 tm */
-extern s32 g_CoursePieces;
+extern u8 *g_CoursePieces;
 extern s32 g_RailReach; /* ground tolerance */
 extern s32 Ground_Height();
 extern s32 Rider_HitCourseEdge();

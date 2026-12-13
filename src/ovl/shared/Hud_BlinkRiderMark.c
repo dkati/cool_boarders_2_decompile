@@ -3,7 +3,7 @@ extern void Hud_DrawRiderMark();
 #ifdef NON_MATCHING
 /* Shake: for the first `period` ticks of every 2 * period, by v (at most
    1024) scaled to 150 */
-void Hud_BlinkRiderMark(s32 arg0, s32 *tick, s32 paused, s32 period, s32 v) {
+void Hud_BlinkRiderMark(ShWidget *w, s32 *tick, s32 paused, s32 period, s32 v) {
     s32 s;
     s32 m;
 
@@ -19,7 +19,7 @@ void Hud_BlinkRiderMark(s32 arg0, s32 *tick, s32 paused, s32 period, s32 v) {
                 v = 1024;
             }
             m = s * v;
-            Hud_DrawRiderMark(arg0, m / 1024);
+            Hud_DrawRiderMark(w, m / 1024);
         }
         if (paused == 0) {
             if (++*tick >= period * 2) {

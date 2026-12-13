@@ -46,7 +46,7 @@ void Rider_PutBack2(void *p, s32 pad, s32 k) {
     if (quiet <= 0) {
         *((u8 *)p + RIDER_DARK) = 0;
     }
-    SnowSpray_Add(W(RIDER_SPRAY), 0, 0, 0, 1);
+    SnowSpray_Add(*(void **)((u8 *)p + RIDER_SPRAY), 0, 0, 0, 1);
     t = W(RIDER_TIME);
     if (t < 7500) {
         W(RIDER_TIME) = t + 1;

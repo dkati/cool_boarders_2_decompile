@@ -8,9 +8,9 @@ extern void Walls_Set();
 extern s32 Course_AllocParts(void);
 extern void GsMapModelingData();
 extern u8 *g_CourseFile;
-extern s32 g_PieceModels2, g_CourseHead2;
+extern u8 *g_PieceModels2, *g_CourseHead2;
 extern u8 *g_FlyerModel;
-extern s32 g_CoursePictures;
+extern u32 *g_CoursePictures;
 extern void Rider_MirrorPictures(s32 a, s32 b);
 extern u8 *g_RiderModel;
 extern u8 *g_AnimationsFile2;
@@ -43,18 +43,18 @@ s32 Course_Load2(u8 *f, s16 *pl) {
     t = *(u32 **)(f + 0x1C);
     Pack_Open((u8 *)t);
     if (pl[0] != 5) {
-        Image_LoadTimAt((u16 *)t[b1], 0x300, 0x1EF, 0x200, 0);
+        Image_LoadTimAt(FROM32(u16 *, t[b1]), 0x300, 0x1EF, 0x200, 0);
         DrawSync(0);
         if (c1 < 4) {
-            Image_LoadTimAt((u16 *)t[c1], 0x300, 0x1F0, 0x200, 0x80);
+            Image_LoadTimAt(FROM32(u16 *, t[c1]), 0x300, 0x1F0, 0x200, 0x80);
             DrawSync(0);
         }
     }
     if (pl[5] != 5) {
-        Image_LoadTimAt((u16 *)t[b2], 0x300, 0x1F6, 0x200, 0x40);
+        Image_LoadTimAt(FROM32(u16 *, t[b2]), 0x300, 0x1F6, 0x200, 0x40);
         DrawSync(0);
         if (c2 < 4) {
-            Image_LoadTimAt((u16 *)t[c2], 0x300, 0x1F7, 0x220, 0x80);
+            Image_LoadTimAt(FROM32(u16 *, t[c2]), 0x300, 0x1F7, 0x220, 0x80);
             DrawSync(0);
         }
     }
@@ -103,9 +103,9 @@ s32 Course_Load2(u8 *f, s16 *pl) {
         s32 *tri;
 
         h = g_CourseFile + i * 8;
-        m->tmd = *(s32 *)(h + 4);
+        m->tmd = FROM32(u8 *, *(s32 *)(h + 4));
         m->unk10 = 0xFFFF7C2C;
-        m->head = *(s32 *)(h + 8);
+        m->head = FROM32(u8 *, *(s32 *)(h + 8));
         m->unkC = 0x4CD2;
         Walls_Set(m->head, NULL);
         tri = (s32 *)g_CoursePieces;
@@ -127,18 +127,18 @@ s32 Course_Load2(u8 *f, s16 *pl) {
     h = NULL;
     switch (course) {
     case 9:
-        g_CoursePictures = *(s32 *)(g_CourseFile + 0x10);
+        g_CoursePictures = FROM32(u32 *, *(s32 *)(g_CourseFile + 0x10));
         break;
     case 13:
-        g_CoursePictures = *(s32 *)(g_CourseFile + 0x6C);
+        g_CoursePictures = FROM32(u32 *, *(s32 *)(g_CourseFile + 0x6C));
         break;
     case 3:
     case 4:
-        g_CoursePictures = 0;
+        g_CoursePictures = NULL;
         h = *(u8 **)(g_CourseFile + 0x10);
         break;
     default:
-        g_CoursePictures = 0;
+        g_CoursePictures = NULL;
         break;
     }
     g_FlyerModel = h;

@@ -17,7 +17,7 @@ s32 Anim_Relocate(S80097B44 *h) {
         p = h->ptr;
         while (n != 0) {
             n--;
-            *p += (s32)h;
+            *p += TO32(h);
             p++;
         }
         done = -1;

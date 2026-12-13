@@ -1,4 +1,4 @@
-extern s32 g_CoursePieces;
+extern u8 *g_CoursePieces;
 extern s32 Ground_FindFace();
 
 #ifdef NON_MATCHING
@@ -8,7 +8,7 @@ extern s32 Ground_FindFace();
    layer) and q gets the new triangle, part (-1 = nothing there), place and
    height. */
 s32 Ground_Height(VECTOR *pos, s32 idx, u8 *q, s32 layer) {
-    u8 *part = (u8 *)(g_CoursePieces + idx * 0x38);
+    u8 *part = g_CoursePieces + idx * 0x38;
     SVECTOR *v = (SVECTOR *)(q + 0x1C);
     s32 *n = (s32 *)(q + 0x3C);
     VECTOR p = *pos;

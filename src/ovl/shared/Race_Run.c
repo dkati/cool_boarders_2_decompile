@@ -30,13 +30,13 @@
 #else
 #define RL_MUSIC RaceSound_Load
 #endif
-extern s32 g_LastDemoFile;
+extern char *g_LastDemoFile;
 extern s32 RL_FLAG;
-extern s32 g_DemoFile;
+extern char *g_DemoFile;
 extern s16 *RL_SET;
-extern s32 RL_TMD, RL_HEAD;
+extern u8 *RL_TMD, *RL_HEAD;
 extern s32 g_NearestWanted;
-extern s32 g_CoursePieces;
+extern u8 *g_CoursePieces;
 extern s32 g_Mirrored;
 extern s32 RL_LOAD(u8 *f, s16 *pl);
 extern s32 Race_Alloc(void);

@@ -5,7 +5,7 @@
    whole or (flag 1) as steps back; 2 swaps its model; 3 hangs it on
    another part (not in mode 2); 8 adds (flags 0) or removes it (1).
    Returns the next key. */
-void *Anim_DoKeyBack(u32 *key, void *list, s32 *ids, s32 a3, s32 mode) {
+void *Anim_DoKeyBack(u32 *key, void *list, s32 *ids, void *model, s32 mode) {
     u32 w = *key;
     s32 *s = (s32 *)(key + 1);
     s32 id = w & 0xFFFF, flags = (w >> 20) & 0xF;
@@ -20,7 +20,7 @@ void *Anim_DoKeyBack(u32 *key, void *list, s32 *ids, s32 a3, s32 mode) {
 
     if (part != NULL) {
         e = part;
-        co = (u8 *)part[1];
+        co = FROM32(u8 *, part[1]);
         p = *(S80097C3C_P **)(co + 0x44);
         m = (MATRIX *)(co + 4);
         *(s32 *)co = 0;
@@ -37,7 +37,7 @@ void *Anim_DoKeyBack(u32 *key, void *list, s32 *ids, s32 a3, s32 mode) {
         break;
     case 3:
         if (mode != 2 && part != NULL) { /* the original has no NULL check */
-            co = (u8 *)part[1];
+            co = FROM32(u8 *, part[1]);
             if (s[0] == 0 || s[0] == 0xFFFF) {
                 *(u32 *)(co + 0x48) = 0;
             } else {

@@ -32,7 +32,8 @@ This repository contains **no game data**. You need your own copy of the game.
   start screens, ending and their variables; left: the two-player mode and the board editor)
 - ❌ **2.** Independent of the PS1's memory layout, as a 64-bit program (done: no converted PS1 code outside two-player
   mode, no PS1 system or hardware emulation behind the library functions, variables have their own storage in the
-  PC program; next: real C types for the variables, pointers)
+  PC program; no pointers kept in 32-bit numbers;
+  next: real C types for the rider's data, then the disc's course and model files)
 - ❌ **3.** Built with the latest GCC, with full optimization and all warnings on (after 2)
 - ❌ **4.** Better graphics with OpenGL or Direct3D: higher resolution, widescreen, texture filtering,
   shaders; the PS1 look stays as an option

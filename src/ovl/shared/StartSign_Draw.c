@@ -7,10 +7,9 @@ extern POLY_FT4 *StartSign_DrawTurned();
 #ifdef NON_MATCHING
 /* Draw one frame of the sign at the start of a run: it slides in, shakes
    and waits, then breaks into flying pieces (StartSign_DrawPieces) while the
-   next one spins in, waits and spins away. `count` points at the frame
+   next one spins in, waits and spins away. `n` points at the frame
    counter: counted on unless `hold`, -1 when it is over. */
-u32 *StartSign_Draw(u8 *ot, u32 *p, s32 count, s32 hold) {
-    s32 *n = (s32 *)count;
+u32 *StartSign_Draw(u8 *ot, u32 *p, s32 *n, s32 hold) {
     TexCell cell = g_StartSignPicture;
     s32 t = *n;
 

@@ -6,7 +6,7 @@ extern void *MatchPanel_Draw();
 #ifdef NON_MATCHING
 /* Slide-in animation of a panel over the tiled background: *step counts
    the frames (0-8 slide in, 9-12 bounce); after that it is -2 (done) */
-u32 *MatchPanel_SlideIn(u_long *ot, u32 *p, s32 a2, s32 *step, s32 hold, s32 a5) {
+u32 *MatchPanel_SlideIn(u_long *ot, u32 *p, s32 *rule, s32 *step, s32 hold, s32 a5) {
     s32 t = *step;
     s32 dx = 0, dy = 0, k;
 
@@ -31,7 +31,7 @@ u32 *MatchPanel_SlideIn(u_long *ot, u32 *p, s32 a2, s32 *step, s32 hold, s32 a5)
         hold = 1;
     }
     if (*step >= 0) {
-        p = MenuBackground_Draw(ot, MatchPanel_Draw(ot, p, dx, dy, -0xA0, -0x78, 0, -1, a2, a5, g_FrameCount),
+        p = MenuBackground_Draw(ot, MatchPanel_Draw(ot, p, dx, dy, -0xA0, -0x78, 0, -1, rule, a5, g_FrameCount),
                           dx, dy, -0xA0, -0x78);
     }
     if (hold == 0) {

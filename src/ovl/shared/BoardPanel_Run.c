@@ -11,12 +11,12 @@ extern void Screen_InitBuffers();
 extern u32 Pad_Read(s32 port, u8 *info);
 extern void Sound_PlayEffect();
 extern void GsSetProjection();
-extern void *BoardPanel_Draw(u_long *ot, void *p, s32 a2, s32 kind, s32 t);
+extern void *BoardPanel_Draw(u_long *ot, void *p, void *picture, s32 kind, s32 t);
 
 #ifdef NON_MATCHING
 /* Show the board-stats panel until a face button or 301 frames;
    returns the frame count */
-u32 BoardPanel_Run(s32 kind, s32 a1) {
+u32 BoardPanel_Run(s32 kind, void *picture) {
     S_8008FE70_DB db[2];
     u_long ot0[3];
     u_long ot1[3];
@@ -44,7 +44,7 @@ u32 BoardPanel_Run(s32 kind, s32 a1) {
         d = &db[buf];
         d->cur = d->pk;
         ClearOTag(d->ot, 3);
-        o = BoardPanel_Draw(d->ot + 2, d->cur, a1, kind, t);
+        o = BoardPanel_Draw(d->ot + 2, d->cur, picture, kind, t);
         d->cur = o + 3; /* past the DR_OFFSET */
         xy[0] = 0xA0;
         xy[1] = buf != 0 ? 0x78 : 0x178;

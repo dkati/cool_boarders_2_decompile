@@ -19,9 +19,13 @@ extern void VIEW_NEXT();
 extern s32 Camera_Move(u8 *r, s32 hold);
 extern void Camera_SetView();
 extern void SnowSpray_Draw(u8 *ot, s32 *tr, void *coord);
-extern void Hud_Draw(s32 ot, void *p, s32 a2, s32 a3);
+extern void Hud_Draw(u8 *ot, void *p, s32 a2, s32 a3);
 extern s32 Course_HidesSky(s32 kind, s32 id);
-extern void Course_Draw(s32 a0, s32 a1, s32 a2, s32 a3, s32 idx);
+#ifdef OVL_TM
+extern void Course_Draw(u8 *r, u8 *ot, s32 *cam, s32 a3, s32 idx);
+#else
+extern void Course_Draw(u8 *ot, u8 *cam, s32 *off, s32 near, s32 idx);
+#endif
 extern void VIEW_RIDER(ShGsOT *ot, u8 *r, s32 size);
 #if RIDERS > 1 && !defined(OVL_FREE)
 #define VIEW_MARKS
@@ -43,7 +47,7 @@ extern void Flyer_Update(ShWidget *w, u8 *rider);
    run the camera, draw the sky and course, the snow, then the rider with
    its spray, and the HUD. Returns the course-section result (-1: draw the
    finish backdrop). paused != mode means the view is frozen. */
-s32 Rider_DrawView(s32 ot, s32 who, s32 paused, s32 mode, s32 draw) {
+s32 Rider_DrawView(u8 *ot, s32 who, s32 paused, s32 mode, s32 draw) {
     u8 *r = g_Riders[who];
     s16 *cam = *(s16 **)(r + RIDER_CAMERA);
     s32 view = cam[0];
@@ -100,23 +104,23 @@ s32 Rider_DrawView(s32 ot, s32 who, s32 paused, s32 mode, s32 draw) {
     }
     Camera_Move(r, frozen);
 #ifdef OVL_TM
-    Course_Draw((s32)r, ot, (s32)(b + 4), VIEW_SKY, *(s32 *)((u8 *)cam + 0x1A4));
+    Course_Draw(r, ot, (s32 *)(b + 4), VIEW_SKY, *(s32 *)((u8 *)cam + 0x1A4));
 #else
-    Course_Draw(ot, (s32)cam, (s32)(b + 4), VIEW_SKY, *(s32 *)((u8 *)cam + 0x1A4));
+    Course_Draw(ot, (u8 *)cam, (s32 *)(b + 4), VIEW_SKY, *(s32 *)((u8 *)cam + 0x1A4));
 #endif
     GsScaleScreen(g_NearScale);
     res = Course_HidesSky(g_Race->course, *(s16 *)(b + 0x14));
     if (res == -1) {
-        Sky_Draw(ot, g_ScratchUsed * 4 + 0x1F800000, mode != 3 ? -1 : 0x96);
+        Sky_Draw(ot, (u8 *)0x1F800000 + g_ScratchUsed * 4, mode != 3 ? -1 : 0x96);
     }
     if (g_SnowFalls != 0) {
         if (view != 3 && view != 5) {
             Snowfall_Draw(ot, *(s32 *)(b + 0x5C) - *(s32 *)(b + 0xB4),
                             *(s32 *)(b + 0x60) - *(s32 *)(b + 0xB8),
                             *(s32 *)(b + 0x64) - *(s32 *)(b + 0xBC),
-                            1, g_ScratchUsed * 4 + 0x1F800000, paused != mode);
+                            1, (u8 *)0x1F800000 + g_ScratchUsed * 4, paused != mode);
         } else {
-            Snowfall_Draw(ot, 0, 0, 0, 1, g_ScratchUsed * 4 + 0x1F800000, 0);
+            Snowfall_Draw(ot, 0, 0, 0, 1, (u8 *)0x1F800000 + g_ScratchUsed * 4, 0);
         }
     }
     for (i = 0; i < RIDERS; i++) {
@@ -153,7 +157,7 @@ s32 Rider_DrawView(s32 ot, s32 who, s32 paused, s32 mode, s32 draw) {
 #ifdef OVL_FREE
         if (i == 0)
 #endif
-        SnowSpray_Draw((u8 *)ot, *(s32 **)(o + RIDER_SPRAY), o + 0x188);
+        SnowSpray_Draw(ot, *(s32 **)(o + RIDER_SPRAY), o + 0x188);
 #endif
         VIEW_RIDER((ShGsOT *)ot, o, i);
 #ifdef VIEW_MARKS

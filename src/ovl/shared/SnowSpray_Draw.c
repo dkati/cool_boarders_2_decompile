@@ -17,7 +17,7 @@ extern void SetTransMatrix();
    the ordering table. coord is the board's coordinate system. */
 void SnowSpray_Draw(u8 *ot, s32 *tr, void *coord) {
     POLY_FT4 *p = (POLY_FT4 *)g_NextPrim;
-    u8 *pts = (u8 *)tr[0];
+    u8 *pts = FROM32(u8 *, tr[0]);
     s32 n = tr[1];
     s32 two3 = n * 2 / 3;
     MATRIX m;

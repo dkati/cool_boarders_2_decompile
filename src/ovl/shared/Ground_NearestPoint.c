@@ -1,4 +1,4 @@
-extern s32 g_CoursePieces;
+extern u8 *g_CoursePieces;
 
 #ifdef NON_MATCHING
 /* The point of q's triangle's plane that is nearest to q's place */

@@ -2,7 +2,7 @@ extern s32 Line_CrossPlane();
 
 #ifdef NON_MATCHING
 /* Where p0 and p1 are against the line a-b (and the line's box) */
-void Line_CrossLine(SVECTOR *p0, SVECTOR *p1, SVECTOR *a, SVECTOR *b, s32 a4) {
+void Line_CrossLine(SVECTOR *p0, SVECTOR *p1, SVECTOR *a, SVECTOR *b, SVECTOR *at) {
     SVECTOR mx;
     SVECTOR mn;
     s32 dz;
@@ -30,7 +30,7 @@ void Line_CrossLine(SVECTOR *p0, SVECTOR *p1, SVECTOR *a, SVECTOR *b, s32 a4) {
     dz = b->vz - a->vz;
     dx = a->vx - b->vx;
     k = -(dz * a->vx + dx * a->vz);
-    Line_CrossPlane(p0, p1, dz * p0->vx + dx * p0->vz + k, dz * p1->vx + dx * p1->vz + k, &mx, &mn, a4);
+    Line_CrossPlane(p0, p1, dz * p0->vx + dx * p0->vz + k, dz * p1->vx + dx * p1->vz + k, &mx, &mn, at);
 }
 #else
 INCLUDE_ASM(OVL_ASM_DIR, Line_CrossLine);

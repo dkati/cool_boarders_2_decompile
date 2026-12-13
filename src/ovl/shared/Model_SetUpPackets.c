@@ -11,7 +11,7 @@ void Model_SetUpPackets(u32 *m) {
         { 0x24, 0x27, 0x4C }, { 0x2C, 0x2F, 0x60 }, { 0x34, 0x2F, 0x5C }, { 0x3C, 0x3B, 0x78 },
         { 0x20, 0x1B, 0x34 }, { 0x28, 0x1F, 0x40 }, { 0x30, 0x23, 0x44 }, { 0x38, 0x2B, 0x58 },
     };
-    u32 *list = (u32 *)m[3];
+    u32 *list = FROM32(u32 *, m[3]);
     s32 n = *list++;
     s32 i;
     u32 *grp;
@@ -20,7 +20,7 @@ void Model_SetUpPackets(u32 *m) {
     u8 code;
 
     while (n-- != 0) {
-        grp = (u32 *)(m[2] + *list++);
+        grp = FROM32(u32 *, m[2] + *list++);
         k = tbl[(*grp >> 16) & 0xF];
         code = k[0] | ((*grp >> 20) & 1 ? 0 : 1);
         rec = (u8 *)(grp + 1);

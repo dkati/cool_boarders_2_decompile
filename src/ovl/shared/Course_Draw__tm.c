@@ -2,7 +2,7 @@ extern s16 g_ParkPart;      /* part of the course the rider is in */
 extern s16 g_ParkPartModel[];    /* which course model each part uses */
 extern s32 g_ParkRightInRow;
 extern s16 g_ParkScreenKind;
-extern s32 g_ParkScreenPictures;
+extern u32 *g_ParkScreenPictures;
 extern s32 g_PiecesAhead; /* course pieces to draw */
 extern void Park_ShowTrick();
 extern void Hud_DrawRightInRow();
@@ -14,7 +14,7 @@ extern void GsSetLightMatrix();
 #ifdef NON_MATCHING
 /* TM: draw the course, 8 pieces per part, from two pieces behind piece idx
    on. Pieces before the part are those of the part before it. */
-void Course_Draw(s32 r, s32 ot, s32 cam, s32 a3, s32 idx) {
+void Course_Draw(u8 *r, u8 *ot, s32 *cam, s32 a3, s32 idx) {
     struct {
         s16 piece, model;
     } list[26];

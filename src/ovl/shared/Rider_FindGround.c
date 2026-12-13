@@ -22,7 +22,7 @@ typedef struct {
     s32 pos[4];        /* 0x84 */
     s16 unk94;
 } S8006FAAC;
-extern s32 g_CoursePieces;
+extern u8 *g_CoursePieces;
 extern s32 Ground_Find();
 
 #ifdef NON_MATCHING

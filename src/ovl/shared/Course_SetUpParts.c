@@ -49,8 +49,8 @@ void Course_SetUpParts(u8 *tmd, CoursePart *parts, s32 n) {
         c->flg = 0;
         c->y = p->y;
         c->z = p->z;
-        p->unk18 += (s32)p;
-        p->unk1C += (s32)p;
+        p->unk18 += TO32(p);
+        p->unk1C += TO32(p);
     }
     GsMapModelingData(tmd + 4);
     count = *(s32 *)(tmd + 8);
@@ -64,9 +64,9 @@ void Course_SetUpParts(u8 *tmd, CoursePart *parts, s32 n) {
             if (p->obj[j] != 0) {
                 o->coord2 = (CourseCoord *)g_CourseCoords + i;
                 o->attribute = 0;
-                p->obj[j] = (s32)o;
+                p->obj[j] = TO32(o);
             } else if (j == 0) {
-                p->obj[0] = (s32)o; /* as the original, though it has no model */
+                p->obj[0] = TO32(o); /* as the original, though it has no model */
             }
         }
     }

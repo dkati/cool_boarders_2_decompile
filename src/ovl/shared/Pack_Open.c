@@ -10,7 +10,7 @@ u8 Pack_Open(u8 *h) {
     if (state != 0 && state < 0xFF) {
         p = (s32 *)(h + 4);
         for (i = 1; i <= n; i++) {
-            *p = (s32)(h + *p * 4);
+            *p = TO32(h + *p * 4);
             p++;
         }
         h[2] = 0;

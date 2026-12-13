@@ -282,7 +282,7 @@ extern s32 g_RoundInfo[];
 extern u8 g_MainSaveMagic[]; /* "CB2ASAVE" */
 extern u8 g_GhostSaveMagic2[]; /* "GHOSTDAT" */
 extern s32 g_HeapCount; /* number of allocations */
-extern s32 g_ScreenshotBuffer;
+extern u8 *g_ScreenshotBuffer;
 extern char g_ScreenshotName[256];
 extern HeapBlock *g_HeapFirst; /* first heap block */
 extern s32 g_HeapEnd;
@@ -1812,7 +1812,7 @@ void VsCounts_Add(s32 player, s32 kind, s32 idx) {
 }
 
 /* Debug: the start of the screenshots' file names, and the memory they may use */
-void Screenshot_SetUp(char *str, s32 arg1) {
+void Screenshot_SetUp(char *str, u8 *buffer) {
     s32 i;
 
     for (i = 0; i < 256; i++, str++) {
@@ -1821,7 +1821,7 @@ void Screenshot_SetUp(char *str, s32 arg1) {
             break;
         }
     }
-    g_ScreenshotBuffer = arg1;
+    g_ScreenshotBuffer = buffer;
     g_ScreenshotCount = 0;
 }
 
@@ -1850,7 +1850,7 @@ s32 Screenshot_SaveNext(s32 y) {
     dst[1] = n / 10 % 10 + '0';
     dst[0] = n / 10 / 10 + '0';
     DrawSync(0);
-    Screenshot_Save(name, 0, y << 8, 320, 240, (u8 *)g_ScreenshotBuffer);
+    Screenshot_Save(name, 0, y << 8, 320, 240, g_ScreenshotBuffer);
     g_ScreenshotCount++;
     return 0;
 }

@@ -9,7 +9,7 @@ void Figure_InitRider(u8 *r, s32 i, s32 alt) {
     u8 *part;
     s32 n;
 
-    Figure_Init(o, (s32)(r + RIDER_BOARD_COORD), i == 0 ? 2 : 3, alt);
+    Figure_Init(o, r + RIDER_BOARD_COORD, i == 0 ? 2 : 3, alt);
     for (n = 0; n < 32; n++) {
         part = (u8 *)o->items + n * 0x18;
         if (*(s32 *)(part + 8) != 0) {

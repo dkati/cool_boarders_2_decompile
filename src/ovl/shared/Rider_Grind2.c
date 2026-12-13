@@ -9,7 +9,7 @@
 #else
 #define WALK_REC Rider_CrossLines2
 #endif
-extern s32 g_CoursePieces;
+extern u8 *g_CoursePieces;
 extern s32 Rail_FindPart();
 extern s32 Rider_MoveOnGround2();
 extern s32 Ground_Find();
@@ -228,7 +228,7 @@ off:
 done:
     *(u16 *)(r + RIDER_LAST_HIT) = *(u16 *)(r + RIDER_HIT);
     *(u16 *)(r + 0x3C) = *(u16 *)(a + 0x14);
-    *(u8 **)r = (u8 *)(g_CoursePieces + *(s16 *)(a + 0x14) * 0x38);
+    *(u8 **)r = (g_CoursePieces + *(s16 *)(a + 0x14) * 0x38);
     *(u16 *)(r + 0x14) = *(u16 *)(*(u8 **)r + 0xC);
     *(u16 *)(r + 0x16) = *(u16 *)(*(u8 **)r + 0xE);
     *(u16 *)(r + 0x18) = *(u16 *)(*(u8 **)r + 0x10);

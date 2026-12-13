@@ -53,9 +53,9 @@ static void _area(RECT *r, s32 x, s32 y, s32 w, s32 h) {
    to do with the ghost (2: forget it). Returns the next part of the game */
 s16 ovl_main_sel_entry(GameState *state) {
     ShGsOT ot[2];
-    u32 *boarders = (u32 *)state->unk8;
-    u32 *courses = (u32 *)state->unkC[0];
-    u32 *ghost = (u32 *)state->unk4;
+    u32 *boarders = FROM32(u32 *, state->unk8);
+    u32 *courses = FROM32(u32 *, state->unkC[0]);
+    u32 *ghost = FROM32(u32 *, state->unk4);
     s16 keep = state->unkC[1];
     s16 ask = 0;   /* the question on the screen; 2: ending without a race */
     s32 item = 0, last = 0;

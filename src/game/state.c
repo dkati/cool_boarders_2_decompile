@@ -261,7 +261,7 @@ s32 State_SetUpRace(GameState *state, s32 arg1) {
             state->unk4 = 0x4000;
             state->mode = 7;
             state->unkC[8] = arg1;
-            v = GhostRun_UseSetup(0x801F1E00 - state->unk4);
+            v = GhostRun_UseSetup(FROM32(void *, 0x801F1E00 - state->unk4));
             switch (arg1) {
                 case 1:
                     g->sel[0] = g->sel[1];

@@ -50,12 +50,12 @@ extern void Walls_Init(void);
 #ifdef OVL_FREE
 extern s32 File_Load();
 extern s32 Heap_Free(void *ptr);
-extern s32 g_DemoFile;             /* the file of the demo */
+extern char *g_DemoFile;             /* the file of the demo */
 extern ShBlock3BF4 *g_GhostRun;  /* the saved run to race against */
 #endif
 #ifdef OVL_TM
 extern void Park_Start();
-extern s32 g_CoursePictures;
+extern u32 *g_CoursePictures;
 #endif
 #include "ovl/shared/race_calls.inc"
 

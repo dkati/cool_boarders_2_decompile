@@ -1,4 +1,4 @@
-extern s32 g_CoursePieces;
+extern u8 *g_CoursePieces;
 extern u8 *g_Riders[RIDERS];
 extern s32 Course_Progress();
 
@@ -30,7 +30,7 @@ void Race_SetPlaces(void) {
                 }
             } else if (tri[i] == tri[j]) {
                 n = tri[i];
-                c0 = (u8 *)(g_CoursePieces + n * 0x38);
+                c0 = g_CoursePieces + n * 0x38;
                 nb = (s16 *)(c0 + 0xC);
                 for (k = 0; k < 3; k++) {
                     if (n < nb[k]) {
@@ -39,7 +39,7 @@ void Race_SetPlaces(void) {
                 }
                 ri = g_Riders[i];
                 rj = g_Riders[j];
-                c1 = (u8 *)(g_CoursePieces + n * 0x38);
+                c1 = g_CoursePieces + n * 0x38;
                 a = ratan2(*(s32 *)(rj + 0x84) - *(s32 *)(ri + 0x84), *(s32 *)(rj + 0x8C) - *(s32 *)(ri + 0x8C));
                 a -= ratan2(*(s32 *)(c1 + 0) - *(s32 *)(c0 + 0), *(s32 *)(c1 + 8) - *(s32 *)(c0 + 8));
                 a = (a << 20) >> 20;

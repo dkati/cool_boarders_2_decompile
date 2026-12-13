@@ -22,7 +22,7 @@ extern void *CourseRecords_Draw();
 #ifdef NON_MATCHING
 /* A menu screen with its own draw loop (CourseRecords_Draw draws it and
    moves st[2] negative when done); returns the chosen item */
-s32 CourseRecords_Run(s32 open, s32 item, s32 a2, s32 a3) {
+s32 CourseRecords_Run(s32 open, s32 item, s32 a2, void *news) {
     S_80089504_DB db[2];
     u_long ot0[3];
     u_long ot1[3];
@@ -47,7 +47,7 @@ s32 CourseRecords_Run(s32 open, s32 item, s32 a2, s32 a3) {
     st[3] = a2;
     st[0] = item;
     st[1] = item;
-    st[6] = a3;
+    st[6] = TO32(news);
     st[5] = 0;
     while (st[2] >= 0) {
         prev = cur;

@@ -39,7 +39,7 @@ void Figure_Play(u8 *o, s32 anim, s32 mode, s32 to) {
                     end = n;
                 }
                 while (i < end) {
-                    k = Anim_PlayFrame(i + first, k, o, *(s32 *)(o + 0x1B0), *(s32 *)(o + 0xC), 2);
+                    k = Anim_PlayFrame(i + first, k, o, *(s32 **)(o + 0x1B0), *(void **)(o + 0xC), 2);
                     i++;
                 }
             }
@@ -47,7 +47,7 @@ void Figure_Play(u8 *o, s32 anim, s32 mode, s32 to) {
         } else if (mode == 3) {
             i--;
             if (i >= 0 && i < n) {
-                Anim_PlayFrameBack(i + first, keys[i], o, *(s32 *)(o + 0x1B0), *(s32 *)(o + 0xC), 2);
+                Anim_PlayFrameBack(i + first, keys[i], o, *(s32 **)(o + 0x1B0), *(void **)(o + 0xC), 2);
             }
             busy = i >= 2 && i < n ? -1 : -2;
         }

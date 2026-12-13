@@ -1,4 +1,4 @@
-extern s32 g_CoursePieces;
+extern u8 *g_CoursePieces;
 
 #ifdef NON_MATCHING
 /* Height of the plane through corner c with normal nx, ny, nz at (x, z) */

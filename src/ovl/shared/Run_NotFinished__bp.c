@@ -11,14 +11,18 @@ extern s32 RetiredMenu_Run();
 #ifdef NON_MATCHING
 /* The run was not finished: show the menu; 1 = again, 2 = the first
    choice, 0 = leave */
+#ifdef OVL_TM
+s32 Run_NotFinished(s32 time) {
+#else
 s32 Run_NotFinished(u8 *r) {
+#endif
     s32 v;
 
 #if defined(OVL_TM)
     s32 a = Park_GetGrade();
     s32 b = Park_GetMade();
 
-    v = Park_Finish(a, b, Park_GetMissed(), r);
+    v = Park_Finish(a, b, Park_GetMissed(), time);
     return v == 2 ? 1 : v == 0 ? 2 : 0;
 #else
 #if defined(OVL_BP)

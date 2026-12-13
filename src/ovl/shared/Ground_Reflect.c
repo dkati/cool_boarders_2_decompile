@@ -1,4 +1,4 @@
-extern s32 g_CoursePieces;
+extern u8 *g_CoursePieces;
 extern void Ground_NearestPoint();
 
 #ifdef NON_MATCHING

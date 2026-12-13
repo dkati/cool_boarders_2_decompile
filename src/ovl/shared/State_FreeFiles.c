@@ -7,7 +7,7 @@ void State_FreeFiles(u32 *h) {
         if (g_SetupBlock.mode >= 0) {
             for (i = 2; i < 16; i++) {
                 if (h[i] != 0 && h[i] < h[1]) {
-                    Heap_Free((void *)h[i]);
+                    Heap_Free(FROM32(void *, h[i]));
                 }
             }
         }

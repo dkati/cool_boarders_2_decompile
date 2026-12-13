@@ -2,7 +2,7 @@ typedef struct {
     u8 pad0[0x1C];
     s32 unk1C;
     u8 pad20[0x28];
-    s32 unk48;
+    s32 unk48; /* the coordinate system it hangs on (4-byte pointer) */
 } S8006009C_C;
 typedef struct {
     s32 x, y, z;
@@ -24,11 +24,11 @@ typedef struct {
     u16 unk1284;
 } S8006009C_B;
 
-void Figure_PlaceAt(S8006009C_A *a, S8006009C_B *b, s32 arg2) {
+void Figure_PlaceAt(S8006009C_A *a, S8006009C_B *b, void *coord) {
     a->pos = b->pos;
     a->unkC = b->unk7C;
     a->unk4EC = b->unk1284;
     a->unk4F0 = b->unk1280;
     a->unk4F0->unk1C = a->unk4EC;
-    a->unk4F0->unk48 = arg2;
+    a->unk4F0->unk48 = TO32(coord);
 }

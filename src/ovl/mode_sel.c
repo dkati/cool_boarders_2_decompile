@@ -182,16 +182,16 @@ s16 ovl_mode_sel_entry(GameState *state) {
     s32 all, more, i, r;
     void *image;
 
-    Sound_LoadFromMemory(state->unkC[3], 2, state->unkC[4], 3);
-    Heap_Free((void *)state->unkC[3]);
-    Heap_Free((void *)state->unkC[4]);
+    Sound_LoadFromMemory(FROM32(void *, state->unkC[3]), 2, FROM32(void *, state->unkC[4]), 3);
+    Heap_Free(FROM32(void *, state->unkC[3]));
+    Heap_Free(FROM32(void *, state->unkC[4]));
 #ifdef PORT
     if (!port_skip_intro()) /* cb2.ini */
 #endif
     Movie_PlayNumber(0); /* the opening movie */
     SetDispMask(0);
     Menu_Init(ot);
-    MainMenu_LoadPictures((u32 *)state->unk8);
+    MainMenu_LoadPictures(FROM32(u32 *, state->unk8));
     g_Setup->stages = 9;
     image = LoadScreen_ShowRandom();
     _set_saved();
@@ -215,7 +215,7 @@ s16 ovl_mode_sel_entry(GameState *state) {
         Sound_PlayPhraseOn(0x20000, 0);
         g_LinkMyTitleState = 0;
         g_LinkOtherTitleState = 0;
-        Image_Load((u16 *)state->unkC[0]);
+        Image_Load(FROM32(u16 *, state->unkC[0]));
         area.x = 0;
         area.y = 0;
         area.w = 0x140;
@@ -231,13 +231,13 @@ s16 ovl_mode_sel_entry(GameState *state) {
             if (_linked()) {
                 if (!link_picture) {
                     link_picture = 1;
-                    Image_Load((u16 *)state->unkC[1]);
+                    Image_Load(FROM32(u16 *, state->unkC[1]));
                     DrawSync(0);
                     VsCounts_Clear();
                 }
             } else if (link_picture) {
                 link_picture = 0;
-                Image_Load((u16 *)state->unkC[0]);
+                Image_Load(FROM32(u16 *, state->unkC[0]));
                 DrawSync(0);
             }
             g_NextPrim = Title_DrawPressButton(ot, Title_DrawBackground(ot, g_NextPrim));
@@ -335,9 +335,9 @@ s16 ovl_mode_sel_entry(GameState *state) {
         Music_Stop();
     } while (how == 0);
 
-    Heap_Free((void *)state->unk8);
-    Heap_Free((void *)state->unkC[0]);
-    Heap_Free((void *)state->unkC[1]);
+    Heap_Free(FROM32(void *, state->unk8));
+    Heap_Free(FROM32(void *, state->unkC[0]));
+    Heap_Free(FROM32(void *, state->unkC[1]));
     if (how == 3) {
         r = State_GoBoardEditor(state);
     } else if (how == 2) {
@@ -1926,7 +1926,7 @@ extern void *Draw_Sprite();
 extern void *Draw_TexturePage();
 extern void *Draw_Text();
 extern u32 Pad_Read(s32 port, u8 *info);
-void *CourseRecords_DrawTables(u_long *ot, void *p, s32 sel, s32 a3, s32 t, s32 a5, s32 x, s32 y);
+void *CourseRecords_DrawTables(u_long *ot, void *p, s32 sel, s32 a3, s32 t, s32 *news, s32 x, s32 y);
 extern void *CourseRecords_DrawTimes();
 extern void *CourseRecords_DrawTricks();
 extern void *CourseRecords_DrawTotals();
@@ -2053,7 +2053,7 @@ s32 CourseRecords_Browse(s32 closing, s32 course, s32 item, s32 *news) {
     st[0] = st[1] = course;
     st[3] = item;
     st[5] = 0;
-    st[6] = (s32)news;
+    st[6] = TO32(news);
     _records(CourseRecords_DrawBrowse, st, &st[2]);
     return st[2];
 }
@@ -2069,7 +2069,7 @@ void *CourseRecords_DrawBrowse(u_long *ot, void *p, s32 hit, s32 *st, s32 x, s32
     TexCell title = g_CourseRecordsTitle;
     S800896C0_F font = g_SmallFont;
     ModeArrows arrows = g_CourseRecordsArrows;
-    s32 *news = (s32 *)st[6];
+    s32 *news = FROM32(s32 *, st[6]);
     s32 courses = g_Setup->coursesOpen;
     s32 state = st[2];
     s32 course = -1, timer = -1, slide = -1;
@@ -2153,10 +2153,10 @@ void *CourseRecords_DrawBrowse(u_long *ot, void *p, s32 hit, s32 *st, s32 x, s32
         }
         break;
     case 1:
-        p = CourseRecords_DrawTables(ot, p, st[3], st[0], st[4], st[6], x, y);
+        p = CourseRecords_DrawTables(ot, p, st[3], st[0], st[4], FROM32(s32 *, st[6]), x, y);
         break;
     case 2:
-        p = CourseRecords_DrawTables(ot, p, st[3], st[0], 20 - st[4], st[6], x, y);
+        p = CourseRecords_DrawTables(ot, p, st[3], st[0], 20 - st[4], FROM32(s32 *, st[6]), x, y);
         break;
     case 3:
         if (st[5] == 0) {

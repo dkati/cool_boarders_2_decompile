@@ -190,7 +190,7 @@ static void *_cell(u_long *ot, void *p, s32 x, s32 y, const BdCell *c, s32 shade
 #ifdef NON_MATCHING
 /* Returns the next part of the game */
 s32 ovl_bdedit_entry(GameState *state) {
-    Sound_LoadFromMemory(state->unk8, 0x41, 0, -1);
+    Sound_LoadFromMemory(FROM32(void *, state->unk8), 0x41, 0, -1);
     func_8005AC10();
     /* a secret: leave the editor with these buttons held */
     if (g_SaveVersion != 0 && (Pad_Read(0, NULL) & 0x401F) == 0x401F) {

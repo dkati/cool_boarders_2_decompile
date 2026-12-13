@@ -9,7 +9,7 @@
 #else
 #define WALK_REC Rider_CrossLines2
 #endif
-extern s32 g_CoursePieces;
+extern u8 *g_CoursePieces;
 extern s16 g_WallCheckShiftZ2[];
 extern s32 Ground_Height();
 extern void Ground_NearestPoint();
@@ -39,7 +39,7 @@ static s32 Rider_CrossesWall2(u8 *r, u8 *q, u8 *nq, s32 idx, s32 gnd) {
         return 0;
     }
     save = *(s32 *)r;
-    *(s32 *)r = g_CoursePieces + idx * 0x38;
+    *(u8 **)r = g_CoursePieces + idx * 0x38;
     a = *(S8006BCA0_V *)(q + 4);
     a.x += g_WallCheckShiftZ2[-1];
     a.z += g_WallCheckShiftZ2[0];
@@ -209,7 +209,7 @@ s32 Rider_MoveOnGround2(u8 *r, s32 fast) {
 #else
     WALK_REC(r, q + 4, nq + 4);
     if (*(s16 *)(q + 0x14) != *(s16 *)(nq + 0x14)) { /* another triangle */
-        *(s32 *)r = g_CoursePieces + *(s16 *)(nq + 0x14) * 0x38;
+        *(u8 **)r = g_CoursePieces + *(s16 *)(nq + 0x14) * 0x38;
         t = *(u8 **)r;
         *(s16 *)(r + 0x14) = *(s16 *)(t + 0xC);
         *(s16 *)(r + 0x16) = *(s16 *)(t + 0xE);

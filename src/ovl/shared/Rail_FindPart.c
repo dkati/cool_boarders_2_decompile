@@ -7,14 +7,14 @@ extern s32 Rail_PointBeside();
 
 #ifdef NON_MATCHING
 /* Find the segment [e[i].key, e[i+1].key] that holds v and passes the test */
-s32 Rail_FindPart(s32 a0, S8006D400 *e, s32 a2, s32 idx, s32 v) {
+s32 Rail_FindPart(void *unused, S8006D400 *e, s32 *pos, s32 idx, s32 v) {
     s32 r = -1;
     s32 i;
 
     for (i = 0; i < g_RailLengths[idx] - 1; i++) {
         r = 0;
         if (v >= e[i].key && e[i + 1].key >= v) {
-            r = Rail_PointBeside(e[i].d, e[i + 1].d, a2, 0);
+            r = Rail_PointBeside(e[i].d, e[i + 1].d, pos, NULL);
             if (r != 0) {
                 return i;
             }

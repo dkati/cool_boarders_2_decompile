@@ -262,9 +262,9 @@ void Heap_Init(s32 start, s32 end) {
     start &= ~15;
     end &= ~15;
     g_HeapEnd = end;
-    g_HeapLast = (HeapBlock *)start;
-    g_HeapFirst = (HeapBlock *)start;
-    block = (HeapBlock *)start;
+    g_HeapLast = FROM32(HeapBlock *, start);
+    g_HeapFirst = FROM32(HeapBlock *, start);
+    block = FROM32(HeapBlock *, start);
     block->prev = NULL;
     block->next = NULL;
     block->size = end - start - 16;
