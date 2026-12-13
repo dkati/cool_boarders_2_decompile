@@ -101,7 +101,8 @@ Inside WSL, from the repo root (tools need `third_party/m2c` and `third_party/as
 
 ## Project log
 
-Every step taken so far is recorded in [docs/WORKLOG.md](docs/WORKLOG.md).
+What is different from the original game: [DIFF.md](DIFF.md). The steps up to 219 are described in
+[docs/WORKLOG.md](docs/WORKLOG.md); later ones are in the git history.
 
 ## Third-party code
 
