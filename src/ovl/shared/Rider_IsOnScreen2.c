@@ -1,6 +1,9 @@
 /* for: bp hp omt sbc1 tm */
 extern MATRIX g_GsViewMatrix;
 
+#ifdef PORT
+extern int port_side_room(void);
+#endif
 #ifdef NON_MATCHING
 /* Is the point h above the camera's target on screen? -1 if so. */
 s32 Rider_IsOnScreen2(s32 unused, Rider *p, s32 a2, s32 a3) {
@@ -22,6 +25,9 @@ s32 Rider_IsOnScreen2(s32 unused, Rider *p, s32 a2, s32 a3) {
     if (flag >= 0) {
         z = v.vx;
         flag = v.vy;
+#ifdef PORT
+        z = z * 160 / (160 + port_side_room()); /* port/video.c: the picture can be wider */
+#endif
         if ((u32)(z + 0xB3) < 0x167 && (u32)(flag + 0x77) < 0x10D) {
             r = -1;
         }

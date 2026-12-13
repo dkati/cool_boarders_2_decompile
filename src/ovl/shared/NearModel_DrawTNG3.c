@@ -29,7 +29,7 @@ void *NearModel_DrawTNG3(u8 *prim, SVECTOR *verts, SVECTOR *norms, void *pk, s32
         if (kind == 1) {
             if (g_GsHalvings != 0) {
                 d->ndiv = g_GsHalvings;
-                d->w = g_ScreenWidth;
+                d->w = VIEW_WIDTH;
                 d->h = g_ScreenHeight;
                 pk = func_80024A48(prim, verts, norms, pk, 1, shift, ot, d);
                 continue;

@@ -199,6 +199,7 @@ static struct { const char *name; int *value; const char *choices; int in_ini; }
     {"resolution", &opt_resolution, "auto,1,2,3,4,5,6,7,8,9,10,11,12", 0},
     {"smooth_textures", &opt_smooth, YES_NO, 0},
     {"screen_effect", &opt_effect, "none,scanlines,crt", 0},
+    {"widescreen", &opt_wide, YES_NO, 0},
     {"fullscreen", &opt_fullscreen, YES_NO, 0},
     {"skip_loading", &skip_loading, YES_NO, 0},
     {"skip_intro", &skip_intro, YES_NO, 0},

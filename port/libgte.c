@@ -875,6 +875,11 @@ s32 pc_Clip3GTP(u32 v0, u32 v1, u32 v2, u32 uv0, u32 uv1, u32 uv2, u32 rgb0, u32
  * area (DIVPOLYGON3 or 4) starts with the settings and the corners; behind them each level has
  * its new corners (the middles of the sides and, for four corners, the middle of the face) and
  * the pointers to the corners of the face it splits. */
+/* The PS1 leaves out what is beyond the sides of its screen; for the wide picture (video.c) more is
+   needed. Set by platform.c. */
+int port_extra_width;
+s32 port_view_width(s32 w) { return w + port_extra_width; }
+
 enum { DIV_LEVELS = 0, DIV_W = 4, DIV_H = 8, DIV_CLUT = 12, DIV_TPAGE = 14, DIV_RGB = 16, DIV_CODE = 19,
        DIV_LINK = 20, DIV_CORNER = 24,
        DV_UV = 8, DV_RGB = 12, DV_SXY = 16, DV_Z = 20, DV_SIZE = 24 }; /* a corner */
@@ -1164,7 +1169,7 @@ void pc_func_80032908(u32 object, u32 ot, s32 shift, u32 work)
     MEM_SW(GS_SEMI_TRANS, attr >> 30 & 1);
     if (level) {
         MEM_SW(work + DIV_LEVELS, level);
-        MEM_SW(work + DIV_W, MEM_LW(GS_SIZE_X));
+        MEM_SW(work + DIV_W, MEM_LW(GS_SIZE_X) + (u32)port_extra_width);
         MEM_SW(work + DIV_H, MEM_LW(GS_SIZE_Y));
     }
     fog = (attr >> 5 & 1 ? attr >> 3 : MEM_LW(GS_LIGHTS)) & 1 ? FOG : 0;

@@ -18,6 +18,9 @@ extern void GsSwapDispBuff();
 extern void GsSetOffset();
 extern void GsSetClip();
 extern void GsSortClear();
+#ifdef PORT
+extern void port_wide_frame(void); /* port/gpu.c */
+#endif
 
 #ifdef NON_MATCHING
 /* Draw one frame of the race and show the one before */
@@ -40,6 +43,9 @@ void Race_DrawFrame(s32 paused, s32 mode, s32 draw) {
     VSync(g_RefreshesPerFrame);
     ResetGraph(1);
     GsSwapDispBuff();
+#ifdef PORT
+    port_wide_frame();
+#endif
     GsSetOffset(g_ScreenLayout[0], g_ScreenLayout[1]);
     GsSetClip(&g_ScreenLayout[2]);
     if (view == -1) {

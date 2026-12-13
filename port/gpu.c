@@ -555,6 +555,14 @@ void gpu_set_display(int x, int y, int mode)
     g.disp_x = x & 0x3FE;
     g.disp_y = y & 0x1FF;
     g.disp_mode = (u32)mode;
+    video_frame_done();
+}
+
+/* For src/ovl/shared/Race_DrawFrame.c: the frame of a race that comes now is drawn wider than the
+   PS1's screen, if the window is */
+void port_wide_frame(void)
+{
+    video_wide(g.area_y0);
 }
 
 void gpu_fill(int x, int y, int w, int h, u32 rgb)

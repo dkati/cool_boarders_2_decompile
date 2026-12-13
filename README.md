@@ -23,6 +23,7 @@ This repository contains **no game data**. You need your own copy of the game.
 - ✅ Saves in `saves/card1.mcd`, a memory card file that emulators can read
 - ✅ Window of any size, or full screen (F11)
 - ✅ Sharper picture: drawn by the graphics card at the window's resolution; the PS1 look is one key away (F5)
+- ✅ Widescreen in races (F8); menus and movies stay 4:3
 - ✅ Smooth textures (F6), and scanlines or an old television as screen effects (F7)
 - ✅ All single-player game code is C
 - ✅ The PS1's graphics, 3D maths, disc, video, controller and sound libraries are replaced with PC code
@@ -39,7 +40,8 @@ This repository contains **no game data**. You need your own copy of the game.
 - ❌ **3.** Built with the latest GCC, with full optimization and all warnings on (done: the 64-bit program, with no
   warnings left in the single-player code; left: playing it, then the two-player mode and the board editor)
 - ❌ **4.** Better graphics with OpenGL or Direct3D: higher resolution, widescreen, texture filtering,
-  shaders; the PS1 look stays as an option (done: all but widescreen)
+  shaders; the PS1 look stays as an option (done;
+  left: playing it)
 - ❌ **5.** 60 fps
 - ❌ **6.** Extra clothes for some riders, without the cheat code
 - ❌ **7.** All NPCs playable
@@ -55,7 +57,7 @@ This repository contains **no game data**. You need your own copy of the game.
 
 Arrows = d-pad, Z = cross, X = circle, A = square, S = triangle, Enter = Start,
 Space = Select, Q/W = L1/R1, 1/2 = L2/R2, Esc = quit.
-F5 = modern or PS1 graphics, F6 = smooth textures, F7 = screen effect, F11 = full screen. If a controller's buttons are mixed up,
+F5 = modern or PS1 graphics, F6 = smooth textures, F7 = screen effect, F8 = widescreen, F11 = full screen. If a controller's buttons are mixed up,
 change their numbers in `controller.txt`.
 
 ### Custom settings (`cb2.ini`)
@@ -71,6 +73,7 @@ with a text editor and restart the game.
 | `resolution` | `auto` / `1` to `12` | `auto` | For `modern`: how many times finer than on a PS1. `auto` follows the window's size |
 | `smooth_textures` | `true` / `false` | `true` | For `modern`: `false` shows the textures' pixels. F6 changes it |
 | `screen_effect` | `none` / `scanlines` / `crt` | `none` | `scanlines`: dark lines as on an old television; `crt`: also its bent glass and coloured dots. F7 changes it |
+| `widescreen` | `true` / `false` | `true` | For `modern`: in a window wider than 4:3 (or full screen), races show more of the course on the left and right, up to 16:9. F8 changes it |
 | `fullscreen` | `true` / `false` | `false` | F11 changes it |
 | `skip_loading` | `true` / `false` | `false` | `true`: no waiting for the disc. `false`: the loading screens stay about as long as on a PS1, so you can read the tricks on them |
 | `skip_intro` | `true` / `false` | `false` | `true`: no snowboard video before the title screen |

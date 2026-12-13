@@ -1,3 +1,4 @@
+#include "ovl/shared/view_width.h"
 extern u8 g_ClipWork[];
 extern s32 g_NearestDrawn;
 extern s32 sd_comb_800A5ED8;
@@ -14,11 +15,11 @@ void NearModel_SetClip(s32 a0, s32 a1) {
     g_NearestDrawn = a0;
     sd_comb_800A5ED8 = a1;
     ReadGeomOffset(&ox, &oy);
-    hw = g_ScreenWidth / 2;
+    hw = VIEW_WIDTH / 2;
     g_ClipLeft = ox - hw;
     g_ClipRight = ox + hw;
     hh = g_ScreenHeight / 2;
     g_ClipTop = oy - hh;
     g_ClipBottom = oy + hh;
-    InitClip(g_ClipWork, g_ScreenWidth, g_ScreenHeight, ReadGeomScreen(), 0, 0x7FFF);
+    InitClip(g_ClipWork, VIEW_WIDTH, g_ScreenHeight, ReadGeomScreen(), 0, 0x7FFF);
 }

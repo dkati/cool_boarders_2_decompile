@@ -27,7 +27,7 @@ extern u16 gpu_vram[512][1024];
 enum { LEFT = -64, WIDE = 64 + 640 + 64, HIGH = 512, MAX_VTX = 3 * 16384, MAX_RUNS = 4096, MAX_SCALE = 12 };
 
 int video_renders;
-int opt_graphics, opt_resolution, opt_smooth = 1, opt_effect, opt_fullscreen;
+int opt_graphics, opt_resolution, opt_smooth = 1, opt_effect, opt_fullscreen, opt_wide = 1;
 
 /* ---- what is waiting to be drawn ------------------------------------------- */
 typedef struct {
@@ -49,6 +49,12 @@ static Run runs[MAX_RUNS];
 static int vtx_count, run_count;
 static int scale, want_scale = 1, win_w, win_h;
 static int shown_w = 320; /* width of the pictures: what is to the right of them in VRAM is textures */
+
+/* The wide picture: while a race draws a frame (wide_now), what reaches the sides of the picture goes
+   on for ROOM pixels on both. A picture stays wide until something else is drawn into it. */
+enum { ROOM = -LEFT };
+static int wide_now;
+static u8 wide_pic[2]; /* upper and lower half of VRAM */
 
 enum { TILE_W = 64, TILE_H = 32, TILE_ROWS = 512 / TILE_H };
 static u16 stale[TILE_ROWS]; /* a bit for each tile of VRAM */
@@ -360,13 +366,57 @@ static Vtx *room(int n, int how, const RECT *area) /* for n corners */
     return v;
 }
 
+void video_wide(int y) /* the frame that is drawn from now on, into the picture at line y, is wide */
+{
+    wide_now = video_renders;
+    wide_pic[y >= HIGH / 2 - 16] = (u8)wide_now;
+}
+
+void video_frame_done(void)
+{
+    wide_now = 0;
+}
+
+static void not_wide(int y0, int y1)
+{
+    if (!wide_now) {
+        if (y0 < HIGH / 2 - 16)
+            wide_pic[0] = 0;
+        if (y1 >= HIGH / 2)
+            wide_pic[1] = 0;
+    }
+}
+
+/* Room on the left and right that is seen, for a picture that is 320 wide */
+int port_side_room(void)
+{
+    int room = opt_wide && video_renders && win_h > 0 ? (240 * win_w / win_h - 320) / 2 : 0;
+    return room < 0 ? 0 : room > ROOM ? ROOM : room;
+}
+
 static void corners(const VideoVtx *v, int n, const VideoPrim *p)
 {
     RECT area = {p->x0, p->y0, p->x1 + 1, p->y1 + 1};
+    VideoVtx wider[6];
     if (area.right > shown_w)
         area.right = shown_w;
     if (area.left >= area.right || area.top >= area.bottom)
         return;
+    not_wide(p->y0, p->y1);
+    if (wide_now && area.left == 0 && area.right == shown_w) {
+        int sides = 0;
+        area.left -= ROOM;
+        area.right += ROOM;
+        for (int i = 0; i < n; i++)
+            sides += v[i].x == 0 || v[i].x == (float)shown_w;
+        if (sides == n && !p->textured) { /* over the whole screen: darkness, background */
+            for (int i = 0; i < n; i++) {
+                wider[i] = v[i];
+                wider[i].x += v[i].x == 0 ? -ROOM : ROOM;
+            }
+            v = wider;
+        }
+    }
     u32 flags = 0, edge[4] = {0, 0, 255, 255}, kind = p->texpage >> 5 & 3;
     float add_u = 0, add_v = 0; /* so that mirrored ones stay above 0 */
     if (p->textured) {
@@ -426,9 +476,14 @@ void video_quad(const VideoVtx *v, const VideoPrim *p)
 
 static void block(int x, int y, int w, int h, u32 rgb, int sx, int sy, int copy)
 {
-    RECT all = {0, 0, shown_w, HIGH};
+    RECT all = {-ROOM, 0, shown_w + ROOM, HIGH};
     if (x >= shown_w || w <= 0 || h <= 0)
         return;
+    not_wide(y, y + h - 1);
+    if (w > shown_w - x)
+        w = shown_w - x;
+    if (wide_now && !copy && x == 0 && w == shown_w)
+        x -= ROOM, w += 2 * ROOM;
     if (copy)
         need(sx, sy, sx + w - 1, sy + h - 1);
     Vtx *o = room(6, ADD, &all);
@@ -469,6 +524,7 @@ void video_copied(int sx, int sy, int x, int y, int w, int h)
 {
     if (!video_renders || x >= shown_w)
         return;
+    not_wide(y, y + h - 1);
     if (sx + w > shown_w || x + w > shown_w || sy + h > HIGH || y + h > HIGH) {
         video_loaded(x, y, w, h);
         return;
@@ -564,7 +620,7 @@ int video_start(void *window, int warp)
 }
 
 /* ---- showing it -------------------------------------------------------------- */
-static int show_x, show_y, show_w, show_h;
+static int show_x, show_y, show_w, show_h, show_room;
 static const u32 *show_pixels;
 
 static void show_job(void)
@@ -578,12 +634,14 @@ static void show_job(void)
         D3D11_BOX b = {0, 0, 0, (UINT)show_w, (UINT)show_h, 1};
         ID3D11DeviceContext_UpdateSubresource(ctx, (ID3D11Resource *)plain, 0, &b, show_pixels, (UINT)show_w * 4, 0);
     }
-    /* as large as fits, 4 to 3 */
-    float w = (float)win_w, h = (float)win_h;
-    if (w * 3 > h * 4)
-        w = h * 4 / 3;
+    /* as large as fits: 4 to 3, or wider */
+    float w = (float)win_w, h = (float)win_h, shape = 4.0f / 3 * (float)show_w / (float)(show_w - 2 * show_room);
+    if (w > h * shape * 0.99f && w < h * shape * 1.01f)
+        ; /* no thin black lines */
+    else if (w > h * shape)
+        w = h * shape;
     else
-        h = w * 3 / 4;
+        h = w / shape;
     D3D11_VIEWPORT vp = {(float)(int)(((float)win_w - w) / 2), (float)(int)(((float)win_h - h) / 2), w, h, 0, 1};
     RECT all = {0, 0, win_w, win_h};
     Consts c = {
@@ -620,9 +678,10 @@ void video_show(int x, int y, int w, int h, const u32 *pixels)
             start_over();
     }
     flush();
-    show_x = x;
+    show_room = !pixels && w == 320 && wide_pic[y >= HIGH / 2 - 16] ? port_side_room() : 0;
+    show_x = x - show_room;
     show_y = y;
-    show_w = w;
+    show_w = w + 2 * show_room;
     show_h = h;
     show_pixels = pixels;
     run_job(show_job);

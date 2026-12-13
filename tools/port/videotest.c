@@ -17,6 +17,7 @@ void gpu_set_display(int x, int y, int mode);
 void gpu_fill(int x, int y, int w, int h, u32 rgb);
 void gpu_load(int x, int y, int w, int h, const u16 *p);
 void gpu_display(u32 *out, int *w, int *h);
+void port_wide_frame(void);
 void gpu_present(const u32 *out, int w, int h);
 
 static u32 seed = 1;
@@ -158,6 +159,7 @@ static int compare(int kind, int rounds)
     return (double)wrong / (double)all > 0.005; /* some pixels on the edge between two texels */
 }
 
+static int wide;
 static void scene(void) /* something to look at */
 {
     static u16 t[128 * 64];
@@ -168,6 +170,9 @@ static void scene(void) /* something to look at */
         }
     gpu_load(640, 0, 128, 64, t);
     area(0, 0, 320, 240);
+    gpu_set_display(0, 0, 1);
+    if (wide)
+        port_wide_frame();
     gpu_fill(0, 0, 320, 512, 0x603010);
     u32 sky[] = {0x38E08040, xy(-160, -120), 0xE08040, xy(160, -120), 0xF8E8D0, xy(-160, 20), 0xF8E8D0, xy(160, 20)};
     for (int i = 0; i < 8; i++)
@@ -242,6 +247,24 @@ int main(int argc, char **argv)
         printf("%-14s %.2f ms a frame\n", files[i], (double)(b.QuadPart - a.QuadPart) * 1000 / (double)f.QuadPart / 20);
     }
     (void)scale;
+    /* a wide window: the hill and the sky go on at the sides, a 4:3 picture does not */
+    opt_graphics = GRAPHICS_MODERN;
+    opt_effect = EFFECT_NONE;
+    opt_resolution = 0;
+    video_resize(1280, 720);
+    for (wide = 1; wide >= 0; wide--) {
+        scene();
+        gpu_gp0(0x20303090);
+        gpu_gp0(xy(-220, 118));
+        gpu_gp0(xy(220, 118));
+        gpu_gp0(xy(0, 90));
+        gpu_gp0(0x62000000); /* darkness over the whole screen */
+        gpu_gp0(xy(-160, 60));
+        gpu_gp0(xy(320, 60));
+        gpu_present(plain, w, h);
+        video_read_window(out);
+        bmp(wide ? "build/videotest/wide.bmp" : "build/videotest/not_wide.bmp", out, 1280, 720, 0);
+    }
     printf("%d kinds, %d different\n", KINDS, bad);
     return bad != 0;
 }

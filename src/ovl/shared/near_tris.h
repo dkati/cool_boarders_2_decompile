@@ -37,6 +37,7 @@ typedef struct {
 
 extern s32 g_GsHalvings;             /* how many times to halve near triangles */
 extern s32 g_ScreenWidth, g_ScreenHeight;
+#include "ovl/shared/view_width.h"
 extern s32 g_NearestDrawn;       /* nearer than this is not drawn */
 extern s16 NearModel_ClipCode(s16 x, s16 y);
 extern s32 NearModel_IsSmall(DVECTOR *a, DVECTOR *b, DVECTOR *c);
@@ -101,7 +102,7 @@ static s32 near_left(NearV **e, s32 n) {
 /* Fill in the head of the work area for prim's triangle */
 static void near_div(NearDiv *d, u8 *prim, u32 rgb, u32 *ot) {
     d->ndiv = g_GsHalvings;
-    d->w = g_ScreenWidth;
+    d->w = VIEW_WIDTH;
     d->h = g_ScreenHeight;
     d->clut = ((u16 *)prim)[3];
     d->tpage = ((u16 *)prim)[5];

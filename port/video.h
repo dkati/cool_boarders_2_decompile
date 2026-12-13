@@ -19,7 +19,7 @@ typedef struct {                /* how a primitive is drawn */
 extern int video_renders; /* the primitives are wanted */
 
 /* cb2.ini (see README) */
-extern int opt_graphics, opt_resolution, opt_smooth, opt_effect, opt_fullscreen;
+extern int opt_graphics, opt_resolution, opt_smooth, opt_effect, opt_fullscreen, opt_wide;
 enum { GRAPHICS_MODERN, GRAPHICS_PS1 };
 enum { EFFECT_NONE, EFFECT_SCANLINES, EFFECT_CRT };
 
@@ -33,6 +33,10 @@ void video_fill(int x, int y, int w, int h, u32 rgb);
 void video_touch(int x, int y, int w, int h);           /* this part of VRAM has changed */
 void video_loaded(int x, int y, int w, int h);          /* a picture came from the game into VRAM */
 void video_copied(int sx, int sy, int x, int y, int w, int h);
+
+void video_wide(int y);
+void video_frame_done(void);
+int port_side_room(void);
 
 /* Show the w x h picture at x, y of VRAM; pixels: show these instead */
 void video_show(int x, int y, int w, int h, const u32 *pixels);

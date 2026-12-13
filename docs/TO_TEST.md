@@ -71,3 +71,11 @@ wrong: is it wrong there too?
 - [ ] In a race: snow, shadows, spray, see-through things, the sky, gaps between pieces of the course
 - [ ] Places where a piece of the screen is copied: the pause, the mode menus' pictures
 - [ ] Speed: 60 pictures a second as before
+
+Widescreen (full screen or a wide window, F8 turns it on and off):
+
+- [ ] In a race the course, sky and snow go on to the left and right edges, without holes or flicker, also close to the camera
+- [ ] The screen gets dark over its whole width (pause, the end of a race)
+- [ ] Nothing is seen at the sides that should be hidden: pictures and texts waiting to slide in
+- [ ] From a race to a menu or a loading screen and back: the sides are black there, with nothing left over from the race
+- [ ] The arrows towards the other riders
