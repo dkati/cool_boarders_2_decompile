@@ -22,7 +22,6 @@ static struct {
     int hrange0, hrange1, vrange0, vrange1;
     u32 disp_mode;
     int disp_enabled;
-    int dma_dir;
     /* command assembly */
     u32 cmd[16];
     int cmd_len, cmd_need;
@@ -475,86 +474,13 @@ void gpu_gp0(u32 w)
     }
 }
 
-u32 gpu_read(void)
-{
-    if (g.xfer == 2) {
-        u32 v = 0;
-        for (int h = 0; h < 2 && g.xfer_i < g.xfer_n; h++, g.xfer_i++) {
-            int x = g.xfer_x + g.xfer_i % g.xfer_w, y = g.xfer_y + g.xfer_i / g.xfer_w;
-            v |= (u32)gpu_vram[y & 511][x & 1023] << (h * 16);
-        }
-        if (g.xfer_i >= g.xfer_n)
-            g.xfer = 0;
-        return v;
-    }
-    return g.gpuread;
-}
-
-/* ---- GP1 ---------------------------------------------------------------- */
-void gpu_gp1(u32 w)
-{
-    u32 op = (w >> 24) & 0x3F;
-    switch (op) {
-    case 0x00: /* reset */
-        memset(&g, 0, sizeof g);
-        g.area_x1 = 1023;
-        g.area_y1 = 511;
-        g.disp_mode = 1; /* 320 wide */
-        break;
-    case 0x01: /* reset command buffer */
-        g.cmd_len = 0;
-        g.polyline = 0;
-        g.xfer = 0;
-        break;
-    case 0x03:
-        g.disp_enabled = !(w & 1);
-        break;
-    case 0x04:
-        g.dma_dir = w & 3;
-        break;
-    case 0x05:
-        g.disp_x = w & 0x3FE;
-        g.disp_y = (w >> 10) & 0x1FF;
-        break;
-    case 0x06:
-        g.hrange0 = w & 0xFFF;
-        g.hrange1 = (w >> 12) & 0xFFF;
-        break;
-    case 0x07:
-        g.vrange0 = w & 0x3FF;
-        g.vrange1 = (w >> 10) & 0x3FF;
-        break;
-    case 0x08:
-        g.disp_mode = w & 0xFF;
-        break;
-    case 0x10: /* GPU info */
-        switch (w & 7) {
-        case 2:
-            g.gpuread = (u32)(g.tw_mask_x | g.tw_mask_y << 5 | g.tw_off_x << 10 | g.tw_off_y << 15);
-            break;
-        case 3:
-            g.gpuread = (u32)(g.area_x0 | g.area_y0 << 10);
-            break;
-        case 4:
-            g.gpuread = (u32)(g.area_x1 | g.area_y1 << 10);
-            break;
-        case 5:
-            g.gpuread = (u32)((g.off_x & 0x7FF) | (g.off_y & 0x7FF) << 11);
-            break;
-        case 7:
-            g.gpuread = 2; /* GPU version */
-            break;
-        }
-        break;
-    default:
-        break;
-    }
-}
-
 /* ---- direct calls for libgpu.c -------------------------------------------- */
 void gpu_reset(void)
 {
-    gpu_gp1(0);
+    memset(&g, 0, sizeof g);
+    g.area_x1 = 1023;
+    g.area_y1 = 511;
+    g.disp_mode = 1; /* 320 wide */
 }
 
 void gpu_show(int on)
@@ -593,23 +519,6 @@ void gpu_store(int x, int y, int w, int h, u16 *p)
     for (int j = 0; j < h; j++)
         for (int i = 0; i < w; i++)
             *p++ = gpu_vram[(y + j) & 511][(x + i) & 1023];
-}
-
-u32 gpu_status(void)
-{
-    static u32 odd;
-    odd ^= 0x80000000u;
-    u32 s = (g.texpage & 0x7FF) | ((u32)g.set_mask << 11) | ((u32)g.check_mask << 12);
-    s |= 0x1C000000u; /* ready for command, VRAM->CPU, DMA */
-    s |= ((g.disp_mode & 3) << 17) | (((g.disp_mode >> 6) & 1) << 16) | (((g.disp_mode >> 2) & 1) << 19);
-    s |= ((g.disp_mode >> 3) & 1) << 20;  /* PAL */
-    s |= ((g.disp_mode >> 4) & 1) << 21;  /* 24-bit */
-    s |= ((g.disp_mode >> 5) & 1) << 22;  /* interlace */
-    s |= (u32)(!g.disp_enabled) << 23;
-    s |= (u32)g.dma_dir << 29;
-    if (g.dma_dir == 2 || g.dma_dir == 1)
-        s |= 1u << 25;
-    return s | odd;
 }
 
 /* the picture as 32-bit pixels for the window; returns width and height */

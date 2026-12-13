@@ -1,5 +1,4 @@
-/* PC runtime: RAM, hardware register stubs, BIOS calls, function lookup, and
- * main(), which loads the game's executable from disc/ and starts it. */
+/* PC runtime: RAM, function lookup, and main(), which loads the game's executable from disc/ and starts it. */
 #include "runtime.h"
 #include <stdarg.h>
 #include <stdio.h>
@@ -164,25 +163,18 @@ void rt_fatal(CPU *c, const char *fmt, ...)
     exit(1);
 }
 
-/* hardware registers: see hw.c */
-
-/* ---- CPU system instructions ---------------------------------------------- */
-void rt_syscall(CPU *c, u32 pc)
+/* addresses outside the PS1's memory: its hardware, which the PC does not have */
+u32 rt_io_read(u32 phys, int size)
 {
-    (void)pc;
-    extern int rt_crit;
-    switch (c->r[4]) {
-    case 1: /* EnterCriticalSection */
-        c->r[2] = !rt_crit;
-        rt_crit = 1;
-        break;
-    case 2: /* ExitCriticalSection */
-        rt_crit = 0;
-        break;
-    default:
-        if (rt_verbose)
-            fprintf(stderr, "syscall %u\n", c->r[4]);
-    }
+    if (rt_verbose)
+        fprintf(stderr, "read of %d bytes at %08X\n", size, phys);
+    return 0;
+}
+
+void rt_io_write(u32 phys, u32 value, int size)
+{
+    if (rt_verbose)
+        fprintf(stderr, "write of %d bytes at %08X: %08X\n", size, phys, value);
 }
 
 void rt_break(CPU *c, u32 pc, u32 code)
@@ -190,44 +182,15 @@ void rt_break(CPU *c, u32 pc, u32 code)
     rt_fatal(c, "break 0x%X at %08X", code, pc);
 }
 
-void rt_bad_insn(CPU *c, u32 pc, u32 word)
-{
-    rt_fatal(c, "unknown instruction %08X at %08X", word, pc);
-}
-
-u32 rt_cop0_read(CPU *c, int reg)
-{
-    return c->cop0[reg];
-}
-
-void rt_cop0_write(CPU *c, int reg, u32 v)
-{
-    c->cop0[reg] = v;
-}
-
-void rt_rfe(CPU *c)
-{
-    u32 sr = c->cop0[12];
-    c->cop0[12] = (sr & ~0xFu) | ((sr >> 2) & 0xF);
-}
-
 void rt_fell_off(CPU *c, u32 addr)
 {
     rt_fatal(c, "ran off the end of a function into %08X", addr);
 }
 
-/* ---- BIOS (calls through 0xA0 / 0xB0 / 0xC0 with the function number in t1) */
-void bios_call(CPU *c, u32 table, u32 fn);
-
 u32 rt_enter_c(void *fn, const u32 *args);
 
 void rt_call(CPU *c, u32 addr)
 {
-    if (addr == 0xA0 || addr == 0xB0 || addr == 0xC0 || addr == 0x800000A0 ||
-        addr == 0x800000B0 || addr == 0x800000C0) {
-        bios_call(c, addr & 0xFF, c->r[9]);
-        return;
-    }
     if (HOST_ADDR(addr)) {
         /* a hand-decompiled C function (passed around as a callback): call it
            with the argument registers and the stack arguments */
@@ -369,14 +332,11 @@ u32 rt_c_to_pc(void *fn, u32 addr, const u32 *args) { return leave_c(fn, addr, a
 extern u8 disc_exe[]; /* disc.c: the game's program, from the disc image */
 int disc_start(const char *dropped);
 
-static void load_exe(u32 *pc, u32 *gp, u32 *sp)
+static void load_exe(void)
 {
     u32 t_addr, t_size;
-    memcpy(pc, disc_exe + 0x10, 4);
-    memcpy(gp, disc_exe + 0x14, 4);
     memcpy(&t_addr, disc_exe + 0x18, 4);
     memcpy(&t_size, disc_exe + 0x1C, 4);
-    memcpy(sp, disc_exe + 0x30, 4);
     memcpy(rt_ram + (t_addr & (RAM_SIZE - 1)), disc_exe + 0x800, t_size);
 }
 
@@ -484,27 +444,32 @@ int main(int argc, char **argv)
     return main_result;
 }
 
+/* the game's variables without a starting value, the place its code uses to reach small variables,
+ * and the end of its memory */
+enum { BSS_START = 0x50278, BSS_END = 0x5AB68 };
+#define GLOBALS 0x80050274u
+#define STACK_TOP 0x80200000u
+void ovr_main(CPU *c); /* main() of src/game.c */
+
 static int game_main(void)
 {
     static CPU cpu;
     CPU *c = &cpu;
     rt_cpu = c;
-    u32 pc, gp, sp;
     if (getenv("CB2_WATCH"))
         rt_watch = (u32)strtoul(getenv("CB2_WATCH"), NULL, 16) & 0x1FFFFC;
     if (getenv("CB2_VERBOSE"))
         rt_verbose = atoi(getenv("CB2_VERBOSE"));
 
-    load_exe(&pc, &gp, &sp);
+    load_exe();
     void plat_init(void);
     plat_init();
-    c->r[28] = gp;
-    c->r[29] = sp ? sp : 0x801FFFF0;
-    c->r[30] = c->r[29];
-    c->r[31] = 0;
-    fprintf(stderr, "entry %08X (%s)\n", pc, rt_func_name(pc));
-    rt_call(c, pc);
-    fprintf(stderr, "game returned from its entry point\n");
+    /* what the PS1's start-up code does */
+    memset(rt_ram + BSS_START, 0, BSS_END - BSS_START);
+    c->r[28] = GLOBALS;
+    c->r[29] = c->r[30] = STACK_TOP;
+    ovr_main(c);
+    fprintf(stderr, "game returned from main\n");
     rt_dump_trace();
     return 0;
 }

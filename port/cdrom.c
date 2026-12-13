@@ -5,7 +5,6 @@
 #include <stdlib.h>
 #include <ctype.h>
 
-extern CPU *rt_cpu;
 u32 rt_call_guest2(CPU *c, u32 addr, u32 a0, u32 a1);
 extern int rt_verbose;
 
@@ -23,7 +22,7 @@ static u8 sector[RAW];  /* last sector read */
 static u32 sector_pos;  /* read position in it (CdGetSector continues) */
 static u32 cd_mode;     /* CdlSetmode value */
 static int reading;     /* CdlReadN/ReadS in progress */
-static u32 ready_cb, sync_cb, read_cb;
+static u32 ready_cb, sync_cb;
 static u32 read_left, read_dst; /* CdRead in progress */
 static u64 seek_done;   /* when the drive has found the place */
 static u64 next_report; /* music: the drive tells the game where it is */
@@ -308,8 +307,6 @@ s32 pc_CdRead(u32 sectors, u32 buf, u32 how)
         read_left--;
     }
     loc_lba = cur_lba;
-    if (read_cb)
-        rt_call_guest2(rt_cpu, read_cb, 2 /* CdlComplete */, CD_RESULT_ADDR);
     return 1;
 }
 
@@ -319,13 +316,6 @@ s32 pc_CdReadSync(s32 mode, u32 result)
     if (result)
         MEM_SB(result, 0x02);
     return 0;
-}
-
-u32 pc_CdReadCallback(u32 func)
-{
-    u32 old = read_cb;
-    read_cb = func;
-    return old;
 }
 
 u32 pc_CdReadyCallback(u32 func)
@@ -340,12 +330,6 @@ u32 pc_CdSyncCallback(u32 func)
     u32 old = sync_cb;
     sync_cb = func;
     return old;
-}
-
-/* CdDataCallback(func): like libcd, the function runs when a CD DMA finishes */
-u32 pc_CdDataCallback(u32 func)
-{
-    return pc_DMACallback(3, func);
 }
 
 /* int CdGetSector(void *madr, int size_in_words): copy from the current sector */
@@ -366,19 +350,6 @@ s32 pc_CdSync(s32 mode, u32 result)
     return 2; /* CdlComplete */
 }
 
-static int in_ready_cb; /* a sector was just handed over */
-
-s32 pc_CdReady(s32 mode, u32 result)
-{
-    if (in_ready_cb) {
-        if (result)
-            MEM_SB(result, 0x22); /* motor on, reading */
-        return 1; /* CdlDataReady */
-    } else {
-        return 0; /* CdlNoIntr */
-    }
-}
-
 void pc_CdFlush(void)
 {
 }
@@ -387,11 +358,6 @@ s32 pc_CdMix(u32 volumes) /* left to left, left to right, right to right, right 
 {
     sound_cd_volume(MEM_LB(volumes), MEM_LB(volumes + 2));
     return 1;
-}
-
-s32 pc_CdStatus(void)
-{
-    return 0x02;
 }
 
 /* The "sector ready" interrupt (hw.c calls this when the next sector is due):
@@ -499,9 +465,7 @@ void cd_sector_irq(CPU *c)
             continue;
         MEM_SB(CD_RESULT_ADDR, 0x22); /* status: motor on, reading */
         if (ready_cb) {
-            in_ready_cb = 1;
             rt_call_guest2(c, ready_cb, 1 /* CdlDataReady */, CD_RESULT_ADDR);
-            in_ready_cb = 0;
             if (rt_verbose > 2) {
                 u32 slot = MEM_LW(0x800570C0);
                 fprintf(stderr, "sector %u mode %02X pos %u: slot %08X:", cur_lba - 1, cd_mode,

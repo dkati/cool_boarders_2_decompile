@@ -63,7 +63,6 @@ static void pad_update(void)
 
 /* ---- vertical blank ------------------------------------------------------- */
 static u32 vsync_count;
-static u32 vsync_callback;
 void cd_frame(void);    /* cdrom.c: is the game loading? */
 void sound_frame(void); /* sound.c */
 void plat_frame(void);  /* platform.c: show the picture, handle the window */
@@ -78,8 +77,6 @@ void vblank_irq(CPU *c)
     cd_frame();
     sound_frame();
     plat_frame();
-    if (vsync_callback)
-        rt_call_guest(c, vsync_callback, 0);
 }
 
 /* VSync(mode): 0 = wait for the next vblank, n > 1 = wait n vblanks,
@@ -102,12 +99,6 @@ s32 pc_VSync(s32 mode)
     int n = mode == 0 ? 1 : mode;
     for (int i = 0; i < n; i++)
         rt_wait_vblank();
-    return 0;
-}
-
-u32 pc_VSyncCallback(u32 func)
-{
-    vsync_callback = func;
     return 0;
 }
 

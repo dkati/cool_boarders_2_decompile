@@ -18,19 +18,17 @@ G=build/port/game
 mkdir -p build/recomp build/port/obj $G
 
 # 0. the hand-decompiled C (src/game.c, src/ovl/*.c) replaces the recompiled
-#    versions of its functions (GAME_C=0 builds with recompiled code only, for
-#    comparison). Each C file gets generated glue in $G (see gen_game_glue.py).
+#    versions of its functions. Each C file gets generated glue in $G (see
+#    gen_game_glue.py).
 GAMEFLAGS="-std=gnu89 -O2 -g -DM2CTX -DNON_MATCHING -DPORT -Wno-error=incompatible-pointer-types -fwrapv -fno-strict-aliasing -fno-builtin -Iinclude -Isrc -w"
 # the overlay C files include src/ovl/shared/*.c: a change there rebuilds them
-if [ "${GAME_C:-1}" = 1 ]; then
-    for f in src/ovl/*.c; do
-        o=build/port/obj/ovl_$(basename "${f%.c}").o
-        g=$G/$(basename "${f%.c}")_glue.c
-        for n in $(sed -n 's/^#include "\(ovl\/shared[^"]*\)".*/src\/\1/p' "$f") src/ovl/shared.h; do
-            if [ -f "$o" ] && [ "$n" -nt "$o" ]; then rm -f "$o" "$g"; break; fi
-        done
+for f in src/ovl/*.c; do
+    o=build/port/obj/ovl_$(basename "${f%.c}").o
+    g=$G/$(basename "${f%.c}")_glue.c
+    for n in $(sed -n 's/^#include "\(ovl\/shared[^"]*\)".*/src\/\1/p' "$f") src/ovl/shared.h; do
+        if [ -f "$o" ] && [ "$n" -nt "$o" ]; then rm -f "$o" "$g"; break; fi
     done
-fi
+done
 # the same for src/game.c and its parts
 for n in src/game/*.c; do
     if [ "$n" -nt build/port/obj/game.o ]; then rm -f build/port/obj/game.o $G/game_glue.c; fi
@@ -44,18 +42,16 @@ cp port/native.txt build/recomp/skip.txt.new
 } > build/recomp/native.c.new
 cmp -s build/recomp/native.c.new build/recomp/native.c || cp build/recomp/native.c.new build/recomp/native.c
 rm -f build/recomp/native.c.new
-if [ "${GAME_C:-1}" = 1 ]; then
-    for u in game $OVL_C; do
-        if [ $u = game ]; then src=src/game.c; elf=build/scus_943.58.elf; extra=""
-        else src=src/ovl/$u.c; elf=build/ovl/$u.elf; extra="$u build/scus_943.58.elf"; fi
-        if [ ! -f $G/${u}_glue.c ] || [ $src -nt $G/${u}_glue.c ] || [ $elf -nt $G/${u}_glue.c ] \
-           || [ tools/port/gen_game_glue.py -nt $G/${u}_glue.c ] || [ port/native.txt -nt $G/${u}_glue.c ] || [ include/psyq.h -nt $G/${u}_glue.c ]; then
-            $CC $GAMEFLAGS -c $src -o $G/${u}_pass1.o
-            python tools/port/gen_game_glue.py "$NM" $G/${u}_pass1.o $elf $src $G $extra
-        fi
-        cat $G/${u}_funcs.txt >> build/recomp/skip.txt.new
-    done
-fi
+for u in game $OVL_C; do
+    if [ $u = game ]; then src=src/game.c; elf=build/scus_943.58.elf; extra=""
+    else src=src/ovl/$u.c; elf=build/ovl/$u.elf; extra="$u build/scus_943.58.elf"; fi
+    if [ ! -f $G/${u}_glue.c ] || [ $src -nt $G/${u}_glue.c ] || [ $elf -nt $G/${u}_glue.c ] \
+       || [ tools/port/gen_game_glue.py -nt $G/${u}_glue.c ] || [ port/native.txt -nt $G/${u}_glue.c ] || [ include/psyq.h -nt $G/${u}_glue.c ]; then
+        $CC $GAMEFLAGS -c $src -o $G/${u}_pass1.o
+        python tools/port/gen_game_glue.py "$NM" $G/${u}_pass1.o $elf $src $G $extra
+    fi
+    cat $G/${u}_funcs.txt >> build/recomp/skip.txt.new
+done
 cmp -s build/recomp/skip.txt.new build/recomp/skip.txt || mv build/recomp/skip.txt.new build/recomp/skip.txt
 rm -f build/recomp/skip.txt.new
 
@@ -63,7 +59,7 @@ rm -f build/recomp/skip.txt.new
 if [ ! -f build/recomp/main_table.c ] || [ build/scus_943.58.elf -nt build/recomp/main_table.c ] \
    || [ $R -nt build/recomp/main_table.c ] || [ build/recomp/skip.txt -nt build/recomp/main_table.c ]; then
     rm -f build/recomp/main_[0-9]*.c
-    python $R build/scus_943.58.elf build/recomp/main --skip build/recomp/skip.txt \
+    python $R build/scus_943.58.elf build/recomp/main --no-code --skip build/recomp/skip.txt \
         --ptr-from $(for o in $OVERLAYS; do echo build/ovl/$o.elf; done)
 fi
 ovl_list=""
@@ -71,8 +67,10 @@ for o in $OVERLAYS; do
     if [ ! -f build/recomp/${o}_table.c ] || [ build/ovl/$o.elf -nt build/recomp/${o}_table.c ] \
        || [ $R -nt build/recomp/${o}_table.c ] || [ build/recomp/skip.txt -nt build/recomp/${o}_table.c ]; then
         rm -f build/recomp/${o}_[0-9]*.c
+        # only two-player mode still has recompiled code that is reached
+        case $o in comb|vs) code="" ;; *) code=--no-code ;; esac
         python $R build/ovl/$o.elf build/recomp/$o --section .$o --text-start ${o}_TEXT_START \
-            --text-end ${o}_TEXT_END --prefix ${o}_ --extern build/scus_943.58.elf --overlay $o \
+            --text-end ${o}_TEXT_END --prefix ${o}_ --extern build/scus_943.58.elf --overlay $o $code \
             --skip build/recomp/skip.txt
     fi
     ovl_list="$ovl_list $o"
@@ -92,11 +90,8 @@ cmp -s build/recomp/overlays.c.new build/recomp/overlays.c || mv build/recomp/ov
 mkdir -p build/port/obj
 pids=""
 objs=""
-game_srcs=""
-if [ "${GAME_C:-1}" = 1 ]; then
-    game_srcs="src/game.c $G/game_glue.c"
-    for u in $OVL_C; do game_srcs="$game_srcs src/ovl/$u.c $G/${u}_glue.c"; done
-fi
+game_srcs="src/game.c $G/game_glue.c"
+for u in $OVL_C; do game_srcs="$game_srcs src/ovl/$u.c $G/${u}_glue.c"; done
 for f in build/recomp/*.c port/*.c $game_srcs; do
     case $f in
         src/ovl/*) o=build/port/obj/ovl_$(basename "${f%.c}").o; u=$(basename "${f%.c}") ;;
@@ -119,11 +114,9 @@ for f in build/recomp/*.c port/*.c $game_srcs; do
     fi
 done
 for p in $pids; do wait $p; done
-if [ "${GAME_C:-1}" = 1 ]; then
-    for u in game $OVL_C; do
-        $CC -c $G/${u}_syms.s -o build/port/obj/${u}_syms.o
-        objs="$objs build/port/obj/${u}_syms.o"
-    done
-fi
+for u in game $OVL_C; do
+    $CC -c $G/${u}_syms.s -o build/port/obj/${u}_syms.o
+    objs="$objs build/port/obj/${u}_syms.o"
+done
 $CC $objs -o build/port/cb2.exe $LDFLAGS -lgdi32 -luser32 -lwinmm -lhid -lsetupapi
 echo "built build/port/cb2.exe"

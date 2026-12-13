@@ -27,9 +27,6 @@ s32 pc_rcos(s32 a);
 s32 pc_csqrt(s32 a);
 s32 pc_Lzc(u32 v);
 
-/* hw.c */
-u32 pc_DMACallback(u32 channel, u32 func);
-
 /* libgpu.c */
 typedef struct { s16 x, y, w, h; } RECT;
 typedef struct {

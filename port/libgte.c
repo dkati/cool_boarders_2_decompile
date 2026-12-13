@@ -26,7 +26,6 @@ enum { RGBC = 6, OTZ = 7, IR0 = 8, IR1, IR2, IR3, SXY0 = 12, SXY1, SXY2, SZ3 = 1
 enum { C_ROT = 0, C_TRANS = 5, C_LIGHT = 8, C_BACK = 13, C_COLOR = 16, C_FAR = 21, C_OFX = 24, C_OFY,
        C_H, C_DQA, C_DQB, C_FLAG = 31 };
 
-
 static u32 get(int reg) { return gte_read_data(0, reg); }
 static void put(int reg, u32 v) { gte_write_data(0, reg, v); }
 static u32 getc_(int reg) { return gte_read_ctrl(0, reg); }
@@ -255,7 +254,6 @@ static void mul_matrix(u32 a, u32 b, u32 out) /* out = a * b */
     MEM_SW(M(out, 2, 2), r[2][2]); /* a whole word, as on the PS1 */
 }
 
-u32 pc_MulMatrix0(u32 a, u32 b, u32 out) { mul_matrix(a, b, out); return out; }
 u32 pc_MulMatrix(u32 a, u32 b) { mul_matrix(a, b, a); return a; }
 u32 pc_MulMatrix2(u32 a, u32 b) { mul_matrix(a, b, b); return b; }
 
@@ -446,29 +444,12 @@ s32 pc_ReadGeomScreen(void) { return getc_(C_H); }
 void pc_SetDQA(s32 a) { putc_(C_DQA, a); }
 void pc_SetDQB(s32 b) { putc_(C_DQB, b); }
 
-void pc_ReadSZfifo3(u32 z0, u32 z1, u32 z2)
-{
-    const u32 arg[] = { z0, z1, z2 };
-    for (int i = 0; i < 3; i++)
-        store(arg[i], SZ3 - 2 + i);
-}
-
 /* ---- light --------------------------------------------------------------- */
 void pc_NormalColor(u32 normal, u32 rgb)
 {
     load_v(0, normal);
     cmd(NCS);
     store(rgb, RGB2);
-}
-
-void pc_NormalColorCol3(u32 n0, u32 n1, u32 n2, u32 color, u32 rgb0, u32 rgb1, u32 rgb2)
-{
-    const u32 arg[] = { n0, n1, n2, color, rgb0, rgb1, rgb2 };
-    load_v3(n0, n1, n2);
-    put(RGBC, MEM_LW(color));
-    cmd(NCCT);
-    for (int i = 0; i < 3; i++)
-        store(arg[4 + i], RGB0 + i);
 }
 
 /* ---- points to the screen ------------------------------------------------ */
@@ -510,19 +491,6 @@ s32 pc_RotAverage4(u32 v0, u32 v1, u32 v2, u32 v3, u32 sxy0, u32 sxy1, u32 sxy2,
     const u32 arg[] = { v0, v1, v2, v3, sxy0, sxy1, sxy2, sxy3, p, flag };
     rot_pers4(arg);
     cmd(AVSZ4);
-    return get(OTZ);
-}
-
-s32 pc_RotAverage3(u32 v0, u32 v1, u32 v2, u32 sxy0, u32 sxy1, u32 sxy2, u32 p, u32 flag) /* v0-v2, sxy0-sxy2, p, flag */
-{
-    const u32 arg[] = { v0, v1, v2, sxy0, sxy1, sxy2, p, flag };
-    load_v3(v0, v1, v2);
-    cmd(RTPT);
-    for (int i = 0; i < 3; i++)
-        store(arg[3 + i], SXY0 + i);
-    store(p, IR0);
-    MEM_SW(flag, getc_(C_FLAG));
-    cmd(AVSZ3);
     return get(OTZ);
 }
 
@@ -570,68 +538,6 @@ s32 pc_RotAverageNclip4(u32 v0, u32 v1, u32 v2, u32 v3, u32 sxy0, u32 sxy1, u32 
     store(p, IR0);
     MEM_SW(flag, getc_(C_FLAG) | first);
     cmd(AVSZ4);
-    store(otz, OTZ);
-    return area;
-}
-
-/* v0-v2, normals 0-2, colour, sxy0-sxy2, rgb0-rgb2, otz, flag */
-static s32 nclip_color3(const u32 *arg, u32 light)
-{
-    s32 area;
-    load_v3(arg[0], arg[1], arg[2]);
-    cmd(RTPT);
-    area = nclip(arg[14]);
-    if (area <= 0) {
-        put(0, MEM_LW(arg[3])); /* the PS1 code has already begun to load the normals */
-        return area;
-    }
-    load_v3(arg[3], arg[4], arg[5]);
-    put(RGBC, MEM_LW(arg[6]));
-    cmd(light);
-    for (int i = 0; i < 3; i++)
-        store(arg[7 + i], SXY0 + i);
-    for (int i = 0; i < 3; i++)
-        store(arg[10 + i], RGB0 + i);
-    cmd(AVSZ3);
-    store(arg[13], OTZ);
-    return area;
-}
-
-s32 pc_RotAverageNclipColorCol3(u32 v0, u32 v1, u32 v2, u32 n0, u32 n1, u32 n2, u32 color, u32 sxy0, u32 sxy1, u32 sxy2, u32 rgb0, u32 rgb1, u32 rgb2, u32 otz, u32 flag)
-{
-    const u32 arg[] = { v0, v1, v2, n0, n1, n2, color, sxy0, sxy1, sxy2, rgb0, rgb1, rgb2, otz, flag };
-    return nclip_color3(arg, NCCT);
-}
-s32 pc_RotAverageNclipColorDpq3(u32 v0, u32 v1, u32 v2, u32 n0, u32 n1, u32 n2, u32 color, u32 sxy0, u32 sxy1, u32 sxy2, u32 rgb0, u32 rgb1, u32 rgb2, u32 otz, u32 flag)
-{
-    const u32 arg[] = { v0, v1, v2, n0, n1, n2, color, sxy0, sxy1, sxy2, rgb0, rgb1, rgb2, otz, flag };
-    return nclip_color3(arg, NCDT);
-}
-
-/* the same with fog worked out for each corner */
-s32 pc_RotAverageNclipColorDpq3_1(u32 v0, u32 v1, u32 v2, u32 n0, u32 n1, u32 n2, u32 color, u32 sxy0, u32 sxy1, u32 sxy2, u32 rgb0, u32 rgb1, u32 rgb2, u32 otz, u32 flag)
-{
-    const u32 arg[] = { v0, v1, v2, n0, n1, n2, color, sxy0, sxy1, sxy2, rgb0, rgb1, rgb2, otz, flag };
-    s32 area;
-    u32 fog[3];
-    for (int i = 0; i < 3; i++) {
-        load_v(0, arg[i]);
-        cmd(RTPS);
-        fog[i] = get(IR0);
-    }
-    area = nclip(flag);
-    if (area <= 0)
-        return area;
-    for (int i = 0; i < 3; i++) {
-        load_v(0, arg[3 + i]);
-        if (i == 0)
-            put(RGBC, MEM_LW(color));
-        put(IR0, fog[i]);
-        cmd(NCDS);
-        store(arg[7 + i], SXY0 + i);
-        store(arg[10 + i], RGB2);
-    }
-    cmd(AVSZ3);
     store(otz, OTZ);
     return area;
 }

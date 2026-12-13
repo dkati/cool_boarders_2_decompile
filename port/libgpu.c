@@ -25,7 +25,6 @@ static DRAWENV draw_env;
 static DISPENV disp_env;
 static u8 debug_level, queue_mode = 1;
 
-
 static int clamp(int v, int max)
 {
     return v < 0 ? 0 : v > max ? max : v;
@@ -48,22 +47,6 @@ s32 pc_ResetGraph(s32 mode)
     }
 }
 
-s32 pc_SetGraphDebug(s32 level)
-{
-    u8 old = debug_level;
-    debug_level = (u8)level;
-    return old;
-}
-
-s32 pc_GetGraphDebug(void) { return debug_level; }
-
-s32 pc_SetGraphQueue(s32 mode) /* no queue on the PC */
-{
-    u8 old = queue_mode;
-    queue_mode = (u8)mode;
-    return old;
-}
-
 s32 pc_GetGraphType(void) { return GRAPH_TYPE; }
 
 u32 pc_DrawSyncCallback(void) { return 0; } /* the game only ever clears it */
@@ -72,13 +55,6 @@ s32 pc_DrawSync(void)
 {
     rt_tick(120); /* some time passes in loops that wait */
     return 0;
-}
-
-s32 pc_GetODE(void) /* which field is shown */
-{
-    static u32 odd;
-    rt_tick(120);
-    return odd ^= 1;
 }
 
 /* ---- VRAM ---------------------------------------------------------------- */
@@ -95,8 +71,6 @@ s32 pc_ClearImage(RECT *r, u32 red, u32 green, u32 blue)
     clear(r, (red & 0xFF) | (green & 0xFF) << 8 | (blue & 0xFF) << 16);
     return 0;
 }
-
-s32 pc_ClearImage2(RECT *r, u32 red, u32 green, u32 blue) { return pc_ClearImage(r, red, green, blue); }
 
 s32 pc_LoadImage(RECT *r, const u16 *p)
 {
@@ -220,11 +194,6 @@ void pc_SetDrawOffset(u32 prim, const s16 *o)
     set_prim(prim, cmd_offset(o[0], o[1]), 0);
 }
 
-void pc_SetPriority(u32 prim, s32 check, s32 set)
-{
-    set_prim(prim, 0xE6000000 | (check ? 2 : 0) | (set ? 1 : 0), 0);
-}
-
 void pc_SetDrawMode(u32 prim, s32 dfe, s32 dtd, u32 tpage, const RECT *window)
 {
     set_prim(prim, cmd_mode(dfe, dtd, tpage & 0xFFFF), cmd_window(window));
@@ -270,22 +239,6 @@ DRAWENV *pc_PutDrawEnv(DRAWENV *e)
     return e;
 }
 
-void pc_DrawOTagEnv(u32 ot, DRAWENV *e)
-{
-    build_env(&e->tag, e, 0);
-    e->tag = (e->tag & 0xFF000000) | (ot & 0xFFFFFF);
-    for (u32 i = 0; i < e->tag >> 24; i++)
-        gpu_gp0(e->code[i]);
-    draw_env = *e;
-    draw_list(ot);
-}
-
-DRAWENV *pc_GetDrawEnv(DRAWENV *e)
-{
-    *e = draw_env;
-    return e;
-}
-
 /* ---- the picture on the screen --------------------------------------------- */
 void pc_SetDispMask(s32 on)
 {
@@ -311,12 +264,6 @@ DISPENV *pc_PutDispEnv(DISPENV *e)
     return e;
 }
 
-DISPENV *pc_GetDispEnv(DISPENV *e)
-{
-    *e = disp_env;
-    return e;
-}
-
 /* ---- set-up of environments and primitives -------------------------------- */
 #define VIDEO_MODE 0x8004F3B4u /* 1 = PAL */
 
@@ -326,8 +273,6 @@ s32 pc_SetVideoMode(s32 mode)
     MEM_SW(VIDEO_MODE, mode);
     return old;
 }
-
-s32 pc_GetVideoMode(void) { return MEM_LW(VIDEO_MODE); }
 
 DRAWENV *pc_SetDefDrawEnv(DRAWENV *e, s32 x, s32 y, s32 w, s32 h)
 {

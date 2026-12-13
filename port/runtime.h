@@ -239,12 +239,7 @@ void rt_loop_check(void);
 /* ---- control flow and system ---------------------------------------------- */
 void rt_call(CPU *c, u32 addr);           /* call code at a computed address */
 void rt_fell_off(CPU *c, u32 addr);       /* ran past the end of a function */
-void rt_syscall(CPU *c, u32 pc);
 void rt_break(CPU *c, u32 pc, u32 code);
-void rt_bad_insn(CPU *c, u32 pc, u32 word);
-u32 rt_cop0_read(CPU *c, int reg);
-void rt_cop0_write(CPU *c, int reg, u32 v);
-void rt_rfe(CPU *c);
 
 /* ---- GTE (geometry coprocessor), gte.c ----------------------------------- */
 u32 gte_read_data(CPU *c, int reg);

@@ -42,8 +42,8 @@ Static recompilation, with hand-written C replacing it over time:
    - the library functions listed in `port/native.txt` (`LoadImage`, `DrawOTag`, `CdRead`, `VSync`,
      `strlen`, ...): ordinary C functions that use the pieces above
 3. **Swap-in**: every function in `src/`, including those inside `#ifdef NON_MATCHING`, replaces its
-   recompiled version. All single-player code is C now; the recompiler still covers two-player mode
-   and what only debugging uses.
+   recompiled version. All single-player code is C now; the recompiler still covers the 24
+   functions of two-player mode that are not decompiled yet; no other PS1 code is in the program.
 
 ## Setup
 

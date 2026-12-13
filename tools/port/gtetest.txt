@@ -11,7 +11,6 @@ Lzc ir
 SquareRoot0 ir
 SquareRoot12 ir
 VectorNormal pq
-MulMatrix0 ppqr
 MulMatrix ppr
 MulMatrix2 ppr
 TransMatrix ppr
@@ -38,18 +37,12 @@ SetGeomScreen s
 ReadGeomScreen r
 SetDQA i
 SetDQB i
-ReadSZfifo3 ppp
 NormalColor pp
-NormalColorCol3 ppppppp
 RotTransPers ppppr
 RotTransPers4 ppppppppppr
-RotAverage3 ppppppppr
 RotAverage4 ppppppppppr
 RotAverageNclip3 pppppppppr
 RotAverageNclip4 pppppppppppr
-RotAverageNclipColorCol3 pppppppppppppppr
-RotAverageNclipColorDpq3 pppppppppppppppr
-RotAverageNclipColorDpq3_1 pppppppppppppppr
 # models: U without normals, L with normals
 GsTMDfastNF3 U
 GsTMDfastNF4 U
