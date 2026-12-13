@@ -134,3 +134,21 @@ Stages, each leaving the game playable:
    at its original rate and interpolate positions when drawing, or retune
    the logic for 60 Hz. Then new features, sound (stage 2's libspu) and
    2-player.
+
+## Future plans
+
+Ideas for after the port is finished, in no fixed order. Most of them are easier once the
+game has left the PS1 memory map (stage 3), because the PS1's limits on memory and
+picture size no longer apply then.
+
+| Idea | Notes |
+|---|---|
+| Better graphics | Higher resolution, widescreen, texture filtering and shaders are stage 4 above. Beyond that: replacement textures and more detailed models |
+| All NPCs playable | Every rider the game has can be chosen in the menu |
+| Extra clothes from *Killing Session* | The clothes that only the Japanese version (*Cool Boarders 2: Killing Session*) has. They must be read from the player's own disc of that version; this repository contains no game data |
+| Music from MP3 files | The player's own files instead of the disc's tracks. Needs sound first (stage 5) |
+| Board editor as a program of its own | A Windows `.exe` that makes boards, imports pictures and exports boards to the game. It replaces the game's own board editor, which will be removed |
+| Course (stage) builder | Maybe. Needs the course format to be understood completely |
+| More boards and board types | Can use the board editor's files |
+| More NPCs and players | New riders with their own models, clothes and abilities |
+| New tricks | New moves with their button commands, animations and points |
