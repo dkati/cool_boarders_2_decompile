@@ -3295,6 +3295,15 @@ functions (`_rider_jump`, `_rider_turn`, `_rider_lands`, `_rider_takes_off`,
 - Reason: the recompiled PS1 code counts simulated time for each call, native code does not, and the game seeds random effects from the clock. Checked with a temporary build in which the new functions spend the original's time: all 12 the same again. That build is not kept; the real one looks normal in 4 pictures of the ride.
 - Left in libgs: GsInitGraph, GsSortClear, GsSetOffset, GsSetClip, GsSwapDispBuff, GsDefDispBuff, GsInit3D (screen), GsSetRefView2, GsSetRefView2L (camera), GsSortObject3 (drawing).
 
+### 218. Native libgs, part 2: screen, camera, ready-made packets
+- The other 10 libgs functions the game calls: GsInitGraph, GsInit3D, GsDefDispBuff, GsSwapDispBuff, GsSetOffset, GsSetClip, GsSortClear, GsSetRefView2, GsSetRefView2L, GsSortObject3. The 16 RotPMD functions behind GsSortObject3 are one routine, `sort_faces`.
+- GsInitGraph no longer patches the PS1's system code (InitGeom's `_patch_gte`).
+- `tools/port/gtetest.sh` covers them and GsClearOt; calls into libgpu are noted and compared. 91 functions, 20,000 rounds each, 0 different; GsInitGraph, the two cameras and GsSortObject3 also with 150,000. Not compared: the unused number in a matrix, and corners the PS1 code loads ahead.
+- The tester found one real mistake: when the GTE adds the screen offset, the original uses the other picture's position. Fixed.
+- Pictures: the 16 of the intro, menus and Titan's Toe are the same as the step 209 build's. The free ride drifts apart after frame 6300, as in step 217.
+- Correction to step 217: the reason given there (random effects seeded from the clock) was not checked and cannot be all of it, because the picture scripts fix that clock value. What is shown: it is simulated time. A test program with the original 26 functions, taking no simulated time, gives the same 12 ride pictures as the new program. Where time enters the ride was not looked for.
+- All libgs functions that the game calls are native now. Next in stage 2: disc reading, memory card; then movies and sound.
+
 ### Next steps (as of step 35)
 1. Keep decompiling `src/game.c`, small functions first; name globals as their purpose
    becomes clear.

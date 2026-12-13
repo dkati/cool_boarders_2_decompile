@@ -150,6 +150,16 @@ GsMapModelingData
 GsLinkObject3
 GsLinkObject4
 GsClearOt
+GsInitGraph
+GsInit3D
+GsDefDispBuff
+GsSwapDispBuff
+GsSetOffset
+GsSetClip
+GsSortClear
+GsSetRefView2
+GsSetRefView2L
+GsSortObject3
 
 # Functions inside an overlay are replaced with "overlay:function" lines
 # (replacements go in port/overlays_ovr.c as ovr_<overlay>_<function>).

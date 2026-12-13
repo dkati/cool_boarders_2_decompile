@@ -9,7 +9,21 @@
 u64 rt_cycles, rt_next_due = ~0ull;
 u32 rt_last_loop, rt_watch;
 volatile int rt_irq_pending;
-void ovr_ClearOTagR(CPU *c) { (void)c; }
+/* libgpu is not tested here: both versions call these, which note what they get */
+static u32 calls;
+static void note(int what, u32 a, u32 b, int env_size)
+{
+    calls = calls * 31 + what;
+    calls = calls * 31 + a;
+    calls = calls * 31 + b;
+    for (int i = 0; i < env_size; i++)
+        calls = calls * 31 + *(u8 *)(uintptr_t)(a + i);
+}
+void ovr_ClearOTagR(CPU *c) { note(1, c->r[4], c->r[5], 0); }
+void ovr_ResetGraph(CPU *c) { note(2, c->r[4], 0, 0); }
+void ovr_PutDrawEnv(CPU *c) { note(3, c->r[4], 0, 25); }
+void ovr_PutDispEnv(CPU *c) { note(4, c->r[4], 0, 19); }
+void ovr_SetDispMask(CPU *c) { note(5, c->r[4], 0, 0); }
 void rt_fn_enter(u32 a) { (void)a; }
 void rt_service_irq(void) {}
 void rt_loop_check(void) {}
@@ -20,12 +34,14 @@ void rt_call(CPU *c, u32 a) { (void)c; printf("call to %08X\n", a); }
 void rt_fell_off(CPU *c, u32 a) { (void)c; printf("fell off at %08X\n", a); }
 void rt_break(CPU *c, u32 pc, u32 code) { (void)c; (void)pc; (void)code; }
 void rt_syscall(CPU *c, u32 pc) { (void)c; (void)pc; }
+u32 rt_cop0_read(CPU *c, int r) { (void)c; (void)r; return 0; }
+void rt_cop0_write(CPU *c, int r, u32 v) { (void)c; (void)r; (void)v; }
 void rt_bad_insn(CPU *c, u32 pc, u32 w) { (void)c; (void)pc; (void)w; }
 
 #define BUF 0x80100000u
-enum { SLOT = 0x40, BUF_SIZE = SLOT * 16, SP_AT = 0x1F0000, AREA = 0x800, /* the special arguments' place */
-       G_AT = 0x58A00, G_SIZE = 0x2200, /* libgs's variables */
-       FRAME = 0x5AB38 };
+enum { SLOT = 0x40, BUF_SIZE = SLOT * 16, SP_AT = 0x1F0000, AREA = 0x4000, /* the special arguments' place */
+       G_AT = 0x54C00, G_SIZE = 0x6000, /* libgs's variables */
+       FRAME = 0x5AB38, ACTIVE = 0x5AB3C, GPU_OFFSET = 0x5AB44, VIDEO = 0x4F3B4 };
 
 static u32 seed = 1;
 static u32 rnd(void)
@@ -296,6 +312,54 @@ static u32 special(int letter)
             w[i * 20 + 18] = i + 1 < n ? at + 80 * (i + 1) : 0;
         }
     }
+    if (letter == 'v') { /* a camera, sometimes fixed to a coordinate system */
+        int big = rnd() % 4 == 0, close = rnd() % 8 == 0;
+        special('c');
+        for (int i = 0; i < 8; i++) /* GsIDMATRIX */
+            ((u32 *)(rt_ram + 0x58E20))[i] = i % 4 == 0 ? 4096 : i == 2 ? 4096 : 0;
+        w += 0x200, at += 0x800;
+        for (int i = 0; i < 6; i++)
+            w[i] = big ? any_size() : (s32)(rnd() % 60000) - 30000;
+        for (int i = 0; i < 3 && close; i++)
+            w[3 + i] = w[i] + rnd() % 3;
+        w[6] = rnd() & 1 ? 0 : (s32)(rnd() % (720 * 4096)) - 360 * 4096;
+        w[7] = rnd() & 1 ? 0 : at - 0x800;
+    }
+    if (letter == 'o') { /* an ordering table, with 2048 entries */
+        w += 0x400, at += 0x1000;
+        w[1] = at + 0x1000;
+        w[4] = at + 0x1000 + 4 * (rnd() & 0x7FF);
+        for (int i = 0x400; i < 0xC00; i++)
+            w[i] = rnd();
+    }
+    if (letter == 'x') { /* an object with up to 3 groups of ready-made packets */
+        static const u8 size[8] = { 32, 40, 40, 52, 20, 24, 28, 36 };
+        for (int i = 0; i < 0x400; i++)
+            w[i] = rnd();
+        w[0] = (rnd() & 0x7FFFFEFF) | (rnd() & 1) << 8 | (rnd() % 16 == 0) << 31;
+        w[2] = at;
+        w[3] = at + 0x40;
+        w[4] = at + 0x800;
+        w[16] = rnd() % 4;
+        for (int i = 0; i < 64 * 4; i++)
+            ((s16 *)(w + 0x200))[i] = (s32)(rnd() % 4000) - 2000;
+        for (int g = 0; g < 3; g++) {
+            u32 *face = w + 0x40 + 0x80 * g, kind = rnd() & 15, corners = kind & 1 ? 4 : 3;
+            w[17 + g] = (0x100 + 0x200 * g) | (rnd() & 3);
+            *face++ = rnd() % 4 | (kind | (rnd() & 0xFFF0)) << 16;
+            for (int i = 0; i < 3; i++) {
+                face += size[kind & 7] / 2;
+                for (u32 j = 0; j < corners; j++)
+                    if (kind & 8) {
+                        *face++ = 8 * (rnd() & 63);
+                    } else {
+                        for (int x = 0; x < 4; x++)
+                            ((s16 *)face)[x] = (s32)(rnd() % 4000) - 2000;
+                        face += 2;
+                    }
+            }
+        }
+    }
     if (letter == 'w')
         for (int i = 0; i < AREA / 4; i++)
             w[i] = rnd() % 3;
@@ -331,12 +395,17 @@ int main(int argc, char **argv)
             failed += test_near(f, rounds);
             continue;
         }
-        int bad = 0, want_v0 = strchr(f->sig, 'r') != 0, globals = strchr(f->sig, 'g') != 0, front = 0;
+        int bad = 0, want_v0 = strchr(f->sig, 'r') != 0, globals = strchr(f->sig, 'g') != 0, front = 0, drew = 0;
         for (int n = 0; n < rounds; n++) {
             random_state(n % 2);
             if (globals)
                 for (int i = 0; i < G_SIZE / 4; i++)
                     ((u32 *)(rt_ram + G_AT))[i] = rnd();
+            *(u16 *)(rt_ram + ACTIVE) = rnd() & 1;
+            *(u16 *)(rt_ram + GPU_OFFSET) = rnd() & 4;
+            *(u32 *)(rt_ram + VIDEO) = rnd() % 3;
+            if (rnd() % 8 == 0)
+                *(u32 *)(rt_ram + FRAME) = -1;
             memset(&start, 0, sizeof start);
             for (int i = 1; i < 32; i++)
                 start.r[i] = rnd();
@@ -347,7 +416,8 @@ int main(int argc, char **argv)
                 case 'q': if (rnd() % 4 == 0) v = BUF; break;
                 case 'a': v = n < 65536 ? (u32)(n - 32768) : any_size(); break;
                 case 'k': v = rnd() % 3; break;
-                case 'c': case 'm': case 'w': v = special(f->sig[i]); break;
+                case 'h': v = 5 + rnd() % 4; break;
+                case 'c': case 'm': case 'w': case 'v': case 'o': case 'x': v = special(f->sig[i]); break;
                 case 'i': v = any_size(); break;
                 case 'n': v = any_size() & 0x7FFFFFFF; break;
                 case 's': v = (s16)any_size(); break;
@@ -363,7 +433,10 @@ int main(int argc, char **argv)
             if (globals)
                 memcpy(g0, rt_ram + G_AT, G_SIZE);
             a = b = start;
+            calls = 0;
             f->orig(&a);
+            u32 orig_calls = calls;
+            calls = 0;
             memcpy(da, d, sizeof da);
             memcpy(ka, k, sizeof ka);
             memcpy(ma, rt_ram + 0x100000, BUF_SIZE + AREA);
@@ -375,15 +448,29 @@ int main(int argc, char **argv)
             memcpy(k, k0, sizeof k0);
             memcpy(rt_ram + 0x100000, m0, BUF_SIZE + AREA);
             f->ours(&b);
+            if (strchr(f->sig, 'v')) { /* the unused number in a matrix: PS1 code leaves rubbish there */
+                d[1] = (d[1] & 0xFFFF) | (da[1] & 0xFFFF0000);
+                for (int i = 0; i < 2; i++) {
+                    static const u32 unused[2] = { 0x58EE0 + 18, 0x58AE0 + 18 };
+                    *(u16 *)(rt_ram + unused[i]) = *(u16 *)(ga + unused[i] - G_AT) = 0;
+                }
+            }
+            if (f->sig[0] == 'x') { /* PS1 code has already loaded the corners of the next face */
+                drew += memcmp(rt_ram + 0x100000, m0, BUF_SIZE + AREA) != 0;
+                memcpy(d, da, 6 * 4);
+            }
             front += (s32)a.r[2] > 0;
             int why = (want_v0 && a.r[2] != b.r[2]) | (memcmp(d, da, sizeof da) != 0) << 1
                     | (memcmp(k, ka, sizeof ka) != 0) << 2
                     | (memcmp(rt_ram + 0x100000, ma, BUF_SIZE + AREA)
-                       || (globals && memcmp(rt_ram + G_AT, ga, G_SIZE))) << 3;
+                       || (globals && memcmp(rt_ram + G_AT, ga, G_SIZE))) << 3 | (calls != orig_calls) << 4;
             if (why && !bad++) {
-                printf("%s: round %d differs in%s%s%s%s; args %08X %08X %08X; v0 %08X, ours %08X\n", f->name,
+                printf("%s: round %d differs in%s%s%s%s%s; args %08X %08X %08X; v0 %08X, ours %08X\n", f->name,
                        n, why & 1 ? " result" : "", why & 2 ? " GTE-data" : "", why & 4 ? " GTE-control" : "",
-                       why & 8 ? " memory" : "", start.r[4], start.r[5], start.r[6], a.r[2], b.r[2]);
+                       why & 8 ? " memory" : "", why & 16 ? " calls" : "", start.r[4], start.r[5], start.r[6], a.r[2], b.r[2]);
+                for (int i = 0, n = 0; globals && i < G_SIZE && n < 12; i += 4)
+                    if (*(u32 *)(ga + i) != *(u32 *)(rt_ram + G_AT + i) && ++n)
+                        printf("  %08X: %08X ours %08X\n", 0x80000000u + G_AT + i, *(u32 *)(ga + i), *(u32 *)(rt_ram + G_AT + i));
                 for (int i = 0; i < 32; i++)
                     if (d[i] != da[i] || k[i] != ka[i])
                         printf("  reg %d: data %08X ours %08X, control %08X ours %08X\n", i, da[i], d[i], ka[i], k[i]);
@@ -394,6 +481,8 @@ int main(int argc, char **argv)
             printf(" %d of %d", bad, rounds);
         if (strstr(f->name, "Nclip"))
             printf(" (%d%% front faces)", (int)(100.0 * front / rounds));
+        if (f->sig[0] == 'x')
+            printf(" (%d%% draw something)", (int)(100.0 * drew / rounds));
         printf("\n");
         failed += bad != 0;
     }
