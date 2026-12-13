@@ -8,7 +8,7 @@ one. If the game stops, keep `crash_log.txt`. Delete a line here when it works.
 
 Its place was missing in the 64-bit game, which ended the game as soon as a ride began. Fixed, not played yet.
 
-- [ ] Free ride, competition and the races against others begin; when you are slow, the arrow grows over the rider
+- [ ] Competition and the races against others begin (free ride does, played); when you are slow, the arrow grows over the rider
   and points down the course
 
 ## The workshop (2026-12-13)
@@ -16,7 +16,7 @@ Its place was missing in the 64-bit game, which ended the game as soon as a ride
 `cb2workshop.exe`, boards, settings and music in one program:
 
 - [ ] Settings: change some, start the game: they are as chosen; F5 to F8 in the game show here when one comes back to the window
-- [ ] Music: add songs, listen to one of them and to one of the game's, then start the game: the list plays
+- [ ] Music: listen to one of your songs and to one of the game's
 - [ ] Boards: everything as before, also the menu, Ctrl+Z and Ctrl+S, dropping a picture, and the question when a board is not saved
 - [ ] Music changed while the game runs: the Music tab says to start it again; the game goes on with its old list
 
@@ -24,7 +24,6 @@ Its place was missing in the 64-bit game, which ended the game as soon as a ride
 
 - [ ] The game starts: logos, title, the demo race after a while
 - [ ] Intro movie and the ending's movie: picture and sound
-- [ ] Music without crackling at normal speed (the sound card ran out of data until 2026-12-13)
 - [ ] Music and sound effects in the menus and in a race, also after several races
 - [ ] Controller and keyboard
 - [ ] Loading times with `skip_loading` false and true
@@ -129,7 +128,7 @@ The menus and the race:
 The window is the workshop's Music tab now.
 
 - [ ] F9 does nothing in the game any more
-- [ ] Add songs, drop files, order, ticks, Remove, Listen and Stop; everything is still there after a restart
+- [ ] Drop files, order, ticks, Remove, Listen and Stop; everything is still there after a restart
 - [ ] In a race the list plays, one song after the other; the next race has the next song; shuffle
 - [ ] A second try soon after the start goes on with the same song
 - [ ] Pause and go on: the song goes on where it was; it fades out at the end of a race

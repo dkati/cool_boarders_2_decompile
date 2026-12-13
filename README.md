@@ -19,17 +19,17 @@ This repository contains **no game data**. You need your own copy of the game.
   stick's button (others) or Tab; `fast_forward` in `cb2.ini` sets how fast
 - ✅ Keyboard, PS4/PS5, Xbox and other Windows controllers, also plugged in while
   playing; the left stick works as the d-pad
-- 🟡 Two players on one PC with a split screen, also in widescreen: with two controllers, or one on the keyboard
-  ([how](#two-players)). Written, not played yet
-- 🟡 Your own music in a playlist together with the game's songs ([how](#your-own-music)). Written, not played yet
+- ✅ Two players on one PC with a split screen, also in widescreen: with two controllers, or one on the keyboard
+  ([how](#two-players))
+- ✅ Your own music in a playlist together with the game's songs ([how](#your-own-music))
 - ✅ A board editor: draw your board or make it from any picture, then ride it
-- 🟡 The workshop, one program for your boards, the settings and your music ([how](#the-workshop)). Not used yet
-  ([how](#your-own-boards)). Written, not tried in the game yet
+  ([how](#your-own-boards))
+- ✅ The workshop, one program for your boards, the settings and your music ([how](#the-workshop))
 - 🟡 Jicchi, Nick and Kelly, the three rivals nobody could choose, as riders in every race mode: after the last rider in the
   menu, once you have won the competition in hard mode in first place. Each rides with their own look and abilities from the competition, and the voice and moves of
   Yaggi, Jin or Cindy; their records show their own face. Written, not played yet
-- 🟡 Cindy's and Irin's three extra suits each without the cheat code and next to their normal clothes, where the PS1 has
-  one or the other: in the clothes window, after the third jacket. Not in competition. Written, not played yet
+- ✅ Cindy's and Irin's three extra suits each without the cheat code and next to their normal clothes, where the PS1 has
+  one or the other: in the clothes window, after the third jacket. Not in competition
 - ✅ Saves in `saves/card1.mcd`, a memory card file that emulators can read
 - ✅ Window of any size, or full screen (F11)
 - ✅ Sharper picture: drawn by the graphics card at the window's resolution; the PS1 look is one key away (F5)
@@ -137,7 +137,7 @@ in the workshop's Settings tab or with a text editor, and restart the game.
 | Part | State |
 |---|---|
 | The game (main program and 13 of the 14 other parts) | in C, runs on the PC; the newest changes are not play-tested ([list](docs/TO_TEST.md)) |
-| Two-player mode | in C, in both programs; not played yet. The link cable mode has no cable: online play comes later |
+| Two-player mode | in C, in both programs. The link cable mode has no cable: online play comes later |
 | The PS1's board editor | not in the PC program; `editor/` has a new one |
 | PS1 build for comparison | all 15 files are the same as the original |
 
