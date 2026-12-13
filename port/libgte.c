@@ -742,7 +742,7 @@ static void cut_edge(int kind, u32 a, u32 b, u32 out, s32 part, s32 whole)
         u32 from = k ? b : a;
         put(IR0, k ? t : ONE - t);
         for (int i = 0; i < 3; i++)
-            put(IR1 + i, i == 1 ? half(from + 2) : MEM_LH(from + 2 * i) & 0xFFFF);
+            put(IR1 + i, i == 1 ? (u32)half(from + 2) : (u32)MEM_LH(from + 2 * i) & 0xFFFF);
         cmd(k ? GPL12 : GPF12);
     }
     MEM_SH(out, get(IR1));

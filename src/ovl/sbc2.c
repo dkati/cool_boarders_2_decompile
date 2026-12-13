@@ -98,7 +98,7 @@ extern int rand();
    on one triangle: who is ahead in the direction of the course. Then the
    announcer may talk about a place won or lost. */
 void Race_SetPlaces2(void) {
-    s32 tri[8], rank[8], tri1[8], delay[8], time[8], time1[8], left[8], order[8], full[3], prog[8];
+    s32 tri[8], rank[8], tri1[8], delay[8], time[8], time1[8], left[8], order[8], full[3] = { -1, -1, -1 }, prog[8];
     RiderStart *racer = g_Racers;
     s32 before = racer[0].place;
     s32 course = g_Race->course;
@@ -206,7 +206,7 @@ void Race_SetPlaces2(void) {
         }
     }
     for (i = 0; i < 8; i++) {
-        (&g_RacerInPlace)[rank[i]] = i;
+        AROUND(&g_RacerInPlace)[rank[i]] = i;
     }
     if (racer[0].delay < 0) {
         if (Voices_AreSilent(0x20000) == -1 && racer[0].place != before && g_PlaceTalkWait == 0) {
@@ -436,7 +436,7 @@ extern void Racers_TakeNearest();
    a second ago, let him be somebody else */
 void Racers_Replace(void) {
     s32 other[2];
-    s32 i, k, n, who, done;
+    s32 i, k, n, who = 0, done;
     RiderStart *w;
 
     for (i = 1; i < 3; i++) {

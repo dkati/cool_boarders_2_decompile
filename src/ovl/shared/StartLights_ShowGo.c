@@ -13,7 +13,7 @@ void StartLights_ShowGo(s16 mode) {
     } else if (mode == 2) {
         LoadImage(&r, g_StartLightGo);
         r.x = 0x310;
-        LoadImage(&r, g_StartLightGo - 16);
+        LoadImage(&r, g_StartLightReady);
         return;
     } else {
         p = g_StartLightGo;

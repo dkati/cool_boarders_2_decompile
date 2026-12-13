@@ -1,4 +1,4 @@
-extern u8 g_SkyColour[3];   /* its colour */
+extern u8 g_SkyColour[4];   /* its colour */
 
 #ifdef NON_MATCHING
 /* Make the sky dome: 3 rings of 16 points from elevation el + 0x280 (in

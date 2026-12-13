@@ -17,6 +17,28 @@ there yet: its converted PS1 code expects the PS1's layout. The 64-bit program k
 in them are larger than on the PS1 and get places of their own (`tools/port/ptrvars.py`, `gen_vars.py`,
 `port/vars.c`), so give arrays of pointers their length in the C declaration.
 
+The 64-bit program is compiled with GCC 16.2.0, the 32-bit one still with clang. Get GCC once with
+
+```
+sh tools/port/get_gcc.sh
+```
+
+It downloads the [WinLibs](https://winlibs.com/) build (112 MB, checked with its SHA256) and unpacks it to
+`~/.local/share/winlibs-gcc-16.2.0` (about 1 GB; `CB2_GCC_DIR` = another place). It is not in this repository because
+GitHub takes no files over 100 MB. Nothing is installed in Windows: to remove it, delete the folder. clang is needed
+next to it, because the tools that build the glue code use it. `sh port/build.sh 64clang` makes the 64-bit program
+with clang (`build/port64clang/`), to see whether a problem comes from the compiler.
+
+GCC builds with `-O3 -Wall -Wextra` and the build prints no warnings; keep it so. Only `vs.c` and `bdedit.c` (not
+worked on yet) and generated files are compiled with warnings off. Things to know when a warning or a difference appears:
+
+- `AROUND(p)` (`include/common.h`) is for code that reaches an array from its last element, or the variable before it:
+  a modern compiler takes it that nothing is there. Two names for the same memory are just as dangerous, so there are none.
+- "function called through a non-compatible type" means that GCC makes a crash of that call.
+- The PS1 has memory at address 0, so the original sometimes goes on with a NULL pointer; the PC version must check.
+- `sh tools/port/gtetest.sh 20000` compares the library functions with the PS1's, `... 20000 64` those of the
+  GCC program.
+
 Keys: arrows = d-pad, Z = cross, X = circle, A = square, S = triangle,
 Enter = Start (also skips the intro movie), Space = Select, Q/W = L1/R1, 1/2 = L2/R2, Esc = quit.
 Game controllers work too (d-pad or left stick; PS4/PS5 pads as labelled, Xbox pads with A = cross).

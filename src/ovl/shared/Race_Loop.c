@@ -417,7 +417,7 @@ s32 Race_Loop(s32 mode, s32 time) {
                                                o->speed, o->speeds.topSpeed, o->now.air, good, o->wobble,
                                                *(s16 *)&g_Mirrored);
 #else
-                o->now.keys = o->record.active != 0 ? recorded : pad;
+                o->now.keys = o->record.active != 0 ? (u32)recorded : (u32)pad;
 #endif
             }
         }

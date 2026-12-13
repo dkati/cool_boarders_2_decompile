@@ -1,5 +1,4 @@
 extern s16 g_WallCheckShiftZ[];
-extern s32 Ground_Height();
 extern void Ground_NearestPoint();
 extern s32 Rider_HitCourseEdge();
 extern s32 Rider_HitWalls();
@@ -22,10 +21,10 @@ static s32 Rider_CrossesWall(Rider *r, RiderStep *q, RiderStep *nq, s32 idx, s32
     save = r->piece;
     r->piece = &g_CoursePieces[idx];
     a = *(S8006D510_V *)q->pos;
-    a.x += g_WallCheckShiftZ[-1];
+    a.x += AROUND(g_WallCheckShiftZ)[-1];
     a.z += g_WallCheckShiftZ[0];
     b = *(S8006D510_V *)nq->pos;
-    b.x += g_WallCheckShiftZ[-1];
+    b.x += AROUND(g_WallCheckShiftZ)[-1];
     b.z += g_WallCheckShiftZ[0];
     hit = Rider_HitWalls(r, &a, &b, gnd);
     r->piece = save;
@@ -46,7 +45,7 @@ s32 Rider_MoveOnGround(Rider *r, s32 fast) {
     S8006D510_SV d, e, dir, nrm;
     s32 oldgnd, keep, state, gnd, drop, lim, flag, ok;
     s32 dot, len, l0, l1, n;
-    u8 *t;
+    RiderStep *t;
 
     push = *(S8006D510_V *)r->push;
     vel = *(S8006D510_V *)r->velocity;
@@ -60,7 +59,7 @@ s32 Rider_MoveOnGround(Rider *r, s32 fast) {
     r->push[1] = 0;
     r->push[2] = 0;
     if (r->last.slope == 0) {
-        oldgnd = Ground_Height(&op, r->last.piece, q, 0);
+        oldgnd = Ground_Height((VECTOR *)&op, r->last.piece, q, 0);
     }
     vel.x += push.x / 30;
     vel.y += push.y / 30;
@@ -102,9 +101,9 @@ s32 Rider_MoveOnGround(Rider *r, s32 fast) {
                                (np.z - op.z) * (np.z - op.z));
             if (dot < (len >> 6) * (rcos(0x2AA) >> 6)) {
                 flag = -2;
-                nrm.x = -*(s32 *)&q->ground[40];
+                nrm.x = -q->normal[2];
                 nrm.y = 0;
-                nrm.z = *(s32 *)&q->ground[32];
+                nrm.z = q->normal[0];
                 Rider_Bounce(r, &dir, &nrm, 2);
                 if (r->outside == -1) {
                     r->gone = -1;
@@ -131,17 +130,17 @@ s32 Rider_MoveOnGround(Rider *r, s32 fast) {
     lim = fast > 0 ? 0xFA : 0x64;
     if (state == 1 || state == 2) {
         if (drop <= 0) {
-            *(s16 *)(t + 0x16) = 0;
+            t->air = 0;
         }
     } else if (drop <= lim) {
-        *(s16 *)(t + 0x16) = 0;
+        t->air = 0;
         if (drop > 0) {
-            *(s32 *)(t + 8) = *(s32 *)(t + 0x4C) - (drop >> 1);
+            t->pos[1] = t->height - (drop >> 1);
         }
     } else {
-        *(s16 *)(t + 0x16) = 2;
+        t->air = 2;
     }
-    np.y = *(s32 *)(t + 8);
+    np.y = t->pos[1];
     if (t == sq) {
         nq->air = sq->air;
         if (gnd < np.y) {

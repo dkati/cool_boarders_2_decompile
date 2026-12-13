@@ -5,7 +5,6 @@ extern s16 g_ParkScreenKind;
 extern u32 *g_ParkScreenPictures;
 extern s32 g_PiecesAhead; /* course pieces to draw */
 extern void Park_ShowTrick();
-extern void Hud_DrawRightInRow();
 extern void ParkScreens_Update();
 extern void Park_MoveOn();
 extern void Park_DrawPiece();
@@ -21,7 +20,7 @@ void Course_Draw(Rider *r, u8 *ot, s32 *off, s32 a3, s32 idx) {
     s32 i, k, part, piece, near, other;
 
     Park_ShowTrick(ot, r->switched != 0);
-    Hud_DrawRightInRow(ot, g_ParkRightInRow);
+    Hud_DrawRightInRow((ShWidget *)ot, g_ParkRightInRow);
     /* the original leaves out the last two (the last is the picture not to
        repeat in kind 3, so it compared with whatever was in the register) */
     ParkScreens_Update(g_ParkScreenKind, g_ParkScreenPictures, 0, -1);

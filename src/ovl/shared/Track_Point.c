@@ -3,7 +3,7 @@ extern s16 Track_Direction();
 #ifdef NON_MATCHING
 /* Point i of track sections j and k (mirrored when flip) */
 s16 Track_Point(s16 i, s16 j, s16 k, VECTOR *out, s16 flip) {
-    s32 x0, z0, x1, z1;
+    s32 x0, x1, z1;
     ShTrack *a;
     ShTrack *b;
 

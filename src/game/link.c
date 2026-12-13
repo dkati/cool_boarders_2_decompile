@@ -48,7 +48,7 @@ u8 Link_Exchange(u8 n, u8 *buf, u8 tag) {
                     LINK_SEND[i] = 0;
                 }
             }
-            s = g_LinkSendEnd;
+            s = AROUND(g_LinkSendEnd);
             *s = tag;
             g_LinkWait1 = 500000;
             g_LinkWait2 = 500000;
@@ -87,12 +87,12 @@ u8 Link_SwapByte(s32 timeout, u8 value) {
         timeout = 5000000;
     }
     i = 7;
-    q = g_LinkSendEnd;
+    q = AROUND(g_LinkSendEnd);
     do {
         *q-- = value;
         i--;
     } while (i >= 0);
-    s = g_LinkSendEnd;
+    s = AROUND(g_LinkSendEnd);
     *s = 0xDD;
     g_LinkWait1 = timeout;
     g_LinkWait2 = timeout;

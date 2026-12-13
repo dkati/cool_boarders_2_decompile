@@ -5,7 +5,7 @@
    two 12-bit angles (ahead in the upper half) */
 s32 Rider_GetSlope2(Rider *p) {
     s32 i = p->frames % 16;
-    u8 *q;
+    RiderStep *q;
     s32 ang;
     s32 *h1;
     s32 *h2;
@@ -23,9 +23,9 @@ s32 Rider_GetSlope2(Rider *p) {
     ang = p->turn.vy << 20 >> 20;
     h1 = p->camera->slopesAhead;
     h2 = p->camera->slopesSide;
-    s1 = Ground_SlopeTowards((struct S800702F4 *)q, ang);
-    s2 = Ground_SlopeTowards((struct S800702F4 *)q, (ang - 0x400) << 20 >> 20);
-    if (*(s16 *)(q + 0x16) == 0) {
+    s1 = Ground_SlopeTowards(q, ang);
+    s2 = Ground_SlopeTowards(q, (ang - 0x400) << 20 >> 20);
+    if (q->air == 0) {
         h1[i] = s1;
         h2[i] = s2;
     } else {

@@ -40,8 +40,8 @@ void Rider_OffCourse(Rider *r, s32 pad) {
     Camera *cam = r->camera;
     s32 keys = r->now.keys ^ r->last.keys;
     s32 *pos = r->now.pos;
-    s32 *prev = r->last.pos;
-    s32 t, v, i, n, flag, ang;
+    s32 *prev MAYBE_UNUSED = r->last.pos;
+    s32 t, v, i, n, flag MAYBE_UNUSED, ang;
     s16 *e;
     s16 *spots = (s16 *)g_RespawnSpots; /* respawn spots: key, tri, slot, angle, x, z */
     u8 *rec;

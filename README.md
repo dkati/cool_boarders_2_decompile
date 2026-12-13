@@ -34,7 +34,8 @@ This repository contains **no game data**. You need your own copy of the game.
   mode, no PS1 system or hardware emulation behind the library functions, variables have their own storage in the
   PC program, the game's data are proper C structures, and the 64-bit program can be built next to the 32-bit one;
   left: playing through the 64-bit program, the two-player mode, then dropping the 32-bit one)
-- ❌ **3.** Built with the latest GCC, with full optimization and all warnings on (after 2)
+- ❌ **3.** Built with the latest GCC, with full optimization and all warnings on (done: the 64-bit program, with no
+  warnings left in the single-player code; left: playing it, then the two-player mode and the board editor)
 - ❌ **4.** Better graphics with OpenGL or Direct3D: higher resolution, widescreen, texture filtering,
   shaders; the PS1 look stays as an option
 - ❌ **5.** 60 fps

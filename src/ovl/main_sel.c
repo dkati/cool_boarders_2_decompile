@@ -3254,9 +3254,9 @@ void BoardModel_Draw(ShGsOT *ot, s16 shade, s16 n, s16 player, s32 *pos, s16 *sp
     if (who == 6) {
         n = 22;
     }
-    RotMatrix(spin, &turn);
+    RotMatrix((SVECTOR *)spin, &turn);
     TransMatrix(&turn, zero);
-    RotMatrix(tilt, &place);
+    RotMatrix((SVECTOR *)tilt, &place);
     TransMatrix(&place, pos);
     for (i = 0; i < g_BoardFaceCounts[n]; i++) {
         MsQuad *quad = (MsQuad *)g_BoardFaces[n] + i;

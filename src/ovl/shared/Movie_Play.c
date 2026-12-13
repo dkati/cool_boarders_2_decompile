@@ -17,7 +17,7 @@ static void _movie_volume(s32 volume) {
 
     v[0] = v[2] = volume;
     v[1] = v[3] = 0;
-    CdMix(v);
+    CdMix((CdlATV *)v);
 }
 
 extern u32 Pad_Read();

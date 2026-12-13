@@ -17,7 +17,11 @@ typedef unsigned int u32;
 typedef unsigned char u_char;
 typedef unsigned short u_short;
 typedef unsigned int u_int;
+#ifdef PORT
+typedef unsigned int u_long; /* the same as u32, so that their pointers are too */
+#else
 typedef unsigned long u_long;
+#endif
 
 /* whole number that can hold a pointer, also in a 64-bit program */
 #ifdef PORT
@@ -35,6 +39,22 @@ typedef unsigned long uptr;
 #else
 #define FROM32(type, n) ((type)(n))
 #define TO32(p) ((s32)(p))
+#endif
+
+/* The PS1's code reaches some arrays from their last element or from the one before. The variable is
+   declared as that element, and a modern compiler takes it that there is nothing else around it;
+   AROUND(p) is p without this knowledge. */
+#ifdef PORT
+#define AROUND(p) __extension__({ __typeof__(&*(p)) around_ = (p); __asm__("" : "+r"(around_)); around_; })
+#else
+#define AROUND(p) (p)
+#endif
+
+/* A variable that only some of the courses' versions of a function use */
+#ifdef PORT
+#define MAYBE_UNUSED __attribute__((unused))
+#else
+#define MAYBE_UNUSED
 #endif
 
 #define NULL ((void *)0)

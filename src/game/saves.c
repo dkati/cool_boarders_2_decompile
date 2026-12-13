@@ -253,8 +253,7 @@ INCLUDE_ASM("asm/nonmatchings/game", Card_Format);
    the number of 128-byte blocks used (frames + 1) */
 s32 Card_MakeHeader(u8 *buf, s32 type, s32 frames, u8 *clut, u8 *icon, u8 *title) {
     s32 n;
-    s32 i, j;
-    u8 *dst;
+    s32 i;
     u8 *src;
 
     n = frames + 1;
@@ -653,7 +652,7 @@ s32 Save_Load(void) {
     if (Card_Check(events) >= 0) {
         r = Card_CheckFormat(events);
         if (r == 0) {
-            fd = open(g_MainSaveFile2, 1);
+            fd = open((char *)g_MainSaveFile2, 1);
             if (fd >= 0) {
                 lseek(fd, 0x200, 0);
                 if (read(fd, buf, 0xA80) == 0xA80) {
@@ -757,7 +756,7 @@ s32 ChampSave_Load(void) {
     if (Card_Check(events) >= 0) {
         r = Card_CheckFormat(events);
         if (r == 0) {
-            fd = open(g_MainSaveFile3, 1);
+            fd = open((char *)g_MainSaveFile3, 1);
             if (fd >= 0) {
                 lseek(fd, 0x200, 0);
                 if (read(fd, buf, 0xA80) == 0xA80) {
@@ -1248,8 +1247,12 @@ s32 BoardSave_List(s16 *out) {
         r = Card_CheckFormat(events);
         if (r == 0) {
             for (i = 0; i < 7; i++) {
+#ifdef PORT
+                v = BoardSave_ReadKind(i);
+#else
                 /* called before its definition in the original: implicit int return */
                 v = (s16)((s32 (*)(s32))BoardSave_ReadKind)(i);
+#endif
                 if (v >= 0) {
                     mask |= 1 << i;
                 }

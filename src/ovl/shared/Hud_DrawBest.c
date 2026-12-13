@@ -8,7 +8,7 @@ extern void Text_Draw();
 
 #ifdef NON_MATCHING
 void Hud_DrawBest(ShWidget *w, s32 x, s32 y, s32 a3, s32 a4, s32 a5) {
-    u8 *ot = w->unk4 + 0xC;
+    u32 *ot = (u32 *)(w->unk4 + 0xC);
     S80078470 c = g_PtsText;
 
     Text_DrawTime(w, x, y, a3);
@@ -16,7 +16,7 @@ void Hud_DrawBest(ShWidget *w, s32 x, s32 y, s32 a3, s32 a4, s32 a5) {
     Text_DrawTime(w, x, y, a4);
     y += 9;
     Text_DrawNumber(ot, a5, x, y, 5, -1);
-    Text_Draw(w->unk4 + 0xC, g_TextFont, &c, x + 0x28, y, 0);
+    Text_Draw(ot, g_TextFont, c.b, x + 0x28, y, 0);
 }
 #else
 INCLUDE_ASM(OVL_ASM_DIR, Hud_DrawBest);

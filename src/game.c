@@ -142,7 +142,7 @@ extern s32 Link_OpenAsLeader(s32 tries);
 extern s32 Link_OpenAsFollower(void);
 extern u8 g_LinkSendEnd[]; /* last byte of the 8-byte link cable send buffer */
 extern u8 g_LinkReceived[8]; /* link cable receive buffer */
-#define LINK_SEND (g_LinkSendEnd - 7)
+#define LINK_SEND (AROUND(g_LinkSendEnd) - 7)
 extern s32 func_8005AB6C(GameState *state); /* entry point of the loaded overlay */
 #ifdef PORT
 extern s32 port_run_overlay(GameState *state); /* the same in port/vars.c */
@@ -209,6 +209,9 @@ extern CardName g_GhostSaveFile;
 extern s32 GhostSave_OpenFile(char *name, u8 *buf, u32 slot, s32 kind);
 extern void Memory_Copy(u8 *dst, u8 *src, u32 size);
 extern s32 BoardSave_Check(u8 *data);
+extern s32 Save_Check(u8 *data);
+extern s32 ChampSave_Check(u8 *data);
+extern s32 GhostSave_Check(u8 *data, s32 check_body);
 extern CardName g_GhostSaveFile2;
 extern s32 Screenshot_Save(char *name, s32 x, s32 y, s32 w, s32 h, u8 *buf);
 extern int func_80044860(int fd, void *buf, int len); /* PCwrite */
@@ -1206,9 +1209,9 @@ void LoadingScreen_ShowRound(s32 mode, s32 *info) {
             num.b[2] = (info[0] + 1) % 10;
         }
         p = ZoomText_Draw(o, p, &fonts.c[2], 0, 0x19, 0xBC, 0x30, num.b, n, t - 0x96);
-        p = Draw_TexturePage(o, Draw_Sprite(o, p, 0x10, 0x40, (SpriteRect *)&names.c[info[1] * 2], 0x80),
+        p = Draw_TexturePage(o, (DR_TPAGE *)Draw_Sprite(o, p, 0x10, 0x40, (SpriteRect *)&names.c[info[1] * 2], 0x80),
                           names.c[info[1] * 2].tpage);
-        p = Draw_TexturePage(o, Draw_Sprite(o, p, 0x10, 0x50, (SpriteRect *)&names.c[info[1] * 2 + 1], 0x80),
+        p = Draw_TexturePage(o, (DR_TPAGE *)Draw_Sprite(o, p, 0x10, 0x50, (SpriteRect *)&names.c[info[1] * 2 + 1], 0x80),
                           names.c[info[1] * 2 + 1].tpage);
         if (info[1] != 0) {
             n = 4;
@@ -1218,7 +1221,7 @@ void LoadingScreen_ShowRound(s32 mode, s32 *info) {
             n = 1;
         }
         for (i = 0; i < n; i++) {
-            p = Draw_TexturePage(o, Draw_Sprite(o, p, pos.p[i].x, pos.p[i].y, (SpriteRect *)&labels.c[i], 0x80),
+            p = Draw_TexturePage(o, (DR_TPAGE *)Draw_Sprite(o, p, pos.p[i].x, pos.p[i].y, (SpriteRect *)&labels.c[i], 0x80),
                               labels.c[i].tpage);
         }
         if (((mode == 0 && sel < 0) || mode == 1) && t > 0xB4) {
@@ -1226,7 +1229,7 @@ void LoadingScreen_ShowRound(s32 mode, s32 *info) {
             if (a < 0) {
                 a = -a;
             }
-            p = Draw_TexturePage(o, Draw_Sprite(o, p, 0xE0, 0x40, (SpriteRect *)&blink, (a * 0x84 / 16 + 0x40) & 0xFF),
+            p = Draw_TexturePage(o, (DR_TPAGE *)Draw_Sprite(o, p, 0xE0, 0x40, (SpriteRect *)&blink, (a * 0x84 / 16 + 0x40) & 0xFF),
                               blink.tpage);
         }
         rgb[1] = 0x80;
@@ -1235,23 +1238,23 @@ void LoadingScreen_ShowRound(s32 mode, s32 *info) {
         rgb2[3] = 0x20;
         shade = (0x10 - (g_FrameCount & 0xF)) * 6 + 0x40;
         rgb2[2] = rgb2[1] = rgb2[0] = shade;
-        p = Draw_TexturePage(o, Draw_SpriteRgb(o, (SPRT *)Number_DrawRight(o, p, &strip, 0x733E, 0x81, 0xB2, info[2], 2, rgb2),
+        p = Draw_TexturePage(o, (DR_TPAGE *)Draw_SpriteRgb(o, (SPRT *)Number_DrawRight(o, p, &strip, 0x733E, 0x81, 0xB2, info[2], 2, rgb2),
                                            0x92, 0xB3, (SpriteRect *)&pts, rgb, 0),
                           pts.tpage);
         if (n >= 2) {
-            p = Draw_TexturePage(o, Draw_SpriteRgb(o, (SPRT *)Number_DrawRight(o, p, &strip, 0x733E, 0x81, 0xC2, info[3], 2, rgb2),
+            p = Draw_TexturePage(o, (DR_TPAGE *)Draw_SpriteRgb(o, (SPRT *)Number_DrawRight(o, p, &strip, 0x733E, 0x81, 0xC2, info[3], 2, rgb2),
                                                0x92, 0xC3, (SpriteRect *)&pts, rgb, 0),
                               pts.tpage);
         }
         if (n >= 3) {
             letters.c[0].u = info[4] * 16 - 0x80;
-            p = Draw_TexturePage(o, Draw_Sprite(o, p, 0x108, 0xB0, (SpriteRect *)&letters.c[0], shade),
+            p = Draw_TexturePage(o, (DR_TPAGE *)Draw_Sprite(o, p, 0x108, 0xB0, (SpriteRect *)&letters.c[0], shade),
                               letters.c[0].tpage);
             if (info[5] >= 0) {
                 letters.c[0].u = info[5] * 16 - 0x80;
-                p = Draw_TexturePage(o, Draw_Sprite(o, p, 0x108, 0xC0, (SpriteRect *)&letters.c[0], shade),
+                p = Draw_TexturePage(o, (DR_TPAGE *)Draw_Sprite(o, p, 0x108, 0xC0, (SpriteRect *)&letters.c[0], shade),
                                   letters.c[0].tpage);
-                p = Draw_TexturePage(o, Draw_Sprite(o, p, 0x11C, 0xC0, (SpriteRect *)&letters.c[1], shade),
+                p = Draw_TexturePage(o, (DR_TPAGE *)Draw_Sprite(o, p, 0x11C, 0xC0, (SpriteRect *)&letters.c[1], shade),
                                   letters.c[1].tpage);
             } else {
                 p = Draw_Text(o, p, &font2, 0x733E, 0x104, 0xC3, g_RoundNoLetter, rgb2, 0);
@@ -1262,8 +1265,8 @@ void LoadingScreen_ShowRound(s32 mode, s32 *info) {
             if (a > 0x80) {
                 a = 0x80;
             }
-            p = Draw_TexturePage(o, Draw_Sprite(o, p, 0x20, 0x38, (SpriteRect *)&panelA, a & 0xFF), panelA.tpage);
-            Draw_TexturePage(o, Draw_Sprite(o, p, 0xB8, 0x58, (SpriteRect *)&panelB, a & 0xFF), panelB.tpage);
+            p = Draw_TexturePage(o, (DR_TPAGE *)Draw_Sprite(o, p, 0x20, 0x38, (SpriteRect *)&panelA, a & 0xFF), panelA.tpage);
+            Draw_TexturePage(o, (DR_TPAGE *)Draw_Sprite(o, p, 0xB8, 0x58, (SpriteRect *)&panelB, a & 0xFF), panelB.tpage);
         }
         rand();
         DrawSync(0);
@@ -1661,7 +1664,6 @@ DR_TPAGE *NameEntry_DrawCell(u_long *ot, TILE_16 *tile, s32 row, s32 col, u8 *rg
 DR_TPAGE *MenuBackground_Draw(u_long *ot, SPRT *p, s32 x, s32 y2, s32 ox, s32 oy) {
     SpriteTile2 tiles;
     s32 row, col;
-    s32 cx, cy;
 
     tiles = g_MenuBackgroundTiles;
     for (row = 0; row < 5; row++) {

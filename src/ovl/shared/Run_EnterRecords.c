@@ -43,7 +43,7 @@ s32 Run_EnterRecords(s32 who, u8 board, u8 kind, s32 v0, s32 v1, s32 v2, u32 *ti
     S8008BAC8_E *tbl[3];
     S8008BAC8_R r;
     void *file = NULL, *bonus = NULL;
-    s32 first, i, j, k, live;
+    s32 first, j, k, live;
     s32 got = -1, t = 0;
     u8 *d;
     S8008BAC8_E *e;

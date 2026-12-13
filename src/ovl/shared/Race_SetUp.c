@@ -220,7 +220,7 @@ void Race_SetUp(s32 mode, s32 back, s16 trickNames, s32 snow, s32 play) {
     }
 #endif
     for (i = 4; i >= 0; i--) {
-        (&RS_LAP4)[i - 4] = 0;
+        AROUND(&RS_LAP4)[i - 4] = 0;
     }
 #if defined(OVL_COMB)
     g_LastCheckpoint = 0;

@@ -1,5 +1,4 @@
 extern s32 g_RailReach; /* ground tolerance */
-extern s32 Ground_Height();
 extern s32 Rider_HitCourseEdge();
 
 #ifdef NON_MATCHING
@@ -30,11 +29,11 @@ s32 Rider_CheckGround(Rider *r, RiderStep *old, RiderStep *nw) {
     r->slide.unk54 = 0;
     r->slide.unk50 = 0;
     tol = g_RailReach;
-    y = Ground_Height(pos, tri, q, 1);
+    y = Ground_Height((VECTOR *)pos, tri, q, 1);
     if (r->slide.piece < 0) {
         for (i = 0; i < 3; i++) {
             if (nb[i] >= 0) {
-                y = Ground_Height(pos, nb[i], q, 1);
+                y = Ground_Height((VECTOR *)pos, nb[i], q, 1);
                 if (q->piece >= 0) {
                     break;
                 }

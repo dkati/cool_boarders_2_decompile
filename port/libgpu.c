@@ -78,7 +78,7 @@ s32 pc_LoadImage(RECT *r, const u16 *p)
 {
     r->w = clamp(r->w, VRAM_W);
     r->h = clamp(r->h, VRAM_H);
-    if (r->w * r->h && p)
+    if (r->w && r->h && p)
         gpu_load(r->x, r->y, r->w, r->h, p);
     return 0;
 }
@@ -87,7 +87,7 @@ s32 pc_StoreImage(RECT *r, u16 *p)
 {
     r->w = clamp(r->w, VRAM_W);
     r->h = clamp(r->h, VRAM_H);
-    if (r->w * r->h && p) {
+    if (r->w && r->h && p) {
         gpu_store(r->x, r->y, r->w, r->h, p);
         if (r->w * r->h & 1) /* whole words are written */
             p[r->w * r->h] = 0;

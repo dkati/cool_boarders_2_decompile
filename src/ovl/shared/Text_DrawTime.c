@@ -16,7 +16,7 @@ void Text_DrawTime(ShWidget *w, s32 x, s32 y, s32 ms) {
     s[6] = frac / 10 % 10 + '0';
     s[7] = frac % 10 + '0';
     s[8] = 0;
-    Text_Draw(w->unk4 + 0xC, g_TextFont, s, x, y, 0);
+    Text_Draw((u32 *)(w->unk4 + 0xC), g_TextFont, (u8 *)s, x, y, 0);
 }
 #else
 INCLUDE_ASM(OVL_ASM_DIR, Text_DrawTime);

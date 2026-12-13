@@ -377,8 +377,8 @@ s32 Contest_MakeJump(s32 first, u32 i, char **name, u8 *cmd) {
     /* he may fall, but not twice */
     k = second ? g_ContestFell[i] : -1;
     if (rand() % 100 < g_ContestLandChance[hard][i] || k == 0) {
-        n = Trick_GetName(v, name[0], 0);
-        n += Trick_GetName(v, name[1], 1);
+        n = Trick_GetName((ShTrick *)v, name[0], 0);
+        n += Trick_GetName((ShTrick *)v, name[1], 1);
         if (n + 2 < 0x23) { /* fits on one line */
             if (name[0][0] != 0) {
                 strcat(name[0], g_SpaceText2);
@@ -398,7 +398,7 @@ s32 Contest_MakeJump(s32 first, u32 i, char **name, u8 *cmd) {
     points = Trick_AddUp(v);
 again:
     for (k = 0; k < 8; k++) {
-        if (k != i) {
+        if (k != (s32)i) {
             sum = 0;
             for (n = 0; n < 2; n++) {
                 sum += g_Contest->e[k].score[n] < 0 ? 0 : g_Contest->e[k].score[n];

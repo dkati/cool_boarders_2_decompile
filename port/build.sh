@@ -1,7 +1,9 @@
 #!/bin/sh
 # Build the native PC port (Windows, llvm-mingw clang).
 #   sh port/build.sh          recompile the MIPS code to C and build build/port/cb2.exe
-#   sh port/build.sh 64       the same as a 64-bit program: build/port64/cb2.exe
+#   sh port/build.sh 64       the same as a 64-bit program, with the newest GCC: build/port64/cb2.exe
+#                             (get it with tools/port/get_gcc.sh; clang is needed too, for the tools)
+#   sh port/build.sh 64clang  the 64-bit program with clang, to compare: build/port64clang/cb2.exe
 # Needs build/scus_943.58.elf and build/ovl/*.elf (run `make` first).
 set -e
 cd "$(dirname "$0")/.."
@@ -9,31 +11,52 @@ CC=${CC:-$HOME/.local/share/retcomm/toolchains/cmake-clang-v1/latest/bin/clang}
 CLANG=${CC%% *}
 # PS1 RAM sits at its real address 0x80000000 and the program below it, also in the 64-bit one
 # (see port/runtime.h)
+NM=$(dirname "$CLANG")/llvm-nm
 CB2_BITS=${1:-32}
+GCC=
+case $CB2_BITS in
+    64) O=build/port64
+        GCC=${CB2_GCC_DIR:-$HOME/.local/share/winlibs-gcc-16.2.0}/mingw64/bin/gcc.exe
+        [ -x "$GCC" ] || { echo "no GCC at $GCC: run sh tools/port/get_gcc.sh"; exit 1; } ;;
+    64clang) O=build/port64clang; CB2_BITS=64 ;;
+    *) O=build/port; CB2_BITS=32 ;;
+esac
 export CB2_BITS CLANG
 LDFLAGS="-Wl,--image-base=0x60200000 -Wl,--disable-dynamicbase -Wl,--nxcompat"
 if [ "$CB2_BITS" = 64 ]; then
-    O=build/port64
     CC="$CC --target=x86_64-w64-mingw32"
+    [ -z "$GCC" ] || CC=$GCC
     LDFLAGS="$LDFLAGS -Wl,--disable-high-entropy-va"
 else
-    O=build/port
     CC="$CC --target=i686-w64-mingw32"
     LDFLAGS="$LDFLAGS -Wl,--large-address-aware"
 fi
-CFLAGS=${CFLAGS:--O2 -g -Wall -Wno-unused-label -Wno-unused-variable}
+# Full optimization and all warnings with GCC; the clang builds are only to compare with. The PS1's
+# functions keep all their parameters, needed or not, so that one warning is off.
+if [ -n "$GCC" ]; then
+    OPT="-O3 -g"
+    WARN="-Wall -Wextra -Wno-unused-parameter"
+    GAMEWARN=$WARN
+else
+    OPT="-O2 -g"
+    WARN="-Wall -Wno-unused-label -Wno-unused-variable"
+    GAMEWARN=-w
+fi
+CFLAGS=${CFLAGS:-$OPT $WARN}
 GENFLAGS=${GENFLAGS:--O1 -w}   # generated code: huge functions, keep compile time sane
 OVERLAYS="init mode_sel main_sel bdedit bp comb ending free hp omt sbc1 sbc2 tm vs"
 R=tools/recomp/recomp.py
 
-NM=$(dirname "${CC%% *}")/llvm-nm
 G=$O/game
 mkdir -p build/recomp $O/obj $G
 
 # 0. the hand-decompiled C (src/game.c, src/ovl/*.c) replaces the recompiled
 #    versions of its functions. Each C file gets generated glue in $G (see
 #    gen_game_glue.py).
-GAMEFLAGS="-std=gnu89 -O2 -g -DM2CTX -DNON_MATCHING -DPORT -Wno-error=incompatible-pointer-types -fwrapv -fno-strict-aliasing -fno-builtin -Iinclude -Isrc -w"
+# The PS1's compiler was simple and its code counts on that: numbers may overflow (-fwrapv), memory is
+# read through any type of pointer, loops may run on from one variable into the next.
+GAMEFLAGS="-std=gnu89 $OPT -DM2CTX -DNON_MATCHING -DPORT -Wno-error=incompatible-pointer-types -fwrapv -fno-strict-aliasing -fno-builtin -Iinclude -Isrc"
+[ -z "$GCC" ] || GAMEFLAGS="$GAMEFLAGS -fno-aggressive-loop-optimizations"
 # the overlay C files include src/ovl/shared/*.c: a change there rebuilds them
 for f in src/ovl/*.c; do
     o=$O/obj/ovl_$(basename "${f%.c}").o
@@ -60,7 +83,7 @@ for u in game $OVL_C; do
     else src=src/ovl/$u.c; elf=build/ovl/$u.elf; extra="$u build/scus_943.58.elf"; fi
     if [ ! -f $G/${u}_glue.c ] || [ $src -nt $G/${u}_glue.c ] || [ $elf -nt $G/${u}_glue.c ] \
        || [ tools/port/gen_game_glue.py -nt $G/${u}_glue.c ] || [ port/native.txt -nt $G/${u}_glue.c ] || [ include/psyq.h -nt $G/${u}_glue.c ]; then
-        $CC $GAMEFLAGS -c $src -o $G/${u}_pass1.o
+        $CC $GAMEFLAGS -w -c $src -o $G/${u}_pass1.o
         python tools/port/gen_game_glue.py "$NM" $G/${u}_pass1.o $elf $src $G $extra
     fi
     cat $G/${u}_funcs.txt >> build/recomp/skip.txt.new
@@ -120,8 +143,11 @@ for f in build/recomp/*.c port/*.c $game_srcs; do
     if [ ! -f "$o" ] || [ "$f" -nt "$o" ] || [ port/runtime.h -nt "$o" ] || [ port/lib.h -nt "$o" ] || [ port/native.h -nt "$o" ] || [ port/vars.h -nt "$o" ] \
        || { [ -n "$u" ] && [ $G/${u}_rename.h -nt "$o" ]; }; then
         case $f in
-            src/game.c|src/ovl/*) flags="$GAMEFLAGS -include $G/${u}_rename.h" ;;
-            port/*|$G/*) flags=$CFLAGS ;;
+            # two-player mode and the board editor: not worked on yet
+            src/ovl/vs.c|src/ovl/bdedit.c) flags="$GAMEFLAGS -w -include $G/${u}_rename.h" ;;
+            src/game.c|src/ovl/*) flags="$GAMEFLAGS $GAMEWARN -include $G/${u}_rename.h" ;;
+            port/*) flags=$CFLAGS ;;
+            $G/*) flags="$CFLAGS -w" ;; # generated
             *) flags="$GENFLAGS -g0" ;;
         esac
         $CC $flags -Iport -Ibuild/recomp -c "$f" -o "$o" &

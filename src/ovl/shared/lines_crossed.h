@@ -28,7 +28,6 @@ extern s32 g_WallsMissed;
 extern s32 g_WallTalkStep;
 extern s32 g_StartZone;
 extern s32 g_StartZone2;
-extern s32 Lines_Cross();
 extern s16 Board_SetSpeeds();
 extern void Trick_Clear();
 #ifdef OVL_BP
@@ -68,7 +67,7 @@ extern s32 g_SaveNeeded;
 
 void LINES_CROSSED(Rider *r, s32 *from, s32 *to) {
     s32 rider = r->who;
-    s32 human = r->sound;
+    s32 human MAYBE_UNUSED = r->sound;
     CoursePiece *cell = r->piece;
     s32 count = cell->lineCount;
     u16 *ids = FROM32(u16 *, cell->lines);

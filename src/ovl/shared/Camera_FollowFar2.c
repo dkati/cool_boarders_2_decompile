@@ -17,7 +17,7 @@ void Camera_FollowFar2(Rider *r, s32 t, s32 hold) {
     s16 c3c = r->now.piece;
     s16 c3e = r->now.air;
     s32 *a, *b, *pt;
-    s32 i, j, dx, dz, dist, ang, d, lim, x;
+    s32 i, j, dx, dz, dist, ang, d, lim MAYBE_UNUSED, x;
     MATRIX *m = &cam->coord.coord;
 
     if (hold == 0) {

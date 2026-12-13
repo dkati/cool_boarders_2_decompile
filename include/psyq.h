@@ -66,6 +66,10 @@ typedef struct {
     unsigned len : 8;
     u_char r0, g0, b0, code;
 } P_TAG;
+typedef struct { /* the part of it that an entry of an ordering table has too */
+    unsigned addr : 24;
+    unsigned len : 8;
+} P_LINK;
 
 typedef struct {
     u_long tag;
@@ -74,10 +78,10 @@ typedef struct {
     short w, h;
 } TILE;
 
-#define setlen(p, _len) (((P_TAG *)(p))->len = (u_char)(_len))
-#define setaddr(p, _addr) (((P_TAG *)(p))->addr = (uptr)(_addr))
+#define setlen(p, _len) (((P_LINK *)(p))->len = (u_char)(_len))
+#define setaddr(p, _addr) (((P_LINK *)(p))->addr = (uptr)(_addr))
 #define setcode(p, _code) (((P_TAG *)(p))->code = (u_char)(_code))
-#define getaddr(p) (u_long)(((P_TAG *)(p))->addr)
+#define getaddr(p) (u_long)(((P_LINK *)(p))->addr)
 #define addPrim(ot, p) setaddr(p, getaddr(ot)), setaddr(ot, p)
 #define setRGB0(p, _r0, _g0, _b0) (p)->r0 = _r0, (p)->g0 = _g0, (p)->b0 = _b0
 #define setXY0(p, _x0, _y0) (p)->x0 = (_x0), (p)->y0 = (_y0)

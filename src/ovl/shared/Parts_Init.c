@@ -24,7 +24,7 @@ void Parts_Init(PartList *l, FigurePart *items, Coord2 *data, u8 *v, s32 n, u8 *
     GsLinkObject3(model, items);
     for (i = 0; i < n; i++) {
         if (items->model != 0) {
-            Model_SetUpPackets(items);
+            Model_SetUpPackets((u32 *)items);
         }
         items++;
     }

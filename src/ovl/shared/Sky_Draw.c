@@ -1,7 +1,7 @@
 /* for: bp comb ending free hp omt sbc1 sbc2 tm vs */
 #include "gte.h"
 extern SVECTOR *g_SkyPoints; /* the points of the dome */
-extern u8 g_SkyColour[3];    /* colour of its top */
+extern u8 g_SkyColour[4];    /* colour of its top */
 extern long ReadGeomScreen(void);
 extern void GsSetProjection();      /* SetGeomScreen */
 extern void PushMatrix(void);

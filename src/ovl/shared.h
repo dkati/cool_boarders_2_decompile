@@ -77,9 +77,7 @@ extern int strlen();
 extern int sprintf();
 extern void *memset();
 s32 Vector_LengthRounded(s16 x, s16 y);
-struct S800702F4;
 void World_SetTurn(SVECTOR *r);
-s32 Ground_SlopeTowards(struct S800702F4 *q, s16 ang);
 
 /* The world rotation (World_SetTurn sets it): g_WorldMatrix rotates by
    it, g_WorldInverse by its inverse; g_MatrixTurn is the angle they
@@ -279,6 +277,18 @@ typedef struct {
 } ShTrick; /* 0x34 */
 
 #include "ovl/rider_types.h"
+s32 Ground_Height(VECTOR *pos, s32 idx, RiderStep *q, s32 layer);
+s32 Ground_Find(void *pos, s32 idx, RiderStep *q, s32 layer);
+s32 Ground_SlopeTowards(RiderStep *q, s16 ang);
+s32 Rider_CheckGround(Rider *r, RiderStep *old, RiderStep *nw);
+s32 Rider_CheckGround2(Rider *r, RiderStep *old, RiderStep *nw);
+s32 Hud_DrawSpeedNumber(u32 *ot, s32 n, s32 x, s32 y);
+s32 Race_TotalPoints(s32 i, s32 base, s32 sub, s32 n);
+extern void Speech_Update(void);
+extern void SoundQueue_Play(void);
+extern u32 SpuSetNoiseClock();
+extern s32 Lines_Cross();
+extern void *memcpy();
 
 #if defined(OVL_SBC1) || defined(OVL_SBC2)
 /* The contest (big air: two runs each, with the name of the trick in two lines)

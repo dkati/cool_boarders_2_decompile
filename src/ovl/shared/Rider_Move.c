@@ -169,7 +169,7 @@ extern u16 g_Buttons[16];
 #define SPIN r->spin
 #define FLIP_LEFT r->flipLeft
 #define SPIN_LEFT r->spinLeft
-#define TRACK (&r->jump)   /* the jump being made */
+#define TRACK ((u8 *)&r->jump) /* the jump being made */
 #define WAITING r->inJump
 #define BOARD (r->skills)
 #define TRICK(slot, i) r->grabs[slot][i]
@@ -522,7 +522,7 @@ static void _rider_lands(Rider *r, S80065F5C *w, s32 off, s32 way) {
     }
     i = r->velocity[2];
     i = i != 0 ? ratan2(r->velocity[1], -i) : 0x400;
-    *(s32 *)((u8 *)TRACK + TRICK_FROM_Z) = WRAP(n - i);
+    *(s32 *)(TRACK + TRICK_FROM_Z) = WRAP(n - i);
 #endif
     if (PLAY != 3 && (u32)(w->now - 0x17) < 0xD) { /* still holding a trick */
         YAW = way;
@@ -562,9 +562,9 @@ static void _rider_lands(Rider *r, S80065F5C *w, s32 off, s32 way) {
         _rider_slows(r, way);
     }
 #ifdef OVL_HP
-    *(s16 *)((u8 *)TRACK + TRICK_LIP) = g_PipeWall;
+    *(s16 *)(TRACK + TRICK_LIP) = g_PipeWall;
 #endif
-    *(s32 *)((u8 *)TRACK + TRICK_TOTAL) = POINTS(r, TRACK);
+    *(s32 *)(TRACK + TRICK_TOTAL) = POINTS(r, TRACK);
     if (WAITING != 0) {
         _rider_scores(r, w);
     }
@@ -1161,8 +1161,8 @@ s32 Rider_Move(Rider *r, s32 pad, s32 scale) {
 #ifdef OVL_HP
         else {
             n = r->now.height - r->now.pos[1];
-            if (*(s32 *)((u8 *)TRACK + TRICK_FROM_X) < n) {
-                *(s32 *)((u8 *)TRACK + TRICK_FROM_X) = n;
+            if (*(s32 *)(TRACK + TRICK_FROM_X) < n) {
+                *(s32 *)(TRACK + TRICK_FROM_X) = n;
             }
         }
 #endif

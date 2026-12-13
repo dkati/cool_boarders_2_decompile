@@ -26,7 +26,7 @@ void Parts_Swap(PartList *l, s32 *ids, s32 id2, s32 id) {
             }
         }
         if (i == l->count) {
-            b = NULL;
+            return; /* the original goes on with NULL: the PS1 has memory there */
         }
         t = *a;
         a->attribute = b->attribute;

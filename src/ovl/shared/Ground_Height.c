@@ -6,10 +6,10 @@ extern s32 Ground_FindFace();
    height; else the part is searched (layer 0 = the ground, else its second
    layer) and q gets the new triangle, part (-1 = nothing there), place and
    height. */
-s32 Ground_Height(VECTOR *pos, s32 idx, u8 *q, s32 layer) {
+s32 Ground_Height(VECTOR *pos, s32 idx, RiderStep *q, s32 layer) {
     CoursePiece *part = &g_CoursePieces[idx];
-    SVECTOR *v = (SVECTOR *)(q + 0x1C);
-    s32 *n = (s32 *)(q + 0x3C);
+    SVECTOR *v = q->corners;
+    s32 *n = q->normal;
     VECTOR p = *pos;
     SVECTOR at;
     SceneObject *l;
@@ -27,7 +27,7 @@ s32 Ground_Height(VECTOR *pos, s32 idx, u8 *q, s32 layer) {
     at.vx = p.vx - part->pos[0];
     at.vy = p.vy - part->pos[1];
     at.vz = p.vz - part->pos[2];
-    if (idx == *(s16 *)(q + 0x14)) {
+    if (idx == q->piece) {
         v[3] = v[0];
         for (; i < 3; i++) {
             /* which side of the edge (the GTE's outer product, 16 bits) */
@@ -48,15 +48,15 @@ s32 Ground_Height(VECTOR *pos, s32 idx, u8 *q, s32 layer) {
             r = 0xFFFF;
             idx = -1;
         }
-        *(s32 *)(q + 0x54) = (s16)r;
+        q->unk54 = (s16)r;
         y = (r >> 16) + part->pos[1];
     } else {
         ny = n[1] != 0 ? n[1] : 1;
         y = (n[0] * (v[0].vx - at.vx) + ny * v[0].vy + n[2] * (v[0].vz - at.vz)) / ny + part->pos[1];
     }
-    *(s16 *)(q + 0x14) = idx;
-    *(VECTOR *)(q + 4) = p;
-    *(s32 *)(q + 0x4C) = y;
+    q->piece = idx;
+    *(VECTOR *)q->pos = p;
+    q->height = y;
     return y;
 }
 #else

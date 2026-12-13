@@ -108,6 +108,7 @@ void RaceFiles_LoadChamp(RaceFiles *rf, s16 *setup, s32 stage, s32 mode) {
     switch (mode) {
     case 0:
         File_Read(extraFile, FROM32(void *, rf->f14), NULL, 1);
+        /* fall through */
     case 1:
         File_Read(riderFiles.v[rider], NULL, &rf->f10, 1);
         rf->f1C = rf->f14 - 0xF000;

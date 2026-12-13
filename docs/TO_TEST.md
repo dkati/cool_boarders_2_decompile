@@ -44,7 +44,13 @@ Names that were parts of a larger variable are now its members. Worth a look:
 `saves/` first). Not two-player: that only works in the 32-bit program. If something is wrong, try the same in
 `build/port/cb2.exe`: is it wrong there too?
 
+It is now made by GCC 16 with full optimization, so anything odd that the 32-bit program does not do is worth a note.
+
 - [ ] It starts: logos, intro movie, title, the demo race after a while
+- [ ] The list of saved boards on the memory card (GCC would have crashed there before it was fixed)
+- [ ] Figures: riders' hands, boards and other parts that change during tricks, the prize scenes and falls
+- [ ] Start lights change from "ready" to "go"
+- [ ] The rider on the ground: slopes, small drops, rails, falling off the course and being put back
 - [ ] All menus, with rider, board and course pictures; names of courses and tricks
 - [ ] Every mode once, to the end and back to the menu: free riding, competition, Big Air, half-pipe, Board Park, Boarder Cross, the two mountains' race
 - [ ] Course close to the camera (triangles cut at the screen's edges), sky, snow, waterfall

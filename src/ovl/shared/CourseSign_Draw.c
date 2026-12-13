@@ -14,7 +14,7 @@ extern void *Draw_TexturePage();
    rise out while *t counts */
 u32 *CourseSign_Draw(u8 *ot, u32 *p, s32 *t, s32 paused) {
     S8007B3A8 a = g_CourseSignPictures;
-    S8007B3A8 b = g_CourseSignPictures2;
+    S8007B3A8 b MAYBE_UNUSED = g_CourseSignPictures2;
     s32 k = *t;
     s32 x;
     s32 i;

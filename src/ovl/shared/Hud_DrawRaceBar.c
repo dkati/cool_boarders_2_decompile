@@ -54,7 +54,7 @@ void Hud_DrawRaceBar(ShWidget *w, RiderStart *racers) {
     addPrim(ot, tile);
     tile++;
     g_NextPrim = (u32 *)tile;
-    SetDrawMode(&mode, 0, 0, GetTPage(0, 0, 0, 0), 0);
+    SetDrawMode((DR_MODE *)&mode, 0, 0, GetTPage(0, 0, 0, 0), 0);
     Draw_AddMode(ot, &mode);
 
     ot = (u32 *)w->unk4 + 3;

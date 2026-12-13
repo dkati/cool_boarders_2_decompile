@@ -11,7 +11,6 @@
 #endif
 extern s32 Rail_FindPart();
 extern s32 Rider_MoveOnGround2();
-extern s32 Ground_Find();
 extern s32 Rail_PointBeside();
 extern s32 Rail_Slide();
 extern s32 WALK_HITS();

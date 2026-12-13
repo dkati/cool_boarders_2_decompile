@@ -63,7 +63,7 @@ u32 *EndMenu_Draw(u_long *ot, u32 *p, s32 *step, s32 hold) {
     } else {
         y = -0x20;
     }
-    p = Draw_TurnedCell(ot, p, 0, y, &title, 0x1000, 0);
+    p = Draw_TurnedCell((u32 *)ot, (POLY_FT4 *)p, 0, y, (TexCell *)&title, 0x1000, 0);
     if (done) {
         *step = -2;
     }

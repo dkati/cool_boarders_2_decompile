@@ -16,7 +16,7 @@ extern RiderStart g_Racers[8];
 extern u8 g_RacerDistance[];  /* how far away each slot's rider is, in pieces */
 #endif
 extern s32 Course_IsInFront();
-extern void Scenery_Move(u8 *ot, s32 a1, s32 kind, s32 id);
+extern void Scenery_Move(ShGsOT *ot, s32 a1, s32 kind, s32 id);
 extern void PushMatrix(void);
 extern void PopMatrix(void);
 extern VECTOR *ApplyMatrixLV(MATRIX *m, VECTOR *v0, VECTOR *v1);

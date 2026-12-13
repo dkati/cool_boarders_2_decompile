@@ -38,11 +38,8 @@ void *Anim_DoKeyBack(u32 *key, void *list, s32 *ids, void *model, s32 mode) {
     case 3:
         if (mode != 2 && part != NULL) { /* the original has no NULL check */
             co = FROM32(u8 *, part[1]);
-            if (s[0] == 0 || s[0] == 0xFFFF) {
-                *(u32 *)(co + 0x48) = 0;
-            } else {
-                *(u32 *)(co + 0x48) = ((u32 *)Parts_Find(list, s[0]))[1];
-            }
+            part = s[0] == 0 || s[0] == 0xFFFF ? NULL : (u32 *)Parts_Find(list, s[0]);
+            *(u32 *)(co + 0x48) = part != NULL ? part[1] : 0; /* nor here */
         }
         break;
     case 8:

@@ -71,7 +71,7 @@ extern void Figure_Init();
 /* Allocate the race: the rider and its blocks and buffers, its list, the
    work area, then make the sky. 0 when memory runs out, else -1. */
 s32 Race_Alloc(void) {
-    s16 mode = g_Race->rider;
+    s16 mode MAYBE_UNUSED = g_Race->rider;
     s16 course = RA_COURSE;
     CVECTOR col = RA_SPRAY_COL;
     Rider *r;

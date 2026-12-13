@@ -6,7 +6,6 @@
 #define RI_SPEED Rider_AddGravity
 #define RI_GRIND Rider_Grind
 #endif
-extern s32 Ground_Height();
 extern s32 Rider_FindGround();
 extern void Camera_AddPoint();
 extern void Figure_Play();
@@ -21,10 +20,10 @@ extern long SquareRoot12();
    body and board matrices, the list and the last two motion states */
 void Rider_SetPose(Rider *r, s32 pose, s32 a2, s32 from) {
     Camera *cam = r->camera;
-    RiderStep q;
+    RiderStep q = { 0 };
     s32 *pos = r->now.pos;
-    s32 *prev = r->last.pos;
-    s32 y, y2, vx, vz, keep, flag, i;
+    s32 *prev MAYBE_UNUSED = r->last.pos;
+    s32 y, y2, vx, vz, keep, flag MAYBE_UNUSED, i;
 
     r->push[0] = 0;
     r->push[1] = 0;
@@ -47,7 +46,7 @@ void Rider_SetPose(Rider *r, s32 pose, s32 a2, s32 from) {
         RI_SPEED(r);
         RI_GRIND(r);
     } else {
-        y = Ground_Height(pos, r->now.piece, &q, 0);
+        y = Ground_Height((VECTOR *)pos, r->now.piece, &q, 0);
         q.pos[0] = 0;
         q.pos[2] = 0;
         q.piece = -1;
@@ -56,7 +55,7 @@ void Rider_SetPose(Rider *r, s32 pose, s32 a2, s32 from) {
         q.slope = 0;
         q.unk54 = 0;
         q.unk50 = 0;
-        y2 = Ground_Height(pos, r->now.piece, &q, 1);
+        y2 = Ground_Height((VECTOR *)pos, r->now.piece, &q, 1);
         if (q.piece >= 0 && y2 < y && y2 >= r->now.pos[1]) {
             y = y2;
         }

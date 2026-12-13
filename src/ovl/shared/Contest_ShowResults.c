@@ -11,9 +11,7 @@ extern u16 g_FrameCount;
 extern void Screen_InitBuffers();
 extern void Speech_Clear();
 extern void Speech_Say();
-extern int Speech_Update();
 extern void SoundQueue_Clear();
-extern int SoundQueue_Play();
 extern u32 Pad_Read();
 extern void *Contest_DrawResults();
 

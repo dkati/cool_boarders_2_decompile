@@ -22,11 +22,11 @@ extern s32 Run_EnterRecords();
 s32 Run_Finished(Rider *r) {
     ShTrick *trick = r->tricks;
     char name[2][0x40];
-    s32 split[3];
+    s32 split[3] MAYBE_UNUSED;
     u32 best = 0, sum = 0;
     s32 which = 0;
     s32 time = r->record.splits[3];
-    s32 total, i, v;
+    s32 total MAYBE_UNUSED, i, v;
 
     for (i = 0; i < TRICKS; i++) {
         u32 pts = (u32)trick[i].total;

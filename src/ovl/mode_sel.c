@@ -2074,7 +2074,7 @@ void *CourseRecords_DrawBrowse(u_long *ot, void *p, s32 hit, s32 *st, s32 x, s32
     s32 state = st[2];
     s32 course = -1, timer = -1, slide = -1;
     s32 turn = 0;
-    s32 from, at, i;
+    s32 from = 0, at, i;
 
     switch (state) {
     case 0:

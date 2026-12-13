@@ -1,6 +1,5 @@
 extern s32 Rail_FindPart();
 extern s32 Rider_MoveOnGround();
-extern s32 Ground_Find();
 extern s32 Rail_PointBeside();
 extern s32 Rail_Slide();
 extern s32 Rider_HitWalls();

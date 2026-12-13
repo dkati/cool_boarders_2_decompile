@@ -12,7 +12,8 @@ typedef struct {
     s16 piece;     /* number of the course piece, -1 = none */
     s16 air;       /* 0 = on the ground */
     s32 slope;     /* 0 = what the ground is like has not been worked out */
-    u8 ground[0x30];
+    SVECTOR corners[4]; /* 0x1C, of the triangle under him; the last = the first */
+    s32 normal[4]; /* 0x3C, the way it faces, 0 = there is none */
     s32 height;    /* 0x4C, of the course here */
     s32 unk50;
     s32 unk54;

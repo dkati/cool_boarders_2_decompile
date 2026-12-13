@@ -110,7 +110,7 @@ static HANDLE sony_open(int *len, int *ps5)
 {
     GUID guid;
     HDEVINFO list;
-    SP_DEVICE_INTERFACE_DATA di = {sizeof di};
+    SP_DEVICE_INTERFACE_DATA di = {.cbSize = sizeof di};
     HANDLE found = INVALID_HANDLE_VALUE;
     HidD_GetHidGuid(&guid);
     list = SetupDiGetClassDevsA(&guid, NULL, NULL, DIGCF_PRESENT | DIGCF_DEVICEINTERFACE);
@@ -118,7 +118,7 @@ static HANDLE sony_open(int *len, int *ps5)
         return found;
     for (DWORD i = 0; found == INVALID_HANDLE_VALUE && SetupDiEnumDeviceInterfaces(list, NULL, &guid, i, &di); i++) {
         union { SP_DEVICE_INTERFACE_DETAIL_DATA_A d; char room[1024]; } u;
-        HIDD_ATTRIBUTES at = {sizeof at};
+        HIDD_ATTRIBUTES at = {.Size = sizeof at};
         PHIDP_PREPARSED_DATA pp;
         HIDP_CAPS caps;
         HANDLE f;
@@ -169,6 +169,7 @@ static DWORD WINAPI sony_thread(LPVOID arg)
         InterlockedExchange(&sony_buttons, 0);
         Sleep(1000); /* look again */
     }
+    return 0;
 }
 
 /* ---- other pads (winmm) ------------------------------------------------------ */

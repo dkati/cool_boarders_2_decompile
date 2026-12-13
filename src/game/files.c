@@ -298,7 +298,7 @@ void *Heap_Alloc(u32 size) {
     b = g_HeapFirst;
     size = (size + 15) & ~15;
 loop:
-    if (b->used != 0 || b->size < size) {
+    if (b->used != 0 || b->size < (u32)size) {
         n = b->next;
         if (n == NULL) {
             goto oom;
@@ -306,7 +306,7 @@ loop:
         b = n;
         goto loop;
     }
-    if (size + HEAP_HEAD < b->size) {
+    if ((u32)(size + HEAP_HEAD) < b->size) {
         n = (HeapBlock *)((u8 *)b + size + HEAP_HEAD);
         n->prev = b;
         n->next = b->next;
@@ -348,7 +348,7 @@ void *Heap_AllocHigh(s32 size) {
     b = g_HeapLast;
     size = (size + 15) & ~15;
 loop:
-    if (b->used != 0 || b->size < size) {
+    if (b->used != 0 || b->size < (u32)size) {
         n = b->prev;
         if (n == NULL) {
             goto oom;
@@ -356,7 +356,7 @@ loop:
         b = n;
         goto loop;
     }
-    if (size + HEAP_HEAD < b->size) {
+    if ((u32)(size + HEAP_HEAD) < b->size) {
         n = b;
         b = (HeapBlock *)((u8 *)b + (b->size - size));
         b->prev = n;
@@ -454,7 +454,7 @@ void *Heap_Resize(void *ptr, u32 size) {
         return ptr;
     }
     if (next == NULL || next->used == 1) {
-        if (b->size < size) {
+        if (b->size < (u32)size) {
             return NULL;
         }
         n = (HeapBlock *)((u8 *)b + asize) + 1;

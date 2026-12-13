@@ -43,7 +43,7 @@ s32 BigAirRecords_Run(s32 a, s32 b) {
         d = &db[buf];
         d->cur = d->pk;
         ClearOTag(d->ot, 3);
-        d->cur = BigAirRecords_Draw(d->ot, d->cur, cur ^ (prev & cur), &st, 0, 0);
+        d->cur = BigAirRecords_Draw(d->ot, d->cur, cur ^ (prev & cur), st.v, 0, 0);
         DrawSync(0);
         VSync(0);
         PutDispEnv(&d->disp);

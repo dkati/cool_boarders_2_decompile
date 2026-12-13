@@ -1,9 +1,8 @@
-extern s32 Ground_Find();
 
 #ifdef NON_MATCHING
 /* Find what lies under the object. -1 if found, else 0. */
 s32 Rider_FindGround(Rider *o) {
-    RiderStep q;
+    RiderStep q = { 0 };
     s32 r;
 
     q.pos[1] = 0x800;

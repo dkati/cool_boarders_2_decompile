@@ -18,7 +18,7 @@ void Course_Draw(u8 *ot, Camera *cam, s32 *off, s32 near, s32 idx) {
 
 #ifdef OVL_SBC2
     for (i = 7; i >= 0; i--) {
-        (&g_RacerInPlace)[i - 7] = 0x80;
+        AROUND(&g_RacerInPlace)[i - 7] = 0x80;
     }
 #endif
     g_PiecesDrawnCount = 0;

@@ -320,7 +320,7 @@ void Sound_ReadNextFile(void) {
     load->sectors = (u32)(load->size[load->left] + 2047) >> 11;
     g_SoundLoading = 2;
     SpuSetTransferStartAddr(g_SoundBanks[load->left].addr);
-    CdReadyCallback(Sound_OnSector);
+    CdReadyCallback((void (*)())Sound_OnSector);
     CdControl(CdlReadN, (u_char *)&load->pos[load->left], 0);
 }
 #else
@@ -339,14 +339,14 @@ void Sound_OnSector(u8 intr, u8 *result) {
         pos = *(CdlLOC *)load->buf;
         if ((load->started && SpuIsTransferCompleted(0) == 0) || CdPosToInt(&pos) != load->lba + 1) {
             CdIntToPos(load->lba + 1, &pos); /* too early or the wrong one: read it again */
-            CdReadyCallback(Sound_OnSector);
+            CdReadyCallback((void (*)())Sound_OnSector);
             CdControl(CdlReadN, (u_char *)&pos, 0);
         } else {
             CdGetSector(load->buf, 512);
             SpuWritePartly(load->buf, 2048);
             if (--load->sectors != 0) {
                 load->lba++;
-                CdReadyCallback(Sound_OnSector);
+                CdReadyCallback((void (*)())Sound_OnSector);
             } else if (--load->left >= 0) {
                 CdControl(CdlPause, 0, 0);
                 Sound_ReadNextFile();
@@ -598,7 +598,7 @@ void Music_Play(s32 tune, s32 how) {
     if (g_LastTune < tune) {
         return;
     }
-    CdReadyCallback(Music_OnReport);
+    CdReadyCallback((void (*)())Music_OnReport);
     mode = CdlModeRept;
     CdControl(CdlSetmode, &mode, 0);
     g_MusicCount = 0;

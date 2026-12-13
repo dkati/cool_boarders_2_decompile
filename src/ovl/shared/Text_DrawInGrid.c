@@ -18,7 +18,7 @@ void Text_DrawInGrid(u32 *ot, s32 i, char *s, s32 col, s32 row, s32 wrap) {
     if (row >= 0) {
         y = row * c->unk12 - (g_ScreenHeight >> 1);
     }
-    Text_DrawLetters(ot, c, s, x, y, dx, dy, wrap);
+    Text_DrawLetters(ot, c, (u8 *)s, x, y, dx, dy, wrap);
     Draw_AddMode(ot, &c->prim);
 }
 #else

@@ -9,8 +9,8 @@ static s32 s_comb_800956FC_in(SVECTOR *p, SVECTOR *max, SVECTOR *min) {
    away from: -1 and the point in out, or 0 if it does not, or only outside
    the box min..max (NULL = no limit) */
 s32 Line_CrossPlane(SVECTOR *p0, SVECTOR *p1, s32 d0, s32 d1, SVECTOR *max, SVECTOR *min, SVECTOR *out) {
-    static SVECTOR most = { 0x7FFF, 0x7FFF, 0x7FFF };
-    static SVECTOR least = { -0x8000, -0x8000, -0x8000 };
+    static SVECTOR most = { 0x7FFF, 0x7FFF, 0x7FFF, 0 };
+    static SVECTOR least = { -0x8000, -0x8000, -0x8000, 0 };
     SVECTOR *p;
     s32 sum;
 

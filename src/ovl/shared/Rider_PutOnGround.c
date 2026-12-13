@@ -1,11 +1,10 @@
-extern s32 Ground_Find();
 
 #ifdef NON_MATCHING
 /* Put the object on the ground near triangle idx, moved by (dx, dy, dz).
    -1 if ground was found, else 0. */
 s32 Rider_PutOnGround(Rider *o, s32 idx, s32 dx, s32 dy, s32 dz) {
     CoursePiece *t = &g_CoursePieces[idx];
-    RiderStep q;
+    RiderStep q = { 0 };
     VECTOR v;
     VECTOR p;
     s32 r = 0;

@@ -16,15 +16,15 @@ static const u8 Ground_FindFaceIn[0x1E][4] = {
 };
 
 /* Find the triangle (first three corners of a face) of ground model obj
-   that is above or below `at`. Its corners go to q + 0x1C, the way it
-   faces to q + 0x3C (0 if there is none). Returns the height at `at` in
+   that is above or below `at`. Its corners go to q->corners, the way it
+   faces to q->normal (0 if there is none). Returns the height at `at` in
    the upper and the face's number (-1 = none) in the lower half. */
-s32 Ground_FindFace(ModelObject *obj, SVECTOR *at, u8 *q) {
+s32 Ground_FindFace(ModelObject *obj, SVECTOR *at, RiderStep *q) {
     SVECTOR *verts = FROM32(SVECTOR *, obj->points);
     u8 *rec = FROM32(u8 *, obj->faces);
     u32 n = obj->faceCount;
-    SVECTOR *v = (SVECTOR *)(q + 0x1C);
-    s32 *out = (s32 *)(q + 0x3C);
+    SVECTOR *v = q->corners;
+    s32 *out = q->normal;
     s32 num = -1, y = 0;
     s32 j, c, left, lo, hi, max, sh;
     s16 ax, ay, az, bx, by, bz;

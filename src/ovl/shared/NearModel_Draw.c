@@ -59,7 +59,7 @@ void NearModel_Draw(u32 *obj, ShGsOT *ot, s32 shift, u32 *scr) {
             kind = near_project(a, b, c, scr, &otz, sz);
             if (otz >= g_NearestDrawn && glass) {
                 /* a kind of blending, now and then another */
-                SetDrawMode(&g_NearGlassMode, 0, 0, (u16)GetTPage(0, rand() % 60 == 0, 0, 0), 0);
+                SetDrawMode((DR_MODE *)&g_NearGlassMode, 0, 0, (u16)GetTPage(0, rand() % 60 == 0, 0, 0), 0);
             }
             entry = &ot->org[otz >> shift];
             if (kind == 1) {

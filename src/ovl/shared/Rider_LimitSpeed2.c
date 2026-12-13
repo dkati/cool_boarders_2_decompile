@@ -30,6 +30,7 @@ void Rider_LimitSpeed2(Rider *r, s32 brake, s32 slow, s32 keys, s32 a4, s32 a5) 
             if (v < 0x3983) {
                 break;
             }
+            /* fall through */
         case 1:
         case 2:
             top = 0;

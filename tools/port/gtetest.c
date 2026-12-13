@@ -4,9 +4,11 @@
 #include "../../port/gte.c"
 #include "gtetest.h"
 /* both versions use the variables at their PS1 addresses here */
-__asm__(".globl _main_vars\n.set _main_vars, 0x80010000\n"
-        ".globl _g_NextPrim\n.set _g_NextPrim, 0x80058ACC\n"
-        ".globl _g_FileQueue\n.set _g_FileQueue, 0x800502E8\n");
+#define AT_(p, name, place) __asm__(".globl " #p #name "\n.set " #p #name ", " place "\n")
+#define AT(p, name, place) AT_(p, name, place)
+AT(__USER_LABEL_PREFIX__, main_vars, "0x80010000");
+AT(__USER_LABEL_PREFIX__, g_NextPrim, "0x80058ACC");
+AT(__USER_LABEL_PREFIX__, g_FileQueue, "0x800502E8");
 #include <stdio.h>
 #include <stdlib.h>
 

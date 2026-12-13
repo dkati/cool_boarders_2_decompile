@@ -72,7 +72,7 @@ void Hud_Draw(u8 *ot, void *p, s32 paused, s32 mode) {
     s32 last = r->trickCount - 1;
     s32 course = r->camera->view;
     s32 k = *(u16 *)&r->bonus;
-    s32 n, dir;
+    s32 n MAYBE_UNUSED, dir MAYBE_UNUSED;
 
     if (last < 0) {
         last = 0;

@@ -8,6 +8,8 @@
 
 
 
+extern int CdSync(int mode, u_char *result);
+
 /* A rider, with four movements one after the other, the last again and again */
 typedef struct {
     Coord2 coord;              /* 0x0000 */
@@ -380,7 +382,7 @@ void End_ShowAwards(ShGsOT *ot, CoursePiece *scene, EndRider *rider) {
     view.super = 0;
     GsSetRefView2(&view);
     Music_SeekTune(0x13);
-    CdSync(0, 0);
+    CdSync(0, NULL);
     _camera(at, winner, -0x1C00, -0x380, -0xC00);
     Sound_PlayEffectOn(0x5CE, 0x100000, 0, 0); /* the crowd */
 
