@@ -3926,14 +3926,31 @@ INCLUDE_ASM(OVL_ASM_DIR, BoardModel_MakeOwnFaces);
 #endif
 
 #ifdef PORT
-/* The player's own boards, up to six of them: the one he is at in front, the others behind it as on the
-   ring of the game's boards. shade: of the one in front */
-static void OwnBoard_DrawRing(DrawTable *ot, s16 player, s32 shade, s16 *spin, s16 *tilt) {
+enum { OWN_RING = 12 }; /* the most boards on the ring; also in port/own_boards.c */
+
+/* Place i of a ring of n boards. Up to six stand where the game's do, more on a wider ring */
+static void OwnRing_Place(s32 n, s32 i, s32 *pos) {
     static const u8 places[6][6] = {{0}, {0, 5}, {0, 1, 5}, {0, 1, 3, 5}, {0, 1, 2, 4, 5}, {0, 1, 2, 3, 4, 5}};
-    static MsQuad faces[6][24];
+    s32 k, angle;
+
+    if (n <= 6) {
+        for (k = 0; k < 3; k++) {
+            pos[k] = g_BoardRingPlaces[places[n - 1][i]][k];
+        }
+        return;
+    }
+    angle = i * 4096 / n;
+    pos[0] = rsin(angle) * 3100 / 4096;
+    pos[1] = 320 + rcos(angle) * 320 / 4096;
+    pos[2] = 13600 - rcos(angle) * 2720 / 4096; /* 10880 in front */
+}
+
+/* The player's own boards: the one he is at in front, the others behind it. shade: of the one in front */
+static void OwnBoard_DrawRing(DrawTable *ot, s16 player, s32 shade, s16 *spin, s16 *tilt) {
+    static MsQuad faces[OWN_RING][24];
     const u32 *over[3];
     MsQuad *own = g_BoardFaces[23], *f;
-    s32 style[6], pos[3];
+    s32 style[OWN_RING], pos[3], before[3];
     s32 i, j, k, n, all, from;
 
     for (i = 0; i < 3; i++) {
@@ -3941,24 +3958,23 @@ static void OwnBoard_DrawRing(DrawTable *ot, s16 player, s32 shade, s16 *spin, s
     }
     all = port_own_ring_show(player, over, style);
     for (i = 0; i < all; i++) {
-        const s16 *to = g_BoardRingPlaces[places[all - 1][i]], *at = to;
-
         if (style[i] < 0) {
             continue;
         }
+        OwnRing_Place(all, i, pos);
         from = i + g_OwnRingWay;
         if (g_OwnRingSteps > 0 && (all == port_own_boards() || (from >= 0 && from < all))) {
-            at = g_BoardRingPlaces[places[all - 1][(from + all) % all]];
-        }
-        for (k = 0; k < 3; k++) {
-            pos[k] = to[k] + (at[k] - to[k]) * g_OwnRingSteps / 8;
+            OwnRing_Place(all, (from + all) % all, before);
+            for (k = 0; k < 3; k++) {
+                pos[k] += (before[k] - pos[k]) * g_OwnRingSteps / 8;
+            }
         }
         /* its faces are those of the one own board in the menu, with the pictures of the ring: the first
            12 have what the style has over it */
         for (j = 0; j < 24; j++) {
             f = &faces[i][j];
             *f = own[j];
-            n = j < 12 ? 6 + style[i] : i;
+            n = j < 12 ? OWN_RING + style[i] : i;
             for (k = 0; k < 2; k++) {
                 POLY_FT4 *q = &f->q[k];
                 s32 du = n % 2 * 128, dv = n / 4 * 64 - 64;

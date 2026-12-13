@@ -85,11 +85,11 @@ void port_own_board_load(s32 player, s32 cx, s32 cy, s32 x, s32 y)
     gpu_load(x, y, BOARD_W / 2, BOARD_H, (const u16 *)(const void *)use[player].board.points);
 }
 
-/* The menu's ring of boards. The pictures of up to 6 own boards go to the places of the game's boards 0
- * to 5, which are not on the screen then, and to those of 6 to 8 what the three styles have over them
+/* The menu's ring of boards. The pictures of up to 12 own boards go to the places of the game's boards 0
+ * to 11, which are not on the screen then, and to those of 12 to 14 what the three styles have over them
  * (over: pictures in the PS1's format). Afterwards the game's come back.
  * Place n: 128 x 64 points at (0x300 + n % 4 * 64, n / 4 * 64), its colours at (0x300, 0x1EB + n) */
-enum { RING = 6, RING_W = 256, RING_H = 192, RING_PLACES = 9 };
+enum { RING = 12, RING_W = 256, RING_H = 256, RING_PLACES = RING + 3 }; /* RING: also in main_sel.c */
 static int ring_first = -1, ring_count;
 static int ring_style[RING];
 
