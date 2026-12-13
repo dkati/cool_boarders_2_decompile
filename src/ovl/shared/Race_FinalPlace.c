@@ -49,7 +49,7 @@ s16 Race_FinalPlace(Rider *p) {
             v = a;
         }
         p->place = v;
-        *(s16 *)(((u8 *)p->start) + 0x58) = v;
+        p->start->place = v;
     } else {
         v = p->place;
     }

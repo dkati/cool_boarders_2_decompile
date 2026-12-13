@@ -8,7 +8,7 @@ typedef struct { s16 x, y, z, w; } S8006F13C_SV;
 /* Make the rider r hit the wall he would cross going from a to b. Looks in
    triangle idx and its three neighbours: kind 0 = course edges (the last
    hit counts), 1 = things on the course (the first one). Pushes the rider
-   along the wall, depending on the wall type (RIDER_ZONE / RIDER_ZONE2, left there
+   along the wall, depending on the wall type (zone / zone2, left there
    by Wall_FindEdge), and returns that type, 0 for no hit. */
 s32 Rider_HitCourseEdge(Rider *r, s32 *a, s32 *b, s32 idx, s32 kind) {
     s32 tri[4];

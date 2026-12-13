@@ -92,7 +92,7 @@ s32 Race_Run(u8 *f, s32 n) {
 #ifdef OVL_FREE
     if (n == 1) {
         /* the recorded run says whether the course is mirrored */
-        g_Mirrored = ((u8 *)g_GhostRun)[8] != 0 ? -1 : 0;
+        g_Mirrored = g_GhostRun->mirror != 0 ? -1 : 0;
     }
     RL_SET[0] = *(s16 *)(g_Progress + 6);
     RL_SET[1] = *(s16 *)(g_Progress + 4);
@@ -140,7 +140,7 @@ s32 Race_Run(u8 *f, s32 n) {
                 half = -1;
             }
             RL_START(g_Race, state, -1, half);
-            r = (u8 *)g_Riders[0];
+            r = g_Riders[0];
             saved = g_Race->pad16;
             if (state == 8) {
                 time = 1800;

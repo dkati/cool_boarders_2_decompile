@@ -7,14 +7,13 @@ extern s32 Rail_Slide();
 extern s32 Rider_HitWalls();
 extern void Rider_CrossLines();
 extern void Walls_ClearSeenPosts();
-typedef struct { u8 b[0x58]; } S8006CB0C_B;
 
 #ifdef NON_MATCHING
-/* Rail grinding (state at RIDER_RAIL: 0 off, 1/2 grinding, 3 turning on the
+/* Rail grinding (state at rail: 0 off, 1/2 grinding, 3 turning on the
    rail). Off a rail, on the ground and on a course section a rail covers,
    find the rail point the rider is at; when the rail runs within 0x156 of
    the travel direction, either lock on at once (rider sideways to the
-   rail) or, facing along it, when a grind button (RIDER_RAIL_POSE / RIDER_TURNING) is
+   rail) or, facing along it, when a grind button (railPose / turning) is
    pressed. On a rail the rider is carried along it at the same speed,
    steered (state 3) with left/right, the height follows the rail and the
    next point is taken at each point; at the end or when the height is
@@ -27,9 +26,9 @@ void Rider_Grind(Rider *r) {
     s32 head = ratan2(r->velocity[0], r->velocity[2]);
     u32 pad = (u32)r->now.keys;
     u32 old = (u32)r->last.keys;
-    u8 *a = &r->now;
-    u8 *b = &r->slide;
-    u8 *prev = &r->last;
+    RiderStep *a = &r->now;
+    RiderStep *b = &r->slide;
+    RiderStep *prev = &r->last;
     s32 *p0 = NULL, *p1 = NULL;
     s32 *rail;
     s32 ang = 0, side = 0, d, e, i, k, sec, h, s;
@@ -48,7 +47,7 @@ void Rider_Grind(Rider *r) {
             if (sec < rail[0] || rail[g_RailLengths[i] * 5 - 5] < sec) {
                 continue;
             }
-            k = Rail_FindPart(r, rail, prev + 4, i, sec);
+            k = Rail_FindPart(r, rail, prev->pos, i, sec);
             if (k >= 0) {
                 r->railTable = i;
                 r->railPart = k;
@@ -72,11 +71,11 @@ void Rider_Grind(Rider *r) {
             e = -e;
         }
         if ((e < 0x401 ? e : 0x800 - e) >= 0x155) {
-            st = Rail_PointBeside(p0, p1, prev + 4, a + 4);
+            st = Rail_PointBeside(p0, p1, prev->pos, a->pos);
         } else if (r->turning == 0) {
             hit = (pad ^ old) & pad;
             if ((hit & g_Buttons[13]) || (hit & g_Buttons[11])) {
-                st = Rail_PointBeside(p0, p1, prev + 4, a + 4);
+                st = Rail_PointBeside(p0, p1, prev->pos, a->pos);
                 if (st == 3) {
                     if (hit & g_Buttons[13]) {
                         st = 1;
@@ -101,17 +100,17 @@ void Rider_Grind(Rider *r) {
     }
 
     /* on the rail */
-    *(s32 *)(a + 0x50) = 0;
-    *(s32 *)(b + 0x8) = 0x800;
-    *(s16 *)(b + 0x14) = -1;
-    *(s16 *)(b + 0x16) = 2;
-    *(s32 *)(b + 0x0) = 0;
-    *(s32 *)(b + 0x4) = 0;
-    *(s32 *)(b + 0xC) = 0;
-    *(s32 *)(b + 0x4C) = 0;
-    *(s32 *)(b + 0x18) = 0;
-    *(s32 *)(b + 0x54) = 0;
-    *(s32 *)(b + 0x50) = 0;
+    a->unk50 = 0;
+    b->pos[1] = 0x800;
+    b->piece = -1;
+    b->air = 2;
+    b->keys = 0;
+    b->pos[0] = 0;
+    b->pos[2] = 0;
+    b->height = 0;
+    b->slope = 0;
+    b->unk54 = 0;
+    b->unk50 = 0;
     if (st == 3) {
         s = r->railTilt;
         k = s / 32;
@@ -138,60 +137,60 @@ void Rider_Grind(Rider *r) {
         r->railTilt = s + k;
     }
     r->railYaw = ang;
-    k = Rail_Slide(p0, p1, a + 4, a + 4, speed);
+    k = Rail_Slide(p0, p1, a->pos, a->pos, speed);
     r->speed = speed;
     r->velocity[0] = (speed >> 6) * (rsin(k) >> 6);
     r->velocity[2] = (speed >> 6) * (rcos(k) >> 6);
-    Ground_Find(a + 4, *(s16 *)(a + 0x14), a, 0);
-    if (*(s16 *)(a + 0x14) >= 0) {
-        h = Ground_Find(a + 4, *(s16 *)(a + 0x14), b, 1);
-        if (*(s16 *)(b + 0x14) >= 0) {
-            if (*(s16 *)(a + 0x16) != 0) {
+    Ground_Find(a->pos, a->piece, a, 0);
+    if (a->piece >= 0) {
+        h = Ground_Find(a->pos, a->piece, b, 1);
+        if (b->piece >= 0) {
+            if (a->air != 0) {
                 r->velocity[1] += r->push[1] / 30;
-                *(s32 *)(a + 8) += (r->velocity[1] >> 4) / 30;
-                if (*(s32 *)(a + 8) >= h) {
-                    *(s16 *)(a + 0x16) = 0;
+                a->pos[1] += (r->velocity[1] >> 4) / 30;
+                if (a->pos[1] >= h) {
+                    a->air = 0;
                 }
             }
-            if (*(s16 *)(a + 0x16) == 0) {
-                *(s32 *)(a + 8) = h;
+            if (a->air == 0) {
+                a->pos[1] = h;
                 r->velocity[1] = 0;
             }
-            *(s32 *)(a + 0x50) = -2;
-            *(s32 *)(b + 0x18) = -1;
+            a->unk50 = -2;
+            b->slope = -1;
         } else {
-            d = *(s32 *)(a + 0x4C) - *(s32 *)(a + 8);
-            if ((u32)(*(s16 *)(a + 0x16) - 1) < 2) {
+            d = a->height - a->pos[1];
+            if ((u32)(a->air - 1) < 2) {
                 if (d <= 0) {
-                    *(s16 *)(a + 0x16) = 0;
+                    a->air = 0;
                 }
             } else if (d > 100) {
-                *(s16 *)(a + 0x16) = 2;
+                a->air = 2;
             } else {
-                *(s16 *)(a + 0x16) = 0;
+                a->air = 0;
                 if (d > 0) {
-                    *(s32 *)(a + 8) = *(s32 *)(a + 0x4C) - (d >> 1);
+                    a->pos[1] = a->height - (d >> 1);
                 }
             }
-            *(s32 *)(a + 0x50) = 0;
+            a->unk50 = 0;
             r->velocity[1] = 0;
         }
-        *(s32 *)(b + 8) = *(s32 *)(a + 8);
-        *(s16 *)(b + 0x16) = *(s16 *)(a + 0x16);
-        Rider_HitWalls(r, prev + 4, a + 4, *(s32 *)(a + 0x4C));
-        Rider_CrossLines(r, prev + 4, a + 4);
+        b->pos[1] = a->pos[1];
+        b->air = a->air;
+        Rider_HitWalls(r, prev->pos, a->pos, a->height);
+        Rider_CrossLines(r, prev->pos, a->pos);
     } else {
-        *(s32 *)(b + 0x18) = 0;
-        *(S8006CB0C_B *)a = *(S8006CB0C_B *)prev;
+        b->slope = 0;
+        *a = *prev;
     }
-    if (*(s32 *)(a + 4) == p1[0] && *(s32 *)(a + 0xC) == p1[2]) {
-        if (*(s16 *)(a + 0x16) == 0 &&
+    if (a->pos[0] == p1[0] && a->pos[2] == p1[2]) {
+        if (a->air == 0 &&
             r->railPart < g_RailLengths[r->railTable] - 2) {
             r->railPart++;
         } else {
             st = 0;
         }
-    } else if (*(s16 *)(a + 0x16) == 0) {
+    } else if (a->air == 0) {
         if (st == 3) { /* a grind begun with a button (1, 2) goes on */
             st = 0;
         }
@@ -215,21 +214,21 @@ off:
     Rider_MoveOnGround(r, r->lean);
 done:
     *(u16 *)&r->lastHit = *(u16 *)&r->hit;
-    *(u16 *)&r->now.piece = *(u16 *)(a + 0x14);
-    r->piece = (g_CoursePieces + *(s16 *)(a + 0x14) * 0x38);
+    *(u16 *)&r->now.piece = *(u16 *)&a->piece;
+    r->piece = (g_CoursePieces + a->piece * 0x38);
     *(u16 *)&r->pieceTurn[0] = *(u16 *)(r->piece + 0xC);
     *(u16 *)&r->pieceTurn[1] = *(u16 *)(r->piece + 0xE);
     *(u16 *)&r->pieceTurn[2] = *(u16 *)(r->piece + 0x10);
     r->piecePos[0] = *(s32 *)r->piece;
     r->piecePos[1] = *(s32 *)(r->piece + 4);
     r->piecePos[2] = *(s32 *)(r->piece + 8);
-    if (*(s32 *)(a + 0x50) == 0) {
+    if (a->unk50 == 0) {
         st = 0;
         r->railYaw = 0;
         r->railTilt = 0;
     }
     r->rail = st;
-    *(u32 *)a = pad;
+    *(u32 *)&a->keys = pad;
 }
 #else
 INCLUDE_ASM(OVL_ASM_DIR, Rider_Grind);

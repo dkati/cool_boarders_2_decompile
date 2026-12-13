@@ -15,7 +15,7 @@ extern s32 Vector_LengthRounded(s16 x, s16 z);
 #define WH_WAIT g_HitSoundWait
 #include "ovl/shared/Rider_HitWalls.inc"
 
-s32 Rider_HitWalls2(u8 *r, s32 *from, s32 *to, s32 h) {
+s32 Rider_HitWalls2(Rider *r, s32 *from, s32 *to, s32 h) {
     return Rider_HitWallsCommon(r, from, to, h);
 }
 #else

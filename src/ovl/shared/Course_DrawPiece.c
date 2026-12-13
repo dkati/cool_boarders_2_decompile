@@ -13,13 +13,7 @@ extern void GsSetLsMatrix();
 extern void func_80032908();
 extern void NearModel_Draw();
 #ifdef OVL_SBC2
-typedef struct {
-    s16 piece;
-    u8 pad2;
-    u8 slot;
-    u8 pad4[0x1284];
-} RacerShort; /* 0x1288 */
-extern u8 g_Racers[];  /* 8 of these: the riders, in a short form */
+extern RiderStart g_Racers[8];
 extern u8 g_RacerDistance[];  /* how far away each slot's rider is, in pieces */
 #endif
 extern s32 Course_IsInFront();
@@ -34,7 +28,7 @@ extern VECTOR *ApplyMatrixLV(MATRIX *m, VECTOR *v0, VECTOR *v1);
    then walk on to its neighbours, `depth` steps from the start, up to
    maxd. Past `near` steps a piece is drawn only when it is in view;
    up to `hi` steps its objects get the lit/highlight attribute. */
-void Course_DrawPiece(u8 *ot, u8 *cam, s32 *off, s32 piece, s32 from, s32 depth, s32 maxd, s32 near, s32 hi) {
+void Course_DrawPiece(u8 *ot, Camera *cam, s32 *off, s32 piece, s32 from, s32 depth, s32 maxd, s32 near, s32 hi) {
     u8 *t = (g_CoursePieces + piece * 0x38);
     s32 *list = (s32 *)g_PiecesDrawn;
     s32 shift = 3;
@@ -60,20 +54,20 @@ void Course_DrawPiece(u8 *ot, u8 *cam, s32 *off, s32 piece, s32 from, s32 depth,
         vis = 0;
 #ifdef OVL_SBC2
         for (i = 0; i < 8; i++) {
-            RacerShort *w = (RacerShort *)g_Racers + i;
+            RiderStart *w = &g_Racers[i];
 
             if (w->piece == piece) {
-                g_RacerDistance[w->slot] = g_MainPiece >= 0 ? depth : depth + 1;
+                g_RacerDistance[w->who] = g_MainPiece >= 0 ? depth : depth + 1;
             }
         }
 #endif
         if (near < depth) {
-            d.vx = *(s32 *)(cam + 0x18) - *(s32 *)(cam + 0xC);
-            d.vy = *(s32 *)(cam + 0x1C) - *(s32 *)(cam + 0x10);
-            d.vz = *(s32 *)(cam + 0x20) - *(s32 *)(cam + 0x14);
-            if (*(s32 *)(cam + 0x28) != 0) {
+            d.vx = cam->at[0] - cam->from[0];
+            d.vy = cam->at[1] - cam->from[1];
+            d.vz = cam->at[2] - cam->from[2];
+            if (cam->super != 0) {
                 PushMatrix();
-                ApplyMatrixLV((MATRIX *)(cam + 0x58), &d, &d);
+                ApplyMatrixLV(&cam->coord.work, &d, &d);
                 PopMatrix();
             }
             vis = Course_IsInFront(0, co + 4, &d);

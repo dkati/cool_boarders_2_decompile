@@ -11,7 +11,8 @@ void Race_SetPlaces2(void) {
     s16 course = g_Race->course;
     s32 i, j, k, n, a, t;
     s16 *nb;
-    u8 *ri, *rj, *c0, *c1;
+    Rider *ri, *rj;
+    u8 *c0, *c1;
 
     for (i = 0; i < 1; i++) {
         rank[i] = i + 1;
@@ -41,7 +42,7 @@ void Race_SetPlaces2(void) {
                 ri = g_Riders[i];
                 rj = g_Riders[j];
                 c1 = g_CoursePieces + n * 0x38;
-                a = ratan2(*(s32 *)(rj + 0x84) - *(s32 *)(ri + 0x84), *(s32 *)(rj + 0x8C) - *(s32 *)(ri + 0x8C));
+                a = ratan2(rj->last.pos[0] - ri->last.pos[0], rj->last.pos[2] - ri->last.pos[2]);
                 a -= ratan2(*(s32 *)(c1 + 0) - *(s32 *)(c0 + 0), *(s32 *)(c1 + 8) - *(s32 *)(c0 + 8));
                 a = (a << 20) >> 20;
                 if ((u32)(a + 0x400) >= 0x801 ? rank[j] < rank[i] : rank[i] < rank[j]) {

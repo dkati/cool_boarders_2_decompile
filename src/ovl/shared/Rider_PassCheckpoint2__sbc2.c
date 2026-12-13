@@ -10,7 +10,7 @@ extern int rand();
 s32 Rider_PassCheckpoint2(s32 left, s32 now) {
     s32 i, lap;
     Rider *r = g_Riders[0];
-    s32 place = *(s16 *)((u8 *)r->start + 0x58);
+    s32 place = r->start->place;
 
     for (i = 0; i < RIDERS; i++) {
         r = g_Riders[i];

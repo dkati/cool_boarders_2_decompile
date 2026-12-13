@@ -8,8 +8,8 @@ extern void *g_DrawTableMemory[1][2];
 extern void *g_Cameras[RIDERS];
 #define RS_BUFS g_DrawTableMemory
 extern s16 g_GoofyRiders[];
-extern void Rider_Init(Rider *r, u8 *cam, s32 back, s16 a3, s32 side, s32 b5);
-extern void Rider_Restart(Rider *r, u8 *rec, s32 reset, s32 from);
+extern void Rider_Init(Rider *r, Camera *cam, s32 back, s16 a3, s32 side, s32 b5);
+extern void Rider_Restart(Rider *r, RiderStart *rec, s32 reset, s32 from);
 #else
 #define RS_CAMS g_Cameras2
 #define RS_RECS 1
@@ -22,8 +22,8 @@ extern void Rider_Restart(Rider *r, u8 *rec, s32 reset, s32 from);
 #define RS_BUFS g_DrawTableMemory2
 extern void *g_DrawTableMemory2[1][2];
 extern void *g_Cameras2[1];
-extern void Rider_Init2(Rider *r, u8 *cam, s32 back, s16 a3, s32 side, s32 b5);
-extern void Rider_Restart2(Rider *r, u8 *rec, s32 reset, s32 from);
+extern void Rider_Init2(Rider *r, Camera *cam, s32 back, s16 a3, s32 side, s32 b5);
+extern void Rider_Restart2(Rider *r, RiderStart *rec, s32 reset, s32 from);
 #endif
 #ifdef OVL_COMB
 extern void Rider_FillStart();
@@ -45,7 +45,7 @@ extern s32 g_CatchUpRider;  /* two players: the one behind (-1, -2) is made fast
 #elif defined(OVL_BP)
 extern s32 g_TrickPanelOn;
 #endif
-extern u8 g_RiderStarts[];   /* records of 0x1288 bytes */
+extern RiderStart g_RiderStarts[];
 extern Rider *g_Riders[RIDERS]; /* the riders */
 extern s32 RS_LAP4;             /* the last of 5 lap times */
 extern s16 g_CourseTalks[];  /* 10 lines of 3 per course */
@@ -110,22 +110,22 @@ void Race_SetUp(s32 mode, s32 back, s16 trickNames, s32 snow, s32 play) {
 #endif
     for (i = 0; i < RS_RECS; i++) {
         s16 *pl = (s16 *)g_Race + (i != 0 && i != 2 ? 5 : 0);
-        u8 *rec = g_RiderStarts + i * 0x1288;
+        RiderStart *rec = &g_RiderStarts[i];
 
 #ifdef OVL_COMB
-        Rider_FillStart(rec, i, i >= 2 ? ~pl[0] : pl[0], pl[1], -1, rec + 0x80, rec + 0x380, rec + 0xD80);
+        Rider_FillStart(rec, i, i >= 2 ? ~pl[0] : pl[0], pl[1], -1, rec->parts, rec->coords, rec->params);
 #elif defined(OVL_TM)
-        Rider_FillStart2(rec, i, i != 0 ? ~pl[0] : pl[0], pl[1], 0xB4, rec + 0x80, rec + 0x380, rec + 0xD80);
+        Rider_FillStart2(rec, i, i != 0 ? ~pl[0] : pl[0], pl[1], 0xB4, rec->parts, rec->coords, rec->params);
 #else
-        Rider_FillStart2(rec, i, i != 0 ? ~pl[0] : pl[0], pl[1], -1, rec + 0x80, rec + 0x380, rec + 0xD80);
+        Rider_FillStart2(rec, i, i != 0 ? ~pl[0] : pl[0], pl[1], -1, rec->parts, rec->coords, rec->params);
 #endif
         if (i == 0) {
-            rec[0x5B] = 0x80;
+            rec->unk5B = 0x80;
         }
     }
     g_Camera = RS_CAMS[0];
     for (i = 0; i < RIDERS; i++) {
-        u8 *rec = g_RiderStarts + i * 0x1288;
+        RiderStart *rec = &g_RiderStarts[i];
 #if defined(OVL_COMB)
         s32 side = g_LinkState == 2;
         s32 b = back;
@@ -155,18 +155,18 @@ void Race_SetUp(s32 mode, s32 back, s16 trickNames, s32 snow, s32 play) {
     /* rider 2 is drawn from record 3, or from record 2 with rider 1's
        tables of 101 words copied */
     if (g_Riders[1]->record.rule == 1) {
-        Rider_Restart(g_Riders[1], g_RiderStarts + 3 * 0x1288, 0, 0);
+        Rider_Restart(g_Riders[1], &g_RiderStarts[3], 0, 0);
     } else {
-        s32 *from, *to;
+        Figure *from, *to;
 
-        Rider_Restart(g_Riders[1], g_RiderStarts + 2 * 0x1288, 0, 0);
-        from = (s32 *)g_Riders[0]->figure.lists;
-        to = (s32 *)g_Riders[1]->figure.lists;
-        to[0x65] = from[0x65];
+        Rider_Restart(g_Riders[1], &g_RiderStarts[2], 0, 0);
+        from = &g_Riders[0]->figure;
+        to = &g_Riders[1]->figure;
+        to->partNumbers = from->partNumbers;
         for (i = 0; i < 0x65; i++) {
-            to[0x66 + i] = from[0x66 + i];
-            to[0xCB + i] = from[0xCB + i];
-            to[i] = from[i];
+            to->count[i] = from->count[i];
+            to->start[i] = from->start[i];
+            to->lists[i] = from->lists[i];
         }
     }
 #endif
@@ -216,7 +216,7 @@ void Race_SetUp(s32 mode, s32 back, s16 trickNames, s32 snow, s32 play) {
     }
 #ifndef OVL_SBC1
     for (i = 0; i < RIDERS; i++) {
-        RS_SIZE[i] = ((u8 *)g_Riders[i]->start)[3] == 5 ? 0xC00 : 0x1000;
+        RS_SIZE[i] = g_Riders[i]->start->who == 5 ? 0xC00 : 0x1000;
     }
 #endif
     for (i = 4; i >= 0; i--) {

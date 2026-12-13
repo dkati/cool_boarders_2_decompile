@@ -95,11 +95,11 @@ INCLUDE_ASM(OVL_ASM_DIR, ovl_tm_entry);
 
 #ifdef NON_MATCHING
 /* Move the four last points of the trail n course parts up the hill */
-void Park_MoveTrail(u8 *trail, s32 n) {
+void Park_MoveTrail(Camera *cam, s32 n) {
     s32 i;
 
     for (i = 0; i < 4; i++) {
-        s32 *v = (s32 *)(trail + 0x12C + i * 0x18);
+        s32 *v = cam->points[i].pos;
 
         v[1] += n * 0x4CD2;
         v[2] -= n * 0x83D4;
@@ -764,7 +764,7 @@ void Park_MoveOn(Rider *r) {
             (&r->now)[i].pos[1] -= 0x4CD2;
             (&r->now)[i].pos[2] += 0x83D4;
         }
-        Park_MoveTrail((u8 *)r->camera, -1);
+        Park_MoveTrail(r->camera, -1);
     }
     Park_PlaceParts();
 }

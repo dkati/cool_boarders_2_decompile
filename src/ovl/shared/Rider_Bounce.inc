@@ -174,7 +174,7 @@ static void Rider_BounceCommon(Rider *r, SVECTOR *dir, SVECTOR *nrm, s32 kind) {
         break;
     }
     if (num == 0 && voice != 0 && state != 3 && yell >= 0) {
-        HIT_CRY(yell, ((u8 *)r->start)[3]);
+        HIT_CRY(yell, r->start->who);
     }
     r->spin = 0;
     r->flip = 0;

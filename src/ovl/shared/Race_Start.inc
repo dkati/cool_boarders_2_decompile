@@ -85,7 +85,7 @@ static void Race_StartCommon(ShRace *race, s32 state, s32 demo, s32 half) {
     case 8:
     case 9:
         for (i = 0; i < RIDERS; i++) {
-            Rider *r = (u8 *)g_Riders[i];
+            Rider *r = g_Riders[i];
 
             #ifdef OVL_FREE
             if (i != 0) {

@@ -1,8 +1,8 @@
 extern s32 Rider_WindSpin();
 
 #ifdef NON_MATCHING
-/* Turn the held direction keys into the rider's wind-up (RIDER_SPIN left/right,
-   RIDER_FLIP up/down). Each has two smoothed followers; the stronger one wins.
+/* Turn the held direction keys into the rider's wind-up (spin left/right,
+   flip up/down). Each has two smoothed followers; the stronger one wins.
    With the jump key held on the ground, the second pair starts from 0
    when it would push the first one further. */
 void Rider_WindSpins(Rider *r, s32 pad) {

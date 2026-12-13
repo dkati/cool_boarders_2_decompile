@@ -46,7 +46,7 @@ void Race_BumpRiders(void) {
             continue;
         }
         ri = g_Riders[i];
-        if (*(s16 *)((u8 *)ri->start + 0x64) >= 0) {
+        if (ri->start->delay >= 0) {
             continue;
         }
         rj = g_Riders[pair[i]];

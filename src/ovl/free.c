@@ -91,14 +91,14 @@ extern void Speaker_Say(); /* start a tune */
    the time to beat, and 500 without a fall or -10 for each. */
 void Run_PlayTune(Rider *r) {
     CourseRecords *rec = &g_SetupBlock.courseRec[g_Race->course];
-    u8 *track = (u8 *)r->tricks;
+    ShTrick *track = r->tricks;
     s32 time = r->record.splits[3];
     s32 falls = r->record.falls;
     s32 tricks = 0;
     s32 total, i;
 
     for (i = 0; i < 6; i++) {
-        tricks += *(s32 *)(track + i * TRICK_SIZE + TRICK_TOTAL);
+        tricks += track[i].total;
     }
     total = tricks + 2500 + (g_GoalTimes[g_Race->course] - time) / 20;
     total += falls != 0 ? -falls * 10 : 500;

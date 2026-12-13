@@ -1,57 +1,39 @@
 /* for: hp omt sbc1 */
-typedef struct {
-    u8 pad0[0x3E];
-    s16 air;
-    u8 pad40[0x148];
-    s32 coordFlag;
-    MATRIX m1;        /* 0x18C, the rider */
-    u8 pad1AC[0x2C];
-    s16 roll, yaw, pitch;
-    u8 pad1DE[RIDER_SWITCH - 0x1DE];
-    s16 switched;       /* backwards */
-    u8 padC4E[0xA];
-    s32 boardFlag;
-    MATRIX m2;        /* RIDER_BOARD_MATRIX, the board */
-    u8 padC7C[0x2C];
-    s16 tilt, padCAA, tiltYaw;
-    u8 padCAE[RIDER_SLIDING - RIDER_CHECKPOINT];
-    s16 unk48FC;
-} S80068814;
 
 #ifdef NON_MATCHING
 /* Rebuild the rider's and board's rotation matrices (a rider in the air,
    air set, turns about Y first) */
-void Rider_SetMatricesTilted(S80068814 *p) {
-    s32 ty = p->m2.t[1];
+void Rider_SetMatricesTilted(Rider *p) {
+    s32 ty = p->boardCoord.coord.t[1];
     s32 a;
 
-    p->m2 = g_IdentityMatrix;
-    p->m1 = g_IdentityMatrix;
-    if (p->air == 0) {
-        RotMatrixX(p->roll, &p->m1);
-        RotMatrixZ(p->pitch, &p->m1);
-        RotMatrixY(p->yaw, &p->m1);
+    p->boardCoord.coord = g_IdentityMatrix;
+    p->coord.coord = g_IdentityMatrix;
+    if (p->now.air == 0) {
+        RotMatrixX(p->turn.vx, &p->coord.coord);
+        RotMatrixZ(p->turn.vz, &p->coord.coord);
+        RotMatrixY(p->turn.vy, &p->coord.coord);
     } else {
-        RotMatrixY(p->yaw, &p->m1);
-        if (p->unk48FC == 0) {
-            a = p->roll;
+        RotMatrixY(p->turn.vy, &p->coord.coord);
+        if (p->sliding == 0) {
+            a = p->turn.vx;
             if (p->switched != 0) {
                 a = -a;
             }
-            RotMatrixX(a, &p->m1);
+            RotMatrixX(a, &p->coord.coord);
         }
-        a = p->pitch;
+        a = p->turn.vz;
         if (p->switched != 0) {
             a = -a;
         }
-        RotMatrixZ(a, &p->m1);
+        RotMatrixZ(a, &p->coord.coord);
     }
-    RotMatrixY(p->yaw - p->tiltYaw, &p->m2);
-    RotMatrixX(p->tilt, &p->m2);
-    RotMatrixY(p->tiltYaw - p->yaw, &p->m2);
-    p->m2.t[1] = ty;
-    p->boardFlag = 0;
-    p->coordFlag = 0;
+    RotMatrixY(p->turn.vy - p->tiltYaw, &p->boardCoord.coord);
+    RotMatrixX(p->tilt, &p->boardCoord.coord);
+    RotMatrixY(p->tiltYaw - p->turn.vy, &p->boardCoord.coord);
+    p->boardCoord.coord.t[1] = ty;
+    p->boardCoord.flag = 0;
+    p->coord.flag = 0;
 }
 #else
 INCLUDE_ASM(OVL_ASM_DIR, Rider_SetMatricesTilted);

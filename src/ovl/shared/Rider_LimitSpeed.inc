@@ -1,4 +1,4 @@
-/* Keep the rider's speed (RIDER_VELOCITY) below top: slow down by
+/* Keep the rider's speed (velocity) below top: slow down by
    `cut`, more when a brake is on. air, half, quick: see the callers. */
 static void Rider_SlowTo(Rider *r, s32 air, s32 half, s32 quick, s32 top) {
     s32 mode = r->fallKind;

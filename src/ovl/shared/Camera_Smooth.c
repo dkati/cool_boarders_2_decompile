@@ -1,10 +1,10 @@
 /* for: bp comb free hp omt sbc1 sbc2 tm vs */
 #ifdef NON_MATCHING
-/* Smooth a value with the last 4 readings (s16 at 0x108): when the history
+/* Smooth a value with the last 4 readings (heights): when the history
    all lies on one side of ref, clamp it to v; then shift v in and move ref
    towards the oldest reading (by at least 5, plus 1/64 of the gap; HP: 1/32 down, 1/16 up) */
-s16 Camera_Smooth(u8 *obj, s16 v, s16 ref) {
-    s16 *h = (s16 *)(obj + 0x108);
+s16 Camera_Smooth(Camera *obj, s16 v, s16 ref) {
+    s16 *h = obj->heights;
     s32 dir = h[0] - ref;
     s32 i, j, d, old;
 

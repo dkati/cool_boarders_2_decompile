@@ -23,7 +23,7 @@ extern void VIEW_MOVE();
 #ifdef NON_MATCHING
 /* After a race of two: the riders pose while the camera goes round, the
    winner (result -1: the second rider, -2: the first) with another pose,
-   until the panel of RIDER_RESULT_SIGN is done; a button ends it early */
+   until the panel of resultSign is done; a button ends it early */
 void Rider_PoseAtEnd(Rider *r, Rider *r2, s32 result) {
     S80073F68_P pose[RIDERS];
     S80073F68_P *p;

@@ -12,7 +12,7 @@ extern void SoundQueue_AddEffect();
 #define HIT_SOUND3 0xB
 #include "ovl/shared/Rider_Bounce.inc"
 
-void Rider_Bounce(u8 *r, SVECTOR *dir, SVECTOR *nrm, s32 kind) {
+void Rider_Bounce(Rider *r, SVECTOR *dir, SVECTOR *nrm, s32 kind) {
     Rider_BounceCommon(r, dir, nrm, kind);
 }
 #else

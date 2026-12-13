@@ -3,14 +3,14 @@
 
    The course has lines drawn on the ground, each with a number that says what
    happens when the rider's step from `from` to `to` crosses it:
-     0x19-0x1F  camera or light zone (RIDER_ZONE; crossing back: the default)
-     0x21-0x24  the same for a second setting (RIDER_ZONE2)
+     0x19-0x1F  camera or light zone (zone; crossing back: the default)
+     0x21-0x24  the same for a second setting (zone2)
      0x29-0x2B  sound of the surroundings: 2, 1 or 3 (crossing back: 0)
      0x31 0x32 0x34  the steps of the start: 1, 2 and 3 are done
      0x33       a place to score at: starts a new track of the record
      0x35 0x36  places where the announcer speaks
      0x37       the crowd
-   r+RIDER_LINES_USED holds the lines of 0x33 and 0x37 already used. */
+   linesUsed holds the lines of 0x33 and 0x37 already used. */
 #define LINE_LIST BY_RIDER(12, 12, 12, 98)  /* entries before the count */
 typedef struct {
     s16 used[LINE_LIST]; /* lines of 0x33 already crossed */
@@ -125,15 +125,15 @@ void LINES_CROSSED(Rider *r, s32 *from, s32 *to) {
                 }
 #if defined(OVL_SBC2)
                 {
-                    u8 *run = (u8 *)r->start;
+                    RiderStart *run = r->start;
 
-                    if (*(s16 *)(run + 0x66) < 0) {
-                        *(s16 *)(run + 0x66) = 0;
+                    if (run->time < 0) {
+                        run->time = 0;
                     }
                 }
 #elif defined(OVL_BP) || defined(OVL_HP) || defined(OVL_OMT) || defined(OVL_SBC1)
                 if (r->who >= 0) {
-                    *(s16 *)((u8 *)r->start + 0x66) = 0;
+                    r->start->time = 0;
                 }
 #endif
                 break;

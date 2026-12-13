@@ -14,11 +14,11 @@ extern MATRIX *ScaleMatrix();
 
 #ifdef NON_MATCHING
 /* Draw the rider model: scale its root matrix for the size, sort each body
-   part (back to front unless RIDER_SWITCH is set), then the board and the
+   part (back to front unless switched is set), then the board and the
    rest one ordering-table step nearer; the root matrix is put back */
 void Rider_Draw2(ShGsOT *ot, Rider *r, s32 size) {
     s32 n = r->figure.list.count;
-    u8 *parts = r->figure.list.items;
+    FigurePart *parts = r->figure.list.items;
     s16 fwd = r->switched;
     MATRIX ls, lw;
 #ifdef VIEW_SCALED
@@ -27,7 +27,7 @@ void Rider_Draw2(ShGsOT *ot, Rider *r, s32 size) {
 #endif
     s32 shift;
     s32 i;
-    u8 *o;
+    FigurePart *o;
 
     shift = g_DepthShift + 3;
 #ifdef VIEW_SCALED
@@ -41,13 +41,13 @@ void Rider_Draw2(ShGsOT *ot, Rider *r, s32 size) {
 #endif
     Rider_RefreshParts2(r);
     for (i = 0; i < n; i++) {
-        o = parts + i * 0x18;
+        o = &parts[i];
         if (fwd == 0) {
-            o = parts + (n - 1 - i) * 0x18;
+            o = &parts[n - 1 - i];
         }
-        if (*(s32 *)(o + 0x14) != -1 && *(s32 *)(o + 8) != 0) {
-            *(s32 *)o = 0;
-            GsGetLws(*(void **)(o + 4), &lw, &ls);
+        if (o->id != -1 && o->model != 0) {
+            o->attribute = 0;
+            GsGetLws(FROM32(Coord2 *, o->coord), &lw, &ls);
             GsSetLsMatrix(&ls);
             GsSortObject3(o, ot, shift);
         }

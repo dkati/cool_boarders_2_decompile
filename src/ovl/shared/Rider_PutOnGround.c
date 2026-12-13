@@ -1,32 +1,16 @@
 typedef struct {
-    s32 unk0, unk4, unk8, unkC;
-    s32 unk10;
-    s16 idx, unk16;
-    s32 unk18;
-    u8 pad1C[0x30];
-    s32 unk4C, unk50, unk54;
-} S80069ACC_Q; /* 0x58, ground query */
-typedef struct {
     s32 unk0, unk4, unk8;
     u16 unkC, unkE, unk10;
 } S80069ACC_T; /* 0x38, ground triangle */
-typedef struct {
-    S80069ACC_T *tri;
-    s32 unk4, unk8, unkC;
-    u8 pad10[4];
-    u16 unk14, unk16, unk18;
-    u8 pad1A[0xE];
-    S80069ACC_Q q; /* 0x28 */
-} S80069ACC;
 extern u8 *g_CoursePieces;
 extern s32 Ground_Find();
 
 #ifdef NON_MATCHING
 /* Put the object on the ground near triangle idx, moved by (dx, dy, dz).
    -1 if ground was found, else 0. */
-s32 Rider_PutOnGround(S80069ACC *o, s32 idx, s32 dx, s32 dy, s32 dz) {
+s32 Rider_PutOnGround(Rider *o, s32 idx, s32 dx, s32 dy, s32 dz) {
     S80069ACC_T *t = (S80069ACC_T *)(g_CoursePieces + idx * 0x38);
-    S80069ACC_Q q;
+    RiderStep q;
     VECTOR v;
     VECTOR p;
     s32 r = 0;
@@ -37,30 +21,30 @@ s32 Rider_PutOnGround(S80069ACC *o, s32 idx, s32 dx, s32 dy, s32 dz) {
     v.vy = t->unk4 + (s16)dy;
     v.vz = t->unk8 + (s16)dz;
     p = v;
-    q.unk8 = 0x800;
-    q.idx = -1;
-    q.unk0 = 0;
-    q.unk4 = 0;
-    q.unkC = 0;
-    q.unk16 = 2;
-    q.unk4C = 0;
-    q.unk18 = 0;
+    q.pos[1] = 0x800;
+    q.piece = -1;
+    q.keys = 0;
+    q.pos[0] = 0;
+    q.pos[2] = 0;
+    q.air = 2;
+    q.height = 0;
+    q.slope = 0;
     q.unk54 = 0;
     q.unk50 = 0;
     res = Ground_Find(&p, idx, &q, 0);
-    if (q.idx >= 0) {
-        o->q = q;
-        o->q.idx = o->q.idx;
-        o->tri = (S80069ACC_T *)(g_CoursePieces + o->q.idx * 0x38);
-        o->unk14 = o->tri->unkC;
-        o->unk16 = o->tri->unkE;
-        o->unk18 = o->tri->unk10;
-        o->unk4 = o->tri->unk0;
-        o->unk8 = o->tri->unk4;
+    if (q.piece >= 0) {
+        o->now = q;
+        o->now.piece = o->now.piece;
+        o->piece = (g_CoursePieces + o->now.piece * 0x38);
+        *(u16 *)&o->pieceTurn[0] = ((S80069ACC_T *)o->piece)->unkC;
+        *(u16 *)&o->pieceTurn[1] = ((S80069ACC_T *)o->piece)->unkE;
+        *(u16 *)&o->pieceTurn[2] = ((S80069ACC_T *)o->piece)->unk10;
+        o->piecePos[0] = ((S80069ACC_T *)o->piece)->unk0;
+        o->piecePos[1] = ((S80069ACC_T *)o->piece)->unk4;
         r = -1;
-        o->unkC = o->tri->unk8;
-        o->q.unk8 = res;
-        o->q.unk16 = 0;
+        o->piecePos[2] = ((S80069ACC_T *)o->piece)->unk8;
+        o->now.pos[1] = res;
+        o->now.air = 0;
     }
     return r;
 }

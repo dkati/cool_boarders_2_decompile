@@ -7,20 +7,20 @@ extern s32 Rider_HitCourseEdge();
 #ifdef NON_MATCHING
 /* Did the rider move from state `old` to state `nw` through the ground?
    Finds the ground at the new spot (in old's triangle or a neighbour),
-   then sets nw->0x50 (-2 = above, -1 = through) and on landing runs
+   then sets nw->unk50 (-2 = above, -1 = through) and on landing runs
    Rider_HitCourseEdge. Returns its result, or -1 when the speed was cut. */
-s32 Rider_CheckGround2(Rider *r, u8 *old, u8 *nw) {
-    s32 *pos = (s32 *)(nw + 4);
-    s32 *opos = (s32 *)(old + 4);
-    u8 *q = &r->slide;
-    s16 tri = *(s16 *)(old + 0x14);
-    s32 oflag = *(s32 *)(old + 0x50);
+s32 Rider_CheckGround2(Rider *r, RiderStep *old, RiderStep *nw) {
+    s32 *pos = nw->pos;
+    s32 *opos = old->pos;
+    RiderStep *q = &r->slide;
+    s16 tri = old->piece;
+    s32 oflag = old->unk50;
     s32 thick = r->width;
     s32 tol;
     s16 *nb = (s16 *)(g_CoursePieces + tri * 0x38 + 0xC);
     s32 res = 0, y, top, i;
 
-    *(s32 *)(nw + 0x50) = 0;
+    nw->unk50 = 0;
     r->slide.pos[1] = 0x800;
     r->slide.piece = -1;
     r->slide.air = 2;
@@ -37,30 +37,30 @@ s32 Rider_CheckGround2(Rider *r, u8 *old, u8 *nw) {
         for (i = 0; i < 3; i++) {
             if (nb[i] >= 0) {
                 y = Ground_Height(pos, nb[i], q, 1);
-                if (*(s16 *)(q + 0x14) >= 0) {
+                if (q->piece >= 0) {
                     break;
                 }
             }
         }
-        if (*(s16 *)(q + 0x14) < 0) {
+        if (q->piece < 0) {
             return res;
         }
     }
-    if (*(s32 *)(q + 0x4C) >= *(s32 *)(nw + 0x4C)) {
-        *(s32 *)(nw + 0x50) = -2;
+    if (q->height >= nw->height) {
+        nw->unk50 = -2;
         return res;
     }
     top = pos[1];
-    if (*(s32 *)(nw + 0x4C) < top) {
-        top = *(s32 *)(nw + 0x4C);
+    if (nw->height < top) {
+        top = nw->height;
     }
     if (oflag == -2 || opos[1] < y) {
-        *(s32 *)(q + 0x18) = -1;
-        *(s32 *)(nw + 0x50) = -2;
+        q->slope = -1;
+        nw->unk50 = -2;
         return res;
     }
     if (y + tol >= top - thick) {
-        if (*(s32 *)(old + 0x50) == 0) {
+        if (old->unk50 == 0) {
             return Rider_HitCourseEdge(r, opos, pos, tri, 1);
         }
         if (y + tol < opos[1] - thick) {
@@ -70,7 +70,7 @@ s32 Rider_CheckGround2(Rider *r, u8 *old, u8 *nw) {
             r->velocity[2] = 0;
         }
     }
-    *(s32 *)(nw + 0x50) = -1;
+    nw->unk50 = -1;
     return res;
 }
 #else

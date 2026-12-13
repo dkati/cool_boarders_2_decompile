@@ -17,7 +17,7 @@ extern void GsSetLightMatrix();
 #ifdef NON_MATCHING
 /* Draw the course around piece idx: the ones next to it, then from it on
    g_PiecesAhead pieces far */
-void Course_Draw(u8 *ot, u8 *cam, s32 *off, s32 near, s32 idx) {
+void Course_Draw(u8 *ot, Camera *cam, s32 *off, s32 near, s32 idx) {
     CoursePiece *t;
     s32 i;
 

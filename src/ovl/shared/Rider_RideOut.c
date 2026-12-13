@@ -1,7 +1,4 @@
 /* for: comb vs */
-typedef struct {
-    s32 w[0x16];
-} S8006963C;   /* one kept state, 0x58 bytes */
 extern s32 Rider_Move();
 extern void Figure_Play();
 extern void SnowSpray_Add();

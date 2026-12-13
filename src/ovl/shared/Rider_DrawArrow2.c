@@ -19,9 +19,9 @@ extern MATRIX *ScaleMatrix();
    grow it in over 12 frames (*grow counts up while dir == -1, down
    otherwise; hold freezes it), draw obj. Returns the new angle. */
 s32 Rider_DrawArrow2(u_long *ot, s32 *grow, s32 hold, Rider *r, u8 *obj, s32 prev, s32 dir, s32 shift) {
-    u8 *cam = (u8 *)r->camera;
-    s16 mode = *(s16 *)(cam + 0);
-    s16 mode_was = *(s16 *)(cam + 2);
+    Camera *cam = r->camera;
+    s16 mode = cam->view;
+    s16 mode_was = cam->lastView;
     s32 view[8];
     MATRIX m;
     VECTOR sc;
@@ -59,7 +59,7 @@ s32 Rider_DrawArrow2(u_long *ot, s32 *grow, s32 hold, Rider *r, u8 *obj, s32 pre
         }
     }
     t = (s16 *)(g_CoursePieces + n * 0x38);
-    a = ratan2(r->last.pos[0] - ((s32 *)t)[0], r->last.pos[2] - ((s32 *)t)[2]) - *(s16 *)(cam + 0x2E);
+    a = ratan2(r->last.pos[0] - ((s32 *)t)[0], r->last.pos[2] - ((s32 *)t)[2]) - cam->turnY;
     if (mode == 1 || mode == 5) {
         if (r->switched == 0) {
             a = a - r->turn.vy;
@@ -116,7 +116,7 @@ s32 Rider_DrawArrow2(u_long *ot, s32 *grow, s32 hold, Rider *r, u8 *obj, s32 pre
             *grow -= 1;
         }
     }
-    GsSetProjection(*(u16 *)(cam + 0xA));
+    GsSetProjection(cam->projection);
     return a;
 }
 #else

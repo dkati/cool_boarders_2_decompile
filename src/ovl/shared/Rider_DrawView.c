@@ -22,9 +22,9 @@ extern void SnowSpray_Draw(u8 *ot, s32 *tr, void *coord);
 extern void Hud_Draw(u8 *ot, void *p, s32 a2, s32 a3);
 extern s32 Course_HidesSky(s32 kind, s32 id);
 #ifdef OVL_TM
-extern void Course_Draw(Rider *r, u8 *ot, s32 *cam, s32 a3, s32 idx);
+extern void Course_Draw(Rider *r, u8 *ot, Camera *cam, s32 a3, s32 idx);
 #else
-extern void Course_Draw(u8 *ot, u8 *cam, s32 *off, s32 near, s32 idx);
+extern void Course_Draw(u8 *ot, Camera *cam, s32 *off, s32 near, s32 idx);
 #endif
 extern void VIEW_RIDER(ShGsOT *ot, Rider *r, s32 size);
 #if RIDERS > 1 && !defined(OVL_FREE)
@@ -33,7 +33,7 @@ extern s32 g_DepthShift;
 extern s32 Rider_IsOnScreen();
 extern void Hud_BlinkRiderMark();
 #endif
-extern void Flyer_Update(ShWidget *w, u8 *rider);
+extern void Flyer_Update(ShWidget *w, Rider *rider);
 
 #if defined(OVL_BP) || defined(OVL_HP)
 #define VIEW_SKY 3
@@ -49,10 +49,10 @@ extern void Flyer_Update(ShWidget *w, u8 *rider);
    finish backdrop). paused != mode means the view is frozen. */
 s32 Rider_DrawView(u8 *ot, s32 who, s32 paused, s32 mode, s32 draw) {
     Rider *r = g_Riders[who];
-    s16 *cam = (s16 *)r->camera;
-    s32 view = cam[0];
+    Camera *cam = r->camera;
+    s32 view = cam->view;
     s32 frozen = -(paused != mode);
-    u8 *b = &r->now;
+    RiderStep *b = &r->now;
     s32 air = r->fall;
     s32 sw = 0;
     s32 res, i;
@@ -61,15 +61,15 @@ s32 Rider_DrawView(u8 *ot, s32 who, s32 paused, s32 mode, s32 draw) {
     s32 *mark;
 #endif
 #ifdef OVL_SBC2
-    s16 *run = (s16 *)r->start, *orun;
-    s32 next = run[0x64 / 2] >= 0 ? run[0x58 / 2] + 2 : -1;
+    RiderStart *run = r->start, *orun;
+    s32 next = run->delay >= 0 ? run->place + 2 : -1;
 #endif
 
     Hud_Draw(ot, r, paused, mode);
     if (paused == mode && mode != 3) {
         if (r->rail != 0) {
             if (r->lastRail == 0) {
-                cam[2] = view;
+                cam->view4 = view;
                 if (view == 1) {
                     sw = -1;
                 }
@@ -83,41 +83,41 @@ s32 Rider_DrawView(u8 *ot, s32 who, s32 paused, s32 mode, s32 draw) {
                 sw = -1;
             }
         } else if (r->lastRail != 0) {
-            if (cam[2] != view && air == 0) {
+            if (cam->view4 != view && air == 0) {
                 sw = -1;
             }
         } else if (air != 0) {
             if (r->lastFall == 0) {
-                cam[2] = view;
+                cam->view4 = view;
                 if (view == 1) {
                     sw = -1;
                 }
             }
-        } else if (r->lastFall != 0 && cam[2] != view) {
+        } else if (r->lastFall != 0 && cam->view4 != view) {
             sw = -1;
         }
-        if (sw == -1 && *(s16 *)((u8 *)r->start + 0x64) < 0) {
+        if (sw == -1 && r->start->delay < 0) {
             VIEW_NEXT(r);
-            view = cam[0];
+            view = cam->view;
             Camera_SetView(r, view);
         }
     }
     Camera_Move(r, frozen);
 #ifdef OVL_TM
-    Course_Draw(r, ot, (s32 *)(b + 4), VIEW_SKY, *(s32 *)((u8 *)cam + 0x1A4));
+    Course_Draw(r, ot, (Camera *)b->pos, VIEW_SKY, cam->piece);
 #else
-    Course_Draw(ot, (u8 *)cam, (s32 *)(b + 4), VIEW_SKY, *(s32 *)((u8 *)cam + 0x1A4));
+    Course_Draw(ot, cam, b->pos, VIEW_SKY, cam->piece);
 #endif
     GsScaleScreen(g_NearScale);
-    res = Course_HidesSky(g_Race->course, *(s16 *)(b + 0x14));
+    res = Course_HidesSky(g_Race->course, b->piece);
     if (res == -1) {
         Sky_Draw(ot, (u8 *)0x1F800000 + g_ScratchUsed * 4, mode != 3 ? -1 : 0x96);
     }
     if (g_SnowFalls != 0) {
         if (view != 3 && view != 5) {
-            Snowfall_Draw(ot, *(s32 *)(b + 0x5C) - *(s32 *)(b + 0xB4),
-                            *(s32 *)(b + 0x60) - *(s32 *)(b + 0xB8),
-                            *(s32 *)(b + 0x64) - *(s32 *)(b + 0xBC),
+            Snowfall_Draw(ot, r->last.pos[0] - r->last2.pos[0],
+                            r->last.pos[1] - r->last2.pos[1],
+                            r->last.pos[2] - r->last2.pos[2],
                             1, (u8 *)0x1F800000 + g_ScratchUsed * 4, paused != mode);
         } else {
             Snowfall_Draw(ot, 0, 0, 0, 1, (u8 *)0x1F800000 + g_ScratchUsed * 4, 0);
@@ -129,7 +129,7 @@ s32 Rider_DrawView(u8 *ot, s32 who, s32 paused, s32 mode, s32 draw) {
             continue;
         }
         if (i == who) {
-            if (view == 1 && cam[4] < 0 && air == 0 && r->rail != 3) {
+            if (view == 1 && cam->unk8 < 0 && air == 0 && r->rail != 3) {
                 continue;
             }
             o->coord.coord.t[0] = 0;
@@ -141,17 +141,17 @@ s32 Rider_DrawView(u8 *ot, s32 who, s32 paused, s32 mode, s32 draw) {
             }
 #ifdef OVL_SBC2
             /* the rider two places on, and the ones behind */
-            orun = (s16 *)o->start;
-            if (next != -1 && orun[0x64 / 2] >= 0 && orun[0x58 / 2] == next) {
+            orun = o->start;
+            if (next != -1 && orun->delay >= 0 && orun->place == next) {
                 continue;
             }
-            if (run[0x66 / 2] > 0 && run[0x58 / 2] < orun[0x58 / 2]) {
+            if (run->time > 0 && run->place < orun->place) {
                 continue;
             }
 #endif
-            o->coord.coord.t[0] = o->now.pos[0] - *(s32 *)(b + 4);
-            o->coord.coord.t[1] = o->now.pos[1] - *(s32 *)(b + 8);
-            o->coord.coord.t[2] = o->now.pos[2] - *(s32 *)(b + 0xC);
+            o->coord.coord.t[0] = o->now.pos[0] - b->pos[0];
+            o->coord.coord.t[1] = o->now.pos[1] - b->pos[1];
+            o->coord.coord.t[2] = o->now.pos[2] - b->pos[2];
         }
 #ifndef OVL_HP
 #ifdef OVL_FREE
@@ -165,9 +165,9 @@ s32 Rider_DrawView(u8 *ot, s32 who, s32 paused, s32 mode, s32 draw) {
         if (mode == 0 && i != who && Rider_IsOnScreen(ot, o, g_DepthShift + 3, -0x20) == 0) {
             mark = &r->near[who < i ? i - 1 : i].frames;
             Hud_BlinkRiderMark(ot, mark, frozen, ((s16 *)mark)[2],
-                            ((*(s32 *)((u8 *)cam + 0x118)
-                              - ratan2(o->last.pos[0] - *(s32 *)(b + 0x5C),
-                                       o->last.pos[2] - *(s32 *)(b + 0x64))) << 20) >> 20);
+                            ((cam->yaw
+                              - ratan2(o->last.pos[0] - r->last.pos[0],
+                                       o->last.pos[2] - r->last.pos[2])) << 20) >> 20);
         }
 #endif
         o->coord.coord.t[0] = 0;
@@ -176,8 +176,8 @@ s32 Rider_DrawView(u8 *ot, s32 who, s32 paused, s32 mode, s32 draw) {
     }
     Flyer_Update((ShWidget *)ot, r);
 #ifdef OVL_TM
-    if (*(s16 *)((u8 *)r->start + 0x64) >= 0) {
-        (*(s16 *)((u8 *)r->start + 0x64))--;
+    if (r->start->delay >= 0) {
+        r->start->delay--;
     }
 #endif
     return res;

@@ -20,36 +20,36 @@ extern int strlen();
 /* Write the name of trick t into s (part 0: the spin and flip, e.g.
    "Fakie 540"; part 1: the grabs, e.g. "Shifty to Mute Grab"), without
    trailing spaces; returns its length */
-s32 Trick_GetName(u8 *t, char *s, s32 part) {
+s32 Trick_GetName(ShTrick *t, char *s, s32 part) {
     char num[0x20];
     s32 n;
 
     s[0] = 0;
     if (part == 0) {
-        if (t[TRICK_FAKIE] != 0 && (*(s32 *)(t + TRICK_HALF_TURNS) != 0 || *(s16 *)(t + TRICK_GRAB1) >= 0)) {
+        if (t->fakie != 0 && (*(s32 *)&t->halfTurns != 0 || t->grab1 >= 0)) {
             *(FakieWords *)s = g_FakieWords;
         }
-        if (t[TRICK_BACKSIDE] != 0) {
+        if (t->backside != 0) {
 #ifdef OVL_TM
             strcat(s, g_BackSideWord);
-        } else if (*(s16 *)(t + TRICK_HALF_TURNS) != 0 && *(s16 *)(t + TRICK_FLIPS) == 0) {
+        } else if (t->halfTurns != 0 && t->flips == 0) {
             /* a spin without a flip that is not backside */
             strcat(s, g_AlleyOopWord);
 #else
             strcat(s, g_AlleyOopWord);
 #endif
         }
-        if (*(s16 *)(t + TRICK_FLIPS) != 0) {
-            n = (u32)(s32)*(s16 *)(t + TRICK_FLIPS) >> 31;
-            if (*(s16 *)(t + TRICK_HALF_TURNS) != 0) {
+        if (t->flips != 0) {
+            n = (u32)(s32)t->flips >> 31;
+            if (t->halfTurns != 0) {
                 n += 2;
-                if (*(s16 *)(t + TRICK_WOUND_UP) != 0) {
+                if (t->woundUp != 0) {
                     n += 2;
                 }
             }
             strcat(s, g_FlipNames[n]);
         }
-        n = *(s16 *)(t + TRICK_HALF_TURNS);
+        n = t->halfTurns;
         if (n != 0) {
             if (n < 0) {
                 n = -n;
@@ -58,11 +58,11 @@ s32 Trick_GetName(u8 *t, char *s, s32 part) {
             strcat(s, num);
         }
     } else {
-        n = *(s16 *)(t + TRICK_GRAB1);
+        n = t->grab1;
         if (n >= 0) {
             strcpy(s, g_GrabNames[n]);
         }
-        n = *(s16 *)(t + TRICK_GRAB2);
+        n = t->grab2;
         if (n >= 0) {
             strcat(s, g_ToWord);
             strcat(s, g_GrabNames[n]);

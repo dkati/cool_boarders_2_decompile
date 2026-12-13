@@ -32,7 +32,7 @@ s32 Rider_PushOff(Rider *r, s32 t, s32 hold) {
                 Speaker_Say(1);
 #else
                 Speaker_Say(0);
-                g_StartLightLane2 = (*(u16 *)((u8 *)r->start + 0x58) & 1) ? 1 : 2;
+                g_StartLightLane2 = (*(u16 *)&r->start->place & 1) ? 1 : 2;
                 StartLights_ShowReady(g_StartLightLane2);
 #endif
             }

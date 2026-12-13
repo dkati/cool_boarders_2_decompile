@@ -156,7 +156,7 @@ extern void Park_ShowFirst();
 #ifdef OVL_SBC2
 extern ShContest *g_Contest; /* the championship's courses */
 extern s16 g_RacerSkills[];      /* skill of each rider, in quarters */
-extern u8 g_RacerTimes[];       /* finishing times of the 8 riders, 0x1288 apart */
+extern RiderStart g_Racers[8];
 extern s32 g_PlaceNeeded;
 extern s32 g_Mirrored;
 extern s32 Computer_PressButtons(s32 who, s16 node, s32 x, s32 z, s32 a4, s16 ang, s32 speed, s32 top, u16 air, s32 a9,
@@ -227,7 +227,7 @@ static void _race_distances(void) {
 
 /* Move and draw rider i for this frame */
 static void _race_rider(Rider *r, s32 i) {
-    s16 *view = (s16 *)r->camera;
+    Camera *view = r->camera;
     s32 saved = 0;
     s32 pose;
 
@@ -236,19 +236,19 @@ static void _race_rider(Rider *r, s32 i) {
         g_StartR1Switch = 0;
     }
     pose = r->countFalls;
-    if (view[0] == 3) {
+    if (view->view == 3) {
         r->countFalls = 0;
         OFF_COURSE(r, 0);
-        view[3] = -1;
-    } else if (view[0] == 4 && r->who <= 0) {
+        view->unk6 = -1;
+    } else if (view->view == 4 && r->who <= 0) {
         r->countFalls = 0;
         PUT_BACK(r, 0, -1);
     } else {
-        if (view[3] != 0) {
-            Camera_SetView(r, view[1]);
-            view[3] = 0;
+        if (view->unk6 != 0) {
+            Camera_SetView(r, view->lastView);
+            view->unk6 = 0;
         }
-        view[1] = view[0];
+        view->lastView = view->view;
         Rider_Move(r, 0, 0);
         if (r->gone != 0) {
             LEAVE_COURSE(r, 0x3C, r->now.pos);
@@ -404,7 +404,7 @@ s32 Race_Loop(s32 mode, s32 time) {
                 /* the computer presses the buttons */
                 s32 back = o->startSwitched;
                 s32 ang = o->turn.vy;
-                s32 rank = ((u8 *)o->start)[3];
+                s32 rank = o->start->who;
                 s32 good = -(g_RacerSkills[rank] / 4 >= 2);
 
                 if (back != 0) {
@@ -475,7 +475,7 @@ s32 Race_Loop(s32 mode, s32 time) {
 
         if (g_PadUnplugged != 0 && state == 0 && *(s16 *)g_Camera != 3
 #ifdef COUNTDOWN
-            && *(s16 *)((u8 *)((u8 *)r->start) + 0x64) < 0
+            && r->start->delay < 0
 #endif
         ) {
             state = 2;
@@ -514,15 +514,15 @@ s32 Race_Loop(s32 mode, s32 time) {
                 }
             }
 #ifdef OVL_SBC2
-            if (*(s16 *)((u8 *)((u8 *)r->start) + 0x64) < 0) {
+            if (r->start->delay < 0) {
                 Race_BumpRiders();
             }
 #endif
             for (i = 0; i < RIDERS; i++) {
                 Rider *o = g_Riders[i];
 #ifdef COUNTDOWN
-                u8 *rec = (u8 *)o->start;
-                s32 count = *(s16 *)((u8 *)rec + 0x64);
+                RiderStart *rec = o->start;
+                s32 count = rec->delay;
 
                 if (count >= 0) {
                     s32 t = o->pushOff;
@@ -534,7 +534,7 @@ s32 Race_Loop(s32 mode, s32 time) {
                         o->pushOff = Rider_PushOff(o, t, -1);
                     } else {
                         if (count == 60) {
-                            Rider_PutAtStart(o, race->course, *(s16 *)((u8 *)rec + 0x58) % 2 != 0 ? -1 : 1);
+                            Rider_PutAtStart(o, race->course, rec->place % 2 != 0 ? -1 : 1);
                             SnowSpray_Clear(o->spray);
                             t = -2;
                         }
@@ -626,7 +626,7 @@ s32 Race_Loop(s32 mode, s32 time) {
         switch (g_RaceStage) {
         case 2:
             if (r->speed * 36 / 10 * 17 / 11 < r->speeds.topSpeed >> 1) {
-                if (state == resume && *(s16 *)((u8 *)((u8 *)r->start) + 0x64) <= 0) {
+                if (state == resume && r->start->delay <= 0) {
                     slow--;
                 }
             } else {
@@ -659,7 +659,7 @@ s32 Race_Loop(s32 mode, s32 time) {
                     g_RaceEnd = 5;
 #endif
                     if (state == resume) {
-                        u16 how = *(u16 *)o->camera;
+                        u16 how = *(u16 *)&o->camera->view;
 
                         if (how != 3 && how != 4) {
                             if (late[i] > 0) {
@@ -764,7 +764,7 @@ s32 Race_Loop(s32 mode, s32 time) {
         }
 #endif
 #if defined(OVL_BP) || defined(OVL_HP) || defined(ENDS_BY_ITSELF)
-        if (*(s16 *)((u8 *)((u8 *)r->start) + 0x66) == 0) {
+        if (r->start->time == 0) {
             g_RaceEnd = 5;
         }
 #endif
@@ -795,19 +795,19 @@ s32 Race_Loop(s32 mode, s32 time) {
         }
 #elif defined(OVL_SBC2)
         {
-            u8 *rec = (u8 *)r->start;
-            s32 mine = *(s16 *)((u8 *)rec + 0x66);
+            RiderStart *rec = r->start;
+            s32 mine = rec->time;
             s32 place = 1;
 
             for (i = 1; i < 8; i++) {
-                s32 t = *(s16 *)((u8 *)g_RacerTimes + i * 0x1288);
+                s32 t = g_Racers[i].time;
 
                 if (t > 0 && t < mine) {
                     place++;
                 }
             }
             r->place = place;
-            *(s16 *)((u8 *)rec + 0x58) = place;
+            rec->place = place;
         }
 #endif
         res = Rider_PoseAtFinish(r, RIDER2);

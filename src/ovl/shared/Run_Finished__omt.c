@@ -6,7 +6,7 @@ extern s32 Judges_TotalMarks();
 #define TRICKS 6
 #endif
 extern s32 g_GoalTimes[]; /* time to beat per course */
-extern s32 Trick_GetName(u8 *t, char *s, s32 part);
+extern s32 Trick_GetName(ShTrick *t, char *s, s32 part);
 #ifdef OVL_FREE
 extern s32 Run_EnterRecords(s32 who, u8 board, u8 kind, s32 v0, s32 v1, s32 v2, u32 *times, u32 total,
                            u8 *name0, u8 *name1);
@@ -20,7 +20,7 @@ extern s32 Run_EnterRecords();
    1 = again, 2 = the first choice, 0 = leave. Only FREE passes the total
    and the split times on. */
 s32 Run_Finished(Rider *r) {
-    u8 *trick = (u8 *)r->tricks;
+    ShTrick *trick = r->tricks;
     char name[2][0x40];
     s32 split[3];
     u32 best = 0, sum = 0;
@@ -29,7 +29,7 @@ s32 Run_Finished(Rider *r) {
     s32 total, i, v;
 
     for (i = 0; i < TRICKS; i++) {
-        u32 pts = *(u32 *)(trick + i * TRICK_SIZE + TRICK_TOTAL);
+        u32 pts = (u32)trick[i].total;
 
         sum += pts;
         if (best < pts) {
@@ -38,7 +38,7 @@ s32 Run_Finished(Rider *r) {
         }
     }
     for (i = 0; i < 2; i++) {
-        Trick_GetName(trick + which * TRICK_SIZE, name[i], i);
+        Trick_GetName(&trick[which], name[i], i);
     }
     total = sum + 2500 + (g_GoalTimes[g_Race->course] - time) / 20;
     if (r->record.falls != 0) {

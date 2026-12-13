@@ -4,7 +4,7 @@ extern char g_NameJoinText[];   /* between the two parts of a name */
 extern char g_EmptyText[];   /* "" */
 extern s32 g_ContestOrder[8];   /* riders in order of placing */
 extern s32 g_ContestPlaces[];    /* per rider */
-extern s32 Trick_GetName(u8 *t, char *s, s32 part);
+extern s32 Trick_GetName(ShTrick *t, char *s, s32 part);
 extern char *strcat();
 extern char *strcpy();
 extern void Music_Play();
@@ -21,8 +21,8 @@ s32 Run_Finished(Rider *r) {
     ShContest *t = g_Contest;
     s32 who = g_Race->rider;
     s32 run = t->run;
-    u8 *trick = (u8 *)r->tricks;
-    s32 score = *(s32 *)(trick + 0x14);
+    ShTrick *trick = r->tricks;
+    s32 score = trick->total;
     char name[2][0x40];
     s32 len[2];
     s32 i;

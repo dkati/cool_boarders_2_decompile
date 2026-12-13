@@ -5,7 +5,7 @@ extern void Model_ScaleColours();
 /* Set up the figure of rider i (its own model each) and make its parts
    a little smaller */
 void Figure_InitRider(Rider *r, s32 i, s32 alt) {
-    S80065428 *o = &r->figure;
+    Figure *o = &r->figure;
     u8 *part;
     s32 n;
 

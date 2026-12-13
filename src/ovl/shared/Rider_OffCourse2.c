@@ -18,13 +18,13 @@ extern void Camera_LookAt();
 
 #ifdef NON_MATCHING
 /* One frame of a rider that fell: keep moving and turning, run the
-   camera, count RIDER_OUT_LEFT down (fading out over the last 30 frames), and at
+   camera, count outLeft down (fading out over the last 30 frames), and at
    0 put the rider back at the respawn spot for its triangle */
 void Rider_OffCourse2(Rider *r, s32 pad) {
     s32 vx = r->velocity[0] >> 6;
     s32 vz = r->velocity[2] >> 6;
     s8 hold = (u8)r->who;
-    u8 *cam = (u8 *)r->camera;
+    Camera *cam = r->camera;
     s32 keys = r->now.keys ^ r->last.keys;
     s32 *pos = r->now.pos;
     s32 *prev = r->last.pos;
@@ -40,7 +40,7 @@ void Rider_OffCourse2(Rider *r, s32 pad) {
     v = r->switched + 7;
     r->figure.pose = v;
     Figure_Play(&r->figure, v, 2, 0);
-    switch (*(s16 *)(cam + 2)) {
+    switch (cam->lastView) {
     case 1:
         Camera_SetOffsetCopy(r, r->gonePos);
         break;
@@ -51,8 +51,8 @@ void Rider_OffCourse2(Rider *r, s32 pad) {
         Camera_SetOffset(r, r->gonePos);
         break;
     }
-    if (*(s32 **)(cam + 0x28) != NULL) { /* empty in view 5; the PS1 wrote to address 0 */
-        **(s32 **)(cam + 0x28) = 0;
+    if (*(s32 * *)&cam->super != NULL) { /* empty in view 5; the PS1 wrote to address 0 */
+        **(s32 * *)&cam->super = 0;
     }
     t = --r->outLeft;
     if (t < 30 && hold <= 0 && (s8)(u8)r->who <= 0) {
@@ -90,7 +90,7 @@ void Rider_OffCourse2(Rider *r, s32 pad) {
         if (r->switched != 0) {
             ang += 0x800;
         }
-        Camera_Clear((void *)cam, v, ang, pos[0], pos[1], pos[2]);
+        Camera_Clear(cam, v, ang, pos[0], pos[1], pos[2]);
         for (n = 0; n < 4; n++) {
             Camera_FollowFar2(r, 0, 0);
         }

@@ -3,7 +3,7 @@ extern s16 g_GrabPairs2[]; /* pairs: finished trick, trick that may still run */
 
 #ifdef NON_MATCHING
 /* Trick button combos: step each of the 13 command entries (0x48 bytes
-   at RIDER_COMMANDS: timer, window, step, length, state, trick id, key list)
+   at commands: timer, window, step, length, state, trick id, key list)
    on the newly pressed keys. A finished command returns its trick id and
    resets every other entry not allowed to follow it. */
 s16 Trick_ReadButtons2(Rider *r) {
@@ -13,7 +13,7 @@ s16 Trick_ReadButtons2(Rider *r) {
     s32 done = -(r->now.air == 0);
     s16 hit = 0;
     s32 i, k, n, key, shoulder;
-    u8 *e;
+    RiderCommand *e;
 
     for (i = 3; i >= 0; i--) {
         keep[i] = -1;
@@ -23,14 +23,14 @@ s16 Trick_ReadButtons2(Rider *r) {
         for (i = 0; i < 13; i++) {
             e = &r->commands[i];
         again:
-            key = ((u32 *)(e + 8))[e[2]];
-            if (e[2] < e[3] && (pressed & key)) {
-                e[0] = 0;
-                if (e[2] == e[3] - 1) {
+            key = (u32)e->keys[e->unk2];
+            if (e->unk2 < e->count && (pressed & key)) {
+                e->done = 0;
+                if (e->unk2 == e->count - 1) {
                     done = -1;
                     n = 1;
-                    hit = *(s16 *)(e + 6);
-                    *(s16 *)(e + 4) = -1;
+                    hit = e->trick;
+                    e->unk4 = -1;
                     keep[0] = hit;
                     for (k = 0; k < 5; k++) {
                         if (hit == g_GrabPairs2[k * 2]) {
@@ -42,26 +42,26 @@ s16 Trick_ReadButtons2(Rider *r) {
                         keep[n] = -1;
                     }
                 } else {
-                    e[2]++;
+                    e->unk2++;
                     shoulder = g_Buttons[12] | g_Buttons[11] | g_Buttons[13] | g_Buttons[14];
-                    if (!(key & shoulder) && (((u32 *)(e + 8))[e[2]] & shoulder)) {
+                    if (!(key & shoulder) && ((u32)e->keys[e->unk2] & shoulder)) {
                         goto again;
                     }
                 }
-            } else if (*(s16 *)(e + 4) == -1) {
+            } else if (e->unk4 == -1) {
                 if ((key & cur) == key) {
-                    hit = *(s16 *)(e + 6);
-                    e[0] = 0;
+                    hit = e->trick;
+                    e->done = 0;
                 } else {
-                    e[0] = e[1] + 1;
+                    e->done = e->frames + 1;
                 }
             } else {
-                e[0]++;
+                e->done++;
             }
-            if (e[1] < e[0]) {
-                e[0] = 0;
-                e[2] = 0;
-                *(s16 *)(e + 4) = 0;
+            if (e->frames < e->done) {
+                e->done = 0;
+                e->unk2 = 0;
+                e->unk4 = 0;
             }
         }
         if (done == 0) {
@@ -71,14 +71,14 @@ s16 Trick_ReadButtons2(Rider *r) {
     for (i = 0; i < 13; i++) {
         e = &r->commands[i];
         for (k = 0; k < 4; k++) {
-            if (*(s16 *)(e + 6) == keep[k]) {
+            if (e->trick == keep[k]) {
                 break;
             }
         }
         if (k >= 4) {
-            e[0] = 0;
-            e[2] = 0;
-            *(s16 *)(e + 4) = 0;
+            e->done = 0;
+            e->unk2 = 0;
+            e->unk4 = 0;
         }
     }
     return hit;

@@ -6,7 +6,7 @@ extern void Rider_PushCopy();
 /* Before the start: turn with left/right of pad (pad 0 or 1), and a
    button press pushes the rider forward */
 void Rider_WaitToPush(Rider *p, s32 pad) {
-    u8 *s = (u8 *)p->camera;
+    Camera *s = p->camera;
     s32 btn = p->now.keys;
     s32 old = p->last.keys;
 
@@ -30,7 +30,7 @@ void Rider_WaitToPush(Rider *p, s32 pad) {
     Rider_GetSlope(p);
     Figure_Play(&p->figure, k, 2, 0);
     Camera_FollowFar(p, 0, 0);
-    **(s32 **)(s + 0x28) = 0;
+    **(s32 * *)&s->super = 0;
     if ((btn ^ old) & btn & (g_Buttons[5] << pad * 16)) {
         Camera_SetView(p, 0);
         Rider_PushCopy(p, 0);

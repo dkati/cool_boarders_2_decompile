@@ -11,18 +11,18 @@ extern long catan();
    heading by at most 0xAA a frame (at once in the air). hold != 0 keeps
    the angles. Then the camera matrix is built with the rider's tilt. */
 s32 Camera_FollowClose2(Rider *r, s32 bounce, s32 hold) {
-    u8 *cam = (u8 *)r->camera;
-    s16 pitch = *(s16 *)(cam + 0x114);
-    s32 yaw = *(s32 *)(cam + 0x118);
-    s16 *h = *(s16 **)(cam + 0x110);
-    MATRIX *m = (MATRIX *)(cam + 0x38);
+    Camera *cam = r->camera;
+    s16 pitch = cam->pitch;
+    s32 yaw = cam->yaw;
+    s16 *h = cam->heightNow;
+    MATRIX *m = &cam->coord.coord;
     VECTOR v;
     s32 *pt;
     s32 i, j, dir, d, dist, a, tg, first, lim, step, px, tilt, head;
 
     if (hold == 0) {
-        i = *(s32 *)(cam + 0x18C) + 1;
-        pt = (s32 *)(cam + 0x12C);
+        i = cam->newest + 1;
+        pt = cam->points[0].pos;
         if (i < 4) {
             pt += i * 6;
         }
@@ -85,7 +85,7 @@ s32 Camera_FollowClose2(Rider *r, s32 bounce, s32 hold) {
             h[i] = h[i + 1];
         }
         h[3] = tg;
-        if (*(s32 *)(cam + 0x1A0) != 0 && bounce != 0 && *(s32 *)(cam + 0x19C) < 9) {
+        if (cam->unk1A0 != 0 && bounce != 0 && cam->unk19C < 9) {
             lim = 15;
             step = bounce > 0 ? 15 : 5;
         } else {
@@ -93,8 +93,8 @@ s32 Camera_FollowClose2(Rider *r, s32 bounce, s32 hold) {
             step = 5;
         }
         if (first >= pitch) {
-            if (*(s32 *)(cam + 0x1A0) == -2) {
-                *(s32 *)(cam + 0x1A0) = 0;
+            if (cam->unk1A0 == -2) {
+                cam->unk1A0 = 0;
             }
             if (first - pitch > lim) {
                 pitch += step;
@@ -102,8 +102,8 @@ s32 Camera_FollowClose2(Rider *r, s32 bounce, s32 hold) {
                 pitch = first;
             }
         } else {
-            if (*(s32 *)(cam + 0x1A0) == -1) {
-                *(s32 *)(cam + 0x1A0) = -2;
+            if (cam->unk1A0 == -1) {
+                cam->unk1A0 = -2;
             }
             if (pitch - first > lim) {
                 pitch -= step;
@@ -112,21 +112,21 @@ s32 Camera_FollowClose2(Rider *r, s32 bounce, s32 hold) {
             }
         }
         if (bounce > 0) {
-            if (*(s32 *)(cam + 0x194) == 0) {
-                *(s32 *)(cam + 0x198) = 100;
-                *(s32 *)(cam + 0x19C) = 10;
-                *(s32 *)(cam + 0x1A0) = -1;
-                *(s32 *)(cam + 0x194) = ~*(s32 *)(cam + 0x194);
-            } else if (*(s32 *)(cam + 0x19C) != 0) {
-                (*(s32 *)(cam + 0x19C))--;
+            if (cam->unk194 == 0) {
+                cam->unk198 = 100;
+                cam->unk19C = 10;
+                cam->unk1A0 = -1;
+                cam->unk194 = ~cam->unk194;
+            } else if (cam->unk19C != 0) {
+                cam->unk19C--;
             } else {
-                d = *(s32 *)(cam + 0x198);
+                d = cam->unk198;
                 if (d >= 11) {
                     d = 10;
                 }
-                *(s32 *)(cam + 0x198) -= d;
+                cam->unk198 -= d;
             }
-            d = *(s32 *)(cam + 0x19C);
+            d = cam->unk19C;
             if ((u32)(d - 7) < 2) {
                 pitch += 60;
             }
@@ -135,10 +135,10 @@ s32 Camera_FollowClose2(Rider *r, s32 bounce, s32 hold) {
             }
         } else {
             bounce = 0;
-            *(s32 *)(cam + 0x194) = 0;
-            *(s32 *)(cam + 0x198) = 0;
-            *(s32 *)(cam + 0x19C) = 0;
-            *(s32 *)(cam + 0x1A0) = 0;
+            cam->unk194 = 0;
+            cam->unk198 = 0;
+            cam->unk19C = 0;
+            cam->unk1A0 = 0;
         }
         if (pitch > 800) {
             pitch = 800;
@@ -160,19 +160,19 @@ s32 Camera_FollowClose2(Rider *r, s32 bounce, s32 hold) {
     *m = g_IdentityMatrix;
     px = (pitch << 16) / 57600;
     tilt = r->switched == 0 ? r->tilt : -r->tilt;
-    *(s16 *)(cam + 0x2C) = px + tilt;
-    *(s16 *)(cam + 0x2E) = 0;
-    *(s16 *)(cam + 0x30) = 0;
+    cam->turnX = px + tilt;
+    cam->turnY = 0;
+    cam->turnZ = 0;
     RotMatrixX(px, m);
     RotMatrixY(yaw - r->tiltYaw, m);
     RotMatrixX(r->tilt, m);
     RotMatrixY(r->tiltYaw, m);
-    *(s32 *)(cam + 0x7C) = 0;
-    *(s32 *)(cam + 0x34) = 0;
-    *(s16 *)(cam + 0x114) = pitch;
-    *(s32 *)(cam + 0x118) = yaw;
-    m->t[1] = -*(s16 *)(cam + 0x84) - *(s32 *)(cam + 0x10);
-    *(s32 *)(cam + 0x1A4) = r->now.piece;
+    cam->coord.super = 0;
+    cam->coord.flag = 0;
+    cam->pitch = pitch;
+    cam->yaw = yaw;
+    m->t[1] = -cam->dist - cam->from[1];
+    cam->piece = r->now.piece;
     return bounce;
 }
 #else

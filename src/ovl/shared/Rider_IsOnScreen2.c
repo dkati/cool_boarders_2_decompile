@@ -1,13 +1,9 @@
 /* for: bp hp omt sbc1 tm */
-typedef struct {
-    u8 pad0[RIDER_WIDTH];
-    s32 h;
-} S8006A79C;
 extern MATRIX g_GsViewMatrix;
 
 #ifdef NON_MATCHING
 /* Is the point h above the camera's target on screen? -1 if so. */
-s32 Rider_IsOnScreen2(s32 unused, S8006A79C *p, s32 a2, s32 a3) {
+s32 Rider_IsOnScreen2(s32 unused, Rider *p, s32 a2, s32 a3) {
     SVECTOR w;
     SVECTOR v;
     long z;
@@ -17,7 +13,7 @@ s32 Rider_IsOnScreen2(s32 unused, S8006A79C *p, s32 a2, s32 a3) {
     memset(&v, 0, sizeof(v));
     v.vx = 0;
     v.vz = 0;
-    v.vy = -p->h;
+    v.vy = -p->width;
     w = v;
     r = 0;
     PushMatrix();

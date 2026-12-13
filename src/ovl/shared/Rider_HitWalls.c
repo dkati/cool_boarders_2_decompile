@@ -14,13 +14,12 @@ extern void Rider_SlideAlong();
 extern s32 Vector_LengthRounded(s16 x, s16 z);
 
 #ifdef NON_MATCHING
-#define WH_LATE (RIDER_WHO - 0x491E)
 #define WH_SEEN g_SeenPosts
 #define WH_DIST g_NearestWall
 #define WH_WAIT g_HitSoundWait
 #include "ovl/shared/Rider_HitWalls.inc"
 
-s32 Rider_HitWalls(u8 *r, s32 *from, s32 *to, s32 h) {
+s32 Rider_HitWalls(Rider *r, s32 *from, s32 *to, s32 h) {
     return Rider_HitWallsCommon(r, from, to, h);
 }
 #else

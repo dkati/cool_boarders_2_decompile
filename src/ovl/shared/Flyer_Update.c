@@ -4,13 +4,13 @@ extern void Flyer_Draw();
 
 /* The object that flies past on courses 3 and 4: it starts when the rider
    reaches a certain piece */
-void Flyer_Update(ShWidget *w, u8 *rider) {
+void Flyer_Update(ShWidget *w, Rider *rider) {
     s32 n = 0;
     s32 t = -1;
     s32 f = 0;
     s32 k = g_DepthShift + 3;
-    u8 *pos = rider + 0x2C;
-    s32 at = *(s16 *)(rider + 0x3C);
+    u8 *pos = (u8 *)rider->now.pos;
+    s32 at = rider->now.piece;
 
     switch (g_Race->course) {
     case 3:

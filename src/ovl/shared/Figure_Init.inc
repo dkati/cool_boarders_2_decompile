@@ -1,6 +1,6 @@
 /* Set up figure o: its model, its 100 animations and the parts, and start
    animation 1. alt = the second set of animations, picked by a table. */
-static void Figure_InitWith(S80065428 *o, void *pos, u8 *model, s32 alt, s32 *tab0, s32 *tab1, u8 *order) {
+static void Figure_InitWith(Figure *o, void *pos, u8 *model, s32 alt, s32 *tab0, s32 *tab1, u8 *order) {
     s32 from = 0, to = 100;
     s32 i;
     u8 *a;
@@ -22,7 +22,7 @@ static void Figure_InitWith(S80065428 *o, void *pos, u8 *model, s32 alt, s32 *ta
     o->model = model;
     o->partNumbers = alt == 0 ? tab0 : tab1;
     o->frame = 0;
-    Parts_Init(o, o->items, o->data, o->params, 0x20, model);
+    Parts_Init(&o->list, o->items, o->data, o->params, 0x20, model);
     for (i = 1; i <= 100; i++) {
         a = (u8 *)o->lists[i];
         o->count[i] = *(s32 *)(a + 4);

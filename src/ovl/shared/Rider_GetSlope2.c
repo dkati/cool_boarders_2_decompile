@@ -21,8 +21,8 @@ s32 Rider_GetSlope2(Rider *p) {
         q = &p->slide;
     }
     ang = p->turn.vy << 20 >> 20;
-    h1 = (s32 *)((u8 *)p->camera + 0x88);
-    h2 = (s32 *)((u8 *)p->camera + 0xC8);
+    h1 = p->camera->slopesAhead;
+    h2 = p->camera->slopesSide;
     s1 = Ground_SlopeTowards((struct S800702F4 *)q, ang);
     s2 = Ground_SlopeTowards((struct S800702F4 *)q, (ang - 0x400) << 20 >> 20);
     if (*(s16 *)(q + 0x16) == 0) {

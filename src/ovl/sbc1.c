@@ -259,7 +259,7 @@ extern s32 g_GrabPoints2[];    /* points of each grab */
 extern u16 g_SpeedPoints2[];
 extern u16 g_LandingPoints2[];
 extern s16 g_GrabPairs2[];
-extern s32 Trick_GetName(u8 *t, char *s, s32 part);
+extern s32 Trick_GetName(ShTrick *t, char *s, s32 part);
 extern void Trick_LosePoints();
 extern s32 Trick_AddUp();
 extern char *strcat();

@@ -1,7 +1,7 @@
 extern char g_SpaceText[]; /* " " */
 extern void Text_Draw();
 extern void Draw_AddMode();
-extern s32 Trick_GetName(u8 *t, char *s, s32 part);
+extern s32 Trick_GetName(ShTrick *t, char *s, s32 part);
 extern char *strcat();
 
 #ifdef NON_MATCHING
@@ -9,7 +9,7 @@ extern char *strcat();
    `time` frames; on one line, or two when it is 34 letters or more. *cnt
    is the frame (nothing when < 0), counted on unless `hold`, -1 at the
    end. */
-void Hud_DrawTrickName(ShWidget *w, u8 *t, s32 *cnt, s32 hold, s32 time) {
+void Hud_DrawTrickName(ShWidget *w, ShTrick *t, s32 *cnt, s32 hold, s32 time) {
     char buf[2][256];
     s32 len[2];
     u32 *ot = (u32 *)(w->unk4 + 0xC);

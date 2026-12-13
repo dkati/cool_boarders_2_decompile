@@ -1,7 +1,7 @@
 #ifdef NON_MATCHING
 #include "ovl/shared/Rider_LimitSpeed.inc"
 
-/* pad == -1: the computer's rider, faster while r + RIDER_BONUS counts down.
+/* pad == -1: the computer's rider, faster while bonus counts down.
    scale: of the top speed, 0x1000 = 1 (0 = leave it) */
 void Rider_LimitSpeed(Rider *r, s32 air, s32 half, s32 quick, s32 pad, s32 scale) {
     s32 top = r->speeds.topSpeed;

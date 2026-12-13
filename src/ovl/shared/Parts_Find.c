@@ -1,7 +1,7 @@
 #ifdef NON_MATCHING
 /* Find the entry with this id (NULL if none) */
-S800977A8_E *Parts_Find(S800977A8 *l, s32 id) {
-    S800977A8_E *p = l->items;
+FigurePart *Parts_Find(PartList *l, s32 id) {
+    FigurePart *p = l->items;
     s32 i;
 
     for (i = 0; i < l->count; i++, p++) {

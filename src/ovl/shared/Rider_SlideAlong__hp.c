@@ -22,7 +22,7 @@ static void Rider_SlideBegins(Rider *r) {
 #define SLIDE_FIRST Rider_SlideBegins(r);
 #include "ovl/shared/Rider_SlideAlong.inc"
 
-void Rider_SlideAlong(u8 *r, SVECTOR *dir, SVECTOR *nrm, s32 kind) {
+void Rider_SlideAlong(Rider *r, SVECTOR *dir, SVECTOR *nrm, s32 kind) {
     Rider_SlideAlongCommon(r, dir, nrm);
     g_PipeWall = kind != 0x4C;
 }

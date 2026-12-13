@@ -10,7 +10,7 @@ extern void Text_Draw();
 #ifdef NON_MATCHING
 /* The bar at the top that shows how far the 8 riders are: S = start, F =
    finish, a mark in his colour for each; the player's mark blinks */
-void Hud_DrawRaceBar(ShWidget *w, u8 *racers) {
+void Hud_DrawRaceBar(ShWidget *w, RiderStart *racers) {
     static const u8 color[8][3] = {
         {0xFF, 0, 0}, {0, 0xFF, 0}, {0, 0, 0xFF}, {0xFF, 0xFF, 0},
         {0xFF, 0, 0xFF}, {0, 0xFF, 0xFF}, {0xFF, 0xFF, 0xFF}, {0, 0, 0},
@@ -24,8 +24,8 @@ void Hud_DrawRaceBar(ShWidget *w, u8 *racers) {
     s32 i;
 
     for (i = 0; i < 8; i++) {
-        u8 *racer = racers + i * 0x1288;
-        s32 who = racer[3];
+        RiderStart *racer = &racers[i];
+        s32 who = racer->who;
 
         if (i != 0 || shown) {
             tile->tag = 0x03000000;
@@ -33,7 +33,7 @@ void Hud_DrawRaceBar(ShWidget *w, u8 *racers) {
             tile->g = color[who][1];
             tile->b = color[who][2];
             tile->code = 0x60;
-            tile->x = x + (width - size) * Course_Progress(course, *(s16 *)racer) / 255;
+            tile->x = x + (width - size) * Course_Progress(course, racer->piece) / 255;
             tile->y = y + who + 1;
             tile->w = size;
             tile->h = size;

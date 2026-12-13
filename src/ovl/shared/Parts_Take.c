@@ -1,6 +1,6 @@
 /* The slot with this id, or the first free one (taken for id). NULL if full. */
-S800978B0_E *Parts_Take(S800978B0 *l, s32 id) {
-    S800978B0_E *p = l->items;
+FigurePart *Parts_Take(PartList *l, s32 id) {
+    FigurePart *p = l->items;
     s32 i;
 
     for (i = 0; i < l->count; i++, p++) {
@@ -15,8 +15,8 @@ S800978B0_E *Parts_Take(S800978B0 *l, s32 id) {
             p = &l->items[l->count++];
         }
         p->id = id;
-        p->unk0 = 0;
-        GsInitCoordinate2(NULL, p->coord);
+        p->attribute = 0;
+        GsInitCoordinate2(NULL, FROM32(Coord2 *, p->coord));
     }
     return p;
 }

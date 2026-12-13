@@ -8,10 +8,8 @@
 #endif
 #ifdef OVL_SBC1
 #define RA_SPRAY_COL g_DarkSprayColour2
-#define RA_STRIPS g_RiderStrips2
 #else
 #define RA_SPRAY_COL g_DarkSprayColour
-#define RA_STRIPS g_RiderStrips
 #endif
 #if defined(OVL_VS)
 #define RA_SKY_COL g_SkyColours
@@ -50,12 +48,18 @@ typedef struct {
     s16 a, el;
 } SkyTurn;
 extern CVECTOR RA_SPRAY_COL;       /* colour of the snow spray on course 6 */
-extern void *RA_BLOCKS[RIDERS];       /* per rider: 0x1B8-byte block */
-extern u8 RA_STRIPS[];          /* per rider: three 0x300/0xA00 buffers */
+extern void *RA_BLOCKS[RIDERS];       /* the riders' cameras */
+#ifdef OVL_SBC2
+extern RiderStart g_Racers[8];
+#define RA_STARTS g_Racers
+#else
+extern RiderStart g_RiderStarts[];
+#define RA_STARTS g_RiderStarts
+#endif
 extern void *RA_BUFS[RA_VIEWS][2];   /* per rider: two 0x20C0-byte buffers */
 extern SkyColours RA_SKY_COL[]; /* per course: what the screen is cleared with, colour of the sky */
 extern SkyTurn RA_SKY_TURN[]; /* per course: which way the sky is turned */
-extern Rider *g_Riders[RIDERS];     /* the riders (RIDER_SIZE bytes each) */
+extern Rider *g_Riders[RIDERS];     /* the riders */
 extern void *g_PiecesDrawn;
 extern s16 g_BackCourse;
 extern void *Heap_Alloc();
@@ -74,17 +78,17 @@ s32 Race_Alloc(void) {
     s32 i;
 
     for (i = 0; i < RIDERS; i++) {
-        g_Riders[i] = Heap_Alloc(RIDER_SIZE);
-        RA_BLOCKS[i] = Heap_Alloc(0x1B8);
+        g_Riders[i] = Heap_Alloc(sizeof(Rider));
+        RA_BLOCKS[i] = Heap_Alloc(sizeof(Camera));
         if (g_Riders[i] == NULL || RA_BLOCKS[i] == NULL) {
             return 0;
         }
         r = g_Riders[i];
         r->spray = SnowSpray_Create(RA_LIST, g_Race->course == 6 ? &col : NULL);
         SnowSpray_Clear(g_Riders[i]->spray);
-        g_Riders[i]->figure.items = RA_STRIPS + i * 0x1288;
-        g_Riders[i]->figure.data = RA_STRIPS + 0x300 + i * 0x1288;
-        g_Riders[i]->figure.params = RA_STRIPS + 0xD00 + i * 0x1288;
+        g_Riders[i]->figure.items = RA_STARTS[i].parts;
+        g_Riders[i]->figure.data = RA_STARTS[i].coords;
+        g_Riders[i]->figure.params = RA_STARTS[i].params;
         r = g_Riders[i];
 #if defined(OVL_SBC2)
         Figure_Init(&r->figure, &r->boardCoord, i == 0 ? mode + 1 : i == 1 ? 8 : 7, 0);

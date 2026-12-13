@@ -81,13 +81,13 @@ extern int rsin(int a);
    picks the camera, its `move` and `look` say what it does. Returns the number
    of the camera + 1, or the number of cameras if none films this piece. */
 s32 CAMERA(Rider *r) {
-    u8 *cam = (u8 *)r->camera;
+    Camera *cam = r->camera;
     s16 yaw = r->turn.vy;
     s32 piece = r->last.piece;
     s32 ground = r->last.height;  /* height of the course here */
     s32 speed = r->speed;
-    u8 *list = (u8 *)r->tricks;
-    s32 seed = list != 0 ? *(s32 *)((u8 *)list + 0x14) : 0;
+    ShTrick *list = r->tricks;
+    s32 seed = list != 0 ? list->total : 0;
     TrackCamera *c = FROM32(TrackCamera *, g_TrackCameraList);
     s32 i, n, k;
 
@@ -594,17 +594,17 @@ s32 CAMERA(Rider *r) {
         case 35:
             n = MIRROR * 0x3A98 < PX;
             if (!n) {
-                *(s32 *)((u8 *)cam + 0x1C) = -0x1C2;
+                cam->at[1] = -0x1C2;
             }
             break;
         case 36:
             n = MIRROR * 0x48DA < PX;
-            *(s32 *)((u8 *)cam + 0x1C) = -0x1C2;
+            cam->at[1] = -0x1C2;
             break;
         case 37:
             n = MIRROR * 0x50D2 < PX;
             if (!n) {
-                *(s32 *)((u8 *)cam + 0x1C) = -0x1C2;
+                cam->at[1] = -0x1C2;
             }
             break;
         }
@@ -657,10 +657,10 @@ s32 CAMERA(Rider *r) {
         if (N < TY) {
             N++;
         } else {
-            *(s32 *)((u8 *)cam + 0x18) = 0;
+            cam->at[0] = 0;
         }
-        *(s32 *)((u8 *)cam + 0x1C) = -0x96;
-        *(s32 *)((u8 *)cam + 0x20) = 0;
+        cam->at[1] = -0x96;
+        cam->at[2] = 0;
         break;
     case 0xC4: /* back and forth between two places, in 45 steps */
     case 0xC5:
@@ -836,10 +836,10 @@ s32 CAMERA(Rider *r) {
              SHAKE(c->tz, rsin(TIME * 0x20)));
         break;
     }
-    *(s32 *)((u8 *)cam + 0x1A8) = PX + EX;
-    *(s32 *)((u8 *)cam + 0x1AC) = PY + EY;
-    *(s32 *)((u8 *)cam + 0x1B0) = PZ + EZ;
-    *(s32 *)((u8 *)cam + 0x28) = 0;
+    cam->eye[0] = PX + EX;
+    cam->eye[1] = PY + EY;
+    cam->eye[2] = PZ + EZ;
+    cam->super = 0;
     TIME++;
     return i + 1;
 }

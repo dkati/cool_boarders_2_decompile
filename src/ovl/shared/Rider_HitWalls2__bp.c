@@ -17,7 +17,7 @@ extern void SoundQueue_AddEffect();
 #define WH_SOUND
 #include "ovl/shared/Rider_HitWalls.inc"
 
-s32 Rider_HitWalls2(u8 *r, s32 *from, s32 *to, s32 h) {
+s32 Rider_HitWalls2(Rider *r, s32 *from, s32 *to, s32 h) {
     return Rider_HitWallsCommon(r, from, to, h);
 }
 #else

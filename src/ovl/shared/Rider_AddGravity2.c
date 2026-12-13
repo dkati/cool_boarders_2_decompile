@@ -8,7 +8,7 @@ extern void Ground_NearestPoint();
 /* Gravity for this frame: a pull (in units per second, scaled to the
    frame) that, on the ground, is replaced by the step to the ground found
    below the moved position; on the board edge it is cut to 3/10 sideways.
-   Added to the speed at RIDER_PUSH. */
+   Added to the speed at push. */
 void Rider_AddGravity2(Rider *r) {
     s32 edge = r->lean;
     s16 air = r->last.air;

@@ -14,7 +14,7 @@ extern void GsSetLightMatrix();
 #ifdef NON_MATCHING
 /* TM: draw the course, 8 pieces per part, from two pieces behind piece idx
    on. Pieces before the part are those of the part before it. */
-void Course_Draw(Rider *r, u8 *ot, s32 *cam, s32 a3, s32 idx) {
+void Course_Draw(Rider *r, u8 *ot, Camera *cam, s32 a3, s32 idx) {
     struct {
         s16 piece, model;
     } list[26];

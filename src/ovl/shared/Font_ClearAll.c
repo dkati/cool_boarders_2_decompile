@@ -1,3 +1,4 @@
+
 void Font_ClearAll(void) {
     s32 i;
 

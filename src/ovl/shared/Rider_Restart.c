@@ -15,9 +15,9 @@ extern void Rider_ClearState();
    else at rest. reset == -1 also clears the ground queries and motion
    states and either drops the rider at the spot or, for a fixed start,
    puts it on its start line. */
-void Rider_Restart(Rider *r, u8 *rec, s32 reset, s32 from) {
-    s16 tri = *(s16 *)(rec + 0);
-    void *cam = r->camera;
+void Rider_Restart(Rider *r, RiderStart *rec, s32 reset, s32 from) {
+    s16 tri = rec->piece;
+    Camera *cam = r->camera;
     BoardSpeeds *ln = &r->speeds;
     s16 *t = (s16 *)(g_CoursePieces + tri * 0x38);
     s32 ang = (r->switched != 0) << 11;
@@ -27,25 +27,25 @@ void Rider_Restart(Rider *r, u8 *rec, s32 reset, s32 from) {
     RiderStep *s;
 
     r->start = rec;
-    *(s32 *)&r->skills = *(s32 *)(rec + 0x54);
-    r->place = *(s16 *)(rec + 0x58);
-    *(u8 *)&r->who = rec[0x5A];
-    r->sound = rec[0x5B];
+    *(s32 *)&r->skills = *(s32 *)&rec->skills;
+    r->place = rec->place;
+    *(u8 *)&r->who = rec->unk5A;
+    r->sound = rec->unk5B;
     r->speeds.turnHeld = 0;
     r->speeds.edgeHeld = 0;
     r->snow = 0;
-    r->speeds.board = *(s32 *)(rec + 4);
+    r->speeds.board = rec->speeds.board;
     r->snowNow = Board_SetSpeeds(ln, 0, g_CoursePieces);
     Camera_Init((void *)r);
     Camera_Clear(cam, 0, 0, 0, 0, 0);
-    *(s16 *)((u8 *)cam + 6) = 0;
-    *(s16 *)((u8 *)cam + 8) = -1;
-    *(s16 *)((u8 *)cam + 2) = 0;
-    *(s16 *)((u8 *)cam + 4) = 0;
-    *(s32 *)((u8 *)cam + 0x1A4) = tri;
-    *(s32 *)((u8 *)cam + 0x1A8) = 0;
-    *(s32 *)((u8 *)cam + 0x1AC) = 0;
-    *(s32 *)((u8 *)cam + 0x1B0) = 0;
+    cam->unk6 = 0;
+    cam->unk8 = -1;
+    cam->lastView = 0;
+    cam->view4 = 0;
+    cam->piece = tri;
+    cam->eye[0] = 0;
+    cam->eye[1] = 0;
+    cam->eye[2] = 0;
     Figure_PlaceAt((void *)&r->figure, (void *)rec, &r->boardCoord);
     r->figure.pose = 1;
     if (from == -1) {
@@ -55,7 +55,7 @@ void Rider_Restart(Rider *r, u8 *rec, s32 reset, s32 from) {
                 n = t[6 + i];
             }
         }
-        ang = Track_Point(rec[3], tri, n, &pos, (s16)g_Mirrored);
+        ang = Track_Point(rec->who, tri, n, &pos, (s16)g_Mirrored);
         pos.vy = 0;
         pos.vx -= ((s32 *)t)[0];
         pos.vz -= ((s32 *)t)[2];
@@ -103,15 +103,15 @@ void Rider_Restart(Rider *r, u8 *rec, s32 reset, s32 from) {
             s->unk54 = 0;
             s->unk50 = 0;
         }
-        if (*(s16 *)(rec + 0x64) < 0) {
-            Rider_PutOnGround(r, *(s16 *)(rec + 0), (s16)pos.vx, (s16)pos.vy, (s16)pos.vz);
+        if (rec->delay < 0) {
+            Rider_PutOnGround(r, rec->piece, (s16)pos.vx, (s16)pos.vy, (s16)pos.vz);
             for (i = 0; i < 0x58 / 4; i++) {
                 (&r->last.keys)[i] = (&r->now.keys)[i];
             }
         } else {
             /* the PS1 code passes a 4th argument, 0x800, that the callee ignores */
             Rider_PutAtStart((void *)r, g_Race->course,
-                            (*(s16 *)((u8 *)r->start + 0x58) % 2) != 0 ? -1 : 1);
+                            (r->start->place % 2) != 0 ? -1 : 1);
         }
     }
     Rider_ClearState((void *)r, r->switched);

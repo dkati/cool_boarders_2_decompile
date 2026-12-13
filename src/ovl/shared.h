@@ -175,46 +175,29 @@ typedef struct {
     u16 tpage;
 } TexCell;
 
-/* Entries of the part lists (Parts_Find and friends) */
+/* The 3D library's coordinate system (GsCOORDINATE2). Its pointers are 4 bytes (TO32, FROM32) */
 typedef struct {
-    u8 pad0[0x14];
-    s32 id;
-} S800977A8_E; /* 0x18 */
-typedef struct {
-    S800977A8_E *items;
-    s32 count;
-} S800977A8;
-typedef struct {
-    s32 unk0;
-    void *coord;
-    u8 pad8[0xC];
-    s32 id; /* -1 = free */
-} S800978B0_E; /* 0x18 */
-typedef struct {
-    S800978B0_E *items;
-    s32 count;
-    s32 max;
-} S800978B0;
-typedef struct {
-    u8 pad0[0x14];
-    s32 id; /* -1 = free */
-} S8009797C_E; /* 0x18 */
-typedef struct {
-    S8009797C_E *items;
-    s32 count;
-} S8009797C;
+    s32 flag;      /* 0 = work out `work` again */
+    MATRIX coord;
+    MATRIX work;
+    s32 param, super, sub;
+} Coord2; /* 0x50 */
 
+/* One part of a figure (the 3D library's GsDOBJ2 and a number). Its pointers are 4 bytes */
+typedef struct {
+    u32 attribute;
+    s32 coord;     /* Coord2 */
+    s32 model;
+    s32 unkC, unk10;
+    s32 id;        /* -1 = free */
+} FigurePart; /* 0x18 */
 /* The list of the parts of a figure (Parts_Find and friends) */
 typedef struct {
-    void *items;
+    FigurePart *items;
     s32 count, max;
 } PartList;
 
 /* An animated figure (Figure_Init sets it up) */
-typedef struct {
-    u8 pad0[0x1C];
-    s32 unk1C;
-} S80065428_E;
 typedef struct {
     PartList list;
     u8 *model;
@@ -225,10 +208,10 @@ typedef struct {
     s32 count[101];     /* 0x1B4 */
     s32 start[101];     /* 0x348 */
     s32 framesLeft, pose, frame, play;
-    s16 rootTurned;
+    s16 rootHeight;
     s16 pad4EE;
-    S80065428_E *root;
-} S80065428;
+    Coord2 *root;
+} Figure;
 
 /* A jump with its tricks and points (the places are TRICK_... in rider.h) */
 typedef struct {
@@ -335,7 +318,7 @@ extern s32 g_BigTextFont;
 extern SVECTOR *g_SkyPoints;
 void Sky_Create(u8 r, u8 g, u8 b, s32 a, s32 el);
 struct S800607B4;
-void Camera_Clear(struct S800607B4 *cam, s16 a1, s32 a2, s32 a3, s32 a4, s32 a5); /* sky dome points (160) */
+void Camera_Clear(struct Camera *cam, s16 a1, s32 a2, s32 a3, s32 a4, s32 a5);
 /* Text drawing (shared files) */
 s32 Text_DrawLetters(u32 *ot, ShFont *c, u8 *s, s16 x, s32 y, s32 dx, s32 dy, s32 wrap);
 void Font_SetColorMode(s32 i, s32 on, u8 r, u8 g, u8 b);

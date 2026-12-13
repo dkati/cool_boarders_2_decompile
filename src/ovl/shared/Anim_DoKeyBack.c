@@ -21,7 +21,7 @@ void *Anim_DoKeyBack(u32 *key, void *list, s32 *ids, void *model, s32 mode) {
     if (part != NULL) {
         e = part;
         co = FROM32(u8 *, part[1]);
-        p = *(S80097C3C_P **)(co + 0x44);
+        p = FROM32(S80097C3C_P *, *(s32 *)(co + 0x44));
         m = (MATRIX *)(co + 4);
         *(s32 *)co = 0;
     }

@@ -65,26 +65,8 @@ INCLUDE_ASM(OVL_ASM_DIR, ovl_sbc2_entry);
 
 #include "ovl/shared/Hud_DrawSigns__sbc2.c"
 
-/* One of the 8 riders of the race. Only three of them are full riders (their
-   record is at 0x4928); the others just move from triangle to triangle. */
-typedef struct {
-    s16 tri;     /* triangle of the course */
-    u8 pad2;
-    u8 who;
-    u8 pad4[0x54];
-    s16 place;   /* 0x58, 1 to 8 */
-    u8 pad5A[2];
-    s16 end;     /* 0x5C, the triangle of the finish */
-    s16 path;    /* 0x5E, takes the other way where the course forks */
-    s16 pace;    /* 0x60, frames per triangle */
-    s16 count;   /* 0x62, frames on this triangle */
-    s16 delay;   /* 0x64, frames until the start, below 0 in the race */
-    s16 time;    /* 0x66, frame of the finish; not above 0: still racing */
-    s32 total;   /* 0x68, time he needs for the course, in ms */
-    u8 rest[0x1288 - 0x6C];
-} Racer;
 
-extern u8 g_Racers[];      /* Racer[8] */
+extern RiderStart g_Racers[8];
 extern u8 g_RacerDistance[];      /* how far away each rider is, in triangles */
 extern u8 g_RacerInPlace;        /* who is in each place, from [1] */
 extern u8 *g_PlacePace;       /* s16 per place: % by which the others slow down (or hurry, below 0) */
@@ -94,8 +76,7 @@ extern s32 g_RaceClock; /* frames since the start */
 extern Rider *g_Riders[RIDERS];
 extern u8 *g_CoursePieces;
 extern ShContest *g_Contest; /* the championship */
-#define RACERS ((Racer *)g_Racers)
-#define RECORD(r) ((Racer *)(r)->start)
+#define RECORD(r) ((r)->start)
 
 #ifdef NON_MATCHING
 /* The player's place in the race, 1 to 8 */
@@ -119,15 +100,16 @@ extern int rand();
    announcer may talk about a place won or lost. */
 void Race_SetPlaces2(void) {
     s32 tri[8], rank[8], tri1[8], delay[8], time[8], time1[8], left[8], order[8], full[3], prog[8];
-    Racer *racer = RACERS;
+    RiderStart *racer = g_Racers;
     s32 before = racer[0].place;
     s32 course = g_Race->course;
     s32 i, j, k, n, a, best, p, t, d, l, x;
-    u8 *ri, *rj, *c0, *c1;
+    Rider *ri, *rj;
+    u8 *c0, *c1;
 
     for (i = 0; i < 8; i++) {
         rank[i] = i + 1;
-        tri[i] = tri1[i] = racer[i].tri;
+        tri[i] = tri1[i] = racer[i].piece;
         left[i] = racer[i].pace - racer[i].count;
         delay[i] = racer[i].delay;
         time[i] = time1[i] = racer[i].time;
@@ -206,7 +188,7 @@ void Race_SetPlaces2(void) {
                 }
             }
             c1 = g_CoursePieces + n * 0x38;
-            a = ratan2(*(s32 *)(rj + 0x84) - *(s32 *)(ri + 0x84), *(s32 *)(rj + 0x8C) - *(s32 *)(ri + 0x8C));
+            a = ratan2(rj->last.pos[0] - ri->last.pos[0], rj->last.pos[2] - ri->last.pos[2]);
             a -= ratan2(*(s32 *)(c1 + 0) - *(s32 *)(c0 + 0), *(s32 *)(c1 + 8) - *(s32 *)(c0 + 8));
             a = (a << 20) >> 20;
             if ((u32)(a + 0x400) >= 0x801 ? rank[j] < rank[i] : rank[i] < rank[j]) {
@@ -274,7 +256,7 @@ static s32 _racer_next(s32 tri, s32 path) {
 /* One frame of the race for all 8 riders. Those that are full riders are only
    copied (unless alone == -1: then everybody moves in the short form). */
 void Racers_Move(s32 paused, s32 alone) {
-    Racer *racer = RACERS;
+    RiderStart *racer = g_Racers;
     Rider *me = g_Riders[0];
     s32 place = me->place;
     s32 tri = me->now.piece;
@@ -282,7 +264,7 @@ void Racers_Move(s32 paused, s32 alone) {
     s32 full[4];
     s32 i, k, n, add, count;
     u32 total;
-    Racer *w;
+    RiderStart *w;
     Rider *r;
 
     /* the pace; riders ahead or behind wait for the player or leave him */
@@ -303,11 +285,11 @@ void Racers_Move(s32 paused, s32 alone) {
         for (k = 0; k < 3; k++) {
             r = g_Riders[k];
             w = RECORD(r);
-            w->tri = r->now.piece;
+            w->piece = r->now.piece;
             w->count = w->pace / 2;
             w->place = r->place;
             full[k] = w->who;
-            if ((w->time == 0 || (w->tri >= w->end && w->time < 0)) && (racer[0].time < 0 || k == 0)) {
+            if ((w->time == 0 || (w->piece >= w->end && w->time < 0)) && (racer[0].time < 0 || k == 0)) {
                 w->time = g_RaceClock;
                 if (k == 0 && r->checkpoint == 3) {
                     r->checkpoint = 4;
@@ -351,23 +333,23 @@ void Racers_Move(s32 paused, s32 alone) {
                     n = 0;
                 }
             }
-            if (w->tri < w->end && n >= w->end) {
-                w->tri = w->end;
+            if (w->piece < w->end && n >= w->end) {
+                w->piece = w->end;
                 count = w->pace;
             } else {
-                w->tri = n;
+                w->piece = n;
                 count = 0;
             }
         }
         if (count >= w->pace) {
-            n = _racer_next(w->tri, w->path);
+            n = _racer_next(w->piece, w->path);
             if (n >= w->end) {
                 if (w->time <= 0) {
                     w->time = g_RaceClock;
                 }
                 n = w->end;
             }
-            w->tri = n;
+            w->piece = n;
             w->count = 0;
         } else {
             w->count = count + 1;
@@ -383,18 +365,18 @@ void Racers_Move(s32 paused, s32 alone) {
 INCLUDE_ASM(OVL_ASM_DIR, Racers_Move);
 #endif
 
-extern void Rider_Restart2(Rider *r, u8 *rec, s32 reset, s32 from);
+extern void Rider_Restart2(Rider *r, RiderStart *rec, s32 reset, s32 from);
 
 #ifdef NON_MATCHING
 /* Before the start: give the two other full riders to the neighbours of the
    rider whose turn it is, keeping those that are there already */
 void Racers_PickNeighbours(void) {
-    Racer *racer = RACERS;
-    Racer *want[2] = {NULL, NULL};
+    RiderStart *racer = g_Racers;
+    RiderStart *want[2] = {NULL, NULL};
     s32 slot[2] = {-1, -1};
     s32 place[8], order[8];
     s32 i, k, n, best, who;
-    Racer *w;
+    RiderStart *w;
 
     for (i = 0; i < 8; i++) {
         place[i] = racer[i].place;
@@ -440,7 +422,7 @@ void Racers_PickNeighbours(void) {
     }
     for (k = 1; k < 3; k++) {
         if (slot[k - 1] >= 0 && want[k - 1] != RECORD(g_Riders[k])) {
-            Rider_Restart2(g_Riders[k], (u8 *)want[k - 1], -1, 0);
+            Rider_Restart2(g_Riders[k], want[k - 1], -1, 0);
         }
     }
 }
@@ -456,7 +438,7 @@ extern void Racers_TakeNearest();
 void Racers_Replace(void) {
     s32 other[2];
     s32 i, k, n, who, done;
-    Racer *w;
+    RiderStart *w;
 
     for (i = 1; i < 3; i++) {
         n = 0;
@@ -492,7 +474,7 @@ static s32 _racer_worse(s32 me, s32 p, s32 best) {
 /* Let full rider r be the nearest rider who is still in the race and is not a
    or b (nothing calls this) */
 void Racers_TakeNearestUnused(Rider *r, s32 a, s32 b) {
-    Racer *racer = RACERS;
+    RiderStart *racer = g_Racers;
     s32 me = RECORD(g_Riders[0])->place;
     s32 best = -1, far = 0x40, place = 8;
     s32 i, who;
@@ -510,7 +492,7 @@ void Racers_TakeNearestUnused(Rider *r, s32 a, s32 b) {
         best = i;
     }
     if (best >= 0 && RECORD(r) != &racer[best]) {
-        Rider_Restart2(r, (u8 *)&racer[best], -1, -1);
+        Rider_Restart2(r, &racer[best], -1, -1);
     }
 }
 #else
@@ -522,13 +504,13 @@ INCLUDE_ASM(OVL_ASM_DIR, Racers_TakeNearestUnused);
    or b. One ahead of the player is put a triangle further. done: r finished;
    then the distance is counted from the player's triangle. */
 void Racers_TakeNearest(Rider *r, s32 a, s32 b, s32 done) {
-    Racer *racer = RACERS;
+    RiderStart *racer = g_Racers;
     s32 me = RECORD(g_Riders[0])->place;
-    s32 tri = RECORD(g_Riders[0])->tri;
+    s32 tri = RECORD(g_Riders[0])->piece;
     s32 best = -1, place = 8;
     s32 far = done == 0 ? 0x40 : RECORD(r)->end;
     s32 i, who, d;
-    Racer *w;
+    RiderStart *w;
 
     for (i = 0; i < 8; i++) {
         w = &racer[i];
@@ -539,7 +521,7 @@ void Racers_TakeNearest(Rider *r, s32 a, s32 b, s32 done) {
         if (done == 0) {
             d = g_RacerDistance[who];
         } else {
-            d = w->tri - tri;
+            d = w->piece - tri;
             if (d < 0) {
                 d = -d;
             }
@@ -554,10 +536,10 @@ void Racers_TakeNearest(Rider *r, s32 a, s32 b, s32 done) {
     if (best >= 0 && RECORD(r) != &racer[best]) {
         w = &racer[best];
         if (me < w->place) {
-            w->tri = _racer_next(w->tri, w->path);
+            w->piece = _racer_next(w->piece, w->path);
         }
-        if ((u32)(*(u16 *)r->camera - 3) >= 2) {
-            Rider_Restart2(r, (u8 *)w, -1, -1);
+        if ((u32)((u16)r->camera->view - 3) >= 2) {
+            Rider_Restart2(r, w, -1, -1);
         }
     }
 }
@@ -571,7 +553,7 @@ extern s32 Racer_Time();
 /* End of the race: let the others finish, then write everybody's time into the
    championship. state 5: the player finished too, else he has no time. */
 void Racers_Finish(s32 state) {
-    Racer *racer = RACERS;
+    RiderStart *racer = g_Racers;
     s32 place = racer[0].place;
     s32 time = g_Riders[0]->record.splits[3];
     s32 i;
@@ -601,7 +583,7 @@ INCLUDE_ASM(OVL_ASM_DIR, Racers_Finish);
 #ifdef NON_MATCHING
 /* A rider's time in ms: from the frame he finished (but not the player's time,
    mine), or else guessed from his place and the player's */
-s32 Racer_Time(Racer *w, s32 place, s32 mine) {
+s32 Racer_Time(RiderStart *w, s32 place, s32 mine) {
     s32 t;
 
     if (w->time > 0) {
@@ -623,7 +605,7 @@ INCLUDE_ASM(OVL_ASM_DIR, Racer_Time);
 void Racers_RunAhead(void) {
     for (;;) {
         Racers_Move(0, -1);
-        if (RACERS[0].delay == 180) {
+        if (g_Racers[0].delay == 180) {
             return;
         }
         if (g_RaceClock >= 0) {
@@ -712,7 +694,7 @@ s32 Champ_AfterRace(s32 need, s32 *places, s32 *points) {
         Champ_Rank(places, points, g_Contest, me);
         res = Champ_ShowResults(1, g_Contest, me, need, places, points);
         if (g_Contest->round >= last
-            && (need < 0 || (g_RaceEnd == 5 && need >= RACERS[0].place - 1))) {
+            && (need < 0 || (g_RaceEnd == 5 && need >= g_Racers[0].place - 1))) {
             next = 0xC;
         }
         if (next != 0xC) {

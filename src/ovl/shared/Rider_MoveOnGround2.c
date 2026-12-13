@@ -25,44 +25,44 @@ extern void Rider_CrossLines();
 #endif
 typedef struct { s32 x, y, z, w; } S8006BCA0_V;
 typedef struct { s16 x, y, z, w; } S8006BCA0_SV;
-typedef struct { u8 b[0x58]; } S8006BCA0_B;
 
 #ifdef NON_MATCHING
 #ifndef OVL_TM
 /* Would the move from the old place to the new one cross a wall of
-   triangle idx? r->0 points at that triangle while the check runs. */
-static s32 Rider_CrossesWall2(u8 *r, u8 *q, u8 *nq, s32 idx, s32 gnd) {
+   triangle idx? r->piece points at that triangle while the check runs. */
+static s32 Rider_CrossesWall2(Rider *r, RiderStep *q, RiderStep *nq, s32 idx, s32 gnd) {
     S8006BCA0_V a, b;
-    s32 save, hit;
+    u8 *save;
+    s32 hit;
 
-    if (*(s32 *)(q + 4) == *(s32 *)(nq + 4) && *(s32 *)(q + 0xC) == *(s32 *)(nq + 0xC)) {
+    if (q->pos[0] == nq->pos[0] && q->pos[2] == nq->pos[2]) {
         return 0;
     }
-    save = *(s32 *)r;
-    *(u8 **)r = g_CoursePieces + idx * 0x38;
-    a = *(S8006BCA0_V *)(q + 4);
+    save = r->piece;
+    r->piece = g_CoursePieces + idx * 0x38;
+    a = *(S8006BCA0_V *)q->pos;
     a.x += g_WallCheckShiftZ2[-1];
     a.z += g_WallCheckShiftZ2[0];
-    b = *(S8006BCA0_V *)(nq + 4);
+    b = *(S8006BCA0_V *)nq->pos;
     b.x += g_WallCheckShiftZ2[-1];
     b.z += g_WallCheckShiftZ2[0];
     hit = WALK_HITS(r, &a, &b, gnd);
-    *(s32 *)r = save;
+    r->piece = save;
     return hit;
 }
 #endif
 
-/* One frame of movement on the ground: add the push (RIDER_PUSH) to the speed
-   (RIDER_VELOCITY), move, find the ground there, undo the move when it is off the
+/* One frame of movement on the ground: add the push (push) to the speed
+   (velocity), move, find the ground there, undo the move when it is off the
    course, too steep or through a wall, then work the speed out again from
    the distance really covered. `fast` > 0 lets the rider follow bigger
    drops before he counts as in the air. Returns -1 if he moved, else 0.
    Ground records (0x58 bytes): now = new, last = old, slide = special.
    TM has no walls; there the course goes on with the next part. */
 s32 Rider_MoveOnGround2(Rider *r, s32 fast) {
-    u8 *nq = &r->now;
-    u8 *q = &r->last;
-    u8 *sq = &r->slide;
+    RiderStep *nq = &r->now;
+    RiderStep *q = &r->last;
+    RiderStep *sq = &r->slide;
     S8006BCA0_V push, vel, v, op, np;
     S8006BCA0_SV d, e, dir, nrm;
     s32 oldgnd, keep, state, gnd, drop, lim, flag, ok;
@@ -96,26 +96,26 @@ s32 Rider_MoveOnGround2(Rider *r, s32 fast) {
     np.z = op.z + d.z;
     np.w = op.w;
     gnd = Ground_Find(&np, r->last.piece, nq, 0);
-    if (*(s16 *)(nq + 0x14) < 0) { /* off the course */
+    if (nq->piece < 0) { /* off the course */
         Rider_HitCourseEdge(r, &op, &np, r->last.piece, 0);
-        *(S8006BCA0_B *)nq = *(S8006BCA0_B *)q;
+        *nq = *q;
         goto end;
     }
     if (gnd < np.y) { /* below the ground: lift him onto it */
         flag = -1;
-        *(s32 *)(nq + 8) += (gnd - np.y) / BY_RIDER(4, 4, 4, 2);
+        nq->pos[1] += (gnd - np.y) / BY_RIDER(4, 4, 4, 2);
         Ground_NearestPoint(nq, &np);
-        gnd = Ground_Find(&np, *(s16 *)(nq + 0x14), nq, 0);
-        if (*(s16 *)(nq + 0x14) < 0) {
+        gnd = Ground_Find(&np, nq->piece, nq, 0);
+        if (nq->piece < 0) {
             gnd = oldgnd;
             if (gnd >= np.y) {
                 gnd = np.y;
             }
             np = op;
-            *(S8006BCA0_B *)nq = *(S8006BCA0_B *)q;
+            *nq = *q;
         }
         np.y = gnd;
-        *(s32 *)(nq + 8) = gnd;
+        nq->pos[1] = gnd;
         if (gnd < op.y) { /* uphill: more than 60 degrees off the wanted way? */
             dot = dir.x * (np.x - op.x) + dir.y * (np.y - op.y) + dir.z * (np.z - op.z);
             len = SquareRoot0(dir.x * dir.x + dir.y * dir.y + dir.z * dir.z);
@@ -123,9 +123,9 @@ s32 Rider_MoveOnGround2(Rider *r, s32 fast) {
                                (np.z - op.z) * (np.z - op.z));
             if (dot < (len >> 6) * (rcos(0x2AA) >> 6)) {
                 flag = -2;
-                nrm.x = -*(s32 *)(q + 0x44);
+                nrm.x = -*(s32 *)&q->ground[40];
                 nrm.y = 0;
-                nrm.z = *(s32 *)(q + 0x3C);
+                nrm.z = *(s32 *)&q->ground[32];
                 Rider_Bounce(r, &dir, &nrm, 2);
                 if (r->outside == -1) {
                     r->gone = -1;
@@ -134,22 +134,22 @@ s32 Rider_MoveOnGround2(Rider *r, s32 fast) {
         }
     }
     if (flag == -2 || Rider_CheckGround2(r, q, nq) != 0) {
-        *(S8006BCA0_B *)nq = *(S8006BCA0_B *)q;
+        *nq = *q;
         goto end;
     }
 #ifndef OVL_TM
-    if (*(s32 *)(sq + 0x18) == -1) {
-        gnd = *(s32 *)(sq + 0x4C);
+    if (sq->slope == -1) {
+        gnd = sq->height;
     }
-    if (Rider_CrossesWall2(r, q, nq, *(s16 *)(q + 0x14), gnd) != 0 ||
-        Rider_CrossesWall2(r, q, nq, *(s16 *)(nq + 0x14), gnd) != 0) {
-        *(S8006BCA0_B *)nq = *(S8006BCA0_B *)q;
+    if (Rider_CrossesWall2(r, q, nq, q->piece, gnd) != 0 ||
+        Rider_CrossesWall2(r, q, nq, nq->piece, gnd) != 0) {
+        *nq = *q;
         goto end;
     }
 #endif
 
     /* on the ground (0) or in the air (2)? small drops are followed */
-    t = *(s32 *)(sq + 0x18) == -1 ? sq : nq;
+    t = sq->slope == -1 ? sq : nq;
     drop = gnd - np.y;
     lim = fast > 0 ? 0xFA : 0x64;
     if (state == 1 || state == 2) {
@@ -166,7 +166,7 @@ s32 Rider_MoveOnGround2(Rider *r, s32 fast) {
     }
     np.y = *(s32 *)(t + 8);
     if (t == sq) {
-        *(s16 *)(nq + 0x16) = *(s16 *)(sq + 0x16);
+        nq->air = sq->air;
         if (gnd < np.y) {
             np.y = gnd;
         }
@@ -200,16 +200,16 @@ s32 Rider_MoveOnGround2(Rider *r, s32 fast) {
     r->velocity[1] = v.y;
     r->speed = l1;
     r->velocity[2] = v.z;
-    *(s32 *)(nq + 8) = np.y;
+    nq->pos[1] = np.y;
 #ifdef OVL_TM
-    if (*(s16 *)(q + 0x14) == 7 && *(s16 *)(nq + 0x14) == 0) { /* into the next part */
+    if (q->piece == 7 && nq->piece == 0) { /* into the next part */
         g_ParkPart++;
         Walls_Set(g_ParkCourses[g_ParkPartModel[g_ParkPart]].head, NULL);
     }
 #else
-    WALK_REC(r, q + 4, nq + 4);
-    if (*(s16 *)(q + 0x14) != *(s16 *)(nq + 0x14)) { /* another triangle */
-        r->piece = g_CoursePieces + *(s16 *)(nq + 0x14) * 0x38;
+    WALK_REC(r, q->pos, nq->pos);
+    if (q->piece != nq->piece) { /* another triangle */
+        r->piece = g_CoursePieces + nq->piece * 0x38;
         t = r->piece;
         r->pieceTurn[0] = *(s16 *)(t + 0xC);
         r->pieceTurn[1] = *(s16 *)(t + 0xE);
@@ -217,15 +217,15 @@ s32 Rider_MoveOnGround2(Rider *r, s32 fast) {
         r->piecePos[0] = *(s32 *)t;
         r->piecePos[1] = *(s32 *)(t + 4);
         r->piecePos[2] = *(s32 *)(t + 8);
-        WALK_REC(r, q + 4, nq + 4);
+        WALK_REC(r, q->pos, nq->pos);
     }
 #endif
 end:
 #ifdef OVL_TM
     Rider_CrossLines();
 #endif
-    *(s32 *)nq = keep;
-    *(s32 *)(nq + 0x18) = -1;
+    nq->keys = keep;
+    nq->slope = -1;
     return ok;
 }
 #else

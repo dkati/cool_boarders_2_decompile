@@ -9,15 +9,14 @@ extern s16 Board_SetSpeeds();
 extern s32 Rider_PutOnGround();
 extern void Camera_SetView();
 extern void Rider_ClearState2();
-typedef struct { u8 b[0x58]; } S80063A58_B;
 
 #ifdef NON_MATCHING
 /* Set up a rider at the start of a run: coordinate systems,
    the 3 body parts, the start place (x and z) for the course
    (side: 0 normal, -1 / other: the two neighbour slots), the camera rig
    `cam`, the trick and button tables, and every state field. back != 0
-   starts the run riding fakie; b5 is kept at RIDER_COUNT_FALLS. */
-void Rider_Init2(Rider *r, u8 *cam, s32 back, s16 a3, s32 side, s32 b5) {
+   starts the run riding fakie; b5 is kept at countFalls. */
+void Rider_Init2(Rider *r, Camera *cam, s32 back, s16 a3, s32 side, s32 b5) {
     s32 ang[16][3];
     s32 hgt[16][3];
     s32 i, k, a;
@@ -64,18 +63,18 @@ void Rider_Init2(Rider *r, u8 *cam, s32 back, s16 a3, s32 side, s32 b5) {
     r->coord.flag = 0;
     r->camera = cam;
     g_NearestWanted = 0;
-    GsInitCoordinate2(NULL, cam + 0x34);
+    GsInitCoordinate2(NULL, &cam->coord);
     Camera_SetView(r, 0);
-    GsSetRefView2(cam + 0xC);
-    Camera_Clear((struct S800607B4 *)cam, 0, 0, 0, 0, 0);
-    *(s16 *)(cam + 0x6) = 0;
-    *(s16 *)(cam + 0x8) = -1;
-    *(s16 *)(cam + 0x2) = *(s16 *)cam;
-    *(s16 *)(cam + 0x4) = *(s16 *)cam;
-    *(s32 *)(cam + 0x1A8) = 0;
-    *(s32 *)(cam + 0x1AC) = 0;
-    *(s32 *)(cam + 0x1B0) = 0;
-    *(s32 *)(cam + 0x1A4) = *(s32 *)&r->now.piece;
+    GsSetRefView2(cam->from);
+    Camera_Clear(cam, 0, 0, 0, 0, 0);
+    cam->unk6 = 0;
+    cam->unk8 = -1;
+    cam->lastView = cam->view;
+    cam->view4 = cam->view;
+    cam->eye[0] = 0;
+    cam->eye[1] = 0;
+    cam->eye[2] = 0;
+    cam->piece = *(s32 *)&r->now.piece;
     r->snow = 0;
     r->snowNow = 0;
     r->zone2 = g_StartZone2;

@@ -20,8 +20,8 @@ extern long SquareRoot12();
    the speed and recompute it, else find the ground under 0x2C), reset the
    body and board matrices, the list and the last two motion states */
 void Rider_SetPose(Rider *r, s32 pose, s32 a2, s32 from) {
-    u8 *cam = (u8 *)r->camera;
-    u8 q[0x58];
+    Camera *cam = r->camera;
+    RiderStep q;
     s32 *pos = r->now.pos;
     s32 *prev = r->last.pos;
     s32 y, y2, vx, vz, keep, flag, i;
@@ -29,15 +29,15 @@ void Rider_SetPose(Rider *r, s32 pose, s32 a2, s32 from) {
     r->push[0] = 0;
     r->push[1] = 0;
     r->push[2] = 0;
-    *(s32 *)(q + 0x4) = 0;
-    *(s32 *)(q + 0x8) = 0x800;
-    *(s32 *)(q + 0xC) = 0;
-    *(s16 *)(q + 0x14) = -1;
-    *(s16 *)(q + 0x16) = 2;
-    *(s32 *)(q + 0x4C) = 0;
-    *(s32 *)(q + 0x18) = 0;
-    *(s32 *)(q + 0x54) = 0;
-    *(s32 *)(q + 0x50) = 0;
+    q.pos[0] = 0;
+    q.pos[1] = 0x800;
+    q.pos[2] = 0;
+    q.piece = -1;
+    q.air = 2;
+    q.height = 0;
+    q.slope = 0;
+    q.unk54 = 0;
+    q.unk50 = 0;
     World_SetTurn(&r->turn);
     Rider_FindGround(r);
     if (from == -1) {
@@ -47,17 +47,17 @@ void Rider_SetPose(Rider *r, s32 pose, s32 a2, s32 from) {
         RI_SPEED(r);
         RI_GRIND(r);
     } else {
-        y = Ground_Height(pos, r->now.piece, q, 0);
-        *(s32 *)(q + 0x4) = 0;
-        *(s32 *)(q + 0xC) = 0;
-        *(s16 *)(q + 0x14) = -1;
-        *(s16 *)(q + 0x16) = 2;
-        *(s32 *)(q + 0x4C) = 0;
-        *(s32 *)(q + 0x18) = 0;
-        *(s32 *)(q + 0x54) = 0;
-        *(s32 *)(q + 0x50) = 0;
-        y2 = Ground_Height(pos, r->now.piece, q, 1);
-        if (*(s16 *)(q + 0x14) >= 0 && y2 < y && y2 >= r->now.pos[1]) {
+        y = Ground_Height(pos, r->now.piece, &q, 0);
+        q.pos[0] = 0;
+        q.pos[2] = 0;
+        q.piece = -1;
+        q.air = 2;
+        q.height = 0;
+        q.slope = 0;
+        q.unk54 = 0;
+        q.unk50 = 0;
+        y2 = Ground_Height(pos, r->now.piece, &q, 1);
+        if (q.piece >= 0 && y2 < y && y2 >= r->now.pos[1]) {
             y = y2;
         }
         pos[1] = y;

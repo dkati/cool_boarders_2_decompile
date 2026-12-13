@@ -99,7 +99,7 @@ static u32 _finish_ride(Rider *r, Rider *r2, s32 *left, s32 *wait) {
 
 #ifdef STAGES
 /* He rides on until he has been on the ground for 30 frames */
-static u32 _finish_stop(Rider *r, u8 *r2) {
+static u32 _finish_stop(Rider *r, Rider *r2) {
     s32 left = 30;
     s32 wait = 0;
     u32 keys;
@@ -178,7 +178,7 @@ static u8 _finish_darker(u8 v, s32 most) {
 #if defined(OVL_BP)
 /* After the finish of the board park: he rides on and stops, then the menu.
    Returns 0 = again, 1 or 2 = leave (TextMenu_Run's lines 5, 4 and 3). */
-s32 Rider_PoseAtFinish(Rider *r, u8 *r2) {
+s32 Rider_PoseAtFinish(Rider *r, Rider *r2) {
     s32 result = 1;
     s32 choice = 2;
     u32 pad, before;
@@ -243,7 +243,7 @@ s32 Rider_PoseAtFinish(Rider *r, u8 *r2) {
 #elif defined(OVL_HP) || defined(OVL_TM)
 /* After the finish in the half pipe and the trick park: he rides on and
    stops, the marks (or the grade) come, and he poses as they deserve */
-s32 Rider_PoseAtFinish(Rider *r, u8 *r2) {
+s32 Rider_PoseAtFinish(Rider *r, Rider *r2) {
     FinishPose pose[RIDERS];
     s32 volume = 0x80;
     s32 cry = -1;
@@ -380,7 +380,7 @@ s32 Rider_PoseAtFinish(Rider *r, u8 *r2) {
 #else
 /* After the finish of a race: he rides on, stops, and the riders pose as
    their places (or his points) deserve, for three seconds or until START */
-s32 Rider_PoseAtFinish(Rider *r, u8 *r2) {
+s32 Rider_PoseAtFinish(Rider *r, Rider *r2) {
     FinishPose pose[RIDERS];
     s32 left = 30;
     s32 wait = 0;
@@ -430,7 +430,7 @@ s32 Rider_PoseAtFinish(Rider *r, u8 *r2) {
 
     for (i = 0; i < RIDERS; i++) {
         Rider *o = g_Riders[i];
-        s32 place = *(s16 *)(((u8 *)o->start) + 0x58);
+        s32 place = o->start->place;
 
         o->countFalls = 0;
         o->bigWord = 0;

@@ -16,9 +16,9 @@ extern void GsLinkObject4();
 #define PART_FIND Parts_Find
 #define PART_ADD Parts_Take
 #define PART_REMOVE Parts_Release
-extern S800977A8_E *Parts_Find(S800977A8 *l, s32 id);
-extern S800978B0_E *Parts_Take(S800978B0 *l, s32 id);
-extern S8009797C_E *Parts_Release(S8009797C *l, s32 id);
+extern FigurePart *Parts_Find(PartList *l, s32 id);
+extern FigurePart *Parts_Take(PartList *l, s32 id);
+extern FigurePart *Parts_Release(PartList *l, s32 id);
 extern void Parts_Swap();
 #endif
 extern void GsSetFlatLight();
@@ -99,7 +99,7 @@ void *Anim_DoKey(u32 *key, void *list, s32 *ids, void *model, s32 mode) {
     if (part != NULL) {
         e = part;
         co = FROM32(u8 *, part[1]);
-        p = *(S80097C3C_P **)(co + 0x44);
+        p = FROM32(S80097C3C_P *, *(s32 *)(co + 0x44));
         m = (MATRIX *)(co + 4);
         *(s32 *)co = 0;
     }

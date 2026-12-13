@@ -18,14 +18,14 @@ extern void Figure_Init();
    speed, start slot (kinds 5 and 6 have fixed slots 12 and 13), fixed
    start `fixed` (0: none) and the start position worked out in a
    0x4F4-byte scratch block from a5..a7 */
-void Rider_FillStart(u8 *rec, s32 a1, s32 kind, s32 slot, s32 fixed, void *a5, void *a6, void *a7) {
+void Rider_FillStart(RiderStart *rec, s32 a1, s32 kind, s32 slot, s32 fixed, void *a5, void *a6, void *a7) {
     S8006457C_A ta = g_CourseLengths;
     S8006457C_B tb = g_BaseSpeeds;
     S8006457C_C tc = g_RiderPaths;
     S8006457C_D td = g_CourseSpeedPercents;
     s16 course = g_Race->course;
-    u8 *ln = rec + 4;
-    u8 *w = Heap_Alloc(0x4F4);
+    BoardSpeeds *ln = &rec->speeds;
+    Figure *w = Heap_Alloc(sizeof(Figure));
     s32 k = (s8)kind;
     s32 neg, v, spd;
 
@@ -37,41 +37,41 @@ void Rider_FillStart(u8 *rec, s32 a1, s32 kind, s32 slot, s32 fixed, void *a5, v
     }
     v = tc.v[g_HardMode][course][k];
     spd = tb.v[g_HardMode][course][k];
-    *(s16 *)(rec + 0) = 1;
-    rec[2] = 0xFF;
-    *(u8 **)(rec + 0x54) = g_RiderSkills + k * 0x10;
-    *(s16 *)(rec + 0x58) = neg + 1;
-    *(s16 *)(rec + 0x66) = -1;
-    rec[3] = k;
-    rec[0x5A] = neg;
-    rec[0x5B] = 0;
+    rec->piece = 1;
+    rec->unk2 = 0xFF;
+    rec->skills = g_RiderSkills + k * 0x10;
+    rec->place = neg + 1;
+    rec->time = -1;
+    rec->who = k;
+    rec->unk5A = neg;
+    rec->unk5B = 0;
     if (k == 5) {
         slot = 0xC;
     }
     if (k == 6) {
         slot = 0xD;
     }
-    *(s32 *)(ln + 0) = slot;
-    *(s32 *)(ln + 0x44) = 0;
-    *(s32 *)(ln + 0x48) = 0;
+    ln->board = slot;
+    ln->turnHeld = 0;
+    ln->edgeHeld = 0;
     Board_SetSpeeds(ln, 0, neg);
-    *(s16 *)(rec + 0x5E) = v;
-    *(u16 *)(rec + 0x5C) = ta.v[course];
-    *(s32 *)(rec + 0x6C) = 0;
-    *(s16 *)(rec + 0x62) = 0;
-    *(s16 *)(rec + 0x60) = 0x1E;
-    *(s32 *)(rec + 0x68) = spd * td.v[course] / 100;
-    *(s16 *)(rec + 0x64) = fixed != 0 ? fixed : -1;
-    *(void **)(w + 0x10) = a5;
-    *(void **)(w + 0x14) = a6;
-    *(void **)(w + 0x18) = a7;
+    rec->path = v;
+    *(u16 *)&rec->end = ta.v[course];
+    rec->unk6C = 0;
+    rec->count = 0;
+    rec->pace = 0x1E;
+    rec->total = spd * td.v[course] / 100;
+    rec->delay = fixed != 0 ? fixed : -1;
+    w->items = a5;
+    w->data = a6;
+    w->params = a7;
     Figure_Init(w, 0, a1, -(k == 6));
-    *(s32 *)(rec + 0x70) = *(s32 *)(w + 0);
-    *(s32 *)(rec + 0x74) = *(s32 *)(w + 4);
-    *(s32 *)(rec + 0x78) = *(s32 *)(w + 8);
-    *(s32 *)(rec + 0x7C) = *(s32 *)(w + 0xC);
-    *(u16 *)(rec + 0x1284) = *(u16 *)(w + 0x4EC);
-    *(s32 *)(rec + 0x1280) = *(s32 *)(w + 0x4F0);
+    rec->list.items = w->list.items;
+    rec->list.count = w->list.count;
+    rec->list.max = w->list.max;
+    rec->model = w->model;
+    rec->rootHeight = w->rootHeight;
+    rec->root = w->root;
     Heap_Free(w);
 }
 #else

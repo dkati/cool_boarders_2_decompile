@@ -4,14 +4,6 @@
 /* The rider, his camera and his start record. The rider's data is laid out a little differently in
    some overlays (BY_RIDER in shared.h). The numbers are places in COMB, FREE and VS on the PS1. */
 
-/* The 3D library's coordinate system (GsCOORDINATE2). Its pointers are 4 bytes (TO32, FROM32) */
-typedef struct {
-    s32 flag;      /* 0 = work out `work` again */
-    MATRIX coord;
-    MATRIX work;
-    s32 param, super, sub;
-} Coord2; /* 0x50 */
-
 /* A rider at one moment */
 typedef struct {
     s32 keys;      /* the buttons */
@@ -83,7 +75,8 @@ typedef struct {
 /* A camera */
 typedef struct {
     s32 pos[3];
-    u8 padC[0xC];
+    s16 unkC, unkE, unk10;
+    s32 unk14;
 } CameraPoint;
 typedef struct Camera {
     s16 view;
@@ -138,8 +131,8 @@ typedef struct {
     u8 parts[0x300];    /* 0x80 */
     u8 coords[0xA00];
     u8 params[0x500];
-    void *root;         /* 0x1280 */
-    u16 rootTurned;
+    Coord2 *root;        /* 0x1280 */
+    u16 rootHeight;
 } RiderStart; /* 0x1288 */
 
 typedef struct Rider {
@@ -161,7 +154,7 @@ typedef struct Rider {
     Coord2 coord;       /* 0x188, the body */
     SVECTOR turn;       /* 0x1D8, vy = the way he faces */
     s32 moved;          /* how far in the last frame */
-    S80065428 figure;   /* 0x1E4, the model and its animations */
+    Figure figure;   /* 0x1E4, the model and its animations */
     Camera *camera;     /* 0x6D8 */
     BoardSpeeds speeds;
 
@@ -291,5 +284,10 @@ typedef struct Rider {
     u8 sound;           /* how loud his sounds are, 0 = silent */
     RiderStart *start;  /* 0x4920, his start record */
 } Rider;
+
+#ifndef _WIN64
+/* the size on the PS1: no field is missing or too long */
+typedef char RiderSizeCheck[sizeof(Rider) == RO(0x4924) && sizeof(Camera) == 0x1B8 && sizeof(RiderStart) == 0x1288 ? 1 : -1];
+#endif
 
 #endif /* OVL_RIDER_TYPES_H */

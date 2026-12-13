@@ -1,19 +1,4 @@
 /* for: bp comb free hp omt sbc1 sbc2 tm vs */
-typedef struct {
-    s16 unk0;     /* the view */
-    s16 pad2[4];
-    u16 proj;     /* 0xA, projection distance */
-    s32 from[3];  /* 0xC */
-    s32 at[3];    /* 0x18 */
-    s32 turn;     /* 0x24 */
-    void *super;  /* 0x28, what the view is fixed to */
-    s16 unk2C, unk2E, unk30, unk32;
-    u8 base[0x50]; /* 0x34, a coordinate system */
-    s16 dist;     /* 0x84 */
-    s16 height;   /* 0x86 */
-    u8 pad88[0x94];
-    s32 back;     /* 0x11C */
-} S80060940;
 extern void GsSetProjection();
 #ifdef OVL_VS
 extern s32 g_OneView; /* 1: the screen is not split */
@@ -29,14 +14,14 @@ extern s32 g_OneView; /* 1: the screen is not split */
    (or his eyes), 5 standing still where he was. Only the player's rider sets
    the projection. */
 void Camera_SetView(Rider *r, u32 view) {
-    S80060940 *c = (S80060940 *)r->camera;
+    Camera *c = r->camera;
     s32 player = r->who <= 0;
 
     if (view > 6) {
         return;
     }
-    c->unk0 = view;
-    c->proj = view == 5 ? 0x258 : view == 6 ? 0xFA : 0x96;
+    c->view = view;
+    c->projection = view == 5 ? 0x258 : view == 6 ? 0xFA : 0x96;
     c->dist = view == 1 ? 0xFA : VIEW_FAR;
     c->height = view == 1 ? 0xFA : 0xC8;
     c->from[0] = 0;
@@ -45,21 +30,21 @@ void Camera_SetView(Rider *r, u32 view) {
     c->at[0] = 0;
     c->at[1] = 0;
     c->at[2] = view == 1 ? -VIEW_Z : 0;
-    c->turn = 0;
-    c->super = c->base;
+    c->roll = 0;
+    c->super = TO32(&c->coord);
     if (view == 5) {
         c->from[0] = r->piecePos[0];
         c->from[1] = (r->piecePos[1] + r->now.pos[1]) >> 1;
         c->from[2] = r->piecePos[2];
-        c->super = NULL;
+        c->super = 0;
     }
     if (player) {
-        GsSetProjection(c->proj);
+        GsSetProjection(c->projection);
     }
     if (view == 5 || view == 2) {
-        c->unk2C = 0;
-        c->unk2E = 0;
-        c->unk30 = 0;
+        c->turnX = 0;
+        c->turnY = 0;
+        c->turnZ = 0;
     }
 #ifdef OVL_VS
     if (view != 1) {

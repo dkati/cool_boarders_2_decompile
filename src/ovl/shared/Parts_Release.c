@@ -1,6 +1,6 @@
 /* Free the entry with this id; drop free entries from the end of the list */
-S8009797C_E *Parts_Release(S8009797C *l, s32 id) {
-    S8009797C_E *p = l->items;
+FigurePart *Parts_Release(PartList *l, s32 id) {
+    FigurePart *p = l->items;
     s32 i;
 
     for (i = 0; i < l->count; i++, p++) {

@@ -19,31 +19,31 @@ extern int strlen();
    grabs), without trailing spaces; returns its length. HP: the grabs have
    other names on the other side, and the side is only named for a trick
    that is not a spin. */
-s32 Trick_GetName(u8 *t, char *s, s32 part) {
+s32 Trick_GetName(ShTrick *t, char *s, s32 part) {
     char num[0x10];
     s32 n, side;
 
     s[0] = 0;
     if (part == 0) {
-        if (*(s16 *)(t + TRICK_MADE) != 0) {
-            if (t[TRICK_FAKIE] != 0) {
+        if (t->made != 0) {
+            if (t->fakie != 0) {
                 *(FakieWords *)s = g_PipeFakieWords;
             }
-            if (*(s16 *)(t + TRICK_BOTH) == 0) {
-                strcat(s, g_PipeSideWords[t[TRICK_BACKSIDE] != 0]);
+            if (t->both == 0) {
+                strcat(s, g_PipeSideWords[t->backside != 0]);
             }
         }
-        if (t[TRICK_ALLEYOOP] != 0) {
+        if (t->alleyoop != 0) {
             strcat(s, g_PipeAlleyOopWord);
         }
-        if (*(s16 *)(t + TRICK_FLIPS) != 0) {
-            n = *(s16 *)(t + TRICK_FLIPS) < 0;
-            if (*(s16 *)(t + TRICK_HALF_TURNS) != 0) {
-                n += *(s16 *)(t + TRICK_HALF_TURNS) < 0 ? 4 : 2;
+        if (t->flips != 0) {
+            n = t->flips < 0;
+            if (t->halfTurns != 0) {
+                n += t->halfTurns < 0 ? 4 : 2;
             }
             strcat(s, g_PipeFlipNames[n]);
         }
-        n = *(s16 *)(t + TRICK_HALF_TURNS);
+        n = t->halfTurns;
         if (n < 0) {
             n = -n;
         }
@@ -52,17 +52,17 @@ s32 Trick_GetName(u8 *t, char *s, s32 part) {
             strcat(s, num);
         }
     } else {
-        side = t[TRICK_BACKSIDE] != 0;
-        n = *(s16 *)(t + TRICK_GRAB1);
+        side = t->backside != 0;
+        n = t->grab1;
         if (n >= 0) {
             strcpy(s, g_PipeGrabNames[side][n]);
         }
-        n = *(s16 *)(t + TRICK_GRAB2);
+        n = t->grab2;
         if (n >= 0) {
             strcat(s, g_PipeToWord);
             strcat(s, g_PipeGrabNames[side][n]);
         }
-        if (*(s16 *)(t + TRICK_MADE) != 0 && t[TRICK_TO_FAKIE] != 0) {
+        if (t->made != 0 && t->toFakie != 0) {
             strcat(s, g_PipeToFakieWord);
         }
     }

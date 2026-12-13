@@ -337,16 +337,16 @@ extern int rand();
 #ifdef NON_MATCHING
 /* The voice names the jump t: flip and half turns, then one grab or two.
    For the biggest jumps and for flips forwards it only cheers. */
-void Trick_SayName(u8 *t) {
-    s32 spin = *(s16 *)(t + TRICK_HALF_TURNS);
-    s32 flip = *(s16 *)(t + TRICK_FLIPS);
+void Trick_SayName(ShTrick *t) {
+    s32 spin = t->halfTurns;
+    s32 flip = t->flips;
     s32 grab, n;
 
     if (flip > 0 || (spin < 0 ? -spin : spin) > 8) {
         Speech_Say(g_VoiceOfCheer[rand() % 2]);
         return;
     }
-    if (t[TRICK_ALLEYOOP] != 0) {
+    if (t->alleyoop != 0) {
         Speech_Say(0x1F);
     }
     if (flip != 0) {
@@ -365,14 +365,14 @@ void Trick_SayName(u8 *t) {
             Speech_Say(g_VoiceOfSpin[n]);
         }
     }
-    grab = *(s16 *)(t + TRICK_GRAB1);
+    grab = t->grab1;
     if (grab >= 0) {
-        Speech_Say(grab == 5 && t[TRICK_BACKSIDE] != 0 ? 7 : g_VoiceOfGrab[grab]);
+        Speech_Say(grab == 5 && t->backside != 0 ? 7 : g_VoiceOfGrab[grab]);
     }
-    grab = *(s16 *)(t + TRICK_GRAB2);
+    grab = t->grab2;
     if (grab >= 0) {
         Speech_Say(0x37); /* "to" */
-        Speech_Say(grab == 5 && t[TRICK_BACKSIDE] != 0 ? 7 : g_VoiceOfGrab[grab]);
+        Speech_Say(grab == 5 && t->backside != 0 ? 7 : g_VoiceOfGrab[grab]);
     }
 }
 #else

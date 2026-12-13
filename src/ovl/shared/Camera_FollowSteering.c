@@ -1,24 +1,24 @@
-extern s16 Camera_Smooth(u8 *obj, s16 v, s16 ref);
+extern s16 Camera_Smooth(Camera *obj, s16 v, s16 ref);
 
 #ifdef NON_MATCHING
-/* Camera follow (camera at RIDER_CAMERA): smooth its pitch from the steering, turn
-   towards the next course point (or the rider's heading once RIDER_FAST reaches
+/* Camera follow (r->camera): smooth its pitch from the steering, turn
+   towards the next course point (or the rider's heading once speeds.fast reaches
    t) by at most 0x5B a frame, and ease its height towards the limit */
 void Camera_FollowSteering(Rider *r, s32 steer, s32 t) {
-    u8 *cam = (u8 *)r->camera;
-    s16 pitch = *(s16 *)(cam + 0x114);
-    s32 yaw = *(s32 *)(cam + 0x118);
-    s32 h = *(s32 *)(cam + 0x11C);
+    Camera *cam = r->camera;
+    s16 pitch = cam->pitch;
+    s32 yaw = cam->yaw;
+    s32 h = cam->back;
     s32 *pt, ang, d, lim, i;
     VECTOR v;
-    MATRIX *m = (MATRIX *)(cam + 0x38);
+    MATRIX *m = &cam->coord.coord;
 
     if (r->switched != 0) {
         steer = -steer;
     }
     pitch = Camera_Smooth(cam, (steer * 3600) >> 12, pitch);
-    i = *(s32 *)(cam + 0x18C) + 1;
-    pt = (s32 *)(cam + 0x12C);
+    i = cam->newest + 1;
+    pt = cam->points[0].pos;
     if (i < 4) {
         pt += i * 6;
     }
@@ -43,13 +43,13 @@ void Camera_FollowSteering(Rider *r, s32 steer, s32 t) {
     i = (pitch << 12) / 3600;
     if (r->velocity[1] < 0 && r->now.air != 0) {
         h += 10;
-        lim = -*(s16 *)(cam + 0x86);
+        lim = -cam->height;
         if (lim < h) {
             h = lim;
         }
     } else {
         h -= 5;
-        lim = -*(s16 *)(cam + 0x84);
+        lim = -cam->dist;
         if (h < lim) {
             h = lim;
         }
@@ -57,15 +57,15 @@ void Camera_FollowSteering(Rider *r, s32 steer, s32 t) {
     RotMatrixX(i, m);
     RotMatrixY(yaw, m);
     m->t[1] = h;
-    *(s32 *)(cam + 0x7C) = 0;
-    *(s32 *)(cam + 0x34) = 0;
-    *(s16 *)(cam + 0x2C) = i;
-    *(s16 *)(cam + 0x2E) = yaw;
-    *(s16 *)(cam + 0x30) = 0;
-    *(s16 *)(cam + 0x114) = pitch;
-    *(s32 *)(cam + 0x118) = yaw;
-    *(s32 *)(cam + 0x11C) = h;
-    *(s32 *)(cam + 0x1A4) = r->now.piece;
+    cam->coord.super = 0;
+    cam->coord.flag = 0;
+    cam->turnX = i;
+    cam->turnY = yaw;
+    cam->turnZ = 0;
+    cam->pitch = pitch;
+    cam->yaw = yaw;
+    cam->back = h;
+    cam->piece = r->now.piece;
 }
 #else
 INCLUDE_ASM(OVL_ASM_DIR, Camera_FollowSteering);

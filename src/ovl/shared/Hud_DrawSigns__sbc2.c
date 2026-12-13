@@ -4,7 +4,7 @@ extern void Hud_DrawCheckpoint();
 extern void Hud_DrawEndMenu();
 extern void Hud_DrawTimeLeft();
 extern void Hud_DrawRaceBar();
-extern u8 g_Racers[];
+extern RiderStart g_Racers[8];
 extern s32 g_RaceStage; /* replay kind */
 
 #ifdef NON_MATCHING

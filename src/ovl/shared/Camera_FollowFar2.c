@@ -1,33 +1,33 @@
 /* for: bp hp omt sbc1 sbc2 tm */
 extern long SquareRoot0();
-extern s16 Camera_Smooth(u8 *obj, s16 v, s16 ref);
+extern s16 Camera_Smooth(Camera *obj, s16 v, s16 ref);
 
 #ifdef NON_MATCHING
 /* Camera follow, slope mode: the pitch follows the slope between the last
    two course points (at most 800 either way), the yaw turns towards the
-   next point (or the rider's heading once RIDER_FAST reaches t) by at most 0x5B
+   next point (or the rider's heading once speeds.fast reaches t) by at most 0x5B
    a frame, and the height eases to the limit. hold != 0 keeps the angles.
    HP adds the rider's climb to the slope and sets the height at once; HP, OMT
    and SBC1 always turn towards the next point. */
 void Camera_FollowFar2(Rider *r, s32 t, s32 hold) {
-    u8 *cam = (u8 *)r->camera;
-    s16 pitch = *(s16 *)(cam + 0x114);
-    s32 yaw = *(s32 *)(cam + 0x118);
-    s32 h = *(s32 *)(cam + 0x11C);
+    Camera *cam = r->camera;
+    s16 pitch = cam->pitch;
+    s32 yaw = cam->yaw;
+    s32 h = cam->back;
     s16 c3c = r->now.piece;
     s16 c3e = r->now.air;
     s32 *a, *b, *pt;
     s32 i, j, dx, dz, dist, ang, d, lim, x;
-    MATRIX *m = (MATRIX *)(cam + 0x38);
+    MATRIX *m = &cam->coord.coord;
 
     if (hold == 0) {
-        i = *(s32 *)(cam + 0x18C);
+        i = cam->newest;
         j = i - 3;
         if (j < 0) {
             j = i + 1;
         }
-        a = (s32 *)(cam + 0x12C + i * 0x18);
-        b = (s32 *)(cam + 0x12C + j * 0x18);
+        a = cam->points[i].pos;
+        b = cam->points[j].pos;
         dx = a[0] - b[0];
         dz = a[2] - b[2];
         dist = SquareRoot0(dx * dx + dz * dz);
@@ -49,8 +49,8 @@ void Camera_FollowFar2(Rider *r, s32 t, s32 hold) {
             x = -800;
         }
         pitch = Camera_Smooth(cam, x, pitch);
-        i = *(s32 *)(cam + 0x18C) + 1;
-        pt = (s32 *)(cam + 0x12C);
+        i = cam->newest + 1;
+        pt = cam->points[0].pos;
         if (i < 4) {
             pt += i * 6;
         }
@@ -73,17 +73,17 @@ void Camera_FollowFar2(Rider *r, s32 t, s32 hold) {
         }
         yaw = (yaw << 20) >> 20;
 #ifdef OVL_HP
-        h = -*(s16 *)(cam + 0x84);
+        h = -cam->dist;
 #else
         if (r->velocity[1] < 0 && c3e != 0) {
             h += 10;
-            lim = -*(s16 *)(cam + 0x86);
+            lim = -cam->height;
             if (lim < h) {
                 h = lim;
             }
         } else {
             h -= 5;
-            lim = -*(s16 *)(cam + 0x84);
+            lim = -cam->dist;
             if (h < lim) {
                 h = lim;
             }
@@ -95,15 +95,15 @@ void Camera_FollowFar2(Rider *r, s32 t, s32 hold) {
     RotMatrixX(i, m);
     RotMatrixY((s16)yaw, m);
     m->t[1] = h;
-    *(s32 *)(cam + 0x7C) = 0;
-    *(s32 *)(cam + 0x34) = 0;
-    *(s16 *)(cam + 0x2C) = i;
-    *(s16 *)(cam + 0x2E) = yaw;
-    *(s16 *)(cam + 0x30) = 0;
-    *(s16 *)(cam + 0x114) = pitch;
-    *(s32 *)(cam + 0x118) = yaw;
-    *(s32 *)(cam + 0x11C) = h;
-    *(s32 *)(cam + 0x1A4) = c3c;
+    cam->coord.super = 0;
+    cam->coord.flag = 0;
+    cam->turnX = i;
+    cam->turnY = yaw;
+    cam->turnZ = 0;
+    cam->pitch = pitch;
+    cam->yaw = yaw;
+    cam->back = h;
+    cam->piece = c3c;
 }
 #else
 INCLUDE_ASM(OVL_ASM_DIR, Camera_FollowFar2);
