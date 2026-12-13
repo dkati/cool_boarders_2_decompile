@@ -79,9 +79,6 @@ with a text editor and restart the game.
 
 Building and running the native port, setup and decompiling: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 The plan for the port: [docs/PORT_PLAN.md](docs/PORT_PLAN.md).
-
-## Project log
-
 The steps up to 219 are described in [docs/WORKLOG.md](docs/WORKLOG.md); later ones are in the
 git history.
 
