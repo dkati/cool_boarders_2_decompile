@@ -29,77 +29,23 @@ This repository contains **no game data**. You need your own copy of the game.
 - [x] Native port: memory card saves (`saves/card1.mcd`, standard 128 KB card image)
 - [ ] Native port: sound and 2-player (deferred)
 
-## Native port (Windows)
+## Settings (`cb2.ini`)
 
-Needs the matching build's ELFs (`make`, see Setup) and a clang that targets Windows
-(llvm-mingw). Build with `sh port/build.sh`, then run `build/port/cb2.exe`.
-It needs only your own disc image of the US version (`.cue`, or the raw `.bin` of track 1): it takes
-the one in `original_rom/`, or asks for it once and keeps the answer in `cb2.ini`. You can also drop
-the image on the exe. There is no waiting
-for the disc; `skip_loading=false` in `cb2.ini` brings back the PS1's loading times.
-`skip_intro=true` and `skip_uep_systems=true` leave out the opening video and the UEP Systems logo.
+`cb2.ini` is a text file in the game's folder: the one with `original_rom/` or `saves/`, otherwise the
+one with the exe. The game makes it at the first start and adds settings that are missing. Change it
+with a text editor and restart the game.
 
-Keys: arrows = d-pad, Z = cross, X = circle, A = square, S = triangle,
-Enter = Start (also skips the intro movie), Space = Select, Q/W = L1/R1, 1/2 = L2/R2, Esc = quit.
-Game controllers work too (d-pad or left stick; PS4/PS5 pads as labelled, Xbox pads with A = cross).
-Keyboard and controller work at the same time; the window title names the one pressed last.
-Controllers can be plugged in while the game runs.
-If the buttons of another kind of pad are mixed up, make a file `controller.txt` where you start the game:
-`show 1` prints the number of each button pressed, and lines like `cross 2` set them.
-A crash writes `crash_log.txt` there.
+| Setting | Values | Default | What it does |
+|---|---|---|---|
+| `disc` | path of a `.cue` or `.bin` file | not set | Your disc image (US version). Not needed if it is in `original_rom/`; otherwise the game asks for it once and writes it here |
+| `skip_loading` | `true` / `false` | `true` | `true`: no waiting for the disc. `false`: the loading screens stay about as long as on a PS1, so you can read the tricks on them |
+| `skip_intro` | `true` / `false` | `false` | `true`: no snowboard video before the title screen |
+| `skip_uep_systems` | `true` / `false` | `false` | `true`: no UEP Systems logo at the start |
 
-Testing options (environment variables): `CB2_HEADLESS=1` (no window),
-`CB2_FRAMES=n` (stop after n frames), `CB2_SHOT=n,n` (screenshots),
-`CB2_INPUT=frame:button,...` (scripted presses), `CB2_POKE=frame:addr=value,...` (hex, writes to PS1 memory), `CB2_PROBE=x,y,frame` (log what draws
-a pixel), `CB2_VRAM=file` (dump VRAM at the end), `CB2_VERBOSE=1..3`, `CB2_FASTCD=n`,
-`CB2_COUNT=addr,...` (count calls), `CB2_CARD=file` (another memory card image).
+## Development
 
-## Setup
-
-Requirements: WSL Ubuntu (or Linux), `binutils-mips-linux-gnu`, `make`, Python 3.
-
-1. Put your disc image in `original_rom/` (the BIN/CUE set; Track 01 is the data track).
-2. Extract the disc:
-   ```
-   python3 tools/extract_disc.py "original_rom/Cool Boarders 2 (Track 01).bin" disc
-   ```
-   `disc/SCUS_943.58` must have SHA1 `0f49672190fead08b59abdcb0122a83864fefe32`.
-3. Get the PsyQ signatures (only needed to regenerate `symbols_psyq.txt`):
-   ```
-   git clone --depth 1 https://github.com/lab313ru/psx_psyq_signatures.git third_party/psx_psyq_signatures
-   python3 tools/match_psyq_sigs.py match disc/SCUS_943.58 --version 370 --out symbols_psyq.txt
-   ```
-4. Get the C toolchain (git-ignored, into `third_party/`):
-   ```
-   gh release download 0.17 -R decompals/old-gcc -p gcc-2.7.2-psx.tar.gz -D third_party
-   mkdir -p third_party/gcc-2.7.2-psx && tar -xzf third_party/gcc-2.7.2-psx.tar.gz -C third_party/gcc-2.7.2-psx
-   git clone --depth 1 https://github.com/mkst/maspsx.git third_party/maspsx
-   ```
-   and the host preprocessor: `sudo apt install cpp`.
-5. Install splat (inside Linux/WSL) and split:
-   ```
-   python3 -m venv ~/.venvs/cb2
-   ~/.venvs/cb2/bin/pip install -r requirements.txt
-   make split PYTHON=~/.venvs/cb2/bin/python
-   ```
-6. Build and verify (prints `OK` for the main exe and each overlay when they match):
-   ```
-   make PYTHON=~/.venvs/cb2/bin/python
-   ```
-
-## Decompiling a function
-
-Inside WSL, from the repo root (tools need `third_party/m2c` and `third_party/asm-differ`):
-
-1. `sh tools/m2c.sh func_XXXXXXXX`: first-draft C from the function's assembly
-   (an overlay function: `OVL=init sh tools/m2c.sh func_XXXXXXXX`).
-2. Replace its `INCLUDE_ASM(...)` line in `src/game.c` (or `src/ovl/<name>.c`)
-   with the cleaned-up C.
-3. `make`, then `python3 tools/check_funcs.py` (or `python3 tools/check_funcs.py ovl/init`)
-   lists any function that doesn't match; `python3 tools/diff_func.py [--ovl init] NAME`
-   compares one function even when later code has moved.
-4. `~/.venvs/cb2/bin/python third_party/asm-differ/diff.py --format plain func_XXXXXXXX`
-   shows original vs ours side by side.
+Building and running the native port, setup and decompiling: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
+The plan for the port: [docs/PORT_PLAN.md](docs/PORT_PLAN.md).
 
 ## Project log
 
