@@ -2,7 +2,7 @@
  * renderer in gpu.c. The PS1 versions queue their work, start DMA transfers and wait for the
  * GPU; here a call draws at once, so there is no queue and DrawSync never has to wait.
  * Listed in overrides.txt: arguments come in a0-a3, the result goes to v0.
- * The functions that only build primitives in memory (PRIM.OBJ) need no PC version. */
+ * Most functions that build primitives in memory are macros in the game; the rest are at the end. */
 #include "runtime.h"
 #include <stdlib.h>
 
@@ -30,8 +30,6 @@ void gpu_load(int x, int y, int w, int h, const u16 *p);
 void gpu_store(int x, int y, int w, int h, u16 *p);
 
 void rt_tick(u32 cycles);
-u32 rt_call_guest(CPU *c, u32 addr, u32 a0); /* overrides.c */
-#define RESET_CALLBACK 0x8003BF44u /* libetc's ResetCallback */
 
 enum { VRAM_W = 1024, VRAM_H = 512, GRAPH_TYPE = 3 };
 /* an empty list entry ending an ordering table; in the PS1 program's data */
@@ -55,7 +53,6 @@ void ovr_ResetGraph(CPU *c)
 {
     int mode = ARG(0) & 7;
     if (mode == 0 || mode == 3 || mode == 5) {
-        rt_call_guest(c, RESET_CALLBACK, 0);
         if (mode != 3 || !draw_env.clip.w)
             gpu_reset();
         memset(&draw_env, 0xFF, sizeof draw_env);
@@ -353,4 +350,72 @@ void ovr_GetDispEnv(CPU *c)
 {
     *PTR(DISPENV, ARG(0)) = disp_env;
     RET(ARG(0));
+}
+
+/* ---- set-up of environments and primitives -------------------------------- */
+#define VIDEO_MODE 0x8004F3B4u /* 1 = PAL */
+
+void ovr_SetVideoMode(CPU *c)
+{
+    u32 old = MEM_LW(VIDEO_MODE);
+    MEM_SW(VIDEO_MODE, ARG(0));
+    RET(old);
+}
+
+void ovr_GetVideoMode(CPU *c) { RET(MEM_LW(VIDEO_MODE)); }
+
+void ovr_SetDefDrawEnv(CPU *c) /* env, x, y, w, h */
+{
+    u32 env = ARG(0);
+    s32 h = (s32)MEM_LW(c->r[29] + 16);
+    DRAWENV *e = PTR(DRAWENV, env);
+    e->clip.x = e->ofs[0] = (s16)ARG(1);
+    e->clip.y = e->ofs[1] = (s16)ARG(2);
+    e->clip.w = (s16)ARG(3);
+    e->clip.h = (s16)h;
+    e->tw.x = e->tw.y = e->tw.w = e->tw.h = 0;
+    e->tpage = 10;
+    e->dtd = 1;
+    e->dfe = h < (MEM_LW(VIDEO_MODE) ? 289 : 257); /* drawing into the shown picture */
+    e->isbg = e->r0 = e->g0 = e->b0 = 0;
+    RET(env);
+}
+
+void ovr_SetDefDispEnv(CPU *c) /* env, x, y, w, h */
+{
+    u32 env = ARG(0);
+    DISPENV *e = PTR(DISPENV, env);
+    memset(e, 0, 20);
+    e->disp.x = (s16)ARG(1);
+    e->disp.y = (s16)ARG(2);
+    e->disp.w = (s16)ARG(3);
+    e->disp.h = (s16)MEM_LW(c->r[29] + 16);
+    RET(env);
+}
+
+void ovr_GetTPage(CPU *c) /* colours (0 = 4 bit, 1 = 8 bit, 2 = 15 bit), blending, x, y */
+{
+    u32 x = ARG(2), y = ARG(3);
+    RET((ARG(0) & 3) << 7 | (ARG(1) & 3) << 5 | (y & 0x100) >> 4 | (x & 0x3FF) >> 6 | (y & 0x200) << 2);
+}
+
+void ovr_GetClut(CPU *c) /* x, y */
+{
+    RET((ARG(1) << 6 | ((s32)ARG(0) >> 4 & 0x3F)) & 0xFFFF);
+}
+
+static void prim_head(u32 p, int words, int code)
+{
+    MEM_SB(p + 3, words);
+    MEM_SB(p + 7, code);
+}
+
+void ovr_SetPolyFT4(CPU *c) { prim_head(ARG(0), 9, 0x2C); }
+void ovr_SetPolyGT4(CPU *c) { prim_head(ARG(0), 12, 0x3C); }
+void ovr_SetSprt(CPU *c) { prim_head(ARG(0), 4, 0x64); }
+
+void ovr_SetDrawTPage(CPU *c) /* packet, draw into the shown picture, dither, page */
+{
+    MEM_SB(ARG(0) + 3, 1);
+    MEM_SW(ARG(0) + 4, 0xE1000000u | (ARG(1) ? 0x400 : 0) | (ARG(2) ? 0x200 : 0) | (ARG(3) & 0x9FF));
 }

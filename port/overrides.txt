@@ -132,6 +132,7 @@ Clip3GTP
 RCpolyFT3
 RCpolyGT3
 GsTMDdivTF3L
+func_80024A48
 
 # libgs (port/libgs.c)
 GsSetLsMatrix
@@ -160,6 +161,34 @@ GsSortClear
 GsSetRefView2
 GsSetRefView2L
 GsSortObject3
+func_8002EE40
+func_8002F688
+func_8002F750
+func_8001F824
+OpenTMD
+ReadTMD
+
+# small set-up functions (libgpu.c, cdrom.c, bios.c, hw.c)
+SetVideoMode
+GetVideoMode
+SetDefDrawEnv
+SetDefDispEnv
+GetTPage
+GetClut
+SetPolyFT4
+SetPolyGT4
+SetSprt
+SetDrawTPage
+CdIntToPos
+CdPosToInt
+InitCARD
+StartCARD
+StopCARD
+_card_clear
+sprintf
+ResetCallback
+StopCallback
+PadStop
 
 # Functions inside an overlay are replaced with "overlay:function" lines
 # (replacements go in port/overlays_ovr.c as ovr_<overlay>_<function>).

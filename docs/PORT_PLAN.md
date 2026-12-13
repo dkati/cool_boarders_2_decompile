@@ -103,7 +103,11 @@ system functions are native (step 210, port/libgpu.c), and so are
 all libgte functions the game calls (steps 214 to 216, port/libgte.c) and
 all libgs functions it calls (steps 217 and 218, port/libgs.c). Disc
 reading and the memory card had PC versions already; the program now also comes
-from the disc image (step 219). Next: what is left of libapi, libetc and libc.
+from the disc image (step 219). The small set-up functions of
+libgpu, libcd, libapi, libetc and libc are native too. Still original: movies
+(St*, CdRead2) and sound (Spu*), each a step of its own; the link cable
+(func_8003D714, func_8003D0D4, func_8003D10C: two-player); debug text
+(FntPrint, FntFlush) and the dev kit's PC files (PCcreat...).
 
 Stages, each leaving the game playable:
 

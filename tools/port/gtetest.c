@@ -23,6 +23,8 @@ void ovr_ClearOTagR(CPU *c) { note(1, c->r[4], c->r[5], 0); }
 void ovr_ResetGraph(CPU *c) { note(2, c->r[4], 0, 0); }
 void ovr_PutDrawEnv(CPU *c) { note(3, c->r[4], 0, 25); }
 void ovr_PutDispEnv(CPU *c) { note(4, c->r[4], 0, 19); }
+void ovr_DrawOTag(CPU *c) { note(6, c->r[4], 0, 0); }
+void ovr_GetGraphType(CPU *c) { c->r[2] = 3; }
 void ovr_SetDispMask(CPU *c) { note(5, c->r[4], 0, 0); }
 void rt_fn_enter(u32 a) { (void)a; }
 void rt_service_irq(void) {}
@@ -30,13 +32,32 @@ void rt_loop_check(void) {}
 void rt_watch_hit(u32 a, u32 v) { (void)a; (void)v; }
 u32 rt_io_read(u32 a, int n) { (void)a; (void)n; return 0; }
 void rt_io_write(u32 a, u32 v, int n) { (void)a; (void)v; (void)n; }
-void rt_call(CPU *c, u32 a) { (void)c; printf("call to %08X\n", a); }
+void rt_call(CPU *c, u32 a) /* the PS1's BIOS */
+{
+    u32 *r = c->r;
+    u8 *to = (u8 *)(uintptr_t)r[4], *from = (u8 *)(uintptr_t)r[5];
+    switch (a == 0xA0 ? r[9] : 0) {
+    case 0x1B: r[2] = strlen((char *)to); break;
+    case 0x2A: case 0x2C: memmove(to, from, r[6]); r[2] = r[4]; break;
+    case 0x2B: memset(to, r[5], r[6]); r[2] = r[4]; break;
+    default: printf("call to %08X\n", a);
+    }
+}
 void rt_fell_off(CPU *c, u32 a) { (void)c; printf("fell off at %08X\n", a); }
 void rt_break(CPU *c, u32 pc, u32 code) { (void)c; (void)pc; (void)code; }
 void rt_syscall(CPU *c, u32 pc) { (void)c; (void)pc; }
 u32 rt_cop0_read(CPU *c, int r) { (void)c; (void)r; return 0; }
 void rt_cop0_write(CPU *c, int r, u32 v) { (void)c; (void)r; (void)v; }
 void rt_bad_insn(CPU *c, u32 pc, u32 w) { (void)c; (void)pc; (void)w; }
+
+/* what the parts of libgpu.c, cdrom.c and bios.c that are not tested ask for */
+#define NONE(name) void name(void) { printf(#name " called\n"); }
+NONE(gpu_reset) NONE(gpu_gp0) NONE(gpu_fill) NONE(gpu_load) NONE(gpu_store) NONE(gpu_show) NONE(gpu_set_display)
+NONE(gm_func_800140A0) NONE(rt_time_changed) NONE(rt_call_guest2) NONE(ovr_DMACallback) NONE(rt_tick) NONE(rt_fatal)
+NONE(mc_present) NONE(mc_close) NONE(mc_lseek) NONE(mc_read) NONE(mc_write) NONE(mc_open) NONE(mc_format)
+int rt_verbose, rt_crit;
+u64 rt_next_sector;
+u16 rt_pad_buttons;
 
 #define BUF 0x80100000u
 enum { SLOT = 0x40, BUF_SIZE = SLOT * 16, SP_AT = 0x1F0000, AREA = 0x4000, /* the special arguments' place */
@@ -312,6 +333,26 @@ static u32 special(int letter)
             w[i * 20 + 18] = i + 1 < n ? at + 80 * (i + 1) : 0;
         }
     }
+    if (letter == 'f') { /* a format like the game's, for two values */
+        char *s = (char *)w;
+        for (int i = 0; i < 2; i++) {
+            static const char *const size[] = { "", "", "1", "3", "04", "08", "-5", "12", ".3", "7.2", "+", "+6" };
+            const char *z = size[rnd() % (i ? 10 : 12)];
+            s += sprintf(s, "%s%%%s%c", i ? "," : "a ", z, "ddduxXdc"[rnd() % (*z == '0' ? 7 : 8)]);
+        }
+    }
+    if (letter == 't') { /* ReadTMD's variables and a face of a known kind */
+        static const u32 header[16] = { 0x20000304, 0x30000406, 0x24000507, 0x34000609, 0x21010304, 0x31010506,
+            0x25010607, 0x35010809, 0x28000405, 0x38000508, 0x2C000709, 0x3C00080C, 0x29010305, 0x39010608, 0x2D010709, 0x3D010A0C };
+        u32 *v = (u32 *)(rt_ram + 0x54C0C);
+        for (int i = 0; i < 16; i++)
+            w[i] = rnd();
+        w[0] = header[rnd() & 15] | (rnd() & 1) << 25;
+        v[0] = at + 8 * (rnd() & 63);
+        v[1] = at + 8 * (rnd() & 63);
+        v[2] = at;
+        return BUF;
+    }
     if (letter == 'v') { /* a camera, sometimes fixed to a coordinate system */
         int big = rnd() % 4 == 0, close = rnd() % 8 == 0;
         special('c');
@@ -403,7 +444,7 @@ int main(int argc, char **argv)
                     ((u32 *)(rt_ram + G_AT))[i] = rnd();
             *(u16 *)(rt_ram + ACTIVE) = rnd() & 1;
             *(u16 *)(rt_ram + GPU_OFFSET) = rnd() & 4;
-            *(u32 *)(rt_ram + VIDEO) = rnd() % 3;
+            *(u32 *)(rt_ram + VIDEO) = rnd() % 2;
             if (rnd() % 8 == 0)
                 *(u32 *)(rt_ram + FRAME) = -1;
             memset(&start, 0, sizeof start);
@@ -416,8 +457,10 @@ int main(int argc, char **argv)
                 case 'q': if (rnd() % 4 == 0) v = BUF; break;
                 case 'a': v = n < 65536 ? (u32)(n - 32768) : any_size(); break;
                 case 'k': v = rnd() % 3; break;
+                case 'b': v = rnd() & 3; break;
+                case 'y': v = rnd() & 1; break;
                 case 'h': v = 5 + rnd() % 4; break;
-                case 'c': case 'm': case 'w': case 'v': case 'o': case 'x': v = special(f->sig[i]); break;
+                case 'c': case 'm': case 'w': case 'v': case 'o': case 'x': case 't': case 'f': v = special(f->sig[i]); break;
                 case 'i': v = any_size(); break;
                 case 'n': v = any_size() & 0x7FFFFFFF; break;
                 case 's': v = (s16)any_size(); break;
@@ -434,7 +477,9 @@ int main(int argc, char **argv)
                 memcpy(g0, rt_ram + G_AT, G_SIZE);
             a = b = start;
             calls = 0;
+            u32 video = *(u32 *)(rt_ram + VIDEO);
             f->orig(&a);
+            *(u32 *)(rt_ram + VIDEO) = video;
             u32 orig_calls = calls;
             calls = 0;
             memcpy(da, d, sizeof da);
@@ -468,6 +513,8 @@ int main(int argc, char **argv)
                 printf("%s: round %d differs in%s%s%s%s%s; args %08X %08X %08X; v0 %08X, ours %08X\n", f->name,
                        n, why & 1 ? " result" : "", why & 2 ? " GTE-data" : "", why & 4 ? " GTE-control" : "",
                        why & 8 ? " memory" : "", why & 16 ? " calls" : "", start.r[4], start.r[5], start.r[6], a.r[2], b.r[2]);
+                if (strchr(f->sig, 'f'))
+                    printf("  \"%s\": \"%s\" ours \"%s\"\n", (char *)(m0 + BUF_SIZE), (char *)ma, (char *)(rt_ram + 0x100000));
                 for (int i = 0, n = 0; globals && i < G_SIZE && n < 12; i += 4)
                     if (*(u32 *)(ga + i) != *(u32 *)(rt_ram + G_AT + i) && ++n)
                         printf("  %08X: %08X ours %08X\n", 0x80000000u + G_AT + i, *(u32 *)(ga + i), *(u32 *)(rt_ram + G_AT + i));

@@ -30,7 +30,7 @@ static int bcd(int v)
 
 static int tobcd(int v)
 {
-    return ((v / 10) << 4) | (v % 10);
+    return v / 10 * 16 + v % 10;
 }
 
 void cd_set_image(FILE *f) /* disc.c has opened and checked it */
@@ -142,6 +142,20 @@ static u32 loc_to_lba(u32 addr)
 void ovr_CdInit(CPU *c)
 {
     c->r[2] = 1;
+}
+
+void ovr_CdIntToPos(CPU *c)
+{
+    s32 n = (s32)c->r[4] + 150, part[3] = {n / 75 / 60, n / 75 % 60, n % 75};
+    for (int i = 0; i < 3; i++)
+        MEM_SB(c->r[5] + i, tobcd(part[i]));
+    c->r[2] = c->r[5];
+}
+
+void ovr_CdPosToInt(CPU *c)
+{
+    u32 p = c->r[4];
+    c->r[2] = (u32)((bcd(MEM_LB(p) & 0xFF) * 60 + bcd(MEM_LB(p + 1) & 0xFF)) * 75 + bcd(MEM_LB(p + 2) & 0xFF) - 150);
 }
 
 /* DMA channel 3 (CD-ROM -> RAM) from the current sector, used by the streaming library */

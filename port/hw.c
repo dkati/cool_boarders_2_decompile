@@ -149,6 +149,11 @@ void ovr_InterruptCallback(CPU *c)
     c->r[2] = old;
 }
 
+/* libetc sets up and removes the PS1's interrupt handlers with these; the PC has none */
+void ovr_ResetCallback(CPU *c) { c->r[2] = 0; }
+void ovr_StopCallback(CPU *c) { c->r[2] = 0; }
+void ovr_PadStop(CPU *c) { (void)c; }
+
 /* ---- DMA ----------------------------------------------------------------- */
 static void dma_run(int ch)
 {

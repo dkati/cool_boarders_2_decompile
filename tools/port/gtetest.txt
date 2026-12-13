@@ -69,6 +69,7 @@ Clip3GTP C:
 RCpolyFT3 D
 RCpolyGT3 D
 GsTMDdivTF3L T
+func_80024A48 T
 # libgs (port/libgs.c). More letters: c a chain of coordinate systems, m a model (TMD), w small
 # words, v a camera, o an ordering table, x an object with packets (PMD), h 5-8, g (last) the library's variables count too
 GsSetLsMatrix p
@@ -97,3 +98,22 @@ GsSortClear iiiog
 GsSetRefView2 vrg
 GsSetRefView2L vrg
 GsSortObject3 xohg
+# others. t the next face of a model, f a text format with two values, b 0-3, y 0-1
+func_8001F824 -
+func_8002EE40 i
+func_8002F688 o
+func_8002F750 ig
+OpenTMD mkrg
+ReadTMD trg
+SetVideoMode yr
+SetDefDrawEnv piiiir
+SetDefDispEnv piiiir
+GetTPage iiiir
+GetClut iir
+SetPolyFT4 p
+SetPolyGT4 p
+SetSprt p
+SetDrawTPage pbbi
+CdIntToPos npr
+CdPosToInt pr
+sprintf pfiir

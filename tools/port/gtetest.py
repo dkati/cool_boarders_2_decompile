@@ -12,7 +12,7 @@ for f in files:
         body[m[1]] = m[0]
         name_of[m[2]] = m[1]
 # libgpu's functions (the tester has its own) and a patch of the PS1's system are not run
-for n in ('ClearOTagR', 'ResetGraph', 'PutDrawEnv', 'PutDispEnv', 'SetDispMask', '_patch_gte'):
+for n in ('ClearOTagR', 'ResetGraph', 'PutDrawEnv', 'PutDispEnv', 'SetDispMask', 'DrawOTag', 'GetGraphType', '_patch_gte'):
     body[name_of[n]] = 'void ovr_%s(CPU *c);\nvoid %s(CPU *c) { %s; }\n' % (n, name_of[n], '(void)c' if n[0] == '_' else 'ovr_%s(c)' % n)
 todo, used = [name_of[n] for n in want + ['InitClip']], set()
 while todo:

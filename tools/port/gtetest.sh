@@ -1,5 +1,5 @@
 #!/bin/sh
-# Compare the PC version of libgte and libgs (port/libgte.c, libgs.c) with the game's original code, with random input:
+# Compare the PC version of libgte, libgs and others (port/libgte.c, libgs.c, ...) with the game's original code, with random input:
 #   sh tools/port/gtetest.sh [rounds]
 # Needs build/scus_943.58.elf (run `make` first).
 set -e
@@ -17,6 +17,8 @@ $CC -O1 -w -Iport -Itools/port -c $D/funcs.c -o $D/funcs.o
 $CC -O2 -Wall -Iport -c port/libgte.c -o $D/libgte.o
 $CC -O2 -Wall -Iport -c port/libgs.c -o $D/libgs.o
 $CC -O2 -w -Iport -Itools/port -c tools/port/gtetest.c -o $D/gtetest.o
-$CC $D/funcs.o $D/libgte.o $D/libgs.o $D/gtetest.o -o $D/gtetest.exe \
+# the small functions of the other files
+$CC -O2 -w -Iport -Itools/port -c tools/port/gtetest_misc.c -o $D/misc.o
+$CC $D/funcs.o $D/misc.o $D/libgte.o $D/libgs.o $D/gtetest.o -o $D/gtetest.exe \
     -Wl,--large-address-aware -Wl,--image-base=0x60000000 -Wl,--disable-dynamicbase
 $D/gtetest.exe build/scus_943.58.elf ${1:-100000}

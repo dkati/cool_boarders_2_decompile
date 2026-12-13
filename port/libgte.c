@@ -996,6 +996,48 @@ static u32 div_triangle(int smooth, u32 out, u32 d, u32 depth, u32 lv)
 void ovr_RCpolyFT3(CPU *c) { RET(div_triangle(0, ARG(0), ARG(1), 0, ARG(1) + DIV_WORK)); }
 void ovr_RCpolyGT3(CPU *c) { RET(div_triangle(1, ARG(0), ARG(1), 0, ARG(1) + DIV_WORK)); }
 
+/* the same for triangles with a normal at each corner */
+void ovr_func_80024A48(CPU *c)
+{
+    u32 face = ARG(0), verts = ARG(1), norms = ARG(2), out = ARG(3), n = ARG(4), d = ARG(7);
+    u32 semi = MEM_LW(GS_SEMI_TRANS), v[3];
+    static u32 rgb = 0x34808080, otz, flag, stack[15];
+    for (int i = 0; i < 3; i++) {
+        v[i] = d + DIV_CORNER + i * DV_SIZE;
+        MEM_SW(d + DIV_WORK + LV_CORNERS + 4 * i, v[i]);
+    }
+    for (; n; n--, face += 28) {
+        CPU t;
+        t.r[29] = (u32)(uintptr_t)stack;
+        for (int i = 0; i < 3; i++) {
+            u32 from = verts + 8 * (MEM_LH(face + 18 + 4 * i) & 0xFFFF);
+            MEM_SW(v[i], MEM_LW(from));
+            MEM_SW(v[i] + 4, MEM_LW(from + 4));
+            t.r[4 + i] = v[i];
+            stack[3 + i] = norms + 8 * (MEM_LH(face + 16 + 4 * i) & 0xFFFF);
+            stack[7 + i] = v[i] + DV_SXY;
+            stack[10 + i] = v[i] + DV_RGB;
+        }
+        t.r[7] = stack[3];
+        stack[6] = (u32)(uintptr_t)&rgb;
+        stack[13] = (u32)(uintptr_t)&otz;
+        stack[14] = (u32)(uintptr_t)&flag;
+        ovr_RotAverageNclipColorCol3(&t);
+        if ((s32)t.r[2] <= 0)
+            continue;
+        for (int i = 0; i < 3; i++)
+            store(v[i] + DV_Z, SZ3 - 2 + i);
+        MEM_SW(d + DIV_LINK, MEM_LW(ARG(6) + 4) + 4 * (((otz & 0xFFFF) - MEM_LW(ARG(6) + 8)) >> (ARG(5) & 31)));
+        MEM_SB(d + DIV_CODE, MEM_LB(face + 3) | semi << 1);
+        MEM_SH(d + DIV_CLUT, MEM_LH(face + 6));
+        MEM_SH(d + DIV_TPAGE, MEM_LH(face + 10));
+        for (int i = 0; i < 3; i++)
+            MEM_SW(v[i] + DV_UV, MEM_LW(face + 4 + 4 * i));
+        out = div_triangle(1, out, d, 0, d + DIV_WORK);
+    }
+    RET(out);
+}
+
 /* lit, textured, flat triangles of a model, subdivided:
  * faces, vertices, normals, packets, number, shift, ordering table, work area */
 void ovr_GsTMDdivTF3L(CPU *c)

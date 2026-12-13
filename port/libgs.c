@@ -32,6 +32,7 @@ enum {
     GS_IDENTITY3 = 0x80058F48u,   /* the start of the camera: pixels are not square */
     GS_CLIP = 0x80058F70u,        /* x, y, w, h */
     GS_CLEAR = 0x80054C20u,       /* the 2 packets that clear the pictures */
+    GS_WORK = 0x80058ACCu,        /* GsOUT_PACKET_P: where the next packet goes */
     GS_3D_A = 0x8005AB24u, GS_3D_B = 0x80058F44u, /* set by GsInit3D */
     VIDEO_MODE = 0x8004F3B4u,     /* libetc: 1 = PAL */
 };
@@ -44,10 +45,10 @@ enum { CO_FLAG = 0, CO_LOCAL = 4, CO_WORLD = 36, CO_PARENT = 72, CO_CHILD = 76 }
 #define LIB(name) void ovr_##name(CPU *c)
 LIB(SetRotMatrix); LIB(SetTransMatrix); LIB(SetLightMatrix); LIB(SetColorMatrix); LIB(PushMatrix);
 LIB(PopMatrix); LIB(MulMatrix); LIB(MulMatrix2); LIB(ApplyMatrixLV); LIB(ScaleMatrix); LIB(SquareRoot0);
-LIB(SetDQA); LIB(SetDQB); LIB(SetFarColor); LIB(SetBackColor);
+LIB(SetGeomScreen); LIB(SetDQA); LIB(SetDQB); LIB(SetFarColor); LIB(SetBackColor);
 LIB(SetGeomOffset); LIB(TransposeMatrix); LIB(rsin); LIB(rcos); LIB(csqrt); LIB(Lzc);
 /* libgpu.c */
-LIB(ClearOTagR); LIB(ResetGraph); LIB(PutDrawEnv); LIB(PutDispEnv); LIB(SetDispMask);
+LIB(DrawOTag); LIB(ClearOTagR); LIB(ResetGraph); LIB(PutDrawEnv); LIB(PutDispEnv); LIB(SetDispMask);
 
 static u32 lib(void (*f)(CPU *), u32 a, u32 b, u32 d)
 {
@@ -389,13 +390,18 @@ static void buffer_changed(void)
     set_offset((s16)MEM_LH(GS_CENTER), (s16)MEM_LH(GS_CENTER + 2));
 }
 
+void ovr_func_8001F824(CPU *c) /* InitGeom, without its patch of the PS1's system */
+{
+    static const s32 start[7] = { 0, 0, 1000, -4194, 0x1400000, 341, 256 }; /* ofx ofy h dqa dqb zsf3 zsf4 */
+    for (int i = 0; i < 7; i++)
+        gte_write_ctrl(c, 24 + i, (u32)start[i]);
+}
+
 /* width, height, mode (1 interlace, 4 the GPU adds the offset, bits 4-5 how to reset), dither, 24 bit */
 void ovr_GsInitGraph(CPU *c)
 {
     u32 w = ARG(0) & 0xFFFF, h = ARG(1) & 0xFFFF, mode = ARG(2), dither = ARG(3), rgb24 = ARG(4);
-    CPU t = *c; /* ResetGraph calls PS1 code, which needs a stack */
-    t.r[4] = (mode >> 4 & 3) == 3 ? 3 : 0;
-    ovr_ResetGraph(&t);
+    lib(ovr_ResetGraph, (mode >> 4 & 3) == 3 ? 3 : 0, 0, 0);
 
     for (int i = ENV_OFS; i < ENV_TPAGE; i += 2)
         MEM_SH(GS_DRAWENV + i, 0);
@@ -415,10 +421,7 @@ void ovr_GsInitGraph(CPU *c)
     MEM_SH(GS_GPU_OFFSET, mode & 4);
     lib(ovr_PutDispEnv, GS_DISPENV, 0, 0);
 
-    /* InitGeom (without its patch of the PS1's system) */
-    static const s32 start[8] = { 0, 0, 1000, -4194, 0x1400000, 341, 256 }; /* ofx ofy h dqa dqb zsf3 zsf4 */
-    for (int i = 0; i < 7; i++)
-        gte_write_ctrl(c, 24 + i, (u32)start[i]);
+    ovr_func_8001F824(c);
     lib(ovr_SetFarColor, 0, 0, 0);
     MEM_SW(GS_OFFSET, 0);
     MEM_SH(GS_ACTIVE, 0);
@@ -627,4 +630,76 @@ void ovr_GsSortObject3(CPU *c) /* object handler, ordering table, shift */
         sort_faces(group, MEM_LW(object + 16), MEM_LW(ARG(1) + 4), ARG(2), (MEM_LH(GS_ACTIVE) & 0xFFFF) != 0,
                    (MEM_LH(group + 2) & 0x20) || (attributes & 0x100));
     }
+}
+
+void ovr_func_8002EE40(CPU *c) { lib(ovr_SetGeomScreen, ARG(0), 0, 0); }         /* GsSetProjection */
+void ovr_func_8002F688(CPU *c) { lib(ovr_DrawOTag, MEM_LW(ARG(0) + 16), 0, 0); } /* GsDrawOt */
+void ovr_func_8002F750(CPU *c) { MEM_SW(GS_WORK, ARG(0)); }                      /* GsSetWorkBase */
+
+/* ---- reading a model face by face ---------------------------------------- */
+enum { TMD_VERTS = 0x80054C0Cu, TMD_NORMS = 0x80054C10u, TMD_FACE = 0x80054C14u, TMD_COUNT = 0x80054C18u };
+
+void ovr_OpenTMD(CPU *c) /* model, object number; the result is the number of faces */
+{
+    u32 base = ARG(0) + 12, object = base + 28 * ARG(1);
+    MEM_SW(TMD_VERTS, base + MEM_LW(object));
+    MEM_SW(TMD_NORMS, base + MEM_LW(object + 8));
+    MEM_SW(TMD_FACE, base + MEM_LW(object + 16));
+    MEM_SW(TMD_COUNT, MEM_LW(object + 20));
+    RET(MEM_LW(object + 20));
+}
+
+/* TMD_PRIM: header, colours, texture page, palette, texture places, corners, normals, numbers */
+enum { TP_RGB = 4, TP_PAGE = 20, TP_CLUT = 22, TP_UV = 24, TP_V = 32, TP_N = 64, TP_VERTS = 96, TP_NORMS = 100,
+       TP_VN = 104, TP_NN = 112, TP_SIZE = 120 };
+
+void ovr_ReadTMD(CPU *c) /* the result is 0 for an unknown kind of face */
+{
+    static const struct {
+        u32 header; /* without the see-through bit */
+        u8 corners, textured, rgb, rgb_step, v, v_step, n, n_step, size; /* where they are; 0 = none */
+    } kinds[16] = {
+        { 0x20000304, 3, 0, 4, 0, 10, 2, 8, 0, 16 },   { 0x30000406, 3, 0, 4, 0, 10, 4, 8, 4, 20 },
+        { 0x24000507, 3, 1, 0, 0, 18, 2, 16, 0, 24 },  { 0x34000609, 3, 1, 0, 0, 18, 4, 16, 4, 28 },
+        { 0x21010304, 3, 0, 4, 0, 8, 2, 0, 0, 16 },    { 0x31010506, 3, 0, 4, 4, 16, 2, 0, 0, 24 },
+        { 0x25010607, 3, 1, 16, 0, 20, 2, 0, 0, 28 },  { 0x35010809, 3, 1, 16, 4, 28, 2, 0, 0, 36 },
+        { 0x28000405, 4, 0, 4, 0, 10, 2, 8, 0, 20 },   { 0x38000508, 4, 0, 4, 0, 10, 4, 8, 4, 24 },
+        { 0x2C000709, 4, 1, 0, 0, 22, 2, 20, 0, 32 },  { 0x3C00080C, 4, 1, 0, 0, 22, 4, 20, 4, 36 },
+        { 0x29010305, 4, 0, 4, 0, 8, 2, 0, 0, 16 },    { 0x39010608, 4, 0, 4, 4, 20, 2, 0, 0, 28 },
+        { 0x2D010709, 4, 1, 20, 0, 24, 2, 0, 0, 32 },  { 0x3D010A0C, 4, 1, 20, 4, 36, 2, 0, 0, 44 },
+    };
+    u32 p = ARG(0), face = MEM_LW(TMD_FACE), verts = MEM_LW(TMD_VERTS), norms = MEM_LW(TMD_NORMS);
+    int k = 0;
+    for (int i = 0; i < TP_SIZE; i += 4)
+        MEM_SW(p + i, 0);
+    MEM_SW(p, MEM_LW(face));
+    while (k < 16 && kinds[k].header != (MEM_LW(face) & 0xFDFFFFFFu))
+        k++;
+    if (k == 16) {
+        printf("ReadTMD: unknown face %08x\n", MEM_LW(face));
+        RET(0);
+        return;
+    }
+    if (kinds[k].textured) {
+        MEM_SH(p + TP_PAGE, MEM_LH(face + 10));
+        MEM_SH(p + TP_CLUT, MEM_LH(face + 6));
+    }
+    for (int i = 0; i < kinds[k].corners; i++) {
+        if (kinds[k].textured)
+            MEM_SH(p + TP_UV + 2 * i, MEM_LH(face + 4 + 4 * i));
+        for (int j = 0; kinds[k].rgb && j < 3; j++)
+            MEM_SB(p + TP_RGB + 4 * i + j, MEM_LB(face + kinds[k].rgb + kinds[k].rgb_step * i + j));
+        MEM_SH(p + TP_VN + 2 * i, MEM_LH(face + kinds[k].v + kinds[k].v_step * i));
+        if (kinds[k].n)
+            MEM_SH(p + TP_NN + 2 * i, MEM_LH(face + kinds[k].n + kinds[k].n_step * i));
+    }
+    MEM_SW(p + TP_VERTS, verts);
+    MEM_SW(p + TP_NORMS, norms);
+    for (int i = 0; i < 4; i++) /* corners and normals that are not there have number 0 */
+        for (int j = 0; j < 6; j += 2) {
+            MEM_SH(p + TP_V + 8 * i + j, MEM_LH(verts + 8 * (MEM_LH(p + TP_VN + 2 * i) & 0xFFFF) + j));
+            MEM_SH(p + TP_N + 8 * i + j, MEM_LH(norms + 8 * (MEM_LH(p + TP_NN + 2 * i) & 0xFFFF) + j));
+        }
+    MEM_SW(TMD_FACE, face + kinds[k].size);
+    RET(p);
 }
