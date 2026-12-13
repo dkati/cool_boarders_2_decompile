@@ -19,6 +19,13 @@ typedef unsigned short u_short;
 typedef unsigned int u_int;
 typedef unsigned long u_long;
 
+/* whole number that can hold a pointer, also in a 64-bit program */
+#ifdef PORT
+typedef __UINTPTR_TYPE__ uptr;
+#else
+typedef unsigned long uptr;
+#endif
+
 #define NULL ((void *)0)
 
 #endif /* COMMON_H */

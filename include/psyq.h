@@ -75,7 +75,7 @@ typedef struct {
 } TILE;
 
 #define setlen(p, _len) (((P_TAG *)(p))->len = (u_char)(_len))
-#define setaddr(p, _addr) (((P_TAG *)(p))->addr = (u_long)(_addr))
+#define setaddr(p, _addr) (((P_TAG *)(p))->addr = (uptr)(_addr))
 #define setcode(p, _code) (((P_TAG *)(p))->code = (u_char)(_code))
 #define getaddr(p) (u_long)(((P_TAG *)(p))->addr)
 #define addPrim(ot, p) setaddr(p, getaddr(ot)), setaddr(ot, p)
