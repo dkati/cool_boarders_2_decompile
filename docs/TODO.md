@@ -10,3 +10,7 @@
 - [ ] strange graphics blend, for example when on air and i see the board from below, i can see the boots . or some tiles of the white resort are disorded
 - [ ] can workshop clean up?
 - [ ] clean up the /release folder and add icons to our exes
+- [ ] 60 fps
+- [ ] online play
+- [ ] more boards, tricks and riders
+- [ ] course builder (maybe)

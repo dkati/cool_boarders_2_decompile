@@ -34,17 +34,11 @@ This repository contains **no game data**. You need your own copy of the game.
 - ✅ Cindy's and Irin's extra clothes, without a cheat code
 - 🟡 Jicchi, Nick and Kelly as riders: win the competition in hard mode to unlock them
 
-**Still to come**
+✅ done, 🟡 not tested yet
 
-- 🟡 64-bit only, free of the PS1's memory layout
-- ❌ 60 fps
-- ❌ Online play
-- ❌ More boards, tricks and riders
-- ❌ Course builder (maybe)
-
-✅ done, 🟡 not finished or not tested yet, ❌ not started
-
-### Keyboard
+<a name="keyboard"></a>
+<details>
+<summary><b>Keyboard</b></summary>
 
 Arrows = d-pad, Z = cross, X = circle, A = square, S = triangle, Enter = Start,
 Space = Select, Q/W = L1/R1, 1/2 = L2/R2. Alt+F4 = quit.
@@ -52,16 +46,26 @@ Hold Tab = fast forward (PlayStation controllers: touchpad button; others: right
 F5 = modern or PS1 graphics, F6 = smooth textures, F7 = screen effect, F8 = widescreen, F11 = full screen. If a controller's buttons are mixed up,
 change their numbers in `controller.txt`.
 
-### Two players
+</details>
+
+<a name="two-players"></a>
+<details>
+<summary><b>Two players</b></summary>
 
 Connect a controller and choose the two-player mode in the menu. With two controllers each player has one, and
 player 1 can use the keyboard too. With one controller, player 1 plays on the keyboard and player 2 with the
 controller. The window's title says who has what. Select puts the two views side by side or one above the other.
 
-### The workshop
+</details>
+
+<a name="the-workshop"></a>
+<details>
+<summary><b>The workshop</b></summary>
 
 `cb2workshop.exe`, next to the game, has three tabs: **Boards**, **Settings** and **Music**. Restart the game after
 changing settings or music. Your boards are under CUSTOM in the game's board choice, each in its own style.
+
+</details>
 
 ## Problems?
 
