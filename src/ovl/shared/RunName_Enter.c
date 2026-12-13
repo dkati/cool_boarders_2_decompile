@@ -50,7 +50,6 @@ extern void *Draw_Text();
 extern s16 g_DrawBuffer;
 extern u16 g_FrameCount;
 extern u8 g_WheelLetters[];   /* the characters of the wheel */
-extern u8 g_SetupPlayerName[];   /* the last name used */
 extern void Screen_InitBuffers();
 extern u32 Pad_Read(s32 port, u8 *info);
 extern void Sound_PlayEffect();
@@ -100,9 +99,9 @@ void RunName_Enter(NE_ARGS) {
     Screen_InitBuffers(db, 0x2000);
     db[0].ot = ot0;
     db[1].ot = ot1;
-    if (g_SetupPlayerName[0] != 0) {
+    if (g_SetupBlock.playerName[0] != 0) {
         cur = 0x2F;
-        *name = *(u32 *)g_SetupPlayerName;
+        *name = *(u32 *)g_SetupBlock.playerName;
     } else {
         *name = 0x40404040;
         cur = 0;

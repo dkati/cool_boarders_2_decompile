@@ -8,7 +8,6 @@ typedef struct { TexCell c[2]; } S800885D8_T;
 #endif
 extern S800885D8_C g_HalfPipeTableColumns;
 extern S800885D8_T g_HalfPipeTableHeadings;
-extern u8 g_HalfPipeRecords[];        /* the ranking, best trick and its name */
 extern void *RANK_ROW(u_long *ot, void *p, s32 x, s32 y, s32 place, u8 *e, s32 sel);
 extern void *HalfPipeRecords_DrawTrickName(u_long *ot, void *p, s32 x, s32 y, u8 *text);
 extern void *HalfPipeRecords_DrawPoints(u_long *ot, void *p, s32 x, s32 y, s32 v, s32 hot, s32 blue);
@@ -23,8 +22,8 @@ extern void *Draw_TexturePage();
 void *HalfPipeRecords_DrawTable(u_long *ot, void *p, s32 x, s32 y, s32 sel, s32 glow) {
     S800885D8_C cols = g_HalfPipeTableColumns;
     S800885D8_T t = g_HalfPipeTableHeadings;
-    u8 *e = g_HalfPipeRecords;
-    u8 *name = g_HalfPipeRecords + 0x28;
+    u8 *e = (u8 *)g_SetupBlock.pipeRec;
+    u8 *name = (u8 *)g_SetupBlock.pipeTrickName;
     s32 two = name[0x22] != 0;
     u8 rgb[4];
     s32 i, k;

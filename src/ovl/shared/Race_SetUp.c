@@ -46,7 +46,7 @@ extern s32 g_CatchUpRider;  /* two players: the one behind (-1, -2) is made fast
 extern s32 g_TrickPanelOn;
 #endif
 extern u8 g_RiderStarts[];   /* records of 0x1288 bytes */
-extern u8 *g_Riders[3]; /* the riders */
+extern u8 *g_Riders[RIDERS]; /* the riders */
 extern s32 RS_LAP4;             /* the last of 5 lap times */
 extern s16 g_CourseTalks[];  /* 10 lines of 3 per course */
 extern s32 sd_comb_800A4A38;

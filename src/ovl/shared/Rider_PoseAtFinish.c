@@ -41,7 +41,6 @@ extern void Sound_SetVoiceVolume();
 extern void Screen_Fade(ShWidget *w, u8 v);
 extern int rand();
 extern u16 g_Buttons[16];
-extern u16 g_ButtonStart;
 extern u8 g_ScreenDarkness; /* how far faded out */
 #ifdef OVL_BP
 extern s32 TextMenu_Run();
@@ -358,7 +357,7 @@ s32 Rider_PoseAtFinish(u8 *r, u8 *r2) {
 #endif
         SPEEDS(2);
         Race_DrawFrame(5, 5, -1);
-        if (((pad ^ before) & pad & g_ButtonStart) != 0 && time > 0) {
+        if (((pad ^ before) & pad & g_Buttons[15]) != 0 && time > 0) {
             time = 0;
         }
         if (time == 0) {
@@ -510,7 +509,7 @@ s32 Rider_PoseAtFinish(u8 *r, u8 *r2) {
         SPEEDS(2);
         BOARD_SOUND(r, W(r, RIDER_MOVED));
         Race_DrawFrame(5, 5, -1);
-        if (((pad ^ before) & pad & g_ButtonStart) != 0 && time < 180) {
+        if (((pad ^ before) & pad & g_Buttons[15]) != 0 && time < 180) {
             time = 180;
         }
         if (g_ScreenDarkness == 0xFF) {

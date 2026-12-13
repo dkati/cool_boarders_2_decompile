@@ -4,7 +4,7 @@
 #else
 #define RUN_AGAIN RunRecord_Save2
 #endif
-extern u8 *g_Riders[3];
+extern u8 *g_Riders[RIDERS];
 extern s32 RUN_AGAIN();
 
 #ifdef NON_MATCHING

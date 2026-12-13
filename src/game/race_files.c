@@ -121,7 +121,7 @@ void RaceFiles_LoadChamp(RaceFiles *rf, s16 *setup, s32 stage, s32 mode) {
         break;
     case 2:
         File_Read(riderFiles2.v[rider], NULL, &rf->f10, 1);
-        File_Read(g_SetupHardMode != 0 ? tex3File : tex2File, NULL, &rf->f18, 1);
+        File_Read(g_SetupBlock.hardMode != 0 ? tex3File : tex2File, NULL, &rf->f18, 1);
         break;
     }
     File_Read(setFile, NULL, &rf->f24, 1);
@@ -245,7 +245,7 @@ void RaceFiles_LoadTwo(RaceFiles2 *rf, RaceSetup2 *setup) {
         break;
     default:
         f = set1;
-        if (rf->f2C < 2 && g_SetupExtraClothes != 0) {
+        if (rf->f2C < 2 && g_SetupBlock.extraClothes != 0) {
             c = who != 0 ? ch2 : ch1;
             switch (c) {
             case 2:
@@ -273,7 +273,7 @@ void RaceFiles_LoadTwo(RaceFiles2 *rf, RaceSetup2 *setup) {
         break;
     default:
         f = set2;
-        if (rf->f2C < 2 && g_SetupExtraClothes != 0) {
+        if (rf->f2C < 2 && g_SetupBlock.extraClothes != 0) {
             c = who != 0 ? ch2 : ch1;
             switch (c) {
             case 2:
@@ -374,7 +374,7 @@ void RaceFiles_Load(GameState *state, RaceSetup *setup, s32 course) {
             break;
         default:
             last = extra;
-            if (g_SetupExtraClothes != 0) {
+            if (g_SetupBlock.extraClothes != 0) {
                 switch (rider) {
                     case 2:
                         last = setup->unk4 + 0xDE;

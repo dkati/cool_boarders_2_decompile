@@ -13,7 +13,6 @@ extern s32 RacePads_Swap(u32 pad);
 extern u8 g_EndDarkness;     /* how dark the picture is */
 #if defined(OVL_SBC1) || defined(OVL_SBC2) || defined(OVL_TM)
 #define TIMED_POSE
-extern u16 g_ButtonStart;    /* the buttons that go on */
 #endif
 #define TUNE BY_TUNE
 #if defined(OVL_BP) || defined(OVL_FREE)
@@ -116,7 +115,7 @@ void Rider_PoseAtEnd(u8 *r, u8 *r2) {
         VIEW_MOVE(r, *(s32 *)(r + RIDER_MOVED));
         Race_DrawFrame(5, 5, -1);
 #ifdef TIMED_POSE
-        if (((pad ^ prev) & pad & g_ButtonStart) != 0 && time < 180) {
+        if (((pad ^ prev) & pad & g_Buttons[15]) != 0 && time < 180) {
             time = 180;
         }
         if (g_EndDarkness == 0xFF) {

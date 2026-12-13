@@ -7,7 +7,7 @@ extern u8 *g_RiderModel2nd;
 extern u8 *g_RiderModelCopy;
 extern u8 *g_RiderModelCopy2nd;
 extern s32 g_FreePartNumbers[12];
-extern s32 g_FreePartNumbers2nd[40];
+extern s32 g_FreePartNumbers2nd[7];
 extern u8 g_FreeAnimationOrder2nd[101];
 
 #ifdef NON_MATCHING

@@ -5,7 +5,7 @@ extern u8 *g_Animations2nd; /* the second set */
 extern u8 *g_RiderModel; /* models */
 extern u8 *g_RiderModel2nd;
 extern s32 g_FigurePartNumbers[12];
-extern s32 g_FigurePartNumbers2nd[40];
+extern s32 g_FigurePartNumbers2nd[7];
 extern u8 g_AnimationOrder2nd[101];
 
 #ifdef NON_MATCHING

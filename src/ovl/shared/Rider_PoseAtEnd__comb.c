@@ -10,7 +10,6 @@ extern void Race_DrawFrame();
 extern u32 RacePads_Read(void);
 extern s32 RacePads_Swap(u32 pad);
 extern u8 g_EndDarkness;     /* how dark the picture is */
-extern u16 g_ButtonStart;    /* the buttons that go on */
 extern int rand();
 #define FADE Screen_FadeLate
 #define POSE_STEP Rider_SetPose
@@ -97,10 +96,10 @@ void Rider_PoseAtEnd(u8 *r, u8 *r2, s32 result) {
         VIEW_TURN(2, -1);
         VIEW_MOVE(r, *(s32 *)(r + RIDER_MOVED));
         Race_DrawFrame(5, 5, -1);
-        if (((pad ^ prev) & pad & g_ButtonStart) != 0 && time < 180) {
+        if (((pad ^ prev) & pad & g_Buttons[15]) != 0 && time < 180) {
             time = 180;
         }
-        if (((pad2 ^ prev2) & pad2 & g_ButtonStart) != 0 && time < 180) {
+        if (((pad2 ^ prev2) & pad2 & g_Buttons[15]) != 0 && time < 180) {
             time = 180;
         }
         if (time == 180) {

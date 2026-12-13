@@ -9,7 +9,6 @@
 #else
 #define VIEW_RIDER Rider_Draw2
 #endif
-extern u16 g_ButtonView;   /* the "change view" buttons */
 extern u8 g_NearScale[];
 extern s32 g_SnowFalls;    /* draw the snow particles */
 extern s32 g_ScratchUsed;
@@ -71,7 +70,7 @@ s32 Rider_DrawView(s32 ot, s32 who, s32 paused, s32 mode, s32 draw) {
                     sw = -1;
                 }
             }
-        } else if (((*(u32 *)(r + RIDER_LAST) ^ *(u32 *)(r + RIDER_LAST2)) & *(u32 *)(r + RIDER_LAST) & g_ButtonView) != 0) {
+        } else if (((*(u32 *)(r + RIDER_LAST) ^ *(u32 *)(r + RIDER_LAST2)) & *(u32 *)(r + RIDER_LAST) & g_Buttons[4]) != 0) {
             if (mode == 0 && (u32)(view - 3) >= 2) {
                 sw = -(air == 0);
             }

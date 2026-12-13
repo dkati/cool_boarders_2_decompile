@@ -4,7 +4,6 @@ extern s32 g_SurfaceNoiseClock[5]; /* its brightness when slow */
 extern s32 g_SurfaceNoiseVolume[5]; /* loudness of the noise */
 extern s32 g_SurfaceVolume[5]; /* loudness of the surface */
 extern u16 g_SoundPaused;          /* paused */
-extern s16 g_EffectVolume;          /* volume of effects */
 extern s32 rsin();
 
 /* Once a picture: the sound follows the speed, how far the board is across (angle), whether it is on
@@ -12,7 +11,7 @@ extern s32 rsin();
 s32 BoardSound_Update(s32 speed, s32 angle, s32 ground, s32 kind, s32 more) {
     SpuVoiceAttr attr;
     s32 across = (s16)angle;
-    s32 effects = (u8)g_EffectVolume;
+    s32 effects = (u8)g_SetupBlock.effectVolume;
     s32 loud = 0;
     s32 v;
 
@@ -62,7 +61,7 @@ s32 BoardSound_Update(s32 speed, s32 angle, s32 ground, s32 kind, s32 more) {
         SpuSetKey(0, 0x200000);
         if (kind != 2) {
             attr.mask = SPU_VOICE_VOLL | SPU_VOICE_VOLR | SPU_VOICE_PITCH | SPU_VOICE_WDSA;
-            attr.addr = g_EffectAddr + g_EffectOffsets[g_SurfaceEffect[kind]];
+            attr.addr = g_SoundBanks[0].addr + g_SoundBanks[0].offsets[g_SurfaceEffect[kind]];
             SpuSetKeyOnWithAttr(&attr);
         }
         g_BoardSurface = kind;

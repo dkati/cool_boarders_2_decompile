@@ -42,7 +42,7 @@ s32 State_GoMainMenu(GameState *state, s16 arg1) {
     return 6;
 }
 
-/* Init game mode 2: load the mode's files and the course for g_SetupMode/g_SetupCourse */
+/* Init game mode 2: load the mode's files and the course for g_Setup->mode/course */
 s32 State_GoRaceMenu(GameState *state, s16 arg1) {
     FileIds10 ids = g_RaceMenuCourseFiles;
     s32 i;
@@ -53,20 +53,20 @@ s32 State_GoRaceMenu(GameState *state, s16 arg1) {
         ((s32 *)state)[i] = 0;
     }
     state->mode = 2;
-    mode = &g_SetupMode;
+    mode = &g_SetupBlock.mode;
     state->unk4 = 0x4000;
     if (*mode == 0) {
-        g_SetupCourse = g_SetupStage;
+        g_SetupBlock.course = g_SetupBlock.stage;
     }
     File_Read(0x5D, 0, NULL, 0x104);
     id = 0x5E;
-    if (g_SetupExtraClothes != 0 && *mode != 0) {
+    if (g_SetupBlock.extraClothes != 0 && *mode != 0) {
         id = 0x5F;
     }
     File_Read(id, 0, &state->unk8, 1);
-    switch (g_SetupMode) {
+    switch (g_SetupBlock.mode) {
         case 0:
-            File_Read(ids.v[g_SetupCourse], 0, &state->unkC[0], 1);
+            File_Read(ids.v[g_SetupBlock.course], 0, &state->unkC[0], 1);
             break;
         case 2:
         case 3:
@@ -126,12 +126,12 @@ s32 State_GoBoardEditor(GameState *state) {
 s32 State_GoRace(GameState *state, s32 arg1) {
     s32 i;
 
-    if (g_SetupMode == 6) {
+    if (g_SetupBlock.mode == 6) {
         g_SetupBlock.sel[0].v[0] = 0;
-        g_SetupBoardType = 0;
-        g_SetupJacket = 0;
-        g_SetupTrousers = 0;
-        g_SetupBoard = 0;
+        g_SetupBlock.sel[0].v[1] = 0;
+        g_SetupBlock.sel[0].v[2] = 0;
+        g_SetupBlock.sel[0].v[3] = 0;
+        g_SetupBlock.sel[0].v[4] = 0;
     }
     for (i = 15; i >= 0; i--) {
         ((s32 *)state)[i] = 0;
@@ -159,7 +159,7 @@ typedef struct {
    checked byte for byte: its switch needs a jump table in game.c's .rodata,
    and the data between that and State_GoRaceMenu's table (0x80010C94-0x80010D54:
    file id tables, demo file names, g_StageEvents) would have to move into C first. */
-/* Set up the next race or event for the current game mode (g_SetupMode): load
+/* Set up the next race or event for the current game mode (g_Setup->mode): load
    its files, pick the overlay to run next, then work out the competition
    standing (points so far, points needed, rank reached) */
 s32 State_SetUpRace(GameState *state, s32 arg1) {
@@ -178,11 +178,11 @@ s32 State_SetUpRace(GameState *state, s32 arg1) {
     ret = 6;
     g = g_Setup;
     state->unk4 = 4;
-    two = g_SetupHardMode != 0;
+    two = g_SetupBlock.hardMode != 0;
     switch (g->mode) {
         case 0:
             g->run = 0;
-            rec = (RiderRec *)g_SetupRiders;
+            rec = g_SetupBlock.rec;
             for (i = 0; i < 8; i++, rec++) {
                 rec->board = g->sel[0].v[1];
                 for (k = 0; k < 2; k++) {

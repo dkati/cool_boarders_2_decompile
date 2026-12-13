@@ -17,12 +17,12 @@ void Pad_Init(void) {
         ((u8 *)&g_PadSent[0])[i] = 0;
         ((u8 *)&g_PadSent[1])[i] = 0;
     }
-    g_StickSettings[0].dead = g_StickSettings[1].dead = 0x18;
-    g_TwistCenter = g_StickSettings[1].center[0] = g_StickSettings[1].center[1] = g_StickSettings[0].center[0] = g_StickSettings[0].center[1] = 0x80;
-    g_StickSettings[0].range = g_StickSettings[1].range = 0x60;
-    g_TwistRange = 0x64;
-    g_TwistButtons.min = g_TwistDead = 8;
-    g_TwistButtons.range = 0xC8;
+    g_SetupBlock.sticks[0].dead = g_SetupBlock.sticks[1].dead = 0x18;
+    g_SetupBlock.twistCenter = g_SetupBlock.sticks[1].center[0] = g_SetupBlock.sticks[1].center[1] = g_SetupBlock.sticks[0].center[0] = g_SetupBlock.sticks[0].center[1] = 0x80;
+    g_SetupBlock.sticks[0].range = g_SetupBlock.sticks[1].range = 0x60;
+    g_SetupBlock.twistRange = 0x64;
+    g_SetupBlock.twistButtons.min = g_SetupBlock.twistDead = 8;
+    g_SetupBlock.twistButtons.range = 0xC8;
     InitPAD((char *)&g_PadReceived[0], 0x22, (char *)&g_PadReceived[1], 0x22);
     SendPAD((char *)&g_PadSent[0], 0x22, (char *)&g_PadSent[1], 0x22);
     StartPAD();
@@ -161,40 +161,40 @@ void Pad_Calibrate(u8 *in, u8 *out) {
         case 0x53:
         case 0x73:
             for (i = 0; i < 4; i++) {
-                v = in[i] - g_StickSettings[i / 2].center[i % 2];
+                v = in[i] - g_SetupBlock.sticks[i / 2].center[i % 2];
                 if (v < 0) {
                     v = -v;
                     neg = -1;
                 } else {
                     neg = 0;
                 }
-                d = v - g_StickSettings[i / 2].dead;
+                d = v - g_SetupBlock.sticks[i / 2].dead;
                 v = 0;
                 if (d >= 0) {
-                    if (g_StickSettings[i / 2].range < d) {
+                    if (g_SetupBlock.sticks[i / 2].range < d) {
                         v = 0x7F;
                     } else {
-                        v = d * 0x7F / g_StickSettings[i / 2].range;
+                        v = d * 0x7F / g_SetupBlock.sticks[i / 2].range;
                     }
                 }
                 out[i] = neg ? -v - 0x80 : v - 0x80;
             }
             break;
         case 0x23:
-            v = in[0] - g_TwistCenter;
+            v = in[0] - g_SetupBlock.twistCenter;
             if (v < 0) {
                 v = -v;
                 neg = -1;
             } else {
                 neg = 0;
             }
-            d = v - g_TwistDead;
+            d = v - g_SetupBlock.twistDead;
             v = 0;
             if (d >= 0) {
-                if (g_TwistRange < d) {
+                if (g_SetupBlock.twistRange < d) {
                     v = 0x7F;
                 } else {
-                    v = d * 0x7F / g_TwistRange;
+                    v = d * 0x7F / g_SetupBlock.twistRange;
                 }
             }
             if (neg) {
@@ -203,13 +203,13 @@ void Pad_Calibrate(u8 *in, u8 *out) {
                 out[0] = v - 0x80;
             }
             for (i = 1; i < 4; i++) {
-                d = in[i] - g_TwistButtons.min;
+                d = in[i] - g_SetupBlock.twistButtons.min;
                 if (d < 0) {
                     out[i] = 0;
-                } else if (g_TwistButtons.range < d) {
+                } else if (g_SetupBlock.twistButtons.range < d) {
                     out[i] = 0xFF;
                 } else {
-                    out[i] = d * 0xFF / g_TwistButtons.range;
+                    out[i] = d * 0xFF / g_SetupBlock.twistButtons.range;
                 }
             }
             break;

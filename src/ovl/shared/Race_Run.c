@@ -44,15 +44,6 @@ extern s32 Hud_AllocPictures(void);
 extern void RL_START();
 extern void RL_FREE(void);
 #ifdef OVL_TM
-/* The 13 sets of moving parts of the course */
-typedef struct {
-    s32 parts, head, tmd;
-    s32 unkC, unk10;
-    u8 models[0x200];
-    u8 coords[0x280];
-    s32 corner[8][3]; /* first point of the first 8 triangles */
-} ParkCourse; /* 0x4F4 */
-extern ParkCourse g_ParkCourses[13];
 extern void *g_ParkWalls;
 extern void *g_CourseObjects;
 extern void *g_CourseCoords;

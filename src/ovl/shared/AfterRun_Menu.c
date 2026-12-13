@@ -11,8 +11,6 @@ typedef struct { s32 v[8]; } S8008CEDC_T;
 extern s16 g_DrawBuffer;
 extern u16 g_FrameCount;
 extern char *g_CourseNames[];
-extern s16 g_SetupGhost;
-extern s16 g_SetupNoRecords;
 extern u8 g_AfterRunTitle[0xC];
 extern u8 g_AfterRunTitleFont[8];
 extern u8 g_AfterRunTitleColour[4];
@@ -67,7 +65,7 @@ s32 AfterRun_Menu(s32 kind, s32 a1, s32 t, s32 course, s32 *a4) {
     db[0].ot = ot0;
     db[1].ot = ot1;
     Sound_PlayEffect(0xF, 0xC8);
-    full = g_SetupNoRecords == 0;
+    full = g_SetupBlock.noRecords == 0;
     do {
         next = state;
         reset = -1;
@@ -101,7 +99,7 @@ s32 AfterRun_Menu(s32 kind, s32 a1, s32 t, s32 course, s32 *a4) {
                     item = 0;
                     Rider_SetName(g_LastEnteredName);
                     full = 0;
-                    g_SetupGhost = 1;
+                    g_SetupBlock.ghost = 1;
                 } else {
                     next = -1;
                 }

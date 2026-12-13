@@ -5,11 +5,11 @@
 #else
 #define SKY_COLOURS g_BackColours
 #endif
-extern u8 SKY_COLOURS[][8]; /* what the screen is cleared with, on each course */
+extern SkyColours SKY_COLOURS[];
 extern s32 g_RefreshesPerFrame; /* screen refreshes per frame */
 extern s16 g_ScreenLayout[10];
 extern s16 g_BackCourse;
-extern u8 *g_Riders[3];
+extern u8 *g_Riders[RIDERS];
 extern void Hud_DrawSigns();
 extern s32 Rider_DrawView();
 extern void Scenery_ScrollStrip();
@@ -43,7 +43,7 @@ void Race_DrawFrame(s32 paused, s32 mode, s32 draw) {
     GsSetOffset(g_ScreenLayout[0], g_ScreenLayout[1]);
     GsSetClip(&g_ScreenLayout[2]);
     if (view == -1) {
-        c = SKY_COLOURS[g_BackCourse];
+        c = SKY_COLOURS[g_BackCourse].back;
         GsSortClear(c[0], c[1], c[2], g_DrawTable[0]);
     } else {
         Screen_DrawBox((ShWidget *)g_DrawTable[0], 0, (RECT *)&g_ScreenLayout[2], 0, 0, 0);

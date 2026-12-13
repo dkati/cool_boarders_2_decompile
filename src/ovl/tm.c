@@ -1351,7 +1351,6 @@ typedef struct {
     s16 pad;
     u32 time;
 } TmRecord;
-extern u8 g_ParkRecords[];        /* the best three */
 extern s32 g_SaveNeeded;         /* something to save */
 extern char g_ParkNameEntryFile[];
 extern void Music_Play();
@@ -1368,7 +1367,7 @@ s32 Park_FindPlace(TmRecord *list, s32 grade, s32 made, u32 time);
 /* The contest is over: put it in the ranking and let the player write the name, or
    show the ranking; then the menu, whose choice is returned */
 s32 Park_Finish(s32 grade, s32 made, s32 missed, s32 time) {
-    TmRecord *list = (TmRecord *)g_ParkRecords;
+    TmRecord *list = (TmRecord *)g_SetupBlock.parkRec;
     s32 rank = Park_FindPlace(list, grade, made, time);
     void *pictures;
     TmRecord *e;

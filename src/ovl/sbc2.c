@@ -91,7 +91,7 @@ extern u8 *g_PlacePace;       /* s16 per place: % by which the others slow down 
 extern u8 *g_Forks;       /* the places where the course forks: triangle, next, other way (s16) */
 extern s32 g_ForkCount;       /* how many */
 extern s32 g_RaceClock; /* frames since the start */
-extern u8 *g_Riders[3];
+extern u8 *g_Riders[RIDERS];
 extern s32 g_CoursePieces;
 extern ShContest *g_Contest; /* the championship */
 #define RACERS ((Racer *)g_Racers)

@@ -23,8 +23,7 @@ extern u32 g_ArrowObject2[];
 extern u8 g_ArrowPlace2[];
 extern s32 g_CourseWalls;
 extern u8 *g_ArrowPlaceUsed;
-extern s32 g_TrickPanelBlankPalette[32];
-extern u_long g_TrickPanelPalette[]; /* the second half of g_TrickPanelBlankPalette */
+extern s32 g_TrickPanelPalettes[2][16]; /* blank, and the one in use */
 
 #ifdef NON_MATCHING
 /* Course start-up, like the HP and OMT one in Course_Load2.c, and
@@ -139,14 +138,14 @@ s32 Course_Load2(u8 *f, s16 *pl) {
         GsMapModelingData(g_FlyerModel + 4);
     }
     for (i = 0; i < 16; i++) {
-        g_TrickPanelBlankPalette[i] = 0;
-        g_TrickPanelBlankPalette[16 + i] = 0;
+        g_TrickPanelPalettes[0][i] = 0;
+        g_TrickPanelPalettes[1][i] = 0;
     }
     r.x = 0x310;
     r.y = 0x1C3;
     r.w = 0x10;
     r.h = 1;
-    StoreImage(&r, g_TrickPanelPalette);
+    StoreImage(&r, (u_long *)g_TrickPanelPalettes[1]);
     return Course_AllocParts();
 }
 #else

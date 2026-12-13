@@ -1,4 +1,3 @@
-extern u16 g_ButtonJump;
 extern s32 Rider_WindSpin();
 
 #ifdef NON_MATCHING
@@ -18,7 +17,7 @@ void Rider_WindSpins(u8 *r, s32 pad) {
     s32 x, y, a, b, c, d;
 
     if (*(s16 *)(r + RIDER_AIR) == 0) {
-        jump = keys & (g_ButtonJump << sh);
+        jump = keys & (g_Buttons[5] << sh);
     }
     a = Rider_WindSpin(r + 0x774, lean[5], l, rt, jump);
     c = Rider_WindSpin(r + 0x78C, lean[4], up, dn, jump);

@@ -56,7 +56,7 @@ void Movie_Play(S80068230_F *file, s32 frames) {
             VSync(0);
         } while (VSync(-1) - start < n * 2);
         if (frames - n < 16) {
-            _movie_volume(*(s16 *)&g_CdVolume / 2 * (frames - n) / 16);
+            _movie_volume(g_SetupBlock.cdVolume / 2 * (frames - n) / 16);
         }
         PutDispEnv(&disp);
         SetDispMask(1);

@@ -7,8 +7,6 @@ extern s32 g_BoardVolume; /* loudness of the surface, smoothed */
 extern s32 g_BoardSurface; /* surface */
 extern s32 g_NoiseClock; /* brightness of the noise, 0-63 */
 extern s32 g_NoiseVolume; /* loudness of the noise */
-extern s32 g_EffectAddr;       /* effects in the sound memory */
-extern s32 *g_EffectOffsets;      /* where each one is */
 
 /* Start it, silent */
 void BoardSound_Start(s32 unused, s32 kind) {
@@ -25,7 +23,7 @@ void BoardSound_Start(s32 unused, s32 kind) {
         attr.voice = 0x200000;
         attr.mask = 0xFF9F;
         attr.pitch = g_SurfacePitch[kind];
-        attr.addr = g_EffectAddr + g_EffectOffsets[g_SurfaceEffect[kind]];
+        attr.addr = g_SoundBanks[0].addr + g_SoundBanks[0].offsets[g_SurfaceEffect[kind]];
         SpuSetKeyOnWithAttr(&attr);
     }
     attr.voice = 0x400000;

@@ -3,7 +3,6 @@ typedef struct { u8 c[2][4]; } S8008A50C_C;
 typedef struct { TexCell c[2]; } S8008A50C_T;
 extern S8008A50C_C g_TricksTableColumns;
 extern S8008A50C_T g_TricksTableHeadings;
-extern u8 g_CourseRecords[];        /* records: 0xC0 bytes per course */
 extern u16 g_FrameCount;
 extern void *Records_DrawRow(u_long *ot, void *p, s32 x, s32 y, s32 place, u8 *e, s32 sel);
 extern void *Draw_Sprite();
@@ -21,7 +20,7 @@ extern void *Records_DrawText(u_long *ot, void *pk, s32 x, s32 y, char *text);
 void *CourseRecords_DrawTricks(u_long *ot, void *p, s32 course, s32 x, s32 y, s32 open, s32 *news, s32 glow) {
     S8008A50C_C cols = g_TricksTableColumns;
     S8008A50C_T t = g_TricksTableHeadings;
-    u8 *rec = g_CourseRecords + course * 0xC0;
+    u8 *rec = (u8 *)&g_SetupBlock.courseRec[course];
     u8 rgb[4];
     s32 two = rec[0x9E] != 0;
     s32 left = ((two + 4) * 0x16 + 4) * open / 256;

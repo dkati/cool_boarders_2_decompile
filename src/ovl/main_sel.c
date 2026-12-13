@@ -1705,7 +1705,6 @@ void RiderSelect_SetLight(void) {
 INCLUDE_ASM(OVL_ASM_DIR, RiderSelect_SetLight);
 #endif
 
-extern s16 g_PhraseVolume;         /* volume of the music */
 extern void Sound_SetVolumes();   /* sound: volume */
 extern void Sound_PlayPhraseOn();   /* sound: voice */
 void RiderModel_StartMove(s16 who, s16 k);
@@ -1743,7 +1742,7 @@ void RiderSelect_ShowChosen(ShGsOT *ot, s16 player) {
         g_RiderModelTurn[1] += g_RiderModelTurn[1] & 0x7F ? 0x40 : 0x80;
     }
     RiderModel_StartMove(who, 1);
-    volume = g_PhraseVolume;
+    volume = g_SetupBlock.phraseVolume;
     if (volume != 0) {
         Sound_SetVolumes(-1, volume + 50 >= 0x100 ? 0xFF : volume + 50, -1);
     }

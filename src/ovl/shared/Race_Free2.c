@@ -1,7 +1,6 @@
 /* for: bp hp omt sbc1 tm */
 extern void *g_Cameras2[1];
 extern void *g_DrawTableMemory2[1][2];
-extern void *g_DrawTableMemoryB2[1][2];
 extern void *g_PiecesDrawn;
 extern void SnowSpray_Free();
 extern void Sky_Free();
@@ -17,7 +16,7 @@ void Race_Free2(void) {
     }
     for (i = 0; i < 1; i++) {
         Heap_Free(g_DrawTableMemory2[i][0]);
-        Heap_Free(g_DrawTableMemoryB2[i][0]);
+        Heap_Free(g_DrawTableMemory2[i][1]);
     }
     Heap_Free(g_PiecesDrawn);
     Sky_Free();

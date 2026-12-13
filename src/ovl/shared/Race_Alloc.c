@@ -9,11 +9,16 @@
 #ifdef OVL_SBC1
 #define RA_SPRAY_COL g_DarkSprayColour2
 #define RA_STRIPS g_RiderStrips2
-#define RA_SKY_COL g_SkyColours2
 #else
 #define RA_SPRAY_COL g_DarkSprayColour
 #define RA_STRIPS g_RiderStrips
+#endif
+#if defined(OVL_VS)
 #define RA_SKY_COL g_SkyColours
+#elif defined(OVL_FREE) || defined(OVL_HP) || defined(OVL_OMT)
+#define RA_SKY_COL g_BackColours2
+#else
+#define RA_SKY_COL g_BackColours
 #endif
 #if defined(OVL_SBC1)
 #define RA_SKY_TURN g_SkyTurns2
@@ -23,8 +28,7 @@
 #define RA_SKY_TURN g_SkyTurns
 #endif
 #if defined(OVL_SBC1) || defined(OVL_SBC2)
-#define RA_COURSE g_SetupStage
-extern s32 g_SetupStage;
+#define RA_COURSE g_SetupBlock.stage
 #else
 #define RA_COURSE g_Race->course
 #endif
@@ -43,19 +47,15 @@ extern void *g_ViewMemory1, *g_ViewMemory2;
 extern s32 g_MatchRule, g_MatchWinner;
 #endif
 typedef struct {
-    u8 r, g, b, pad;
-    u8 pad4[4];
-} SkyColour;
-typedef struct {
     s16 a, el;
 } SkyTurn;
 extern CVECTOR RA_SPRAY_COL;       /* colour of the snow spray on course 6 */
 extern void *RA_BLOCKS[RIDERS];       /* per rider: 0x1B8-byte block */
 extern u8 RA_STRIPS[];          /* per rider: three 0x300/0xA00 buffers */
 extern void *RA_BUFS[RA_VIEWS][2];   /* per rider: two 0x20C0-byte buffers */
-extern SkyColour RA_SKY_COL[]; /* per course: colour of the sky */
+extern SkyColours RA_SKY_COL[]; /* per course: what the screen is cleared with, colour of the sky */
 extern SkyTurn RA_SKY_TURN[]; /* per course: which way the sky is turned */
-extern u8 *g_Riders[3];     /* the riders (RIDER_SIZE bytes each) */
+extern u8 *g_Riders[RIDERS];     /* the riders (RIDER_SIZE bytes each) */
 extern void *g_PiecesDrawn;
 extern s16 g_BackCourse;
 extern void *Heap_Alloc();

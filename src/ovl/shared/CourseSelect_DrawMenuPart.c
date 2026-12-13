@@ -4,8 +4,6 @@ extern u32 *g_CourseTims[];      /* course pictures */
 extern s16 g_CourseCounted;
 extern s16 g_CoursesOpen;         /* number of courses to choose from */
 extern s16 g_FirstCourse;         /* the first of them */
-extern s16 g_SetupCourse, g_SetupMusic;
-extern s32 g_SetupMode;
 extern u32 g_PadsPressed;   /* new presses, port 2 in the upper half */
 extern u32 g_PadsRepeated;   /* the same, repeating while held */
 extern u32 g_PadsHeld;   /* held buttons */
@@ -29,15 +27,15 @@ void *CourseSelect_DrawMenuPart(ShGsOT *ot, void *p, s16 sel) {
     if (g_LinkState == 2) {     /* the other console chooses */
         held = 0;
         edge = 0;
-        Menu_LoadTim(g_CourseTims[g_SetupCourse]);
+        Menu_LoadTim(g_CourseTims[g_SetupBlock.course]);
     } else {
         held = g_Pad1Held | g_Pad2Held;
         edge = g_Pad1Pressed | g_Pad2Pressed;
     }
-    if (g_SetupMode != 0 && (held & 8) && sel == 2) {
+    if (g_SetupBlock.mode != 0 && (held & 8) && sel == 2) {
         s32 step = 0;
 
-        n = g_SetupCourse - g_FirstCourse;
+        n = g_SetupBlock.course - g_FirstCourse;
         if (edge & 0x8000) {
             if (n != 0) {
                 step = -1;
@@ -49,9 +47,9 @@ void *CourseSelect_DrawMenuPart(ShGsOT *ot, void *p, s16 sel) {
             n += step;
             Sound_PlayEffect(3, 0x7F);
             Menu_LoadTim(g_CourseTims[n]);
-            g_SetupCourse = n + g_FirstCourse;
-            if (g_SetupMode >= 2 && g_SetupMode <= 4 && g_SetupMusic != 10) {
-                g_SetupMusic = g_SetupCourse;
+            g_SetupBlock.course = n + g_FirstCourse;
+            if (g_SetupBlock.mode >= 2 && g_SetupBlock.mode <= 4 && g_SetupBlock.music != 10) {
+                g_SetupBlock.music = g_SetupBlock.course;
             }
         }
     }

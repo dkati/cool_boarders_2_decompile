@@ -1,5 +1,4 @@
 /* for: bp omt sbc1 sbc2 tm */
-extern u16 g_ButtonJump;
 extern long SquareRoot12();
 extern long catan();
 extern void Rider_AddGravity2();
@@ -36,7 +35,7 @@ void Rider_OffCourse2(u8 *r, s32 pad) {
 
     *(s32 *)(r + RIDER_VELOCITY + 0x10) = SquareRoot12(vx * vx + vz * vz);
     Rider_AddGravity2(r);
-    Rider_LimitSpeed2(r, *(s16 *)(r + RIDER_LAST_AIR), -1, keys & (g_ButtonJump << (pad * 16)), 0, 0);
+    Rider_LimitSpeed2(r, *(s16 *)(r + RIDER_LAST_AIR), -1, keys & (g_Buttons[5] << (pad * 16)), 0, 0);
     Rider_Grind2(r);
     v = *(s16 *)(r + RIDER_SWITCH) + 7;
     *(s32 *)(r + RIDER_POSE) = v;

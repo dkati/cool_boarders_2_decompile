@@ -1,6 +1,6 @@
 /* for: bp hp omt sbc1 tm */
 extern s32 g_CoursePieces;
-extern u8 *g_Riders[3];
+extern u8 *g_Riders[RIDERS];
 extern s32 Course_Progress();
 
 #ifdef NON_MATCHING

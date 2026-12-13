@@ -244,8 +244,7 @@ void Race_ClearSpare(s32 demo) {
 
 extern RECT g_TrickPanelPaletteArea;
 extern s32 g_ComboSpeedNeeded;  /* speed needed for the next bonus */
-extern s32 g_TrickPanelBlankPalette[32];
-extern u_long g_TrickPanelPalette[];
+extern s32 g_TrickPanelPalettes[2][16]; /* blank, and the one in use */
 extern s32 g_InComboZone;
 extern u32 *TrickPanel_Draw(u32 *ot, u32 *p, s16 x, s16 y, s16 bx, s16 by, s16 frame, s16 power);
 extern u32 *Combo_Draw(u32 *ot, u32 *p, s16 hold, s16 points, s16 fast, s16 fall, s16 x, s16 y);
@@ -264,9 +263,9 @@ void TrickPanel_Update(ShWidget *w, s16 frame, s32 flip, s32 spin, s32 on) {
             power = 0xFF;
         }
         g_NextPrim = TrickPanel_Draw((u32 *)(w->unk4 + 0xC), g_NextPrim, 8, 16, 8, 112, frame, power * 100 / 255);
-        LoadImage(&rect, g_TrickPanelPalette);
+        LoadImage(&rect, (u_long *)g_TrickPanelPalettes[1]);
     } else {
-        LoadImage(&rect, (u_long *)g_TrickPanelBlankPalette);
+        LoadImage(&rect, (u_long *)g_TrickPanelPalettes[0]);
     }
 }
 #else

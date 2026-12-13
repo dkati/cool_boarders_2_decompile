@@ -1,6 +1,5 @@
 /* for: bp hp omt sbc1 sbc2 tm */
 extern s16 g_GrabPairs2[]; /* pairs: finished trick, trick that may still run */
-extern u16 g_ButtonR1, g_ButtonR2, g_ButtonL1, g_ButtonL2; /* the four shoulder buttons */
 
 #ifdef NON_MATCHING
 /* Trick button combos: step each of the 13 command entries (0x48 bytes
@@ -44,7 +43,7 @@ s16 Trick_ReadButtons2(u8 *r) {
                     }
                 } else {
                     e[2]++;
-                    shoulder = g_ButtonR2 | g_ButtonR1 | g_ButtonL1 | g_ButtonL2;
+                    shoulder = g_Buttons[12] | g_Buttons[11] | g_Buttons[13] | g_Buttons[14];
                     if (!(key & shoulder) && (((u32 *)(e + 8))[e[2]] & shoulder)) {
                         goto again;
                     }

@@ -16,13 +16,10 @@ extern void Music_Stop();
 extern void RunName_Enter();
 extern s32 AfterRun_Menu2();
 #ifdef OVL_HP
-extern u8 g_HalfPipeRecords[];        /* the ranking, best trick and its name */
-extern u16 g_SetupRidersOpen;         /* unlocked extras */
 extern char g_PipeNameEntryFile[];
 extern void Ranking_Run();
 #define NAME_FILE g_PipeNameEntryFile
 #else
-extern u8 g_BigAirRecordsByCourse[];        /* 0x68 bytes per course */
 extern char g_BigAirNameEntryFile[];
 extern s32 BigAirRecords_Run();
 #define NAME_FILE g_BigAirNameEntryFile
@@ -36,11 +33,11 @@ extern s32 BigAirRecords_Run();
    HP never writes the new best trick's points back, as in the original. */
 #ifdef OVL_HP
 s32 Run_EnterRecords(s32 board, s32 kind, u32 v, u32 trick, u8 *name0, u8 *name1) {
-    u8 *rec = (u8 *)&g_HalfPipeRecords;
+    u8 *rec = (u8 *)g_SetupBlock.pipeRec;
     u8 *keep = rec + 0x28;
 #else
 s32 Run_EnterRecords(s32 who, s32 board, s32 kind, u32 v, u8 *name0, u8 *name1) {
-    u8 *rec = g_BigAirRecordsByCourse + who * 0x68;
+    u8 *rec = (u8 *)&g_SetupBlock.eventRec[who - 10];
     u8 *keep = rec + 0x24;
 #endif
     u8 *names[2];
@@ -103,8 +100,8 @@ s32 Run_EnterRecords(s32 who, s32 board, s32 kind, u32 v, u8 *name0, u8 *name1) 
 #endif
     }
 #ifdef OVL_HP
-    if (v >= 0x178 && !(g_SetupRidersOpen & 0x20)) {
-        g_SetupRidersOpen |= 0x20;
+    if (v >= 0x178 && !(g_SetupBlock.ridersOpen & 0x20)) {
+        g_SetupBlock.ridersOpen |= 0x20;
         g_SaveNeeded = 1;
     }
     i = AfterRun_Menu2(rank, v, name0, name1);

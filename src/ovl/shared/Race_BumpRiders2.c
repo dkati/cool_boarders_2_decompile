@@ -1,5 +1,5 @@
 /* for: bp hp omt sbc1 tm */
-extern u8 *g_Riders[3];
+extern u8 *g_Riders[RIDERS];
 extern s32 g_HitAngle;
 extern s32 Rider_HitPost2();
 extern void Rider_Bounce();

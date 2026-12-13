@@ -1,9 +1,8 @@
 typedef struct {
-    s32 v;
-    s32 pad;
-} TrackCameraEntry; /* two interleaved tables: 8009FEC0 and 8009FEC4 */
-extern TrackCameraEntry g_TrackCameraCounts[];
-extern TrackCameraEntry g_TrackCameraLists[];
+    s32 count;
+    s32 list;
+} TrackCameras;
+extern TrackCameras g_TrackCameras[]; /* of each course */
 extern u16 g_TrackCameraReplay;
 extern s32 g_TrackCameraCount;
 extern s32 g_TrackCameraList;
@@ -17,8 +16,8 @@ void TrackCamera_Start(s16 arg0) {
     g_TrackCameraTime = 0;
     g_TrackCameraMirror = arg0;
     g_TrackCameraReplay++;
-    g_TrackCameraList = g_TrackCameraLists[g_Race->course].v;
-    g_TrackCameraCount = g_TrackCameraCounts[g_Race->course].v;
+    g_TrackCameraList = g_TrackCameras[g_Race->course].list;
+    g_TrackCameraCount = g_TrackCameras[g_Race->course].count;
 }
 #else
 INCLUDE_ASM(OVL_ASM_DIR, TrackCamera_Start);

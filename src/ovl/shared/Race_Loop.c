@@ -81,7 +81,7 @@ extern s16 *g_CourseTalk; /* 10 spots: cross section, voice, still to say */
 extern s16 g_WindPieces[][2];
 extern s32 g_RaceClock;  /* screen refreshes since the last frame */
 extern s32 g_LinkState;
-extern u8 *g_Riders[3];
+extern u8 *g_Riders[RIDERS];
 extern s32 GsGetActiveBuff();
 extern void ClearOTagR(u32 *ot, int n);
 extern void GsSetWorkBase();
@@ -136,11 +136,9 @@ extern s32 Run_NotFinished();
 extern s32 Run_Finished(u8 *r);
 #endif
 #ifdef OVL_FREE
-extern u16 g_ButtonSelect;  /* the button that switches the ghost */
 extern void Run_PlayTune();
 #endif
 #ifdef OVL_BP
-extern u16 g_ButtonSelect;
 extern s32 g_TrickPanelOn;
 #endif
 #ifdef OVL_SBC1
@@ -487,11 +485,11 @@ s32 Race_Loop(s32 mode, s32 time) {
             RaceSound_Pause();
         }
 #if defined(OVL_BP)
-        if (hit & g_ButtonSelect) {
+        if (hit & g_Buttons[10]) {
             g_TrickPanelOn = -(g_TrickPanelOn == 0);
         }
 #elif defined(OVL_FREE)
-        if (hit & g_ButtonSelect) {
+        if (hit & g_Buttons[10]) {
             ghost = -(ghost == 0);
         }
 #endif

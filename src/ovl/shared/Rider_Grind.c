@@ -1,4 +1,3 @@
-extern u16 g_ButtonR1, g_ButtonL1;
 extern s32 g_CoursePieces;
 extern s32 Rail_FindPart();
 extern s32 Rider_MoveOnGround();
@@ -76,10 +75,10 @@ void Rider_Grind(u8 *r) {
             st = Rail_PointBeside(p0, p1, prev + 4, a + 4);
         } else if (*(s16 *)(r + RIDER_TURNING) == 0) {
             hit = (pad ^ old) & pad;
-            if ((hit & g_ButtonL1) || (hit & g_ButtonR1)) {
+            if ((hit & g_Buttons[13]) || (hit & g_Buttons[11])) {
                 st = Rail_PointBeside(p0, p1, prev + 4, a + 4);
                 if (st == 3) {
-                    if (hit & g_ButtonL1) {
+                    if (hit & g_Buttons[13]) {
                         st = 1;
                         *(s16 *)(r + RIDER_TURNING) = 1;
                     } else {

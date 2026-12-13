@@ -20,7 +20,7 @@ typedef struct {
     s16 v[5];
 } Sel5;
 
-/* A rider in the competition (0xA8 bytes, 8 of them at g_SetupRiders): ShContestRider of
+/* A rider in the competition (0xA8 bytes, 8 of them in g_SetupBlock.rec): ShContestRider of
    src/ovl/shared.h */
 typedef struct {
     s16 board;
@@ -66,11 +66,26 @@ typedef struct {
     s32 time;
 } ParkRecord;
 
+/* How a player's two-player races ended, counted for each kind */
 typedef struct {
-    s32 v[4];
-} S32x4;
+    s32 unk0;
+    s32 unk4;
+    s32 unk8;
+    s32 unkC;
+} VsCounts;
 
-/* Game setup block at g_SetupBlock (the symbols g_SetupBlock.. are its fields) */
+/* Analog calibration: two sticks (x/y centre, dead zone, range), then negCon */
+typedef struct {
+    u16 center[2];
+    u16 dead;
+    s16 range;
+} StickCal;
+typedef struct {
+    u16 min;
+    s16 range;
+} TwistCal;
+
+/* Game setup block at g_SetupBlock */
 typedef struct {
     Sel5 sel[2];      /* 0x000 rider, board type (4 * style + type), jacket, trousers, board:
                          current [0] and saved [1]; with two players one for each */
@@ -106,22 +121,41 @@ typedef struct {
     s32 stage;        /* 0x050 of the competition */
     s32 run;          /* of the contest */
     s32 place;        /* 0x058 in the competition, 0 = first */
-    RiderRec rec[8];               /* 0x05C g_SetupRiders */
-    CourseRecords courseRec[10];  /* 0x59C g_CourseRecords */
-    EventRecords eventRec[3];     /* 0xD1C g_BigAirRecords */
-    Record pipeRec[3];             /* 0xE54 g_HalfPipeRecords */
+    RiderRec rec[8];               /* 0x05C */
+    CourseRecords courseRec[10];  /* 0x59C */
+    EventRecords eventRec[3];     /* 0xD1C */
+    Record pipeRec[3];             /* 0xE54 */
     s32 pipeTrickPoints;           /* 0xE78 */
     char pipeTrickName[0x22];      /* 0xE7C */
     char pipeTrickName2[0x22];     /* 0xE9E */
-    ParkRecord parkRec[3];         /* 0xEC0 g_ParkRecords */
-    u8 padEF0[0x24];
+    ParkRecord parkRec[3];         /* 0xEC0 */
+    s16 cdVolume;                  /* 0xEF0 volumes, also saved: CD audio, */
+    s16 phraseVolume;              /* voices, */
+    s16 effectVolume;
+    s16 musicVolume;
+    u16 phrasePitch;
+    StickCal sticks[2];            /* 0xEFA settings of the analog controllers, saved */
+    u16 twistCenter;               /* 0xF0A negCon: the twist's centre, */
+    u16 twistDead;                 /* dead zone */
+    s16 twistRange;                /* and range */
+    TwistCal twistButtons;         /* 0xF10 negCon: buttons I, II, L */
     s32 vsCount1;                  /* 0xF14 two-player results (VsCounts_Add) */
-    S32x4 vsResults1[2];
+    VsCounts vsResults1[2];
     s32 vsCount2;                  /* 0xF38 */
-    S32x4 vsResults2[2];
+    VsCounts vsResults2[2];
 } GameSetup; /* 0xF5C */
 extern GameSetup g_SetupBlock;
 #define g_Setup (&g_SetupBlock)
+
+/* Sound data in the sound memory: [0] = effects, [1] = voices */
+typedef struct {
+    s16 id;
+    s32 addr;
+    s32 size;
+    s32 *offsets;
+    s32 count;
+} SoundBank;
+extern SoundBank g_SoundBanks[2];
 
 /* The start of a recorded run, also in memory (a ghost or a replay) */
 typedef struct {

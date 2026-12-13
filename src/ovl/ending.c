@@ -1069,7 +1069,6 @@ INCLUDE_ASM(OVL_ASM_DIR, EndPrize_DrawButtons);
 
 #include "ovl/shared/Movie_PlayNumber.c"
 
-extern s16 g_CdVolume; /* CD volume */
 #include "ovl/shared/Movie_Play.c"
 
 #ifndef PORT /* the PC's own player: port/movie.c */

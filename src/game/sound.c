@@ -22,12 +22,6 @@ extern CdlLOC g_ResumePos;
 extern s32 g_ResumeState;
 extern s32 g_FadeStep;
 extern s32 g_FadeVolume;
-extern s16 g_PhraseVolume;
-extern s16 g_EffectVolume;
-extern s16 g_MusicVolume;
-extern u16 g_PhrasePitch;
-extern s32 g_PhraseAddr;  /* SPU address of the sound bank */
-extern s32 *g_PhraseOffsets; /* offsets of each sound in the bank */
 extern s32 g_SpeechFirst;
 extern u8 g_SpeechQueue[64];
 extern s32 g_SpeechNext;
@@ -40,15 +34,6 @@ typedef struct {
     s32 count;
     s32 pitch;
 } SoundFile;
-
-/* Sound data in the sound memory: [0] = effects, [1] = voices */
-typedef struct {
-    s16 id;
-    s32 addr;
-    s32 size;
-    s32 *offsets;
-    s32 count;
-} SoundBank;
 
 /* Sound data being read: first files[1], then files[0] */
 typedef struct {
@@ -63,7 +48,6 @@ typedef struct {
 } SoundLoad;
 
 extern SoundFile g_SoundFiles[];
-extern SoundBank g_SoundBanks[2];
 extern SpuCommonAttr g_SpuAttr;
 extern s32 g_EffectVoice; /* effect voice used last, 0-7 */
 extern void Sound_SetVolumes(s32 effects, s32 voices, s32 cd);
@@ -161,7 +145,7 @@ void Sound_LoadFromMemory(void *effects, s32 effects_id, void *voices, s32 voice
     }
     if (voices_id >= 0) {
         _set_bank(&g_SoundBanks[1], voices_id, addr);
-        g_PhrasePitch = g_SoundFiles[voices_id].pitch;
+        g_SetupBlock.phrasePitch = g_SoundFiles[voices_id].pitch;
         SpuSetTransferStartAddr(addr);
         SpuWrite(voices, g_SoundBanks[1].size);
         VSync(0);
@@ -178,7 +162,7 @@ INCLUDE_ASM("asm/nonmatchings/game", Sound_LoadFromMemory);
 /* Play effect `id` on the next of 8 voices at the usual pitch; returns the voice after it */
 s32 Sound_PlayEffect(s32 id, s32 vol) {
     if (g_SoundLoading == 0 && id < g_SoundBanks[0].count) {
-        _play(1 << g_EffectVoice, 0x5CE, (s16)(((vol * g_EffectVolume) >> 2) - 1), &g_SoundBanks[0], id);
+        _play(1 << g_EffectVoice, 0x5CE, (s16)(((vol * g_SetupBlock.effectVolume) >> 2) - 1), &g_SoundBanks[0], id);
         g_EffectVoice = (g_EffectVoice + 1) % 8;
     }
     return g_EffectVoice;
@@ -191,8 +175,8 @@ INCLUDE_ASM("asm/nonmatchings/game", Sound_PlayEffect);
 /* Play effect `id` on `voice` (pitch 0 = that of the voices' data) */
 void Sound_PlayEffectOn(s32 pitch, s32 voice, s32 id, s32 vol) {
     if (g_SoundLoading == 0 && id < g_SoundBanks[0].count) {
-        _play(voice, pitch != 0 ? pitch : g_PhrasePitch,
-              (s16)(((vol * (voice == 0x800000 ? g_MusicVolume : g_EffectVolume)) >> 2) - 1), &g_SoundBanks[0], id);
+        _play(voice, pitch != 0 ? pitch : g_SetupBlock.phrasePitch,
+              (s16)(((vol * (voice == 0x800000 ? g_SetupBlock.musicVolume : g_SetupBlock.effectVolume)) >> 2) - 1), &g_SoundBanks[0], id);
     }
 }
 #else
@@ -206,7 +190,7 @@ void Sound_SetVoiceVolume(s32 voice, s32 vol) {
 
     attr.voice = voice;
     attr.mask = SPU_VOICE_VOLL | SPU_VOICE_VOLR;
-    v = ((vol * ((voice == 0x800000) ? g_MusicVolume : g_EffectVolume)) >> 2) - 1;
+    v = ((vol * ((voice == 0x800000) ? g_SetupBlock.musicVolume : g_SetupBlock.effectVolume)) >> 2) - 1;
     if (v > 0) {
         if (v >= 0x4000) {
             v = 0x3FFF;
@@ -227,15 +211,15 @@ void Sound_PlayPhraseOn(s32 voice, s32 id) {
     if (g_SoundLoading == 0) {
         attr.voice = voice;
         attr.mask = SPU_VOICE_VOLL | SPU_VOICE_VOLR | SPU_VOICE_PITCH | SPU_VOICE_WDSA;
-        attr.pitch = g_PhrasePitch;
-        v = g_PhraseVolume * 32 - 1;
+        attr.pitch = g_SetupBlock.phrasePitch;
+        v = g_SetupBlock.phraseVolume * 32 - 1;
         if (v > 0) {
             attr.volume.left = (v >= 0x4000) ? 0x3FFF : v;
         } else {
             attr.volume.left = 0;
         }
         attr.volume.right = attr.volume.left = attr.volume.left;
-        attr.addr = g_PhraseAddr + g_PhraseOffsets[id];
+        attr.addr = g_SoundBanks[1].addr + g_SoundBanks[1].offsets[id];
         SpuSetKeyOnWithAttr(&attr);
     }
 }
@@ -246,16 +230,16 @@ void Sound_SetVolumes(s32 effects, s32 voices, s32 cd) {
     CdlATV vol;
 
     if ((u16)effects < 0x100) {
-        g_EffectVolume = effects;
+        g_SetupBlock.effectVolume = effects;
     }
     if ((u16)voices < 0x100) {
-        g_PhraseVolume = voices;
+        g_SetupBlock.phraseVolume = voices;
     }
     if ((u16)cd < 0x100) {
-        g_MusicVolume = cd;
-        g_CdVolume = cd;
+        g_SetupBlock.musicVolume = cd;
+        g_SetupBlock.cdVolume = cd;
     }
-    vol.val0 = vol.val2 = g_CdVolume / 2;
+    vol.val0 = vol.val2 = g_SetupBlock.cdVolume / 2;
     vol.val1 = vol.val3 = 0;
     CdMix(&vol);
 }
@@ -304,7 +288,7 @@ void Sound_StartLoad(s32 effects, s32 voices, s32 tune) {
     load->size[0] = place->size;
     if (voices >= 0) {
         _set_bank(&g_SoundBanks[1], voices, ((g_SoundBanks[0].size + 2048) & ~2047) + 0x1010);
-        g_PhrasePitch = g_SoundFiles[voices].pitch;
+        g_SetupBlock.phrasePitch = g_SoundFiles[voices].pitch;
         place = &g_FileTable[g_SoundFiles[voices].file];
         load->pos[1] = *(CdlLOC *)&place->pos;
         load->size[1] = place->size;
@@ -371,7 +355,7 @@ void Sound_OnSector(u8 intr, u8 *result) {
                 CdControl(CdlPause, 0, 0);
                 g_SoundLoading = 0;
                 if (load->tune < g_SoundBanks[0].count) {
-                    _play(0x800000, 0x1000, g_MusicVolume * 32 - 1, &g_SoundBanks[0], load->tune);
+                    _play(0x800000, 0x1000, g_SetupBlock.musicVolume * 32 - 1, &g_SoundBanks[0], load->tune);
                 }
             }
         }
@@ -523,7 +507,7 @@ void SoundQueue_Play(void) {
         }
         attr.mask = SPU_VOICE_VOLL | SPU_VOICE_VOLR | SPU_VOICE_PITCH | SPU_VOICE_WDSA;
         bank = &g_SoundBanks[0];
-        vol = ((q->vol * g_EffectVolume) >> 2) - 1;
+        vol = ((q->vol * g_SetupBlock.effectVolume) >> 2) - 1;
         if (q->voice == 0) {
             g_EffectVoice = (g_EffectVoice + 1) % 8;
             attr.voice = 1 << g_EffectVoice;
@@ -533,9 +517,9 @@ void SoundQueue_Play(void) {
             attr.pitch = q->pitch;
         } else {
             attr.voice = q->voice;
-            attr.pitch = g_PhrasePitch;
+            attr.pitch = g_SetupBlock.phrasePitch;
             bank = &g_SoundBanks[1];
-            vol = g_PhraseVolume * 32 - 1;
+            vol = g_SetupBlock.phraseVolume * 32 - 1;
         }
         attr.volume.left = attr.volume.right = _volume(vol);
         attr.addr = bank->addr + bank->offsets[q->id];
@@ -691,7 +675,7 @@ void Music_FadeOut(s32 arg0) {
     if (g_MusicState == 1 || g_MusicState == 2) {
         g_FadeStep = arg0;
         g_MusicState = 3;
-        g_FadeVolume = g_CdVolume;
+        g_FadeVolume = g_SetupBlock.cdVolume;
     }
 }
 

@@ -249,7 +249,7 @@ void Race_ClearSpare(s32 demo) {
 
 extern s16 g_ContestPoints[2][3][8]; /* points by difficulty, course and rider */
 extern s16 g_ContestPointsAsRider0[2][3][8]; /* the same when the player is rider 0 */
-extern s16 g_ContestPointsChange[2][3][8]; /* more or less points by g_SetupPlace */
+extern s16 g_ContestPointsChange[2][3][8]; /* more or less points by g_SetupBlock.place */
 extern s16 g_ContestLandChance[2][8];    /* chance in % to land the jump */
 extern char g_SpaceText2[];       /* " " */
 extern char g_MissText[];       /* "<Miss>" */
@@ -259,7 +259,6 @@ extern s32 g_GrabPoints2[];    /* points of each grab */
 extern u16 g_SpeedPoints2[];
 extern u16 g_LandingPoints2[];
 extern s16 g_GrabPairs2[];
-extern s32 g_SetupStage, g_SetupPlace;
 extern s32 Trick_GetName(u8 *t, char *s, s32 part);
 extern void Trick_LosePoints();
 extern s32 Trick_AddUp();
@@ -306,8 +305,8 @@ s32 Contest_MakeJump(s32 first, u32 i, char **name, u8 *cmd) {
     if (hard != 0) {
         want -= course == 2 ? 150 : 200;
     }
-    if (g_SetupStage >= 2) {
-        want += g_ContestPointsChange[hard][course][g_SetupPlace];
+    if (g_SetupBlock.stage >= 2) {
+        want += g_ContestPointsChange[hard][course][g_SetupBlock.place];
     }
     v[TRICK_FAKIE] = want < 701 ? rand() % 2 * 40 : 40;
     v[TRICK_HOLD] = (rand() % 3 + 3) * 10;

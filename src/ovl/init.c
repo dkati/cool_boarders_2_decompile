@@ -256,17 +256,17 @@ void Setup_SetDefaults(void) {
     }
     g_SetupBlock.vsCount1 = 0;
     for (j = 0; j < 2; j++) {
-        g_SetupBlock.vsResults1[j].v[0] = 0;
-        g_SetupBlock.vsResults1[j].v[1] = 0;
-        g_SetupBlock.vsResults1[j].v[2] = 0;
-        g_SetupBlock.vsResults1[j].v[3] = 0;
+        g_SetupBlock.vsResults1[j].unk0 = 0;
+        g_SetupBlock.vsResults1[j].unk4 = 0;
+        g_SetupBlock.vsResults1[j].unk8 = 0;
+        g_SetupBlock.vsResults1[j].unkC = 0;
     }
     g_SetupBlock.vsCount2 = 0;
     for (j = 0; j < 2; j++) {
-        g_SetupBlock.vsResults2[j].v[0] = 0;
-        g_SetupBlock.vsResults2[j].v[1] = 0;
-        g_SetupBlock.vsResults2[j].v[2] = 0;
-        g_SetupBlock.vsResults2[j].v[3] = 0;
+        g_SetupBlock.vsResults2[j].unk0 = 0;
+        g_SetupBlock.vsResults2[j].unk4 = 0;
+        g_SetupBlock.vsResults2[j].unk8 = 0;
+        g_SetupBlock.vsResults2[j].unkC = 0;
     }
 }
 #else

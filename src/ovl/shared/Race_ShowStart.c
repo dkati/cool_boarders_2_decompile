@@ -14,8 +14,6 @@
 #define START_POSE BY_RIDER(Rider_SetPose, Rider_SetPose2, Rider_SetPose, Rider_SetPose)
 #define START_TURN BY_RIDER(Rider_Push, Rider_Push2, Rider_Push2, Rider_Push2)
 #define START_SPRAY BY_RIDER(Rider_UpdateBoardSound, Rider_UpdateBoardSound2, Rider_UpdateBoardSound2, Rider_UpdateBoardSound2)
-extern u16 g_ButtonR1;   /* R1 of pad 2 switches g_StartR1Switch, which nothing uses */
-extern u16 g_ButtonStart;   /* start */
 extern s16 START_LIGHT;
 extern s32 g_StartR1Switch;
 extern u32 RacePads_Read(void);
@@ -53,10 +51,10 @@ void Race_ShowStart(u8 *r, u8 *r2, s32 mode) {
             pad = RacePads_Read();
             pad2 = RacePads_Swap(pad);
             *(u32 *)(r + RIDER_KEYS) = pad;
-            if (((pad ^ last) & pad & g_ButtonStart) || ((pad2 ^ last2) & pad2 & g_ButtonStart)) {
+            if (((pad ^ last) & pad & g_Buttons[15]) || ((pad2 ^ last2) & pad2 & g_Buttons[15])) {
                 break;
             }
-            if ((pad ^ last) & pad & (g_ButtonR1 << 16)) {
+            if ((pad ^ last) & pad & (g_Buttons[11] << 16)) {
                 g_StartR1Switch = ~g_StartR1Switch;
             }
             for (k = 0; k < 2; k++) {
@@ -78,7 +76,7 @@ void Race_ShowStart(u8 *r, u8 *r2, s32 mode) {
             pad = RacePads_Read();
             RacePads_Swap(pad);
             *(u32 *)(r + RIDER_KEYS) = pad;
-            if ((pad ^ last) & pad & (g_ButtonR1 << 16)) {
+            if ((pad ^ last) & pad & (g_Buttons[11] << 16)) {
                 g_StartR1Switch = ~g_StartR1Switch;
             }
             for (k = 0; k < 2; k++) {
@@ -110,7 +108,7 @@ void Race_ShowStart(u8 *r, u8 *r2, s32 mode) {
         pad = RacePads_Read();
         RacePads_Swap(pad);
         *(u32 *)(r + RIDER_KEYS) = pad;
-        if ((pad ^ last) & pad & (g_ButtonR1 << 16)) {
+        if ((pad ^ last) & pad & (g_Buttons[11] << 16)) {
             g_StartR1Switch = ~g_StartR1Switch;
         }
         for (k = 0; k < 2; k++) {

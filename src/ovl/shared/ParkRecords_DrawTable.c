@@ -2,7 +2,6 @@
 typedef struct { u8 c[2][4]; } S800883D0_C;
 extern S800883D0_C g_ParkTableColumns;
 extern TexCell g_ParkTableTitle;
-extern u8 g_ParkRecords[];        /* 3 entries of 0x10 bytes */
 extern void *ParkRecords_DrawRow(u_long *ot, void *p, s32 x, s32 y, s32 place, u8 *e, s32 sel);
 extern void *Draw_Panel();
 extern void *Draw_Sprite();
@@ -24,7 +23,7 @@ void *ParkRecords_DrawTable(u_long *ot, void *p, s32 x, s32 y, s32 sel, s32 glow
     p = Draw_Panel(ot, p, x, y, (s16)title.w, title.h, 3, cols.c[0], 0x80, 0);
     y += 0x16;
     for (i = 0; i < 3; i++) {
-        p = ParkRecords_DrawRow(ot, p, x, y, i, g_ParkRecords + i * 0x10, i == sel);
+        p = ParkRecords_DrawRow(ot, p, x, y, i, (u8 *)&g_SetupBlock.parkRec[i], i == sel);
         for (k = 0; k < 4; k++) {
             rgb[k] = cols.c[0][k];
         }

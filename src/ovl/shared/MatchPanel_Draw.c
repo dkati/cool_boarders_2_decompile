@@ -4,7 +4,6 @@ extern u8 g_MatchPanelFrame[0x3C];
 extern s32 g_MatchPanelFramePlaces[12];  /* their x, y */
 extern u8 g_MatchPanelHeaders[0x28]; /* 2 x 2 header pieces (1P / 2P) */
 extern s32 g_MatchPanelHeaderPlaces[4];   /* their x, y */
-extern s32 g_VsResults2[];          /* the 2 x 4 score table (another one 0x24 before) */
 extern void *Draw_Sprite();
 extern void *Draw_TexturePage();
 extern POLY_FT4 *MatchPanel_DrawNumber(u_long *ot, POLY_FT4 *p, s32 x, s32 y, s32 scale, u8 *rgb, s32 val);
@@ -70,7 +69,7 @@ void *MatchPanel_Draw(u_long *ot, void *p, s32 dx, s32 dy, s32 x, s32 y, s32 sub
         }
         yy += 0x10 + *(s16 *)(e + 4);
     }
-    *(S8008DECC_S *)sc = *(S8008DECC_S *)(two != 0 ? g_VsResults2 : g_VsResults2 - 9);
+    *(S8008DECC_S *)sc = *(S8008DECC_S *)(two != 0 ? g_SetupBlock.vsResults2 : g_SetupBlock.vsResults1);
     for (j = 0; j < 2; j++) {
         for (i = 0; i < 4; i++) {
             h = cur[0] == i && cur[1] == j;

@@ -1,5 +1,5 @@
 /* for: comb free sbc2 vs */
-extern u8 *g_Riders[3];
+extern u8 *g_Riders[RIDERS];
 extern s32 g_HitAngle;
 #if OVL_RIDER == 0
 #define RIDER_POST Rider_HitPost

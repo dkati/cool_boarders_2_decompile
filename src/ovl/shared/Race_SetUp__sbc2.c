@@ -35,7 +35,7 @@ extern void DrawTable_Init();
 extern ShContest *g_Contest;
 extern s16 g_ChampBoards[];     /* boards: [second half of the game][course][rider] */
 extern u8 g_Racers[];      /* the 8 riders' records of 0x1288 bytes */
-extern u8 *g_Riders[3];
+extern u8 *g_Riders[RIDERS];
 extern s32 g_HardMode2;
 extern u8 *g_PlacePace;
 extern u8 g_PlacePaceEasy[], g_PlacePaceHard[];

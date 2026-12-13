@@ -14,14 +14,7 @@ typedef struct {
     s32 before[3];    /* first places per table before the run */
     s32 after[3];
 } S8008BAC8_R;                 /* passed on to the screens that follow */
-extern u8 g_CourseRecords[];        /* records: 0xC0 bytes per course */
-extern u16 g_SetupOwnTimes[2];      /* courses with a 1st place, per table */
-extern u16 g_SetupOwnTotals;
-extern u16 g_SetupRidersOpen;         /* unlocked extras */
-extern u16 g_SetupSignBoards;         /* bonus boards already given */
 extern s32 g_SaveNeeded;         /* save data changed */
-extern s16 g_SetupMirrorMode;
-extern s16 g_SetupNoRecords;
 extern u8 g_LastEnteredName[];
 extern char g_NameEntryFile[];
 extern char g_BonusScreenFile[];
@@ -46,7 +39,7 @@ extern u32 BoardPanel_Run(s32 kind, s32 a1);
    menu and return its choice. */
 s32 Run_EnterRecords(s32 who, u8 board, u8 kind, s32 v0, s32 v1, s32 v2, u32 *times, u32 total,
                     u8 *name0, u8 *name1) {
-    u8 *rec = g_CourseRecords + who * 0xC0;
+    u8 *rec = (u8 *)&g_SetupBlock.courseRec[who];
     S8008BAC8_E *tbl[3];
     S8008BAC8_R r;
     void *file = NULL, *bonus = NULL;
@@ -62,15 +55,15 @@ s32 Run_EnterRecords(s32 who, u8 board, u8 kind, s32 v0, s32 v1, s32 v2, u32 *ti
     r.vals[0] = v0;
     r.vals[1] = v1;
     r.vals[2] = v2;
-    if (g_SetupMirrorMode == 0 && g_SetupNoRecords == 0) {
+    if (g_SetupBlock.mirrorMode == 0 && g_SetupBlock.noRecords == 0) {
         tbl[0] = (S8008BAC8_E *)(rec + 0xC);
         tbl[1] = (S8008BAC8_E *)(rec + 0x30);
         tbl[2] = (S8008BAC8_E *)(rec + 0x54);
         r.names[0] = name0;
         r.names[1] = name1;
-        r.before[0] = Bits_Count(g_SetupOwnTimes[0]);
-        r.before[1] = Bits_Count(g_SetupOwnTimes[1]);
-        r.before[2] = Bits_Count(g_SetupOwnTotals);
+        r.before[0] = Bits_Count((u16)g_SetupBlock.ownTimes);
+        r.before[1] = Bits_Count((u16)g_SetupBlock.ownTricks);
+        r.before[2] = Bits_Count((u16)g_SetupBlock.ownTotals);
         r.rank[0] = Records_FindTimePlace(tbl[0], v0);
         r.rank[1] = Records_FindPointsPlace(tbl[1], v1);
         r.rank[2] = Records_FindPointsPlace(tbl[2], v2);
@@ -82,13 +75,13 @@ s32 Run_EnterRecords(s32 who, u8 board, u8 kind, s32 v0, s32 v1, s32 v2, u32 *ti
             first = r.rank[2] >= 0 ? 2 : -1;
         }
         if (r.rank[0] == 0) {
-            g_SetupOwnTimes[0] |= 1 << who;
+            g_SetupBlock.ownTimes |= 1 << who;
         }
         if (r.rank[1] == 0) {
-            g_SetupOwnTimes[1] |= 1 << who;
+            g_SetupBlock.ownTricks |= 1 << who;
         }
         if (r.rank[2] == 0) {
-            g_SetupOwnTotals |= 1 << who;
+            g_SetupBlock.ownTotals |= 1 << who;
         }
         for (k = 0; k < 3; k++) {
             if (times[k] < ((u32 *)rec)[k]) {
@@ -154,29 +147,29 @@ s32 Run_EnterRecords(s32 who, u8 board, u8 kind, s32 v0, s32 v1, s32 v2, u32 *ti
             }
         }
         CourseRecords_Run(1, who, first, (s32)&r);
-        r.after[0] = Bits_Count(g_SetupOwnTimes[0]);
-        r.after[1] = Bits_Count(g_SetupOwnTimes[1]);
-        r.after[2] = Bits_Count(g_SetupOwnTotals);
-        if (!(g_SetupSignBoards & 1) && r.before[1] == 4 && r.after[1] == 5) {
-            g_SetupSignBoards |= 1;
+        r.after[0] = Bits_Count((u16)g_SetupBlock.ownTimes);
+        r.after[1] = Bits_Count((u16)g_SetupBlock.ownTricks);
+        r.after[2] = Bits_Count((u16)g_SetupBlock.ownTotals);
+        if (!(g_SetupBlock.signBoards & 1) && r.before[1] == 4 && r.after[1] == 5) {
+            g_SetupBlock.signBoards |= 1;
             got = 0;
             t = BoardPanel_Run(0, (s32)bonus);
             g_SaveNeeded = 1;
         }
-        if (!(g_SetupSignBoards & 2) && r.before[2] == 4 && r.after[2] == 5) {
+        if (!(g_SetupBlock.signBoards & 2) && r.before[2] == 4 && r.after[2] == 5) {
             got = 1;
-            g_SetupSignBoards |= 2;
+            g_SetupBlock.signBoards |= 2;
             t = BoardPanel_Run(1, (s32)bonus);
             g_SaveNeeded = 1;
         }
-        if (!(g_SetupSignBoards & 4) && r.before[0] == 4 && r.after[0] == 5) {
+        if (!(g_SetupBlock.signBoards & 4) && r.before[0] == 4 && r.after[0] == 5) {
             got = 2;
-            g_SetupSignBoards |= 4;
+            g_SetupBlock.signBoards |= 4;
             t = BoardPanel_Run(2, (s32)bonus);
             g_SaveNeeded = 1;
         }
-        if (!(g_SetupRidersOpen & 0x40) && r.after[0] == 10 && r.after[1] == 10 && r.after[2] == 10) {
-            g_SetupRidersOpen |= 0x40;
+        if (!(g_SetupBlock.ridersOpen & 0x40) && r.after[0] == 10 && r.after[1] == 10 && r.after[2] == 10) {
+            g_SetupBlock.ridersOpen |= 0x40;
             g_SaveNeeded = 1;
         }
     } else {

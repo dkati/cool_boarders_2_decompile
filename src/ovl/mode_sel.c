@@ -9,7 +9,6 @@
 extern s32 g_LinkState;         /* link cable: 1 leads, 2 follows, -1 broken */
 extern u32 *g_NextPrim;        /* next free primitive */
 extern u16 g_AutoSave;         /* save to the memory card without asking */
-extern u16 g_PhraseVolume, g_EffectVolume, g_MusicVolume; /* volumes */
 extern u8 g_LinkMyTitleState, g_LinkOtherTitleState; /* link cable: this side's state, the other's */
 extern s16 g_NoPad2;         /* -1: no pad in port 2 */
 extern s16 g_OptionsOpen;         /* the options are open */
@@ -17,7 +16,6 @@ typedef struct { u8 b[26]; } ModeSaved;
 typedef struct { u8 b[10]; } ModeSaved2;
 extern ModeSaved g_SavedProgress;   /* name and progress as they are on the card */
 extern ModeSaved2 g_SavedVolumes;  /* and the volumes */
-extern ModeSaved2 g_CdVolume;
 extern u32 *g_ScreenPictures[6][72]; /* the moving pictures of the items; 5: snow on the screen */
 extern s16 g_ScreenPictureCounts[6];      /* pictures of each */
 extern u16 g_Pad1Held, g_Pad1Repeated, g_Pad1Pressed, g_Pad2Pressed;
@@ -162,7 +160,7 @@ static void *_sprite(ShGsOT *ot, void *p, s32 deep, s32 px, s32 py, s32 cx, s32 
 /* Name, progress and volumes as they are now count as saved */
 static void _set_saved(void) {
     g_SavedProgress = *(ModeSaved *)g_Setup->playerName;
-    g_SavedVolumes = g_CdVolume;
+    g_SavedVolumes = *(ModeSaved2 *)&g_SetupBlock.cdVolume;
 }
 
 static s32 _linked(void) {
@@ -1426,9 +1424,9 @@ void SoundOptions_Run(ShGsOT *ot) {
     s32 was = 0;
     s32 move;
 
-    value[0] = g_MusicVolume;
-    value[1] = g_PhraseVolume;
-    value[2] = g_EffectVolume;
+    value[0] = (u16)g_SetupBlock.musicVolume;
+    value[1] = (u16)g_SetupBlock.phraseVolume;
+    value[2] = (u16)g_SetupBlock.effectVolume;
     for (;;) {
         g_NextPrim = Options_DrawSound(ot, g_NextPrim, 6);
         g_NextPrim = SoundOptions_DrawNames(ot, g_NextPrim, sel);
@@ -1736,7 +1734,7 @@ void *SaveCard_Update(ShGsOT *ot, void *p, s16 *state) {
 
     if (*state == 2 || *state == 5) {
         if (*state == 2 && func_80045300(&g_SavedProgress, g_Setup->playerName, 26) == 0
-            && func_80045300(&g_SavedVolumes, &g_CdVolume, 4) == 0) {
+            && func_80045300(&g_SavedVolumes, &g_SetupBlock.cdVolume, 4) == 0) {
             *state = 0;
             return p;
         }
@@ -1859,7 +1857,7 @@ void *SaveCard_Update(ShGsOT *ot, void *p, s16 *state) {
     }
     if (*state == 0 || *state == -1) {
         g_SavedProgress = *(ModeSaved *)g_Setup->playerName;
-        *(u32 *)&g_SavedVolumes = *(u32 *)&g_CdVolume;
+        *(u32 *)&g_SavedVolumes = *(u32 *)&g_SetupBlock.cdVolume;
     }
     return p;
 }

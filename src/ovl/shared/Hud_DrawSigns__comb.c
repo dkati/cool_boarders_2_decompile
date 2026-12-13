@@ -6,7 +6,7 @@ extern void Hud_DrawMatchPanel();
 extern void Hud_DrawTimeLeft();
 extern void Hud_DrawRaceBar();
 extern s32 g_MatchRule;
-extern u8 *g_Riders[3];
+extern u8 *g_Riders[RIDERS];
 extern s32 g_RaceStage; /* replay kind */
 
 #ifdef NON_MATCHING

@@ -345,9 +345,33 @@ void Font_SetColorMode(s32 i, s32 on, u8 r, u8 g, u8 b);
 /* Status flags of the race (Race_ClearFlags clears them) */
 extern s32 g_RaceFlags;
 
-/* The riders (2 slots; 1-player overlays use the first). Their structure is
+/* The riders (1, 2 or 3). Their structure is
    laid out differently in BP, so files cast it to their own type. */
-extern u8 *g_Riders[3];
+extern u8 *g_Riders[RIDERS];
+
+/* Colours of each course: what the screen is cleared with, then the sky's. The two-player race
+   has a table that starts at the sky's colour. */
+typedef struct {
+#ifndef OVL_VS
+    u8 back[4];
+#endif
+    u8 r, g, b, pad;
+#ifdef OVL_VS
+    u8 pad4[4];
+#endif
+} SkyColours;
+#ifdef OVL_TM
+
+/* The 13 sets of moving parts of the course */
+typedef struct {
+    s32 parts, head, tmd;
+    s32 unkC, unk10;
+    u8 models[0x200];
+    u8 coords[0x280];
+    s32 corner[8][3]; /* first point of the first 8 triangles */
+} ParkCourse; /* 0x4F4 */
+extern ParkCourse g_ParkCourses[13];
+#endif
 
 /* libgs / libgte functions overlays call */
 extern void GsInitCoordinate2(void *super, void *base);

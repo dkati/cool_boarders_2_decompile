@@ -615,10 +615,6 @@ typedef struct {
     SaveRec6C halfPipe;    /* 0x8FC */
     SaveRec10 park[3];     /* 0x968 */
 } SaveBody;              /* 0x998 */
-extern SaveBlob1A g_SetupPlayerName;
-extern SaveRec68 g_BigAirRecords[3];
-extern SaveRec6C g_HalfPipeRecords;
-extern SaveRec10 g_ParkRecords[3];
 
 /* Collect the settings and records for the save file */
 void Save_Pack(u8 *data) {
@@ -628,19 +624,19 @@ void Save_Pack(u8 *data) {
     SaveRecC0 *src;
 
     body->size = 0x998;
-    base = (u8 *)&g_SetupPlayerName;
+    base = g_SetupBlock.playerName;
     body->progress = *(SaveBlob1A *)base;
-    body->volumes = *(SaveBlob0A *)&g_CdVolume;
-    body->pads = *(SaveBlob1A *)g_StickSettings;
+    body->volumes = *(SaveBlob0A *)&g_SetupBlock.cdVolume;
+    body->pads = *(SaveBlob1A *)g_SetupBlock.sticks;
     for (i = 0, src = (SaveRecC0 *)(base + 0x570); i < 10; i++) {
         body->courses[i] = *src++;
     }
     for (i = 0; i < 3; i++) {
-        body->bigAir[i] = g_BigAirRecords[i];
+        body->bigAir[i] = ((SaveRec68 *)g_SetupBlock.eventRec)[i];
     }
-    body->halfPipe = g_HalfPipeRecords;
+    body->halfPipe = *(SaveRec6C *)g_SetupBlock.pipeRec;
     for (i = 0; i < 3; i++) {
-        body->park[i] = g_ParkRecords[i];
+        body->park[i] = ((SaveRec10 *)g_SetupBlock.parkRec)[i];
     }
 }
 
@@ -731,19 +727,19 @@ s32 Save_Unpack(u8 *data, u8 *in) {
     if (Card_Checksum(in, 0x998) != *(u32 *)(data + 0x14)) {
         return -2;
     }
-    base = (u8 *)&g_SetupPlayerName;
+    base = g_SetupBlock.playerName;
     *(SaveBlob1A *)base = body->progress;
-    *(SaveBlob0A *)&g_CdVolume = body->volumes;
-    *(SaveBlob1A *)g_StickSettings = body->pads;
+    *(SaveBlob0A *)&g_SetupBlock.cdVolume = body->volumes;
+    *(SaveBlob1A *)g_SetupBlock.sticks = body->pads;
     for (i = 0, src = (SaveRecC0 *)(base + 0x570); i < 10; i++) {
         src[i] = body->courses[i];
     }
     for (i = 0; i < 3; i++) {
-        g_BigAirRecords[i] = body->bigAir[i];
+        ((SaveRec68 *)g_SetupBlock.eventRec)[i] = body->bigAir[i];
     }
-    g_HalfPipeRecords = body->halfPipe;
+    *(SaveRec6C *)g_SetupBlock.pipeRec = body->halfPipe;
     for (i = 0; i < 3; i++) {
-        g_ParkRecords[i] = body->park[i];
+        ((SaveRec10 *)g_SetupBlock.parkRec)[i] = body->park[i];
     }
     return 0;
 }
@@ -833,22 +829,22 @@ s32 ChampSave_Unpack(u8 *data, u8 *body) {
     if (Card_Checksum(body, 0xC4) != *(u32 *)(data + 0x18)) {
         return -2;
     }
-    base = &g_SetupStage;
+    base = &g_SetupBlock.stage;
     *base = *(s16 *)(body + 4);
-    g_SetupHardMode = *(u16 *)(body + 0x10);
-    g_SetupMirrorMode = *(u16 *)(body + 0x12);
+    g_SetupBlock.hardMode = *(u16 *)(body + 0x10);
+    g_SetupBlock.mirrorMode = *(u16 *)(body + 0x12);
     g_SetupBlock.sel[0].v[0] = *(u16 *)(body + 6);
     i = 0;
-    g_SetupBoardType = *(u16 *)(body + 8);
+    g_SetupBlock.sel[0].v[1] = *(u16 *)(body + 8);
     p = body;
-    g_SetupJacket = *(u16 *)(p + 0xA);
+    g_SetupBlock.sel[0].v[2] = *(u16 *)(p + 0xA);
     off = 0;
-    g_SetupTrousers = *(u16 *)(p + 0xC);
+    g_SetupBlock.sel[0].v[3] = *(u16 *)(p + 0xC);
     r = (u8 *)base + 0xA0;
-    g_SetupBoard = *(u16 *)(p + 0xE);
+    g_SetupBlock.sel[0].v[4] = *(u16 *)(p + 0xE);
     q = p;
     for (; i < 8; p += 0x14, r += 0xA8, off += 0xA8, i++, q += 2) {
-        *(u16 *)((u8 *)g_SetupRiders + off) = *(u16 *)(q + 0x14);
+        *(u16 *)((u8 *)g_SetupBlock.rec + off) = *(u16 *)(q + 0x14);
         j = 0;
         dst = (u16 *)r;
         src = (u16 *)(p + 0x24);
@@ -856,10 +852,10 @@ s32 ChampSave_Unpack(u8 *data, u8 *body) {
             *dst++ = *src++;
         }
     }
-    if (g_SetupHardMode != 0) {
-        g_SetupStages = 10;
+    if (g_SetupBlock.hardMode != 0) {
+        g_SetupBlock.stages = 10;
     } else {
-        g_SetupStages = 9;
+        g_SetupBlock.stages = 9;
     }
     return 0;
 }
@@ -1023,7 +1019,7 @@ s32 GhostSave_ReadInfo(s32 slot, u8 *out) {
         lseek(fd, 0x100, 0);
         if (read(fd, buf, 0x80) == 0x80 && GhostSave_Check(buf, 0) == 0) {
             result = 0;
-            *(Unk16 *)out = *(Unk16 *)(buf + *(s32 *)(buf + 0xC));
+            *(GhostInfo *)out = *(GhostInfo *)(buf + *(s32 *)(buf + 0xC));
         }
         close(fd);
     }
