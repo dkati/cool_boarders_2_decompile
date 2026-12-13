@@ -24,6 +24,10 @@ extern u8 g_ArrowPlace[];
 extern u8 *g_ArrowPlaceUsed;
 extern u32 *g_CoursePictures;
 
+#ifdef PORT
+void port_own_board_load(s32 player, s32 cx, s32 cy, s32 x, s32 y);
+#endif
+
 #ifdef NON_MATCHING
 /* Course start-up (race modes): like the hp/omt one (Course_Load2) plus
    a second course texture. Uploads both riders' boards and palettes to
@@ -41,7 +45,9 @@ s32 Course_Load(u8 *f, s16 *pl) {
     u32 *t;
     u8 *h, *l;
     s32 i, n;
+#ifndef PORT
     RECT r;
+#endif
 
     Image_LoadAt(FROM32(u16 *, *(s32 *)(f + 0x24)), 0x300, 0x1ED, 0x240, 0);
     DrawSync(0);
@@ -71,6 +77,14 @@ s32 Course_Load(u8 *f, s16 *pl) {
     }
     Heap_Free(FROM32(void *, *(s32 *)(f + 0x20)));
     *(s32 *)(f + 0x20) = 0;
+#ifdef PORT /* the boards of the board editor: port/own_boards.c */
+    if (pl[4] == 0x17 && pl[0] != 5) {
+        port_own_board_load(0, 0x300, 0x1EF, 0x200, 0);
+    }
+    if (pl[9] == 0x17 && pl[5] != 5) {
+        port_own_board_load(1, 0x300, 0x1F6, 0x200, 0x40);
+    }
+#else
     if (pl[4] == 0x17) {
         r.x = 0x300;
         r.y = 0x1EF;
@@ -83,6 +97,7 @@ s32 Course_Load(u8 *f, s16 *pl) {
         r.h = 0x40;
         LoadImage(&r, (u_long *)0x801F2000);
     }
+#endif
     Rider_MirrorPictures(alt1, alt2);
     g_RiderModel = FROM32(u8 *, *(s32 *)(f + 0x10));
     g_RiderModel2nd = FROM32(u8 *, *(s32 *)(f + 0x14));

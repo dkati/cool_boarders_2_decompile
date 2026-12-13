@@ -24,6 +24,10 @@ extern u8 *g_RacerCourseWalls;
 extern s32 *g_RacerModels;
 extern u8 *g_RacerAnimationsFile, *g_RacerArrowModel, *g_RacerArrowPlace, *g_CourseExtraModel3;
 
+#ifdef PORT
+void port_own_board_load(s32 player, s32 cx, s32 cy, s32 x, s32 y);
+#endif
+
 #ifdef NON_MATCHING
 /* Course start-up, like the HP and OMT one in Course_Load2.c, but
    rider 1's colours go to a place of their own and the boards of the other
@@ -36,7 +40,9 @@ s32 Course_Load2(u8 *f, s16 *pl) {
     u32 *t;
     u8 *h;
     s32 i, n;
+#ifndef PORT
     RECT r;
+#endif
 
     Image_LoadAt(FROM32(u16 *, *(s32 *)(f + 0x24)), 0x300, 0x1ED + pl[0] * 2, 0x200 + pl[0] * 0x20, 0);
     DrawSync(0);
@@ -57,6 +63,11 @@ s32 Course_Load2(u8 *f, s16 *pl) {
     }
     Heap_Free(FROM32(void *, *(s32 *)(f + 0x20)));
     *(s32 *)(f + 0x20) = 0;
+#ifdef PORT /* the boards of the board editor: port/own_boards.c */
+    if (pl[4] == 0x17 && pl[0] != 5) {
+        port_own_board_load(0, 0x300, 0x1FD, 0x140, 0);
+    }
+#else
     if (pl[4] == 0x17) {
         r.x = 0x300;
         r.y = 0x1FD;
@@ -69,6 +80,7 @@ s32 Course_Load2(u8 *f, s16 *pl) {
         r.h = 0x40;
         LoadImage(&r, (u_long *)0x801F2000);
     }
+#endif
     Rider_MirrorBoard(alt1, alt2);
     g_RacerModels = FROM32(s32 *, *(s32 *)(f + 0x10));
     Pack_Open((u8 *)g_RacerModels);

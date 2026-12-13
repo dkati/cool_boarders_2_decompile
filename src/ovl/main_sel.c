@@ -47,59 +47,65 @@ static void _area(RECT *r, s32 x, s32 y, s32 w, s32 h) {
     r->h = h;
 }
 
+#ifdef PORT
+/* port/own_boards.c: the boards of the board editor (editor/), files in the folder boards */
+s32 port_own_boards_find(void);
+s32 port_own_boards(void);
+s32 port_own_board_now(s32 player);
+s32 port_own_board_kind(s32 player);
+s32 port_own_board_use(s32 player, s32 n);
+void port_own_board_load(s32 player, s32 cx, s32 cy, s32 x, s32 y);
+void port_own_board_word(s32 x, s32 y);
+
+extern u16 g_Pad1Pressed, g_Pad1Repeated;
+static u32 *g_OwnBoardCourses; /* the menu's file: words 5 to 7 are the model's pictures */
+
+/* How the player's own board rides: 4 * style + TYPE; in the half pipe they are all free style */
+static s32 OwnBoard_Kind(s32 player) {
+    s32 kind = port_own_board_kind(player);
+
+    return g_Setup->mode == 7 ? kind & 3 : kind;
+}
+
+/* Show the player's own board: the model's picture of its style, then its colours and picture */
+static void OwnBoard_LoadPicture(s32 player) {
+    if (port_own_boards() != 0) {
+        Menu_LoadTim(g_OwnBoardCourses + g_OwnBoardCourses[(port_own_board_kind(player) >> 2) + 5]);
+        port_own_board_load(player, 0x300, 0x1EA, 0x340, 0x140);
+    }
+}
+
+/* The player takes own board n */
+static void OwnBoard_Use(s32 player, s32 n) {
+    port_own_board_use(player, n);
+    OwnBoard_LoadPicture(player);
+}
+
+/* And the one after it (way 1) or before it (-1), all around */
+static void OwnBoard_Turn(s32 player, s32 way) {
+    s32 n = port_own_boards();
+
+    OwnBoard_Use(player, (port_own_board_now(player) + way + n) % n);
+}
+
+/* Left -1, right 1, with more than one own board to choose from. Held down, every fifth picture */
+static s32 OwnBoard_Way(void) {
+    static s32 wait;
+    s32 keys = g_Pad1Pressed & 0xA000;
+
+    if (keys != 0) {
+        wait = 0;
+    } else if ((g_Pad1Repeated & 0xA000) && ++wait % 5 == 0) {
+        keys = g_Pad1Repeated & 0xA000;
+    }
+    return keys == 0 || port_own_boards() < 2 ? 0 : keys & 0x8000 ? -1 : 1;
+}
+#else
 /* The modes in which the player may ride the board he has made */
 static s32 _own_board_mode(void) {
     s32 mode = g_Setup->mode;
 
     return mode == 2 || mode == 5 || mode == 7 || mode == 8;
-}
-
-#ifdef PORT
-s32 port_own_boards_find(void); /* port/own_boards.c */
-s32 port_own_board_now(void);
-s32 port_own_board_first(s32 style);
-s32 port_own_board_next(s32 way);
-s32 port_own_board_use(s32 n);
-
-/* The boards of the board editor (editor/), files in the folder boards */
-static u32 *g_OwnBoardCourses; /* the menu's file: words 5 to 7 are the model's pictures */
-
-/* The own board is of this kind now; -1 none */
-static void OwnBoard_Set(s32 kind) {
-    if (kind >= 0) {
-        g_Setup->ownBoardStyle = kind >> 2;
-        g_Setup->ownBoardType = kind & 3;
-    }
-}
-
-/* The model's picture of its style, then its colours and picture */
-static void OwnBoard_LoadPicture(void) {
-    RECT area;
-
-    Menu_LoadTim(g_OwnBoardCourses + g_OwnBoardCourses[g_Setup->ownBoardStyle + 5]);
-    _area(&area, 0x300, 0x1EA, 0x100, 1);
-    LoadImage(&area, (u_long *)0x801F1E00);
-    _area(&area, 0x340, 0x140, 0x40, 0x40);
-    LoadImage(&area, (u_long *)0x801F2000);
-}
-
-/* Take board n of the folder; returns 0 if there is none */
-static s32 OwnBoard_Use(s32 n) {
-    s32 kind = n < 0 || !_own_board_mode() ? -1 : port_own_board_use(n);
-
-    if (kind < 0) {
-        return 0;
-    }
-    OwnBoard_Set(kind);
-    OwnBoard_LoadPicture();
-    return 1;
-}
-
-/* Another style is shown: take its first board, if it has any */
-static void OwnBoard_ForStyle(s32 style) {
-    if (g_Setup->ownBoardStyle != style) {
-        OwnBoard_Use(port_own_board_first(style));
-    }
 }
 #endif
 
@@ -159,13 +165,24 @@ s16 ovl_main_sel_entry(GameState *state) {
         g_Setup->signBoards = 0;
     }
 #ifdef PORT
-    OwnBoard_Set(port_own_boards_find()); /* the files may be others than last time */
-    if (g_Setup->sel[0].v[4] == 23) {
-        g_Setup->sel[0].v[1] = g_Setup->ownBoardType + g_Setup->ownBoardStyle * 4;
-    }
     g_OwnBoardCourses = courses;
+    r = port_own_boards_find(); /* the files may be others than last time */
+    for (i = 0; i < 2; i++) {
+        if (g_Setup->sel[i].v[4] == 23) {
+            if (r != 0) {
+                g_Setup->sel[i].v[1] = OwnBoard_Kind(i);
+            } else { /* none left: the first one of the game's */
+                g_Setup->sel[i].v[4] = (g_Setup->sel[i].v[1] >> 2) * 6;
+            }
+        }
+    }
+    if (r != 0) {
+        OwnBoard_LoadPicture(0);
+        port_own_board_word(0x1A0, 0xF0);
+    }
 #endif
     mode = g_Setup->mode;
+#ifndef PORT
     if ((mode == 2 || mode == 5 || mode == 7 || mode == 8) && g_Setup->ownBoardStyle != -1) {
         /* the player's own board: the model's picture, his colours and picture */
         Menu_LoadTim(courses + courses[g_Setup->ownBoardStyle + 5]);
@@ -174,6 +191,7 @@ s16 ovl_main_sel_entry(GameState *state) {
         _area(&area, 0x340, 0x140, 0x40, 0x40);
         LoadImage(&area, (u_long *)0x801F2000);
     }
+#endif
     g_LinkMyMenuState = 5;
     g_LinkOtherMenuState = 5;
     if (mode == 4 && Link_SwapByte(-1, 5) != 5) {
@@ -2596,6 +2614,7 @@ extern s16 g_MenuBoardTurn[4];      /* how far the board in the menu has turned 
 void *Menu_DrawItems(DrawTable *ot, void *p, s16 sel);
 void *BoardSelect_DrawWord(DrawTable *ot, void *p, s32 x, s32 y, s16 state);
 void *BoardSelect_DrawMenuStyle(DrawTable *ot, void *p, s16 player, s32 x, s32 y, s16 state, s16 kind);
+void *BoardSelect_DrawOwnWord(DrawTable *ot, void *p, s32 x, s32 y, s16 state);
 void *BoardSelect_DrawMenuType(DrawTable *ot, void *p, s16 player, s32 x, s32 y, s16 state, s16 type);
 void BoardModel_Draw(DrawTable *ot, s16 shade, s16 n, s16 player, s32 *pos, s16 *spin, s16 *tilt);
 
@@ -2606,6 +2625,10 @@ void BoardModel_Draw(DrawTable *ot, s16 shade, s16 n, s16 player, s32 *pos, s16 
 static s32 _no_sign(s32 k) {
     return (k & 3) == 3 && !((g_Setup->signBoards >> (k >> 2)) & 1);
 }
+
+#ifdef PORT
+static s16 g_BoardBeforeOwn[2]; /* the game's board each player had before an own one */
+#endif
 
 /* With L1 held, left and right change the board in the menu itself */
 static void _quick_board(s16 player, s32 press) {
@@ -2618,6 +2641,28 @@ static void _quick_board(s16 player, s32 press) {
     if (v[0] >= 5) {
         return; /* he has his own */
     }
+#ifdef PORT /* the own boards come after the last of the game's */
+    if (port_own_boards() != 0 && (press & 0xA000)) {
+        s32 way = press & 0x8000 ? -1 : 1;
+        s32 at = v[4] == 23 ? port_own_board_now(player) + way : -1;
+
+        if (v[4] != 23 && (way < 0 ? k == 0 : k == n - 1 || (k == n - 2 && _no_sign(n - 1)))) {
+            g_BoardBeforeOwn[player] = v[4];
+            at = way < 0 ? port_own_boards() - 1 : 0;
+        }
+        if (at >= 0 && at < port_own_boards()) {
+            Sound_PlayEffect(3, 0x7F, 0);
+            OwnBoard_Use(player, at);
+            v[4] = 23;
+            v[1] = OwnBoard_Kind(player);
+            return;
+        }
+        if (v[4] == 23) { /* past the last or the first own board: back to the game's */
+            v[4] = g_BoardBeforeOwn[player];
+            k = way < 0 ? 0 : n - 1;
+        }
+    }
+#endif
     if (press & 0x8000) {
         Sound_PlayEffect(3, 0x7F, 0);
         if (--k < 0) {
@@ -2754,8 +2799,14 @@ void BoardSelect_Run(DrawTable *ot, s16 player) {
         RaceMenu_EndFrame(ot);
     } while (!end);
 
+#ifdef PORT
+    end = port_own_board_now(player);
+#endif
     while (BoardSelect_ChooseType(ot, player) != 0) {
         if (BoardSelect_ChooseBoard(ot, player) == 1) {
+#ifdef PORT
+            end = port_own_board_now(player);
+#endif
             g_Setup->sel[0].v[1] = g_BoardKindShown[0];
             g_Setup->sel[0].v[4] = g_BoardShown[0];
             g_Setup->sel[1].v[1] = g_BoardKindShown[1];
@@ -2763,6 +2814,11 @@ void BoardSelect_Run(DrawTable *ot, s16 player) {
             break;
         }
     }
+#ifdef PORT
+    if (end != port_own_board_now(player)) { /* back: the one he had */
+        OwnBoard_Use(player, end);
+    }
+#endif
 
     state = 11;
     end = 0;
@@ -2839,11 +2895,20 @@ void BoardSelect_Load(u32 *file) {
     g_BoardFaceCounts[21] = BoardModel_MakeSignFaces(file + file[2], g_BoardFaces[21], 21);
     g_BoardFaces[22] = Heap_Alloc(0x1B80);
     g_BoardFaceCounts[22] = BoardModel_MakeSignFaces(file + file[3], g_BoardFaces[22], 22);
+#ifdef PORT /* in every mode, so not from the heap: the competition needs all of it */
+    {
+        static u32 faces[0x2300 / 4];
+
+        g_BoardFaces[23] = faces;
+        g_BoardFaceCounts[23] = BoardModel_MakeOwnFaces(file + file[4], faces);
+    }
+#else
     i = g_Setup->mode;
     if ((i == 2 || i == 5 || i == 7 || i == 8) && g_Setup->ownBoardStyle != -1) {
         g_BoardFaces[23] = Heap_Alloc(0x2300);
         g_BoardFaceCounts[23] = BoardModel_MakeOwnFaces(file + file[4], g_BoardFaces[23]);
     }
+#endif
 }
 #else
 INCLUDE_ASM(OVL_ASM_DIR, BoardSelect_Load);
@@ -2883,12 +2948,19 @@ static void *_type_list(DrawTable *ot, void *p, s16 player, s32 x, s16 *value, s
     s32 pos[3];
     s32 i, n;
 
+#ifndef PORT
     if (_own_board_mode() && g_Setup->ownBoardStyle == style) {
         p = BoardSelect_DrawOwnWord(ot, p, 0x80, 0x5C, own ? 10 : 11);
     }
+#endif
     for (i = 0; i < 4 && !_no_sign(style * 4 + i); i++) {
         p = BoardSelect_DrawType(ot, p, 0x80, i * 0x16 + 0x72, i == (k & 3) && !own ? 10 : 11, i);
     }
+#ifdef PORT /* CUSTOM, under the last TYPE */
+    if (port_own_boards() != 0) {
+        p = BoardSelect_DrawOwnWord(ot, p, 0x80, i * 0x16 + 0x72, own ? 10 : 11);
+    }
+#endif
     p = BoardSelect_DrawStyle(ot, p, x, 0x40, 10, style);
     p = _board_gauges(ot, p, value);
     for (i = 0; i < 6; i++) {
@@ -2932,9 +3004,13 @@ s16 BoardSelect_ChooseType(DrawTable *ot, s16 player) {
     s32 end, chosen, moved, press, k;
     void *p;
 #ifdef PORT
-    s32 before = port_own_board_now();
+    s32 typeKind = *kind, typeBoard = *board; /* the board of the TYPEs when CUSTOM is chosen */
 
-    OwnBoard_ForStyle(*kind >> 2);
+    OwnBoard_LoadPicture(player);
+    if (typeBoard == 23) {
+        typeKind &= ~3;
+        typeBoard = (typeKind >> 2) * 6;
+    }
 #endif
 
     for (end = 0;;) {
@@ -2957,7 +3033,11 @@ s16 BoardSelect_ChooseType(DrawTable *ot, s16 player) {
         RaceMenu_CycleColours();
         p = RaceMenu_Draw(ot, g_NextPrim, 12);
         p = BoardSelect_DrawWord(ot, p, 0x10, 0x18, 10);
+#ifdef PORT
+        if (*board == 23 ? port_own_boards() > 1 : way == 0 && g_Setup->mode != 7) {
+#else
         if (way == 0 && g_Setup->mode != 7) {
+#endif
             p = RaceMenu_DrawArrow(ot, p, 0x50, 0x44, 0);
             p = RaceMenu_DrawArrow(ot, p, 0xE0, 0x44, 1);
         }
@@ -2975,13 +3055,12 @@ s16 BoardSelect_ChooseType(DrawTable *ot, s16 player) {
                 if (_no_sign(k)) {
                     k--;
                 }
-#ifdef PORT
-                OwnBoard_ForStyle(k >> 2);
-#endif
+#ifndef PORT
                 if (*board == 23 && g_Setup->ownBoardStyle != k >> 2) {
                     k &= ~3;
                     *board = (k >> 2) * 6;
                 }
+#endif
                 *kind = k;
                 x = x > 0 ? -0x88 : 0x158;
                 value[0] = value[1] = value[2] = 0;
@@ -2999,7 +3078,9 @@ s16 BoardSelect_ChooseType(DrawTable *ot, s16 player) {
         if (press & 0x40) {
             Sound_PlayEffect(4, 0x7F, 0);
             if (*board == 23) {
+#ifndef PORT
                 *kind = g_Setup->ownBoardType + g_Setup->ownBoardStyle * 4;
+#endif
             } else if ((k & 3) == 3) {
                 *board = (k >> 2) + 18;
             } else {
@@ -3011,15 +3092,28 @@ s16 BoardSelect_ChooseType(DrawTable *ot, s16 player) {
         if (press & 0x30) {
             Sound_PlayEffect(5, 0x7F, 0);
             chosen = 0;
-#ifdef PORT
-            OwnBoard_Use(before);
-#endif
             break;
         }
         moved = 0;
-#ifdef PORT /* there may be several own boards of a style, above each other */
-        if (*board == 23 && (press & 0x5000) && (OwnBoard_Use(port_own_board_next(press & 0x1000 ? 1 : -1)) || (press & 0x1000))) {
-            *kind = g_Setup->ownBoardType + g_Setup->ownBoardStyle * 4;
+#ifdef PORT
+        if (*board == 23) { /* CUSTOM: left and right go through all the own boards */
+            s32 turn = OwnBoard_Way();
+
+            if (turn != 0) {
+                OwnBoard_Turn(player, turn);
+                *kind = OwnBoard_Kind(player);
+                moved = 1;
+            } else if (press & 0x1000) { /* up to the last TYPE */
+                k = typeKind | 3;
+                *kind = _no_sign(k) ? k - 1 : k;
+                *board = typeBoard;
+                moved = 1;
+            }
+        } else if ((press & 0x4000) && port_own_boards() != 0 && ((k & 3) == 3 || _no_sign(k + 1))) {
+            typeKind = k;
+            typeBoard = *board;
+            *kind = OwnBoard_Kind(player);
+            *board = 23;
             moved = 1;
         } else
 #endif
@@ -3027,20 +3121,26 @@ s16 BoardSelect_ChooseType(DrawTable *ot, s16 player) {
             Sound_PlayEffect(2, 0x7F, 0);
             way = press & 0x2000 ? -1 : 1;
         } else if (press & 0x4000) {
+#ifndef PORT
             if (*board == 23) { /* from the own board to the first TYPE */
                 *kind = g_Setup->ownBoardStyle * 4;
                 *board = g_Setup->ownBoardStyle * 6;
                 moved = 1;
-            } else if ((k & 3) != 3 && !_no_sign(k + 1)) {
+            } else
+#endif
+            if ((k & 3) != 3 && !_no_sign(k + 1)) {
                 *kind = k + 1;
                 moved = 1;
             }
         } else if (press & 0x1000) {
+#ifndef PORT
             if (k >> 2 == g_Setup->ownBoardStyle && (k & 3) == 0 && _own_board_mode()) {
                 *kind = g_Setup->ownBoardType + g_Setup->ownBoardStyle * 4;
                 *board = 23;
                 moved = 1;
-            } else if ((k & 3) != 0) {
+            } else
+#endif
+            if ((k & 3) != 0) {
                 *kind = k - 1;
                 moved = 1;
             }
@@ -3172,7 +3272,11 @@ s16 BoardSelect_ChooseBoard(DrawTable *ot, s16 player) {
         p = RaceMenu_Draw(ot, p, 12);
         p = BoardSelect_DrawWord(ot, p, 0x10, 0x18, 10);
         p = BoardSelect_DrawDesignWord(ot, p);
+#ifdef PORT
+        if (*board == 23 ? port_own_boards() > 1 : way == 0 && *board < 18) {
+#else
         if (way == 0 && *board < 18) {
+#endif
             p = RaceMenu_DrawArrow(ot, p, 0x78, 0x8C, 0);
             p = RaceMenu_DrawArrow(ot, p, 0xB8, 0x8C, 1);
         }
@@ -3219,6 +3323,17 @@ s16 BoardSelect_ChooseBoard(DrawTable *ot, s16 player) {
             chosen = 0;
             break;
         }
+#ifdef PORT
+        if (*board == 23) {
+            s32 turn = OwnBoard_Way();
+
+            if (turn != 0) {
+                Sound_PlayEffect(3, 0x7F, 0);
+                OwnBoard_Turn(player, turn);
+                *kind = OwnBoard_Kind(player);
+            }
+        }
+#endif
         if (*board < 18 && (g_Pad1Pressed & 0xA000)) {
             Sound_PlayEffect(3, 0x7F, 0);
             way = g_Pad1Pressed & 0x8000 ? 2 : 1;
@@ -3382,6 +3497,13 @@ void *BoardSelect_DrawMenuStyle(DrawTable *ot, void *p, s16 player, s32 x, s32 y
     if (g_Setup->sel[player].v[0] >= 5) {
         kind = 3;
     }
+#ifdef PORT /* CUSTOM, as wide as the TYPEs here */
+    else if (g_Setup->sel[player].v[4] == 23) {
+        q = _menu_pic(&g_BoardPicture, p, 0, 0x180, 0, 0x340, 0x1D2, state == 3 || state == 10 ? 0x7F : 0x4C);
+        MENU_PIC(q, 0x80, 0xF0, 0xBF, 0xFF, x - 0xA0, y - 0x78, x - 0x80, y - 0x68);
+        return _menu_add(ot, q, 0x1FFA);
+    }
+#endif
     u = uv[kind][0];
     v = uv[kind][1];
     q = _menu_pic(&g_BoardPicture, p, 0, 0x140, 0, 0x370, 0x1CF, state == 3 || state == 10 ? 0x7F : 0x4C);

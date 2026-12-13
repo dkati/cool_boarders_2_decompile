@@ -86,8 +86,9 @@ the game's options.
   the window works too) and move it into place. "Start from a design..." has the 32 pictures of the PS1's editor.
 - The board turns in the corner as it will look. The style gives it its outline and, with the type, how it rides.
 - "Save for the game" puts it in the folder `boards`. The game may be running; go back to the menu and into the mode again.
-- In the game: free style, big air, half pipe or board park (as on the PS1), choose the board, and press up from TYPE-1.
-  Pressing up again goes to your next board of that style.
+- In the game, in every race mode and for both players: choose the board, go down to CUSTOM (under TYPE-3), and left and
+  right go through all your boards. In the race menu itself, L1 with left and right also reaches them, after the last of
+  the game's boards. In the half pipe they all ride as free style boards.
 - Boards that you made on a PS1 or in an emulator can be opened from the memory card file (`.mcd`, `.mcr`).
 
 ### Custom settings (`cb2.ini`)

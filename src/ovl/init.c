@@ -154,12 +154,8 @@ void Setup_SetDefaults(void) {
     g_SetupBlock.showTrickDebug = 0;
     g_SetupBlock.ownBoardStyle = -1;
     g_SetupBlock.ownBoardType = -1;
-#ifdef PORT /* the boards of the board editor (editor/) */
-    k = port_own_boards_find();
-    if (k >= 0) {
-        g_SetupBlock.ownBoardStyle = k >> 2;
-        g_SetupBlock.ownBoardType = k & 3;
-    }
+#ifdef PORT /* instead, the boards of the board editor (editor/) */
+    port_own_boards_find();
 #endif
     g_SetupBlock.stage = 0;
     g_SetupBlock.run = 0;

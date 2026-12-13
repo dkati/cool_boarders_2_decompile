@@ -139,8 +139,14 @@ The editor (`build/editor/boardeditor.exe`):
 
 The boards in the game:
 
-- [ ] In free style, big air, half pipe and board park: up from TYPE-1 shows the own board, up again the next one of the
-  style, down goes back; left and right to another style shows the boards of that style
+- [ ] In every mode (competition too): CUSTOM is under the last TYPE, also when the board with a sign is won and has its
+  own line; the word looks right there and, small, in the race menu
+- [ ] On CUSTOM left and right change the board (style, gauges and picture with it), also held down, also after cross in the
+  second step; up goes back to the TYPE and style from before
+- [ ] L1 with left and right in the race menu: after the last of the game's boards come the own ones, then the first again
+- [ ] Two players: each has their own board in the menu and in the race, also both the same one
+- [ ] Half pipe: every own board can be chosen and rides as free style
+- [ ] Competition: the own board is still there in the next stage, and in a loaded competition
 - [ ] The menu shows the right picture, the top and the bottom as in the editor, writing not mirrored
 - [ ] The same board is seen in the race, with the rider standing on its top, also for a rider with the other foot in front
 - [ ] Leaving the choice with circle keeps the board that was chosen before

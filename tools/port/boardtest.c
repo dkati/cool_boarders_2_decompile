@@ -10,8 +10,26 @@
 #include <string.h>
 #include "../../editor/editor.h"
 
-int port_own_boards_find(void), port_own_board_now(void), port_own_board_first(int style), port_own_board_next(int way);
-int port_own_board_use(int n);
+int port_own_boards_find(void), port_own_boards(void), port_own_board_now(int player), port_own_board_kind(int player);
+int port_own_board_use(int player, int n);
+void port_own_board_load(int player, int cx, int cy, int x, int y), port_own_board_word(int x, int y);
+
+/* in place of gpu.c: the video memory */
+static uint16_t vram[512][1024];
+void gpu_load(int x, int y, int w, int h, const uint16_t *p);
+void gpu_load(int x, int y, int w, int h, const uint16_t *p)
+{
+    for (int i = 0; i < h; i++)
+        memcpy(&vram[y + i][x], p + i * w, (size_t)w * 2);
+}
+
+static int shown(const Board *b, int cx, int cy, int x, int y)
+{
+    int same = !memcmp(&vram[cy][cx], b->colours, 512);
+    for (int i = 0; i < BOARD_H; i++)
+        same &= !memcmp(&vram[y + i][x], b->points + i * BOARD_W, BOARD_W);
+    return same;
+}
 
 static int wrong;
 #define CHECK(what) do { if (!(what)) { wrong++; printf("wrong: %s (line %d)\n", #what, __LINE__); } } while (0)
@@ -170,24 +188,34 @@ int main(void)
     CreateDirectoryW(L"boards", NULL);
     static const struct { const wchar_t *name; int style, type; } made[] = {
         {L"boards\\b.board", 0, 1}, {L"boards\\a.board", 2, 0}, {L"boards\\c.board", 0, 2}, {L"boards\\d.board", 1, 0}};
-    CHECK(VirtualAlloc((void *)(uintptr_t)0x801F0000u, 0x10000, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE) != NULL);
+    CHECK(port_own_boards_find() == 0 && port_own_board_now(0) == -1 && port_own_board_now(1) == -1);
+    port_own_board_load(0, 0x300, 0x1EF, 0x200, 0);
+    CHECK(vram[0x1EF][0x301] == 0);
     for (int i = 0; i < 4; i++) {
         b.style = made[i].style;
         b.type = made[i].type;
+        b.points[16 * 128 + 64] = (uint8_t)i;
         CHECK(board_write(&b, made[i].name));
     }
     if ((f = fopen("boards/bad.board", "wb"))) {
         fputs("no board", f);
         fclose(f);
     }
-    CHECK(port_own_boards_find() == 8 && port_own_board_now() == 0); /* a */
-    CHECK(port_own_board_first(0) == 1 && port_own_board_first(1) == 3 && port_own_board_next(1) == -1);
-    CHECK(port_own_board_use(1) == 1 && port_own_board_next(1) == 2 && port_own_board_next(-1) == -1);
-    CHECK(port_own_board_use(2) == 2 && port_own_board_next(1) == -1 && port_own_board_next(-1) == 1);
-    CHECK(port_own_boards_find() == 2 && port_own_board_now() == 2); /* it stays */
-    CHECK(!memcmp((void *)(uintptr_t)0x801F1E00u, b.colours, 512) && !memcmp((void *)(uintptr_t)0x801F2000u, b.points, BOARD_POINTS));
+    /* sorted: a (alpine), b and c (free style), d (all-around) */
+    CHECK(port_own_boards_find() == 4 && port_own_boards() == 4);
+    CHECK(port_own_board_now(0) == 0 && port_own_board_now(1) == 0 && port_own_board_kind(1) == 8);
+    CHECK(port_own_board_use(0, 2) && port_own_board_kind(0) == 2 && port_own_board_kind(1) == 8);
+    CHECK(port_own_board_use(1, 3) && port_own_board_kind(1) == 4 && port_own_board_now(0) == 2);
+    CHECK(!port_own_board_use(0, 4) && !port_own_board_use(0, -1) && port_own_board_now(0) == 2);
+    port_own_board_load(0, 0x300, 0x1EF, 0x200, 0); /* as a race of two does */
+    port_own_board_load(1, 0x300, 0x1F6, 0x200, 0x40);
+    CHECK(shown(&b, 0x300, 0x1F6, 0x200, 0x40) && !shown(&b, 0x300, 0x1EF, 0x200, 0));
+    CHECK(board_read(&c, L"boards\\c.board") && shown(&c, 0x300, 0x1EF, 0x200, 0));
+    CHECK(port_own_boards_find() == 4 && port_own_board_now(0) == 2 && port_own_board_now(1) == 3); /* they stay */
     DeleteFileW(L"boards\\c.board");
-    CHECK(port_own_boards_find() == 8);
+    CHECK(port_own_boards_find() == 3 && port_own_board_now(0) == 0 && port_own_board_now(1) == 2);
+    port_own_board_word(0x1A0, 0xF0);
+    CHECK(vram[0xF0][0x1A0] == 0xFFFF && vram[0xF8][0x1A0] == 0x8EFF);
 
     /* the window: draw on it, undo, put a picture on it */
     HWND w = editor_open(NULL), canvas = GetDlgItem(w, 140);

@@ -1,82 +1,114 @@
-/* The player's own boards, made with the board editor (editor/): the files boards/NAME.board. The one
- * in use is in the PS1's memory where its board editor left it: the game's menu and races
- * (src/ovl/main_sel.c, Course_Load) take the picture from there. */
+/* The player's own boards, made with the board editor (editor/): the files boards/NAME.board. Each
+ * player has one of them in use. The game's menu (src/ovl/main_sel.c) goes through them under CUSTOM,
+ * and the races (Course_Load and the like) ask for their pictures. */
 #include "runtime.h"
 #include "board_file.h"
 #include <windows.h>
 #include <stdio.h>
 #include <stdlib.h>
 
+void gpu_load(int x, int y, int w, int h, const u16 *p); /* gpu.c */
+
 enum { MAX_BOARDS = 200 };
-#define COLOURS_AT 0x801F1E00u
-#define POINTS_AT 0x801F2000u
-static struct { wchar_t name[MAX_PATH]; int style; } boards[MAX_BOARDS];
-static int count, now = -1;
-static wchar_t now_name[MAX_PATH];
+static wchar_t boards[MAX_BOARDS][MAX_PATH]; /* names of files, sorted */
+static int count;
+static struct { /* what a player uses */
+    int n;      /* -1 none */
+    wchar_t name[MAX_PATH];
+    Board board;
+} use[2] = {{.n = -1}, {.n = -1}};
 
 static int in_order(const void *a, const void *b) { return _wcsicmp(a, b); }
 
 static int load(int n, Board *b)
 {
     wchar_t path[MAX_PATH + 16];
-    _snwprintf(path, MAX_PATH + 16, BOARD_FOLDER L"\\%ls", boards[n].name);
+    _snwprintf(path, MAX_PATH + 16, BOARD_FOLDER L"\\%ls", boards[n]);
     path[MAX_PATH + 15] = 0;
     return board_read(b, path);
 }
 
-/* Use board n. Returns 4 * style + type, or -1 if its file is not there any more */
-s32 port_own_board_use(s32 n)
+/* The player takes board n. Returns 1, or 0 if its file is not there any more */
+s32 port_own_board_use(s32 player, s32 n)
 {
-    Board b;
-    if (n < 0 || n >= count || !load(n, &b))
-        return -1;
-    memcpy((void *)(uptr)COLOURS_AT, b.colours, sizeof b.colours);
-    memcpy((void *)(uptr)POINTS_AT, b.points, sizeof b.points);
-    now = n;
-    wcscpy(now_name, boards[n].name);
-    return b.style * 4 + b.type;
+    if (n < 0 || n >= count || !load(n, &use[player].board))
+        return 0;
+    use[player].n = n;
+    wcscpy(use[player].name, boards[n]);
+    return 1;
 }
 
-/* Look for the files; the board in use stays the same one if it is still there. Returns its kind, or
-   -1 if there are no boards */
+/* Look for the files. The boards in use stay the same ones if they are still there. Returns how many
+   there are */
 s32 port_own_boards_find(void)
 {
     WIN32_FIND_DATAW d;
     Board b;
     HANDLE h = FindFirstFileW(BOARD_FOLDER L"\\*" BOARD_EXT, &d);
     count = 0;
-    now = -1;
-    if (h == INVALID_HANDLE_VALUE)
-        return -1;
-    do {
-        wcscpy(boards[count].name, d.cFileName);
-        if (load(count, &b))
-            boards[count++].style = b.style;
-    } while (count < MAX_BOARDS && FindNextFileW(h, &d));
-    FindClose(h);
+    if (h != INVALID_HANDLE_VALUE) {
+        do {
+            wcscpy(boards[count], d.cFileName);
+            count += load(count, &b);
+        } while (count < MAX_BOARDS && FindNextFileW(h, &d));
+        FindClose(h);
+    }
     qsort(boards, (size_t)count, sizeof boards[0], in_order);
-    for (int i = 0; i < count; i++)
-        if (!_wcsicmp(boards[i].name, now_name))
-            return port_own_board_use(i);
-    return port_own_board_use(0);
+    for (int p = 0; p < 2; p++) {
+        int i = 0;
+        use[p].n = -1;
+        while (i < count && _wcsicmp(boards[i], use[p].name))
+            i++;
+        port_own_board_use(p, i < count ? i : 0);
+    }
+    return count;
 }
 
-s32 port_own_board_now(void) { return now; }
+s32 port_own_boards(void) { return count; }
 
-/* The first board of a style, or -1 */
-s32 port_own_board_first(s32 style)
+/* The number of the player's board, -1 if there are none */
+s32 port_own_board_now(s32 player) { return use[player].n; }
+
+/* Its kind: 4 * style + type */
+s32 port_own_board_kind(s32 player)
 {
-    for (int i = 0; i < count; i++)
-        if (boards[i].style == style)
-            return i;
-    return -1;
+    return use[player].n < 0 ? 0 : use[player].board.style * 4 + use[player].board.type;
 }
 
-/* The next one of the same style (way 1 or -1), or -1 */
-s32 port_own_board_next(s32 way)
+/* Its colours and its picture to these places in the video memory */
+void port_own_board_load(s32 player, s32 cx, s32 cy, s32 x, s32 y)
 {
-    for (int i = now + way; now >= 0 && i >= 0 && i < count; i += way)
-        if (boards[i].style == boards[now].style)
-            return i;
-    return -1;
+    if (use[player].n < 0)
+        return;
+    gpu_load(cx, cy, 256, 1, use[player].board.colours);
+    gpu_load(x, y, BOARD_W / 2, BOARD_H, (const u16 *)(const void *)use[player].board.points);
+}
+
+/* The word CUSTOM in the place of the PS1's ORIGINAL, in its colours: 64 x 16 points of 4 bits */
+void port_own_board_word(s32 x, s32 y)
+{
+    static const char word[16][65] = {
+        "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF",
+        "FFFFFEE99449EE999EFEEEEEEE9744EFFFFFFEEEEEEEE7449EFEEEEFFEEEEEFF",
+        "FFFFFE700000E9700EFE700E7000004EE9994400004700000EE740EFE9700EFF",
+        "FFFFE700000009400EF9400970000004000000000000000004E7004EE7000EFF",
+        "FFFE9700777004400EF740070007740000000004774007740097000E74000EFF",
+        "FFFE7004E97747004EE70047004E77477777004997004E970044000970000EFF",
+        "FFF9400EEE97E7004EE700474000499E9EE7009E9700EEE70070000000000EFF",
+        "FFE7400EFFFFE7009FE70097700000EFFF9700EF7400EF970070000000000EFF",
+        "FFE8224EFE999822EF9822EE8884224EFF8422EF8422EE842282282224424EFF",
+        "FFE8226EE8622622EE8622826988622EFE8226EF8622E9822662282228226FFF",
+        "FFE8333983336633E86333633998333EFE8336EF9833983338333886E8336FFF",
+        "FFE883333336883366333683333333EEFE8339FF9833333398336E8EE8336FFF",
+        "FFFE8633336EE8633333368833333EEEF9833EFFE8333339E8339FFFE8339FFF",
+        "FFFE988888EEE883336339E88888EEEFF9633EFFE88888EEE833EFFFE8339FFF",
+        "FFFFE99EEEEFFE8888889EE9999EEEFFF9869EFFFEEE9EEEE889EFFFE889EFFF",
+        "FFFFFFFFFFFFFEEEEE99EEFFFFFFFFFFFE89EEFFFFFFFFFFE99EEFFFE99EEFFF",
+    };
+    u16 p[16 * 16] = {0};
+    for (int i = 0; i < 16 * 64; i++) {
+        char c = word[i / 64][i % 64];
+        p[i / 4] |= (u16)((c <= '9' ? c - '0' : c - 'A' + 10) << i % 4 * 4);
+    }
+    gpu_load(x, y, 16, 16, p);
 }
