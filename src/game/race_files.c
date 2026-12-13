@@ -178,6 +178,17 @@ typedef struct {
 } RaceFiles2;
 extern FileIds5 g_RiderModelFiles2;
 
+#ifdef PORT
+/* The clothes of one of the first four riders. Jackets 3 to 5 are the extra suits of riders 2 and 3,
+   which the PS1 has in place of the others after a code */
+static s32 Clothes_File(s32 rider, s32 jacket, s32 trousers) {
+    if (jacket >= 3) {
+        return rider == 2 || rider == 3 ? 0xDE + (rider - 2) * 3 + jacket - 3 : 0xB4 + rider * 9;
+    }
+    return 0xB4 + rider * 9 + jacket * 3 + trousers;
+}
+#endif
+
 /* Queue the files for a two-player race: course, both characters and boards,
    and each player's character voice/extra file */
 void RaceFiles_LoadTwo(RaceFiles2 *rf, RaceSetup2 *setup) {
@@ -191,7 +202,9 @@ void RaceFiles_LoadTwo(RaceFiles2 *rf, RaceSetup2 *setup) {
     s32 r;
     s32 f;
     s32 who;
+#ifndef PORT
     s32 c;
+#endif
     s32 courseFile;
     s32 course3File;
     s32 courseMusic;
@@ -209,6 +222,10 @@ void RaceFiles_LoadTwo(RaceFiles2 *rf, RaceSetup2 *setup) {
     ids5 = g_RiderModelFiles2;
     set1 = ch1 * 9 + 0xB4 + (b1 * 3 + c1);
     set2 = ch2 * 9 + 0xB4 + (b2 * 3 + c2);
+#ifdef PORT
+    set1 = Clothes_File(ch1, b1, c1);
+    set2 = Clothes_File(ch2, b2, c2);
+#endif
     courseFile = course + 0xEF;
     course3File = course + 0x11B;
     courseMusic = course + 0x101;
@@ -248,6 +265,7 @@ void RaceFiles_LoadTwo(RaceFiles2 *rf, RaceSetup2 *setup) {
         break;
     default:
         f = set1;
+#ifndef PORT
         if (rf->f2C < 2 && g_SetupBlock.extraClothes != 0) {
             c = who != 0 ? ch2 : ch1;
             switch (c) {
@@ -259,6 +277,7 @@ void RaceFiles_LoadTwo(RaceFiles2 *rf, RaceSetup2 *setup) {
                 break;
             }
         }
+#endif
         break;
     }
     File_Read(f, NULL, &rf->f24, 1);
@@ -276,6 +295,7 @@ void RaceFiles_LoadTwo(RaceFiles2 *rf, RaceSetup2 *setup) {
         break;
     default:
         f = set2;
+#ifndef PORT
         if (rf->f2C < 2 && g_SetupBlock.extraClothes != 0) {
             c = who != 0 ? ch2 : ch1;
             switch (c) {
@@ -287,6 +307,7 @@ void RaceFiles_LoadTwo(RaceFiles2 *rf, RaceSetup2 *setup) {
                 break;
             }
         }
+#endif
         break;
     }
     File_Read(f, NULL, &rf->f28, 1);
@@ -326,6 +347,9 @@ void RaceFiles_Load(GameState *state, RaceSetup *setup, s32 course) {
     courseFile = course + 0xEF;
     id = course + 0x101;
     extra = u4 * 3 + u6 + 0xB4 + rider * 9;
+#ifdef PORT
+    extra = Clothes_File(rider, u4, u6);
+#endif
     variant = g_GoofyRiders[rider] * 4 + (rand() % 4 + 0xE5);
     File_Read(id, 0, NULL, 0x104);
     base = 0xED;
@@ -377,6 +401,7 @@ void RaceFiles_Load(GameState *state, RaceSetup *setup, s32 course) {
             break;
         default:
             last = extra;
+#ifndef PORT
             if (g_SetupBlock.extraClothes != 0) {
                 switch (rider) {
                     case 2:
@@ -387,6 +412,7 @@ void RaceFiles_Load(GameState *state, RaceSetup *setup, s32 course) {
                         break;
                 }
             }
+#endif
             break;
     }
     File_Read(last, 0, &state->files[5], 1);

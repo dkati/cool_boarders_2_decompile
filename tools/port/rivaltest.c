@@ -93,8 +93,28 @@ static void check_menu(const u8 *m)
     CHECK(total > 200);
 }
 
+#include "../../port/suits.c"
+void pc_GsMapModelingData(u32 tmd) { CHECK(word(rt_ptr(tmd - 4, 12)) == 0x41 && word(rt_ptr(tmd + 4, 4)) == TMD_PARTS); }
+
+static void check_suits(void) /* the same pictures in the same places as the ordinary clothes */
+{
+    for (int who = 0; who < 7; who++)
+        for (int n = 0; n < 3; n++) {
+            u32 *upper = NULL, *lower = NULL;
+            u8 *shape = NULL;
+            CHECK(port_suit(who, n, &upper, &lower, &shape) == (who == 2 || who == 3));
+            if (!shape)
+                continue;
+            const u16 *u = (const u16 *)upper, *l = (const u16 *)lower; /* TIMs of 8 bits with 256 colours */
+            CHECK(upper[0] == 0x10 && upper[1] == 9 && u[6] == 0x300 && u[7] == 0x1C0 + 16 * 2 + 2 * (who - 2));
+            CHECK(lower[0] == 0x10 && lower[1] == 9);
+            CHECK(u[4 + 262 + 2] == 0x200 + 64 * who && u[4 + 262 + 3] == 0 && l[4 + 262 + 3] == 0x90);
+        }
+}
+
 int main(void)
 {
+    check_suits();
     static const struct { const char *path; int player, boards; } models[] = {
         {"\\DATA\\CHR\\FR\\1P\\FRM1.PMD;1", 0, 40},  {"\\DATA\\CHR\\FR\\2P\\FRM1.PMD;1", 1, 40},
         {"\\DATA\\CHR\\FR\\1P\\FRM2.PMD;1", 0, 48},  {"\\DATA\\CHR\\VS\\2P\\VSM2.PMD;1", 1, 48},

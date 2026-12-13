@@ -120,8 +120,12 @@ The reading of music files and the window were tried on their own, never in the 
 - [ ] Without "Play this list in races" the music is the game's, as before, also when it is switched off during a race
 - [ ] In the menus (with that tick): the list plays there; trying a race's music in the menu plays that music
 - [ ] Moving the game's window for longer than 5 seconds does not end the game (it did before)
-- [ ] Cindy and Irin have three extra suits each without the code, in the menu and in the race, for both players; in
-  competition the normal clothes. Kelly looks as usual in the menu. With `extra_clothes=false` the normal clothes are back
+- [ ] Cindy and Irin, clothes window: left and right go through three jackets and then three suits, and back to the first
+  jacket. A suit has no trousers to choose; the body in 3D changes with it, without wrong spots
+- [ ] The race shows what was chosen, jacket and trousers or suit, also for player 2; after the race it is still chosen
+- [ ] From a suit to another rider, also with L1, and to Kelly: no wrong clothes. Circle brings the clothes from before back
+- [ ] Two players with the same rider cannot have the same suit. In competition there are no suits
+- [ ] `extra_clothes=false`: no suits until the code is entered
 
 ## Board editor (2026-12-13)
 

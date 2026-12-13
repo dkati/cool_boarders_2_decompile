@@ -60,9 +60,11 @@ s32 State_GoRaceMenu(GameState *state, s16 arg1) {
     }
     File_Read(0x5D, 0, NULL, 0x104);
     id = 0x5E;
+#ifndef PORT /* the menu has both, see port/suits.c */
     if (g_SetupBlock.extraClothes != 0 && *mode != 0) {
         id = 0x5F;
     }
+#endif
     File_Read(id, 0, &state->file, 1);
     switch (g_SetupBlock.mode) {
         case 0:
