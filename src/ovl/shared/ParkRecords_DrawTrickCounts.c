@@ -11,7 +11,7 @@ extern S80088E38_C sd_tm_80093764;
 extern char sd_tm_80093768[];
 extern char sd_tm_8009376C[];
 extern void *Draw_Text();
-extern void *func_800130F0();
+extern void *Number_DrawRight();
 
 #ifdef NON_MATCHING
 /* Two small numbers below each other, each with its mark in front */
@@ -21,9 +21,9 @@ void *ParkRecords_DrawTrickCounts(u_long *ot, void *p, s32 x, s32 y, s32 a, s32 
     S80088E38_C rgb = sd_tm_80093764;
 
     p = Draw_Text(ot, p, &font, SMALL_CLUT, x, y + 2, sd_tm_80093768, &rgb, 0);
-    p = func_800130F0(ot, p, &digits, SMALL_CLUT, x + 8, y + 2, a, 4, 0);
+    p = Number_DrawRight(ot, p, &digits, SMALL_CLUT, x + 8, y + 2, a, 4, 0);
     p = Draw_Text(ot, p, &font, SMALL_CLUT, x, y + 0xC, sd_tm_8009376C, &rgb, 0);
-    return func_800130F0(ot, p, &digits, SMALL_CLUT, x + 8, y + 0xC, b, 4, 0);
+    return Number_DrawRight(ot, p, &digits, SMALL_CLUT, x + 8, y + 0xC, b, 4, 0);
 }
 #else
 INCLUDE_ASM(OVL_ASM_DIR, ParkRecords_DrawTrickCounts);

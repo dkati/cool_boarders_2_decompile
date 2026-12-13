@@ -30,7 +30,7 @@ extern u32 RacePads_Read(void);
 extern s32 RacePads_Swap(u32 pad);
 extern void *Draw_Sprite();
 extern void *Draw_TexturePage();
-extern void *func_8001DE20();
+extern void *MenuBackground_Draw();
 extern void *Draw_TurnedCell(u32 *ot, POLY_FT4 *p, s32 x, s32 y, TexCell *t, s32 scale, s32 ang);
 extern void *Records_DrawArrows(u32 *ot, void *p, s32 x, s32 y, s32 w);
 
@@ -214,7 +214,7 @@ s32 RetiredMenu_Run(RT_ARGS) {
         }
         state = next;
         frame++;
-        d->cur = func_8001DE20(d->ot + 1, d->cur, 0, 0, 0, dy);
+        d->cur = MenuBackground_Draw(d->ot + 1, d->cur, 0, 0, 0, dy);
         DrawSync(0);
         VSync(0);
         PutDispEnv(&d->disp);

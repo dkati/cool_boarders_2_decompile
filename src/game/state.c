@@ -128,10 +128,10 @@ s32 State_GoRace(GameState *state, s32 arg1) {
 
     if (g_SetupMode == 6) {
         g_SetupBlock.sel[0].v[0] = 0;
-        D_800570CA = 0;
-        D_800570CC = 0;
-        D_800570CE = 0;
-        D_800570D0 = 0;
+        g_SetupBoardType = 0;
+        g_SetupJacket = 0;
+        g_SetupTrousers = 0;
+        g_SetupBoard = 0;
     }
     for (i = 15; i >= 0; i--) {
         ((s32 *)state)[i] = 0;
@@ -147,7 +147,7 @@ extern s16 D_80047D20[][10];
 extern void RaceFiles_LoadChamp();
 extern void RaceFiles_LoadTwo();
 extern void RaceFiles_Load();
-extern s32 func_8001D8B4();
+extern s32 GhostRun_UseSetup();
 extern s16 Demo_LoadNext();
 
 typedef struct {
@@ -261,7 +261,7 @@ s32 State_SetUpRace(GameState *state, s32 arg1) {
             state->unk4 = 0x4000;
             state->mode = 7;
             state->unkC[8] = arg1;
-            v = func_8001D8B4(0x801F1E00 - state->unk4);
+            v = GhostRun_UseSetup(0x801F1E00 - state->unk4);
             switch (arg1) {
                 case 1:
                     g->sel[0] = g->sel[1];

@@ -3,7 +3,7 @@ typedef struct {
 } S8007D780_C;
 extern S8007D780_C sd_comb_8009933C;
 extern s16 sd_comb_8009C50C[11];
-extern u32 *func_80013654();
+extern u32 *Sprite_DrawSlanted();
 extern u32 *Checkpoint_DrawGap();
 
 #ifdef NON_MATCHING
@@ -17,13 +17,13 @@ u32 *Checkpoint_Draw(u32 *ot, u32 *p, s32 flags, s32 *t, s32 paused, s32 a5) {
         if (flags & 1) {
             k = *t;
             if (k < 5) {
-                p = func_80013654(ot, p, 6, (5 - k) * 0xDF / 5 - 0x3F, -0x40, &cell);
+                p = Sprite_DrawSlanted(ot, p, 6, (5 - k) * 0xDF / 5 - 0x3F, -0x40, &cell);
             } else if (k < 16) {
-                p = func_80013654(ot, p, sd_comb_8009C50C[k - 5], -0x3F, -0x40, &cell);
+                p = Sprite_DrawSlanted(ot, p, sd_comb_8009C50C[k - 5], -0x3F, -0x40, &cell);
             } else if (k < 36) {
-                p = func_80013654(ot, p, 0, -0x3F, -0x40, &cell);
+                p = Sprite_DrawSlanted(ot, p, 0, -0x3F, -0x40, &cell);
             } else if (k < 41) {
-                p = func_80013654(ot, p, 6, -(k - 36) * 0xDF / 5 - 0x3F, -0x40, &cell);
+                p = Sprite_DrawSlanted(ot, p, 6, -(k - 36) * 0xDF / 5 - 0x3F, -0x40, &cell);
             } else {
                 *t = -1;
             }

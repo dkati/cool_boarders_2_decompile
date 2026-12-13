@@ -13,7 +13,7 @@ void func_8005AC00(void);
 void func_8005ADC4(void);
 s32 func_8005B694(s32 skippable);
 
-/* Entry: on the first boot show the warning screen (no memory card: func_80018F44),
+/* Entry: on the first boot show the warning screen (no memory card: Save_Load),
    build the disc file table and run the setup; then go to the title */
 s32 ovl_init_entry(GameState *state) {
     s32 first;
@@ -22,7 +22,7 @@ s32 ovl_init_entry(GameState *state) {
     first = state->unk8;
     if (first == -1) {
         func_8005ADC4();
-        if (func_80018F44() == first) {
+        if (Save_Load() == first) {
             func_8005AC00();
         }
         File_InitTable(g_InitFileNames, 0x144);
@@ -130,11 +130,11 @@ void func_8005ADC4(void) {
     g_SetupBlock.extraClothes = 0;
     g_SetupBlock.hardMode = 0;
     g_SetupBlock.mirrorMode = 0;
-    g_SetupBlock.unk28 = 0;
-    g_SetupBlock.unk2C = 0;
-    g_SetupBlock.unk2D = 0;
-    g_SetupBlock.unk2E = 0;
-    g_SetupBlock.unk2F = 0;
+    g_SetupBlock.noRecords = 0;
+    g_SetupBlock.playerName[0] = 0;
+    g_SetupBlock.playerName[1] = 0;
+    g_SetupBlock.playerName[2] = 0;
+    g_SetupBlock.playerName[3] = 0;
     g_SetupBlock.unk30 = 0;
     g_SetupBlock.unk32 = 0;
     g_SetupBlock.mirrorCoursesOpen = 0;

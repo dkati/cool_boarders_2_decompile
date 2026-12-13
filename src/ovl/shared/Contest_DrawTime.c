@@ -7,8 +7,8 @@ extern u8 sd_comb_8009FF4C[];    /* digit strip */
 extern u8 sd_comb_8009FF54[];    /* separator colour */
 extern void *Draw_SpriteRgb();
 extern void *Draw_Text();
-extern void *func_80012EA0();
-extern void *func_800130F0();
+extern void *Number_Draw();
+extern void *Number_DrawRight();
 typedef struct { u8 b[10]; } S80089310_R;
 typedef struct { u8 b[4]; } S80089310_C;
 
@@ -30,11 +30,11 @@ void *Contest_DrawTime(u_long *ot, void *p, s32 x, s32 y, s32 t) {
     p = Draw_SpriteRgb(ot, p, x, y, rect, rgb, 0);
     p = Draw_TexturePage(ot, p, *(u16 *)(rect + 8));
     x -= sd_comb_8009FF48;
-    p = func_80012EA0(ot, p, sd_comb_8009FF4C, 0x733E, x, y, (t / 10) % 10, 0);
+    p = Number_Draw(ot, p, sd_comb_8009FF4C, 0x733E, x, y, (t / 10) % 10, 0);
     x -= sd_comb_8009FF48;
     p = Draw_Text(ot, p, sd_comb_8009FF44, 0x733E, x, y, sd_comb_80099A1C, sd_comb_8009FF54, 0);
     x -= sd_comb_8009FF48 * 2;
-    return func_800130F0(ot, p, sd_comb_8009FF4C, 0x733E, x, y, t / 10 / 10, 2, 0);
+    return Number_DrawRight(ot, p, sd_comb_8009FF4C, 0x733E, x, y, t / 10 / 10, 2, 0);
 }
 #else
 INCLUDE_ASM(OVL_ASM_DIR, Contest_DrawTime);

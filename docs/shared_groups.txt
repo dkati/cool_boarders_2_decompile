@@ -147,9 +147,9 @@ Scenery_ScrollLeft 48 bp comb free hp omt sbc1 sbc2 tm vs
 Scenery_NextPicture 59 bp comb free hp omt sbc1 sbc2 tm vs
 Vector_FromAngles 42 bp comb free hp omt sbc1 sbc2 tm vs
 Vector_ToAngles 38 bp comb free hp omt sbc1 sbc2 tm vs
-s_comb_80091220 129 bp comb free hp omt sbc1 sbc2 tm vs
+Replay_Pack 129 bp comb free hp omt sbc1 sbc2 tm vs
 Pack_Open 23 bp comb free hp omt sbc1 sbc2 tm vs
-s_comb_80091480 76 bp comb free hp omt sbc1 sbc2 tm vs
+Replay_Unpack 76 bp comb free hp omt sbc1 sbc2 tm vs
 NearModel_Draw 693 bp comb free hp omt sbc1 sbc2 tm vs
 NearModel_ClipCode 30 bp comb free hp omt sbc1 sbc2 tm vs
 NearModel_IsSmall 107 bp comb free hp omt sbc1 sbc2 tm vs

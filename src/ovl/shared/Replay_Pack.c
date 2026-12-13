@@ -3,7 +3,7 @@
    written as a bit mask plus only the bytes that changed since the last
    one. Header: "Kid", n, then the packed size as a word. Stops when the
    output is `max` bytes long. */
-void s_comb_80091220(u8 *src, u8 *dst, u32 len, s32 max, s32 n) {
+void Replay_Pack(u8 *src, u8 *dst, u32 len, s32 max, s32 n) {
     u8 last[256];
     u8 *end = dst + max;
     u8 *out = dst + 8;
@@ -44,5 +44,5 @@ void s_comb_80091220(u8 *src, u8 *dst, u32 len, s32 max, s32 n) {
     *(s32 *)(dst + 4) = out - dst;
 }
 #else
-INCLUDE_ASM(OVL_ASM_DIR, s_comb_80091220);
+INCLUDE_ASM(OVL_ASM_DIR, Replay_Pack);
 #endif

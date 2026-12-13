@@ -53,7 +53,7 @@ void rt_bad_insn(CPU *c, u32 pc, u32 w) { (void)c; (void)pc; (void)w; }
 /* what the parts of libgpu.c, cdrom.c and bios.c that are not tested ask for */
 #define NONE(name) void name(void) { printf(#name " called\n"); }
 NONE(gpu_reset) NONE(gpu_gp0) NONE(gpu_fill) NONE(gpu_load) NONE(gpu_store) NONE(gpu_show) NONE(gpu_set_display)
-NONE(gm_func_800140A0) NONE(rt_time_changed) NONE(rt_call_guest2) NONE(ovr_DMACallback) NONE(rt_tick) NONE(rt_fatal)
+NONE(gm_File_OnSector) NONE(rt_time_changed) NONE(rt_call_guest2) NONE(ovr_DMACallback) NONE(rt_tick) NONE(rt_fatal)
 NONE(mc_present) NONE(mc_close) NONE(mc_lseek) NONE(mc_read) NONE(mc_write) NONE(mc_open) NONE(mc_format)
 int rt_verbose, rt_crit;
 u64 rt_next_sector;

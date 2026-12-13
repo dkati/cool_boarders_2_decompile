@@ -5,7 +5,7 @@ extern s16 sd_comb_8009C50C[11];
 extern s32 g_BigWordPlace;
 extern s16 sd_comb_800A4D58; /* bounces left */
 extern s16 sd_comb_800A4D5C; /* top of the bounce, frame */
-extern u32 *func_80013654();
+extern u32 *Sprite_DrawSlanted();
 extern POLY_FT4 *BigWords_DrawCell(u32 *ot, POLY_FT4 *p, s32 y, TexCell *d, s32 dy);
 
 #ifdef NON_MATCHING
@@ -32,17 +32,17 @@ u32 *BigWords_Draw(u32 *ot, u32 *p, s32 what, s32 *cnt, s32 hold) {
         }
     }
     if (t < 5) {
-        p = func_80013654(ot, p, 6, (5 - t) * 0xDF / 5 - 0x3F, -0x2F, c);
+        p = Sprite_DrawSlanted(ot, p, 6, (5 - t) * 0xDF / 5 - 0x3F, -0x2F, c);
     } else if ((t -= 5) < 11) {
-        p = func_80013654(ot, p, sd_comb_8009C50C[t], -0x3F, -0x2F, c);
+        p = Sprite_DrawSlanted(ot, p, sd_comb_8009C50C[t], -0x3F, -0x2F, c);
     } else if ((t -= 11) < 20) {
-        p = func_80013654(ot, p, 0, -0x3F, -0x2F, c);
+        p = Sprite_DrawSlanted(ot, p, 0, -0x3F, -0x2F, c);
     } else {
         t -= 20;
         switch (what % 4) {
         case 0:
             if (t < 5) {
-                p = func_80013654(ot, p, 6, -t * 0xDF / 5 - 0x3F, -0x2F, c);
+                p = Sprite_DrawSlanted(ot, p, 6, -t * 0xDF / 5 - 0x3F, -0x2F, c);
             } else {
                 *cnt = -1;
             }
@@ -51,12 +51,12 @@ u32 *BigWords_Draw(u32 *ot, u32 *p, s32 what, s32 *cnt, s32 hold) {
             w = what != 13 ? &sd_comb_800992D8[2] : &sd_comb_80099314[g_BigWordPlace];
             if (t < 17) {
                 if (t < 5 && first != 2) {
-                    p = func_80013654(ot, p, 6, -t * 0xDF / 5 - 0x3F, -0x2F, c);
+                    p = Sprite_DrawSlanted(ot, p, 6, -t * 0xDF / 5 - 0x3F, -0x2F, c);
                 }
                 d = 12 - t;
                 p = Draw_TurnedCell(ot, (POLY_FT4 *)p, 0, -d * d * 3 / 4 - 5, w, (t << 12) / 17, 0);
             } else if ((t -= 17) < 0xC1) {
-                p = func_80013654(ot, p, 0, what != 13 ? -0x3F : -w->w / 2, -0x2C, w);
+                p = Sprite_DrawSlanted(ot, p, 0, what != 13 ? -0x3F : -w->w / 2, -0x2C, w);
             } else {
                 *cnt = -1;
             }
@@ -65,7 +65,7 @@ u32 *BigWords_Draw(u32 *ot, u32 *p, s32 what, s32 *cnt, s32 hold) {
             w = &sd_comb_800992D8[3];
             if (t < 11) {
                 q = t * t - 0x64;
-                p = func_80013654(ot, p, 0, -0x3F, q - 0x2C, w);
+                p = Sprite_DrawSlanted(ot, p, 0, -0x3F, q - 0x2C, w);
                 if (first != 2) {
                     /* squash the first word */
                     p = (u32 *)BigWords_DrawCell(ot, (POLY_FT4 *)p, -0x20, c, q < -0x1F ? -0x1F : q);
@@ -74,7 +74,7 @@ u32 *BigWords_Draw(u32 *ot, u32 *p, s32 what, s32 *cnt, s32 hold) {
                 d = t - sd_comb_800A4D5C + 1;
                 h = sd_comb_80099334[sd_comb_800A4D58];
                 q = d * d - h * h;
-                p = func_80013654(ot, p, 0, -0x3F, q - 0x2C, w);
+                p = Sprite_DrawSlanted(ot, p, 0, -0x3F, q - 0x2C, w);
                 if (first < 2) {
                     p = (u32 *)BigWords_DrawCell(ot, (POLY_FT4 *)p, -0x20, c, q < -0x1F ? -0x1F : q);
                 }
@@ -83,7 +83,7 @@ u32 *BigWords_Draw(u32 *ot, u32 *p, s32 what, s32 *cnt, s32 hold) {
                     sd_comb_800A4D5C = sd_comb_80099334[sd_comb_800A4D58] + t;
                 }
             } else if ((t -= 0x22) < 0xA5) {
-                p = func_80013654(ot, p, 0, -0x3F, -0x2C, w);
+                p = Sprite_DrawSlanted(ot, p, 0, -0x3F, -0x2C, w);
             } else {
                 *cnt = -1;
             }
@@ -91,17 +91,17 @@ u32 *BigWords_Draw(u32 *ot, u32 *p, s32 what, s32 *cnt, s32 hold) {
         case 3:
             w = &sd_comb_800992D8[4];
             if (t < 5) {
-                p = func_80013654(ot, p, 6, (5 - t) * 0xDF / 5 - 0x3F, -0x2C, w);
+                p = Sprite_DrawSlanted(ot, p, 6, (5 - t) * 0xDF / 5 - 0x3F, -0x2C, w);
                 if (first != 2) {
-                    p = func_80013654(ot, p, 6, -t * 0xDF / 5 - 0x3F, -0x2F, c);
+                    p = Sprite_DrawSlanted(ot, p, 6, -t * 0xDF / 5 - 0x3F, -0x2F, c);
                 }
             } else if ((t -= 5) < 11) {
-                p = func_80013654(ot, p, sd_comb_8009C50C[t], -0x3F, -0x2C, w);
+                p = Sprite_DrawSlanted(ot, p, sd_comb_8009C50C[t], -0x3F, -0x2C, w);
                 if (first != 2) {
-                    p = func_80013654(ot, p, 6, -(t + 5) * 0xDF / 5 - 0x3F, -0x2F, c);
+                    p = Sprite_DrawSlanted(ot, p, 6, -(t + 5) * 0xDF / 5 - 0x3F, -0x2F, c);
                 }
             } else if ((t -= 11) < 0xC2) {
-                p = func_80013654(ot, p, 0, -0x3F, -0x2C, w);
+                p = Sprite_DrawSlanted(ot, p, 0, -0x3F, -0x2C, w);
             } else {
                 *cnt = -1;
             }

@@ -1,6 +1,6 @@
 /* for: sbc2 */
 extern s32 Image_LoadTimAt(u16 *p, s32 cx, s32 cy, s32 x, s32 y);
-extern void func_80013A20(u8 *buf);
+extern void Picture_Mirror4(u8 *buf);
 
 #ifdef NON_MATCHING
 /* Upload the two pictures of a computer rider's board to the place of slot
@@ -25,7 +25,7 @@ void Racer_LoadBoard(s32 slot, s32 board, u32 *t, s32 a) {
         r.h = 0x40;
         r.y = y[0];
         StoreImage(&r, (u_long *)buf);
-        func_80013A20(buf);
+        Picture_Mirror4(buf);
         LoadImage(&r, (u_long *)buf);
     }
     DrawSync(0);

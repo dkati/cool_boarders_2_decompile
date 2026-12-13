@@ -2,7 +2,7 @@
 /* Unpack rows: each row has a bit mask (bit set = a new byte follows,
    clear = repeat the byte above). The first row must be all new.
    Returns 0 if it is not, else -1. */
-s32 s_comb_80091480(u8 *src, u8 *dst) {
+s32 Replay_Unpack(u8 *src, u8 *dst) {
     u8 prev[0x100];
     u8 *p = src + 8;
     u8 *mask = p;
@@ -37,5 +37,5 @@ s32 s_comb_80091480(u8 *src, u8 *dst) {
     return -1;
 }
 #else
-INCLUDE_ASM(OVL_ASM_DIR, s_comb_80091480);
+INCLUDE_ASM(OVL_ASM_DIR, Replay_Unpack);
 #endif

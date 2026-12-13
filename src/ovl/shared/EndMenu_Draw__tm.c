@@ -6,7 +6,7 @@ extern TexCell D_80093628;
 extern S8008EBB0_T D_80093634;
 extern void *Draw_Sprite();
 extern void *Draw_TexturePage();
-extern void *func_80013340();
+extern void *Sprite_DrawTurned();
 
 #ifdef NON_MATCHING
 /* TM: a title with picture sel behind it, on a dark band across the screen;
@@ -44,7 +44,7 @@ u32 *EndMenu_Draw(u_long *ot, u32 *p, s32 sel, s32 *step) {
         }
         rgba[0] = rgba[1] = rgba[2] = (4 - i) * 32;
         rgba[3] = i > 0;
-        p = func_80013340(ot, p, c, x + (s16)c->w / 2 + 0x60, -0x2A, ang, scale, rgba);
+        p = Sprite_DrawTurned(ot, p, c, x + (s16)c->w / 2 + 0x60, -0x2A, ang, scale, rgba);
     }
     if (t < 15) {
         x += (15 - t) * (15 - t);

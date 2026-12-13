@@ -12,8 +12,8 @@ extern void *Draw_Sprite();
 extern void *Draw_SpriteRgb();
 extern void *Draw_TexturePage();
 extern void *Draw_Text();
-extern void *func_80012EA0();
-extern void *func_800130F0();
+extern void *Number_Draw();
+extern void *Number_DrawRight();
 extern void *Contest_DrawTime(u_long *ot, void *p, s32 x, s32 y, s32 t);
 typedef struct { u8 b[0x50]; } S80088C78_N;
 typedef struct { u8 b[0xC]; } S80088C78_P;
@@ -41,7 +41,7 @@ void *Contest_DrawRow(u_long *ot, void *p, s32 x, s32 y, s32 rank, s16 *e, s32 w
     *(S80088C78_T *)nums = *(S80088C78_T *)sd_comb_800999F0;
     *(S80088C78_C *)rgb = *(S80088C78_C *)sd_comb_80099A04;
     nm = names + who * 10;
-    p = func_80012EA0(ot, p, sd_comb_8009FF4C, 0x733E, x + 0x1C, y, rank + 1, rgb + 4);
+    p = Number_Draw(ot, p, sd_comb_8009FF4C, 0x733E, x + 0x1C, y, rank + 1, rgb + 4);
     p = Draw_Sprite(ot, p, x - (*(s16 *)(nm + 2) / 2 - 0x48), y, nm, 0x80);
     p = Draw_TexturePage(ot, p, *(u16 *)(nm + 8));
     k = (s16)(e[0] % 4);
@@ -51,20 +51,20 @@ void *Contest_DrawRow(u_long *ot, void *p, s32 x, s32 y, s32 rank, s16 *e, s32 w
     p = Draw_TexturePage(ot, p, *(u16 *)(kinds + (e[0] / 4) * 10 + 8));
     if (tw == 0) {
         if (e[1] >= 0) {
-            p = func_800130F0(ot, p, sd_comb_8009FF4C, 0x733E, x + 0x99, y, e[1], 4, 0);
+            p = Number_DrawRight(ot, p, sd_comb_8009FF4C, 0x733E, x + 0x99, y, e[1], 4, 0);
         } else {
             p = Draw_Text(ot, p, sd_comb_8009FF44, 0x733E, x + 0xA1, y, sd_comb_80099A00, sd_comb_8009FF54, 0);
         }
         p = Draw_TexturePage(ot, Draw_SpriteRgb(ot, p, x + 0xB9, y, pts, rgb, 0), *(u16 *)(pts + 8));
         if (e[2] >= 0) {
-            p = func_800130F0(ot, p, sd_comb_8009FF4C, 0x733E, x + 0xCC, y, e[2], 4, 0);
+            p = Number_DrawRight(ot, p, sd_comb_8009FF4C, 0x733E, x + 0xCC, y, e[2], 4, 0);
         } else {
             p = Draw_Text(ot, p, sd_comb_8009FF44, 0x733E, x + 0xD4, y, sd_comb_80099A00, sd_comb_8009FF54, 0);
         }
         p = Draw_TexturePage(ot, Draw_SpriteRgb(ot, p, x + 0xEC, y, pts, rgb, 0), *(u16 *)(pts + 8));
     }
     if (e[1] >= 0 && e[2] >= 0) {
-        p = func_800130F0(ot, p, sd_comb_8009FF4C, 0x733E, x - (tw - 0xFF), y, e[1] + e[2], 4, 0);
+        p = Number_DrawRight(ot, p, sd_comb_8009FF4C, 0x733E, x - (tw - 0xFF), y, e[1] + e[2], 4, 0);
     } else {
         p = Draw_Text(ot, p, sd_comb_8009FF44, 0x733E, x - (tw - 0x107), y, sd_comb_80099A00, sd_comb_8009FF54, 0);
     }

@@ -1,6 +1,6 @@
 extern TexCell sd_comb_80099214; /* the picture */
 extern s16 sd_comb_8009C50C[11];
-extern u32 *func_80013654();
+extern u32 *Sprite_DrawSlanted();
 extern u32 *StartSign_DrawPieces();
 extern POLY_FT4 *StartSign_DrawTurned();
 
@@ -18,14 +18,14 @@ u32 *StartSign_Draw(u8 *ot, u32 *p, s32 count, s32 hold) {
         return p;
     }
     if (t < 5) {
-        p = func_80013654(ot, p, 6, (5 - t) * 0xDF / 5 - 0x3F, -0x2F, &cell);
+        p = Sprite_DrawSlanted(ot, p, 6, (5 - t) * 0xDF / 5 - 0x3F, -0x2F, &cell);
     } else if (t < 16) {
-        p = func_80013654(ot, p, sd_comb_8009C50C[t - 5], -0x3F, -0x2F, &cell);
+        p = Sprite_DrawSlanted(ot, p, sd_comb_8009C50C[t - 5], -0x3F, -0x2F, &cell);
     } else if (t < 36) {
-        p = func_80013654(ot, p, 0, -0x3F, -0x2F, &cell);
+        p = Sprite_DrawSlanted(ot, p, 0, -0x3F, -0x2F, &cell);
     } else if (t < 46) {
         t -= 36;
-        p = func_80013654(ot, p, 0, -0x3F, -0x2F, &cell);
+        p = Sprite_DrawSlanted(ot, p, 0, -0x3F, -0x2F, &cell);
         p = (u32 *)StartSign_DrawTurned(ot, p, (t - 10) * 0x300, t << 10);
     } else if (t < 50) {
         t -= 46;

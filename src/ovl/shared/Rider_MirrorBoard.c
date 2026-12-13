@@ -1,6 +1,6 @@
 /* for: sbc2 */
 extern RECT D_8008D7C8;
-extern void func_800139C4(u8 *buf);
+extern void Picture_Mirror8(u8 *buf);
 
 #ifdef NON_MATCHING
 /* Mirror rider 1's board picture left-right when a == -1 */
@@ -11,7 +11,7 @@ void Rider_MirrorBoard(s32 a) {
     if (a == -1) {
         StoreImage(&r, (u_long *)buf);
         DrawSync(0);
-        func_800139C4(buf);
+        Picture_Mirror8(buf);
         LoadImage(&r, (u_long *)buf);
         DrawSync(0);
     }

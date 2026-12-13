@@ -3,8 +3,8 @@ extern void *Draw_TexturePage();
 
 #ifdef NON_MATCHING
 /* Draw a see-through 16x16 cell at (row, col) of the name column: TM's
-   version of func_8001DD60, whose rows are further apart */
-DR_TPAGE *func_80089C90(u_long *ot, TILE_16 *tile, s32 row, s32 col, u8 *rgb) {
+   version of NameEntry_DrawCell, whose rows are further apart */
+DR_TPAGE *NameEntry_DrawCell2(u_long *ot, TILE_16 *tile, s32 row, s32 col, u8 *rgb) {
     setlen(tile, 2);
     setcode(tile, 0x78);
     setXY0(tile, col * 16 + 0xED, row * 28 + 0x55);
@@ -14,5 +14,5 @@ DR_TPAGE *func_80089C90(u_long *ot, TILE_16 *tile, s32 row, s32 col, u8 *rgb) {
     return Draw_TexturePage(ot, (DR_TPAGE *)(tile + 1), 0x20);
 }
 #else
-INCLUDE_ASM(OVL_ASM_DIR, func_80089C90);
+INCLUDE_ASM(OVL_ASM_DIR, NameEntry_DrawCell2);
 #endif

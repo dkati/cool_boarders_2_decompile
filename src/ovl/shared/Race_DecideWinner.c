@@ -1,7 +1,7 @@
 extern s32 g_GoalTimes[]; /* time to beat per course */
 extern s32 g_MatchRule;   /* kind of game */
 extern s32 g_MatchWinner;
-extern void func_8001E468();
+extern void VsCounts_Add();
 
 #ifdef NON_MATCHING
 /* End of a race of two: who won? `out` 1: the first rider gave up, 2: the
@@ -63,7 +63,7 @@ void Race_DecideWinner(u8 *a, u8 *b, s32 out) {
     *(s16 *)(b + 0x491C) = placeB;
     *(s16 *)(*(u8 **)(b + 0x4920) + 0x58) = placeB;
     g_MatchWinner = placeA == placeB ? -1 : placeA == 1 ? 0 : 1;
-    func_8001E468(g_Race->mode != 3, g_MatchRule, g_MatchWinner);
+    VsCounts_Add(g_Race->mode != 3, g_MatchRule, g_MatchWinner);
 }
 #else
 INCLUDE_ASM(OVL_ASM_DIR, Race_DecideWinner);

@@ -1,4 +1,4 @@
-extern void func_8001EB94();
+extern void SpriteSheet_Set();
 extern void func_8001EC68();
 extern s32 Font_Add(s16 vx, s16 vy, s16 cx, s16 cy, u16 w, u16 h, u16 dx, u16 dy, s32 abr);
 extern void Hud_SetDigits();
@@ -8,7 +8,7 @@ extern POLY_GT4 g_PlaceDigit; /* the gauge picture */
 #ifdef NON_MATCHING
 /* Tell the text drawing where the fonts and digit pictures are in VRAM */
 void Hud_SetFonts(void) {
-    func_8001EB94(0x140, 0x150, 0x300, 0x1CC);
+    SpriteSheet_Set(0x140, 0x150, 0x300, 0x1CC);
     func_8001EC68(0x20);
     g_TextFont = Font_Add(0x140, 0x150, 0x300, 0x1CC, 8, 8, 8, 8, 0);
     g_BigTextFont = Font_Add(0x140, 0x100, 0x3E0, 0x1CC, 8, 0xC, 8, 0xC, 1);

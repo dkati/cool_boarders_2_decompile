@@ -93,7 +93,7 @@ extern void Music_Play();
 extern void Music_Stop();
 extern void Music_FadeOut();
 extern s32 Link_SwapByte();
-extern void func_8001E414();
+extern void VsCounts_Clear();
 extern void *Heap_Alloc();
 extern s32 Heap_Free(void *ptr);
 extern void BoardSound_Start();
@@ -772,7 +772,7 @@ s32 Race_Loop(s32 mode, s32 time) {
 #endif
         if (g_LinkState == -1) {
             g_RaceEnd = 3;
-            func_8001E414();
+            VsCounts_Clear();
         }
     }
 

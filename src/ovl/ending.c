@@ -72,7 +72,7 @@ extern void Sound_PlayPhraseOn();   /* sound: voice */
 extern void Music_SeekTune();   /* music: find */
 extern void Music_Play();   /* music: play */
 extern void Music_Stop();   /* music: stop */
-extern s32 func_80018808(void); /* save */
+extern s32 Save_Write(void); /* save */
 extern s32 Heap_Free(void *ptr);
 extern void *Heap_Alloc();
 extern void Screen_SetSize();
@@ -679,7 +679,7 @@ void func_8005CECC(ShGsOT *ot) {
             _prize(ot, what, i > 60 && g_AutoSave != 0 ? D_80062FB0 : NULL);
         }
         if (g_AutoSave != 0) {
-            func_80018808();
+            Save_Write();
             if (g_AutoSave != 0) {
                 for (i = 0; i < 45; i++) {
                     _prize(ot, what, D_80062FBC);

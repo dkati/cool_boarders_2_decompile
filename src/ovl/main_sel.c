@@ -3977,16 +3977,7 @@ extern u16 g_GhostsOnCard;         /* which of the two ghosts are on the card */
 extern s16 g_GhostSavedFrames;         /* frames "save successful" has been on the screen */
 extern s16 g_GhostMessageFrames;         /* frames the message has been readable (up to 3) */
 extern s16 g_GhostBoxFrames;         /* frames its box has been opening (up to 5) */
-/* What the card says of a ghost */
-typedef struct {
-    u8 unk0[8];
-    s8 mirror;
-    u8 course;
-    s16 who;
-    s16 kind;              /* of the board: 4 * style + TYPE */
-    s16 unkE;
-} MsGhost;
-extern MsGhost g_GhostInfo[2];
+extern GhostInfo g_GhostInfo[2]; /* what the card says of the ghosts */
 void *GhostCard_Update(ShGsOT *ot, void *p, s16 *state, s16 slot);
 void *GhostCard_DrawSlot(ShGsOT *ot, void *p, s16 slot);
 
@@ -4050,10 +4041,10 @@ void GhostCard_Run(ShGsOT *ot, s16 save) {
 INCLUDE_ASM(OVL_ASM_DIR, GhostCard_Run);
 #endif
 
-extern s32 func_80017DE8(void);                        /* format the card */
-extern s32 func_80019748(u32 slot, u8 *data, s32 size); /* save a ghost */
-extern s32 func_8001A410(u8 *buf);                     /* look at both ghosts */
-extern s32 func_8001A6B8(s32 slot, u8 *out);           /* load a ghost */
+extern s32 Card_Format(void);                        /* format the card */
+extern s32 GhostSave_Write(u32 slot, u8 *data, s32 size); /* save a ghost */
+extern s32 GhostSave_List(u8 *buf);                     /* look at both ghosts */
+extern s32 GhostSave_Load(s32 slot, u8 *out);           /* load a ghost */
 void *Menu_DrawPadButton(ShGsOT *ot, void *p, s32 x, s32 y, s16 button);
 
 #ifdef NON_MATCHING
@@ -4123,17 +4114,17 @@ void *GhostCard_Update(ShGsOT *ot, void *p, s16 *state, s16 slot) {
 
     switch (*state) {
     case 2:
-        r = (s16)func_8001A410((u8 *)g_GhostInfo);
+        r = (s16)GhostSave_List((u8 *)g_GhostInfo);
         g_GhostsOnCard = r < 0 ? 0 : r;
         next = r == 0 ? (g_GhostAction != 0 ? 0 : 8) : r > 0 ? 0 : r;
         break;
     case 3:
-        next = (s16)func_8001A6B8(slot, (u8 *)g_GhostData);
+        next = (s16)GhostSave_Load(slot, (u8 *)g_GhostData);
         break;
     case 4:
-        next = (s16)func_80019748(slot, (u8 *)g_GhostData, 0x3C90);
+        next = (s16)GhostSave_Write(slot, (u8 *)g_GhostData, 0x3C90);
         if (next >= 0) {
-            g_GhostsOnCard = func_8001A410((u8 *)g_GhostInfo);
+            g_GhostsOnCard = GhostSave_List((u8 *)g_GhostInfo);
             g_GhostSavedFrames = 0;
             next = 9;
         }
@@ -4145,7 +4136,7 @@ void *GhostCard_Update(ShGsOT *ot, void *p, s16 *state, s16 slot) {
         next = 0;
         break;
     case 5:
-        func_80017DE8();
+        Card_Format();
         next = 2;
         break;
     case -2:
@@ -4197,9 +4188,9 @@ void *GhostCard_DrawSlot(ShGsOT *ot, void *p, s16 slot) {
     static const char *const who[7] = {"YAGGI", "JIN", "CINDY", "IRIN", "BOSS", "GRAY", "SNOWMAN"};
     static const char *const style[5] = {"FREE RIDE", "ALL ROUND", "ALPINE   ", "GRAY     ", "SNOWMAN  "};
     static const char *const type[4] = {"TYPE_1 ", "TYPE_2 ", "TYPE_3 ", "SPECIAL"};
-    MsGhost *g = &g_GhostInfo[slot - 1];
+    GhostInfo *g = &g_GhostInfo[slot - 1];
     s32 colour = slot == 1 ? 3 : 5;
-    s32 own = g->who == 5 || g->who == 6;
+    s32 own = g->rider == 5 || g->rider == 6;
 
     if (!(g_GhostsOnCard & slot)) {
         return RaceMenu_DrawText(ot, p, "No Data", 0x80, 0xB0, 1, 1);
@@ -4208,9 +4199,9 @@ void *GhostCard_DrawSlot(ShGsOT *ot, void *p, s16 slot) {
     p = RaceMenu_DrawText(ot, p, "Player", 0x60, 0xB0, colour, 1);
     p = RaceMenu_DrawText(ot, p, "Board ", 0x60, 0xC0, colour, 1);
     p = RaceMenu_DrawText(ot, p, (char *)course[g->course], 0x98, 0xA0, 1, 1);
-    p = RaceMenu_DrawText(ot, p, (char *)who[g->who], 0x98, 0xB0, 1, 1);
-    p = RaceMenu_DrawText(ot, p, (char *)style[own ? g->who - 2 : g->kind >> 2], 0x98, 0xC0, 1, 1);
-    p = RaceMenu_DrawText(ot, p, (char *)type[own ? 3 : g->kind & 3], 0x98, 0xD0, 1, 1);
+    p = RaceMenu_DrawText(ot, p, (char *)who[g->rider], 0x98, 0xB0, 1, 1);
+    p = RaceMenu_DrawText(ot, p, (char *)style[own ? g->rider - 2 : g->boardType >> 2], 0x98, 0xC0, 1, 1);
+    p = RaceMenu_DrawText(ot, p, (char *)type[own ? 3 : g->boardType & 3], 0x98, 0xD0, 1, 1);
     if (g->mirror != 0) {
         p = RaceMenu_DrawText(ot, p, "M", 0x58, 0xA0, 4, 1);
     }

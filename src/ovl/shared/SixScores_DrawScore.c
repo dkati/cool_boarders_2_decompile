@@ -12,7 +12,7 @@ typedef struct {
 extern S80085AB4_C sd_omt_800933F8; /* digit cell */
 extern S80085AB4_C sd_omt_80093404; /* unit sign */
 extern S80085AB4_K sd_omt_80093410; /* colours */
-extern void *func_80013340();
+extern void *Sprite_DrawTurned();
 
 #ifdef NON_MATCHING
 /* A score of up to 4 digits and its unit sign at (x, y); t counts frames,
@@ -41,9 +41,9 @@ void *SixScores_DrawScore(u_long *ot, void *p, s32 x, s32 y, s32 val, s32 t) {
                 continue;
             }
             digit.u = d[i] * 8;
-            p = func_80013340(ot, p, &digit, x, y, 0, k < 6 ? (6 - k) * 368 : 0x100, col.digit);
+            p = Sprite_DrawTurned(ot, p, &digit, x, y, 0, k < 6 ? (6 - k) * 368 : 0x100, col.digit);
         } else {
-            p = func_80013340(ot, p, &sign, x + 5, y, 0, k < 6 ? (6 - k) << 8 : 0x100, col.sign);
+            p = Sprite_DrawTurned(ot, p, &sign, x + 5, y, 0, k < 6 ? (6 - k) << 8 : 0x100, col.sign);
         }
     }
     return p;

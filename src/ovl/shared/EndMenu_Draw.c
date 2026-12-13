@@ -8,7 +8,7 @@ extern u16 g_FrameCount; /* frame counter */
 extern S8008EBB0_C sd_comb_80099D44;
 extern void Sound_PlayEffect();
 extern void Music_Play();
-extern void *func_8001DE20();
+extern void *MenuBackground_Draw();
 extern void *EndMenu_DrawItems();
 extern void *Draw_TurnedCell();
 
@@ -54,7 +54,7 @@ u32 *EndMenu_Draw(u_long *ot, u32 *p, s32 *step, s32 hold) {
             }
         }
         if (t >= 0 && *step >= 0) {
-            p = func_8001DE20(ot, EndMenu_DrawItems(ot, p, dx, dy, -0xA0, -0x78, -1, g_FrameCount), dx, dy, -0xA0, -0x78);
+            p = MenuBackground_Draw(ot, EndMenu_DrawItems(ot, p, dx, dy, -0xA0, -0x78, -1, g_FrameCount), dx, dy, -0xA0, -0x78);
         }
     }
     if (*step < 15) {

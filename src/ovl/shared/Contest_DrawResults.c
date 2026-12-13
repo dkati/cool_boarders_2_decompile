@@ -30,7 +30,7 @@ extern void Speech_Say();
 extern void *Draw_Sprite();
 extern void *Draw_TexturePage();
 extern void *Draw_Text();
-extern void *func_80012EA0();
+extern void *Number_Draw();
 extern void *Draw_Panel();
 extern void *Contest_DrawRow(u_long *ot, void *p, s32 x, s32 y, s32 rank, s16 *e, s32 who, s32 tw);
 #define ENTRY(i) (st->table + 0xC + order[i] * 0xA8)        /* rider in place i */
@@ -249,7 +249,7 @@ void *Contest_DrawResults(u_long *ot, void *p, s32 pad, S800874E0 *st, s32 *orde
     PIC(cells.c[10], x + 0xB0 + slide, y + 0x10, (u8)shade);
     rgb[0] = rgb[1] = rgb[2] = shade;
     v = *(s32 *)st->table;
-    p = func_80012EA0(ot, p, &font, 0x7472, x + 0xE4 + slide, y + 0x10, v + 1, rgb);
+    p = Number_Draw(ot, p, &font, 0x7472, x + 0xE4 + slide, y + 0x10, v + 1, rgb);
     BAR(x + 0xB0 + slide, y + 0x10, cells.c[10].w + (v < 9 ? 8 : 16) + 4, cells.c[10].h, &grey, shade);
     if (arrow != 0) {
         /* "press a button", pulsing */

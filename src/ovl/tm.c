@@ -1429,7 +1429,7 @@ INCLUDE_ASM(OVL_ASM_DIR, Park_FindPlace);
 
 #include "ovl/shared/RunName_Enter.c"
 
-#include "ovl/shared/func_80089C90.c"
+#include "ovl/shared/NameEntry_DrawCell2.c"
 
 #include "ovl/shared/AfterRun_Menu2.c"
 
@@ -1525,11 +1525,11 @@ INCLUDE_ASM(OVL_ASM_DIR, Park_DrawGradeBar);
 
 #include "ovl/shared/Vector_ToAngles.c"
 
-#include "ovl/shared/s_comb_80091220.c"
+#include "ovl/shared/Replay_Pack.c"
 
 #include "ovl/shared/Pack_Open.c"
 
-#include "ovl/shared/s_comb_80091480.c"
+#include "ovl/shared/Replay_Unpack.c"
 
 #include "ovl/shared/NearModel_Draw.c"
 

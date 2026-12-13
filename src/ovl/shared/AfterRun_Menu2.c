@@ -13,7 +13,7 @@ extern void Screen_InitBuffers();
 extern u32 Pad_Read(s32 port, u8 *info);
 extern s32 Heap_Free(void *ptr);
 extern void Sound_PlayEffect();
-extern void *func_8001DE20();
+extern void *MenuBackground_Draw();
 extern void *AfterRun_Draw2();
 #if defined(OVL_TM)
 #define LAST_ITEM 1
@@ -144,7 +144,7 @@ s32 AfterRun_Menu2(s32 rank, s32 v, u8 *name0, u8 *name1) {
             d->cur = HalfPipeRecords_DrawTable(d->ot, d->cur, 0, 0, rank, 0);
 #endif
         }
-        d->cur = func_8001DE20(d->ot + 1, d->cur, dx, dy, 0, 0);
+        d->cur = MenuBackground_Draw(d->ot + 1, d->cur, dx, dy, 0, 0);
 #ifdef OVL_TM
         d->cur = AfterRun_Draw2(d->ot + 2, d->cur, dx, dy, state != 0 ? item : -1, rank, grade, made, missed, time,
                                fill);

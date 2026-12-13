@@ -1213,12 +1213,12 @@ void Race_ClearEvent(s32 demo) {
 extern void *Draw_Sprite();
 extern void *Draw_TexturePage();
 extern void *Draw_Text();
-extern void *func_80012EA0();
+extern void *Number_Draw();
 extern void *Draw_SpriteRgb();
-extern void *func_800130F0();
-extern void *func_80013340();
+extern void *Number_DrawRight();
+extern void *Sprite_DrawTurned();
 extern void *Draw_Panel();
-extern u32 *func_80013654();
+extern u32 *Sprite_DrawSlanted();
 extern s16 sd_comb_8009C50C[11];
 extern u16 g_FrameCount;        /* frame counter */
 extern s32 D_80047DA0[];      /* points of each place */
@@ -1283,18 +1283,18 @@ u32 *LapSign_Draw(u32 *ot, u32 *p, s32 *count, s32 two, s32 hold) {
         t -= 0x24;
         if (t < 5) {
             w = c->w / 2;
-            p = func_80013654(ot, p, 6, -t * (w + 0xA0) / 5 - w, -0x20 - c->h / 2, c);
+            p = Sprite_DrawSlanted(ot, p, 6, -t * (w + 0xA0) / 5 - w, -0x20 - c->h / 2, c);
         }
         c = &D_8008E244[1];
     }
     if (t < 5) {
         w = c->w / 2;
-        p = func_80013654(ot, p, 6, (5 - t) * (w + 0xA0) / 5 - w, -0x20 - c->h / 2, c);
+        p = Sprite_DrawSlanted(ot, p, 6, (5 - t) * (w + 0xA0) / 5 - w, -0x20 - c->h / 2, c);
     } else {
         if (t - 5 < 11) {
             step = sd_comb_8009C50C[t - 5];
         }
-        p = func_80013654(ot, p, step, -c->w / 2, -0x20 - c->h / 2, c);
+        p = Sprite_DrawSlanted(ot, p, step, -c->w / 2, -0x20 - c->h / 2, c);
     }
     if (!hold) {
         (*count)++;
@@ -1448,7 +1448,7 @@ s32 Champ_ShowResults(s32 state, ShContest *t, s32 me, s32 need, RankList *place
     if (need >= 0 && (need < place || place < 0)) {
         Music_Play(0x11, 1);
         SpuSetKey(0, 0x800000);
-    } else if (g_Setup->hardMode == 0 && g_Setup->unk28 == 0) {
+    } else if (g_Setup->hardMode == 0 && g_Setup->noRecords == 0) {
         /* stages 3 and 6 of the championship open new courses */
         open = g_Setup->mirrorMode != 0 ? &g_Setup->mirrorCoursesOpen : &g_Setup->coursesOpen;
         if (t->round == 2 && *open < 6) {
@@ -1526,9 +1526,9 @@ extern s32 D_80090FA4;        /* message of the memory card, below 0 */
 extern s32 D_80090FA8;        /* look first whether there is a saved game */
 extern char D_8008E318[], D_8008E32C[], D_8008E33C[], D_8008E358[], D_8008E378[];
 extern char D_8008E390[], D_8008E3A0[], D_8008E3B0[], D_8008E3C0[];
-extern s32 func_80017DE8();
-extern s32 func_80085B68();
-extern s32 func_80085C04();
+extern s32 Card_Format();
+extern s32 ChampSave_Exists();
+extern s32 ChampSave_Write();
 extern void *Champ_DrawRow();
 extern void *Champ_DrawGameOver();
 extern void *Champ_DrawMenu();
@@ -1692,7 +1692,7 @@ static s32 _results_next(Results *r, s32 press, RankList *places, s32 *timer, s3
         }
         break;
     case RES_SAVING:
-        if (r->timer == 3 && func_80017DE8() != 0) { /* format the card */
+        if (r->timer == 3 && Card_Format() != 0) { /* format the card */
             D_80090FA4 = -6;
             next = RES_MENU;
             *timer = 0;
@@ -1703,14 +1703,14 @@ static s32 _results_next(Results *r, s32 press, RankList *places, s32 *timer, s3
         *timer = 0;
         res = 0;
         if (D_80090FA8 != 0) {
-            res = func_80085B68();
+            res = ChampSave_Exists();
             if (res == 1) {
                 next = RES_OVERWRITE;
                 break;
             }
         }
         if (res >= 0) {
-            res = func_80085C04(r->t);
+            res = ChampSave_Write(r->t);
             if (res >= 0) {
                 r->save = 0;
                 r->sel = 0;
@@ -1923,7 +1923,7 @@ void *Champ_DrawResults(u32 *ot, void *p, s32 press, Results *r, RankList *place
     p = _res_cell(ot, p, sx, sy, &D_8008E258[1], shade);
     rgb[0] = rgb[1] = rgb[2] = shade;
     rgb[3] = 0;
-    p = func_80012EA0(ot, p, &D_8008E2E0, 0x7472, slide + x + 0xE4, sy, r->t->round + 1, rgb);
+    p = Number_Draw(ot, p, &D_8008E2E0, 0x7472, slide + x + 0xE4, sy, r->t->round + 1, rgb);
     p = Draw_Panel(ot, p, sx, sy, D_8008E258[1].w + (r->t->round < 9 ? 8 : 16) + 4, D_8008E258[1].h, 2,
                       D_8008E2E8, shade, 0);
 
@@ -2019,7 +2019,7 @@ void *Champ_DrawRow(u32 *ot, void *p, s32 x, s32 y, s32 place, s32 rank, s32 who
 
     if ((mode == 0 && place >= 0) || mode == 2) {
         _res_shade(rgb, D_8008E530[1], shade);
-        p = func_80012EA0(ot, p, &D_8008E53C, 0x733E, x + 0x1C, y, (mode == 0 ? place : rank) + 1, rgb);
+        p = Number_Draw(ot, p, &D_8008E53C, 0x733E, x + 0x1C, y, (mode == 0 ? place : rank) + 1, rgb);
     } else if (mode == 0) {
         p = _res_cell(ot, p, x + 0x1C, y, &D_8008E4F8, shade);
     }
@@ -2035,7 +2035,7 @@ void *Champ_DrawRow(u32 *ot, void *p, s32 x, s32 y, s32 place, s32 rank, s32 who
         total = total - D_80047DA0[place] + gain;
     }
     _res_shade(rgb, D_8008E530[0], shade);
-    p = func_800130F0(ot, p, &D_8008E53C, 0x733E, dx + x + 0xDA, y, total, 2, rgb);
+    p = Number_DrawRight(ot, p, &D_8008E53C, 0x733E, dx + x + 0xDA, y, total, 2, rgb);
     _res_shade(rgb, D_8008E530[2], shade);
     p = Draw_SpriteRgb(ot, p, dx + x + 0xEB, y, &D_8008E4E0, rgb, 0);
     p = Draw_TexturePage(ot, p, D_8008E4E0.tpage);
@@ -2052,7 +2052,7 @@ void *Champ_DrawRow(u32 *ot, void *p, s32 x, s32 y, s32 place, s32 rank, s32 who
             p = Draw_SpriteRgb(ot, p, x + 0xFD, y, &D_8008E4EC, rgb, 0);
             p = Draw_TexturePage(ot, p, D_8008E4EC.tpage);
             _res_shade(rgb, D_8008E530[0], shade);
-            p = func_800130F0(ot, p, &D_8008E53C, 0x733E, x + 0x107, y, D_80047DA0[place] - gain, 2, rgb);
+            p = Number_DrawRight(ot, p, &D_8008E53C, 0x733E, x + 0x107, y, D_80047DA0[place] - gain, 2, rgb);
             _res_shade(rgb, D_8008E530[2], shade);
             p = Draw_SpriteRgb(ot, p, x + 0x118, y, &D_8008E4E0, rgb, 0);
             p = Draw_TexturePage(ot, p, D_8008E4E0.tpage);
@@ -2061,7 +2061,7 @@ void *Champ_DrawRow(u32 *ot, void *p, s32 x, s32 y, s32 place, s32 rank, s32 who
         _res_shade(rgb, D_8008E530[0], shade);
         for (i = 0; i <= race; i++) {
             if (e->places[i] >= 0) {
-                p = func_800130F0(ot, p, &D_8008E53C, 0x733E, x + 0x8A + i * 0x11, y, D_80047DA0[e->places[i]], 1, rgb);
+                p = Number_DrawRight(ot, p, &D_8008E53C, 0x733E, x + 0x8A + i * 0x11, y, D_80047DA0[e->places[i]], 1, rgb);
             } else {
                 p = _res_cell(ot, p, x + 0x8A + i * 0x11, y, &D_8008E4F8, shade);
             }
@@ -2163,7 +2163,7 @@ static s32 _res_blink(void) {
 void *Champ_DrawGameOver(u32 *ot, void *p, s32 x, s32 y, s32 fade, Results *r) {
     s32 i;
 
-    p = func_80013340(ot, p, &D_8008E55C, x + 0xA0, y + 0x60, fade * 288, fade * 19 + 0x100, 0);
+    p = Sprite_DrawTurned(ot, p, &D_8008E55C, x + 0xA0, y + 0x60, fade * 288, fade * 19 + 0x100, 0);
     if (fade != 0) {
         return p;
     }
@@ -2233,28 +2233,28 @@ void *Champ_DrawLine(u32 *ot, LINE_F2 *l, s32 x, s32 y, s32 bright) {
 INCLUDE_ASM(OVL_ASM_DIR, Champ_DrawLine);
 #endif
 
-extern char D_8008E654[]; /* the file on the memory card */
-extern void func_800178CC(s32 *events);
-extern void func_80017A00(s32 *events);
-extern s32 func_80017A58(s32 *events);
-extern s32 func_80017B64(s32 *events);
-extern s32 func_80017CFC(s32 *events);
-extern s32 func_80018968(char *name, u8 *buf);
-extern u32 func_800181D4(u8 *data, u32 size);
+extern char g_ChampSaveFile[]; /* the file on the memory card */
+extern void Card_OpenEvents(s32 *events);
+extern void Card_CloseEvents(s32 *events);
+extern s32 Card_WaitEvent(s32 *events);
+extern s32 Card_Check(s32 *events);
+extern s32 Card_CheckFormat(s32 *events);
+extern s32 Save_OpenFile(char *name, u8 *buf);
+extern u32 Card_Checksum(u8 *data, u32 size);
 
 #ifdef NON_MATCHING
 /* Is there a saved game? 1 yes, 0 no, -1 no card, -2 not formatted, -6 error */
-s32 func_80085B68(void) {
+s32 ChampSave_Exists(void) {
     s32 events[8];
     s32 res = -1;
     s32 t;
 
-    func_800178CC(events);
-    if (func_80017B64(events) >= 0) {
-        t = func_80017CFC(events);
+    Card_OpenEvents(events);
+    if (Card_Check(events) >= 0) {
+        t = Card_CheckFormat(events);
         if (t == 0) {
             res = 0;
-            t = open(D_8008E654, 1);
+            t = open(g_ChampSaveFile, 1);
             if (t >= 0) {
                 res = 1;
                 close(t);
@@ -2263,11 +2263,11 @@ s32 func_80085B68(void) {
             res = t == 1 ? -2 : -6;
         }
     }
-    func_80017A00(events);
+    Card_CloseEvents(events);
     return res;
 }
 #else
-INCLUDE_ASM(OVL_ASM_DIR, func_80085B68);
+INCLUDE_ASM(OVL_ASM_DIR, ChampSave_Exists);
 #endif
 
 /* A championship in the saved game: places and boards of everybody */
@@ -2275,16 +2275,16 @@ typedef struct {
     s32 size;
     s16 stage;        /* 0x04, the next one */
     s16 sel[5];       /* 0x06 */
-    s16 unk10, unk12;
+    s16 hardMode, mirrorMode; /* 0x10 */
     s16 board[8];     /* 0x14 */
     s16 place[8][10]; /* 0x24 */
 } ContestSave; /* 0xC4 */
-void func_80085D28(ContestSave *out, ShContest *t);
+void ChampSave_Pack(ContestSave *out, ShContest *t);
 
 #ifdef NON_MATCHING
 /* Save the championship, behind the settings and records in the same file.
    0 done, below 0 as above and -3 no room on the card */
-s32 func_80085C04(ShContest *t) {
+s32 ChampSave_Write(ShContest *t) {
     u8 buf[0x2000];
     s32 events[8];
     u8 *head = buf + 0x200;
@@ -2292,19 +2292,19 @@ s32 func_80085C04(ShContest *t) {
     s32 res = -1;
     s32 fd;
 
-    func_800178CC(events);
-    if (func_80017B64(events) >= 0) {
-        fd = func_80017CFC(events);
+    Card_OpenEvents(events);
+    if (Card_Check(events) >= 0) {
+        fd = Card_CheckFormat(events);
         if (fd == 0) {
-            fd = func_80018968(D_8008E654, buf);
+            fd = Save_OpenFile(g_ChampSaveFile, buf);
             if (fd >= 0) {
                 *(s32 *)(head + 0x10) = 0x9B4;
-                func_80085D28((ContestSave *)body, t);
-                *(u32 *)(head + 0x18) = func_800181D4(body, 0xC4);
-                *(u32 *)(head + 8) = func_800181D4(head + 0xC, 0x10);
+                ChampSave_Pack((ContestSave *)body, t);
+                *(u32 *)(head + 0x18) = Card_Checksum(body, 0xC4);
+                *(u32 *)(head + 8) = Card_Checksum(head + 0xC, 0x10);
                 lseek(fd, 0, 0);
                 write(fd, buf, 0x2000);
-                res = func_80017A58(events) > 0 ? -6 : 0;
+                res = Card_WaitEvent(events) > 0 ? -6 : 0;
                 close(fd);
             } else {
                 res = -3;
@@ -2313,21 +2313,21 @@ s32 func_80085C04(ShContest *t) {
             res = fd == 1 ? -2 : -6;
         }
     }
-    func_80017A00(events);
+    Card_CloseEvents(events);
     return res;
 }
 #else
-INCLUDE_ASM(OVL_ASM_DIR, func_80085C04);
+INCLUDE_ASM(OVL_ASM_DIR, ChampSave_Write);
 #endif
 
 #ifdef NON_MATCHING
-void func_80085D28(ContestSave *out, ShContest *t) {
+void ChampSave_Pack(ContestSave *out, ShContest *t) {
     s32 i, k;
 
     out->size = 0xC4;
     out->stage = t->round + 1;
-    out->unk10 = g_Setup->hardMode;
-    out->unk12 = g_Setup->mirrorMode;
+    out->hardMode = g_Setup->hardMode;
+    out->mirrorMode = g_Setup->mirrorMode;
     for (i = 0; i < 5; i++) {
         out->sel[i] = g_Setup->sel[0].v[i];
     }
@@ -2339,18 +2339,18 @@ void func_80085D28(ContestSave *out, ShContest *t) {
     }
 }
 #else
-INCLUDE_ASM(OVL_ASM_DIR, func_80085D28);
+INCLUDE_ASM(OVL_ASM_DIR, ChampSave_Pack);
 #endif
 
 #include "ovl/shared/Vector_FromAngles.c"
 
 #include "ovl/shared/Vector_ToAngles.c"
 
-#include "ovl/shared/s_comb_80091220.c"
+#include "ovl/shared/Replay_Pack.c"
 
 #include "ovl/shared/Pack_Open.c"
 
-#include "ovl/shared/s_comb_80091480.c"
+#include "ovl/shared/Replay_Unpack.c"
 
 #include "ovl/shared/NearModel_Draw.c"
 

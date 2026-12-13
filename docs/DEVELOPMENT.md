@@ -119,3 +119,7 @@ A course is `Course_` (loading its file, its pieces, mirroring, drawing), with `
 `Waterfall_`, `Flyer_` (the object that flies past), `Sky_`, `Snowfall_` and `TrackCamera_` (the cameras beside the
 course). `NearModel_` draws models that reach past the edges of the view. In the main program, `src/game/race_files.c`
 loads the files of a race and `src/game/files.c` has the CD files, pictures and the heap.
+
+Saving is in `src/game/saves.c`, which also says what is where in the save file: `Card_` (the memory card itself),
+`Save_` (settings and records), `AutoSave_`, `ChampSave_` (a championship, in the same file; partly in `src/ovl/sbc2.c`),
+`GhostSave_` and `BoardSave_`. `src/game/pads.c` has the controllers and `src/game/link.c` the link cable.

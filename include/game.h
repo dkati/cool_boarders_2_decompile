@@ -82,9 +82,9 @@ typedef struct {
     s16 extraClothes; /* the code for them has been given */
     s16 hardMode;     /* 0x024 */
     s16 mirrorMode;
-    s16 unk28;        /* square four times on free style: no records */
+    s16 noRecords;    /* square four times on free style: no records */
     s16 stages;       /* 0x02A of the competition: 9, in hard mode 10 */
-    u8 unk2C, unk2D, unk2E, unk2F; /* the player's name */
+    u8 playerName[4]; /* 0x02C saved from here on (SaveBody.progress) */
     s16 unk30, unk32;
     s16 coursesOpen;  /* 0x034 how many, */
     s16 mirrorCoursesOpen; /* and in mirror mode */
@@ -119,8 +119,19 @@ typedef struct {
 extern GameSetup g_SetupBlock;
 #define g_Setup (&g_SetupBlock)
 
+/* The start of a recorded run, also in memory (a ghost or a replay) */
+typedef struct {
+    s32 active;      /* 0 = nothing has been recorded */
+    s32 unk4;
+    s8 mirror;
+    u8 course;
+    s16 rider;
+    s16 boardType;   /* 4 * style + type */
+    s16 unkE;
+} GhostInfo;
+
 extern void File_InitTable(char **names, s32 count);
-extern s32 func_80018F44(void);
+extern s32 Save_Load(void);
 extern s32 State_GoMainMenu(GameState *state, s16 arg1);
 extern s32 Image_LoadFile(char *name);  /* load a file into VRAM */
 extern void *Heap_Alloc(u32 size);  /* heap alloc */

@@ -37,7 +37,7 @@ extern s32 State_GoRace();
 extern s32 State_GoRaceMenu();
 extern s32 Race_Run();
 #ifdef RACE_SAVES
-extern void func_8001827C();
+extern void AutoSave_Run();
 #endif
 #ifdef RACE_OPENING
 extern u8 Pack_Open(u8 *h);
@@ -58,7 +58,7 @@ s32 RACE_ENTRY(GameState *state) {
     s16 keep;
 
     Link_Close();
-    sd_comb_800A5B1C = (u8 *)&g_SetupBlock.unk2C;
+    sd_comb_800A5B1C = (u8 *)g_SetupBlock.playerName;
     RACE_NAMES = &g_SetupBlock.unk46;
     g_Race = (ShRace *)&g_SetupBlock;
     g_Contest = (RACE_CHAMP *)&g_SetupBlock.stage;
@@ -162,7 +162,7 @@ s32 RACE_ENTRY(GameState *state) {
         State_GoRaceMenu(state, 0);
     }
 #ifdef RACE_SAVES
-    func_8001827C();
+    AutoSave_Run();
 #endif
     return 3;
 }

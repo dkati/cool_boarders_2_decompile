@@ -673,11 +673,11 @@ void Race_ClearEvent(s32 demo) {
 
 #include "ovl/shared/Vector_ToAngles.c"
 
-#include "ovl/shared/s_comb_80091220.c"
+#include "ovl/shared/Replay_Pack.c"
 
 #include "ovl/shared/Pack_Open.c"
 
-#include "ovl/shared/s_comb_80091480.c"
+#include "ovl/shared/Replay_Unpack.c"
 
 #include "ovl/shared/NearModel_Draw.c"
 

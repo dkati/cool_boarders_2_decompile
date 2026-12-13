@@ -97,7 +97,7 @@ s32 Image_LoadFile(char *name) {
 
 /* Set up the 2D sprite state for a texture at VRAM (x, y) with CLUT at
    (cx, cy): u/v offset, CLUT id, neutral colour, 320x240, texture page */
-void func_8001EB94(s32 x, s32 y, s32 cx, s32 cy) {
+void SpriteSheet_Set(s32 x, s32 y, s32 cx, s32 cy) {
     D_8005AB28 = (x % 64) * 4;
     D_8005AB30 = y % 256;
     D_80058F68 = (cy << 6) | ((cx >> 4) & 0x3F);
@@ -108,7 +108,7 @@ void func_8001EB94(s32 x, s32 y, s32 cx, s32 cy) {
     D_8005802C = 0;
 }
 
-void func_8001EC50(s32 arg0, s32 arg1) {
+void SpriteSheet_SetScreen(s32 arg0, s32 arg1) {
     D_80058B14 = arg0;
     D_80058B16 = arg1;
 }
@@ -261,15 +261,15 @@ void Heap_Init(s32 start, s32 end) {
     start += 15;
     start &= ~15;
     end &= ~15;
-    D_8005A7C0 = end;
-    D_8005AB1C = (HeapBlock *)start;
-    D_80058F7C = (HeapBlock *)start;
+    g_HeapEnd = end;
+    g_HeapLast = (HeapBlock *)start;
+    g_HeapFirst = (HeapBlock *)start;
     block = (HeapBlock *)start;
     block->prev = NULL;
     block->next = NULL;
     block->size = end - start - 16;
     block->used = 0;
-    D_80058C14 = 0;
+    g_HeapCount = 0;
 }
 
 /* the out-of-memory trap: `break 1, 7` on the PS1 (maspsx turns break N into
@@ -295,7 +295,7 @@ void *Heap_Alloc(u32 size) {
     HeapBlock *b;
     HeapBlock *n;
 
-    b = D_80058F7C;
+    b = g_HeapFirst;
     size = (size + 15) & ~15;
 loop:
     if (b->used != 0 || b->size < size) {
@@ -315,13 +315,13 @@ loop:
         b->next = n;
         b->size = size;
         if (n->next == NULL) {
-            D_8005AB1C = n;
+            g_HeapLast = n;
         } else {
             n->next->prev = n;
         }
     }
     b->used = 1;
-    D_80058C14++;
+    g_HeapCount++;
     return b + 1;
 oom:
     HEAP_TRAP(); /* out of memory */
@@ -345,7 +345,7 @@ void *Heap_AllocHigh(s32 size) {
     HeapBlock *b;
     HeapBlock *n;
 
-    b = D_8005AB1C;
+    b = g_HeapLast;
     size = (size + 15) & ~15;
 loop:
     if (b->used != 0 || b->size < size) {
@@ -366,13 +366,13 @@ loop:
         n->used = 0;
         n->size = n->size - size - 0x10;
         if (b->next == NULL) {
-            D_8005AB1C = b;
+            g_HeapLast = b;
         } else {
             b->next->prev = b;
         }
     }
     b->used = 1;
-    D_80058C14++;
+    g_HeapCount++;
     return b + 1;
 oom:
     HEAP_TRAP(); /* out of memory */
@@ -401,7 +401,7 @@ s32 Heap_Free(void *ptr) {
             if (next->next != NULL) {
                 next->next->prev = prev;
             } else {
-                D_8005AB1C = prev;
+                g_HeapLast = prev;
             }
         } else {
             prev->next = next;
@@ -409,7 +409,7 @@ s32 Heap_Free(void *ptr) {
             if (next != NULL) {
                 next->prev = prev;
             } else {
-                D_8005AB1C = prev;
+                g_HeapLast = prev;
             }
         }
         prev->used = 0;
@@ -420,12 +420,12 @@ s32 Heap_Free(void *ptr) {
             if (next->next != NULL) {
                 next->next->prev = b;
             } else {
-                D_8005AB1C = b;
+                g_HeapLast = b;
             }
         }
         b->used = 0;
     }
-    D_80058C14--;
+    g_HeapCount--;
     return 0;
 }
 
@@ -465,7 +465,7 @@ void *Heap_Resize(void *ptr, u32 size) {
         b->next = n;
         b->size = asize;
         if (n->next == NULL) {
-            D_8005AB1C = n;
+            g_HeapLast = n;
         }
         return b + 1;
     }

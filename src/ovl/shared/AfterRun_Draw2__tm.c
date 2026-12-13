@@ -11,7 +11,7 @@ extern S8008A470_P D_800937E0;
 extern S8008A470_G D_80093810;
 extern RECT D_80093880;
 extern S8008A470_C D_80093888;
-extern void *func_800130F0();
+extern void *Number_DrawRight();
 extern void *Park_DrawGradeBar();
 extern void *ParkRecords_DrawTime(u_long *ot, void *p, s32 x, s32 y, s32 t);
 extern void *Records_DrawArrows(u32 *ot, void *p, s32 x, s32 y, s32 w);
@@ -39,8 +39,8 @@ void *AfterRun_Draw2(u_long *ot, void *p, s32 dx, s32 dy, s32 sel, s32 rank, s32
     }
     p = Draw_Sprite(ot, p, dx + 0x4A, 0x4C, &grades.c[grade], 0x80);
     p = Draw_TexturePage(ot, p, grades.c[grade].tpage);
-    p = func_800130F0(ot, p, &digits, 0x7376, dx + 0x58, 0x6E, made, 4, &rgb);
-    p = func_800130F0(ot, p, &digits, 0x7376, dx + 0x58, 0x82, missed, 4, &rgb);
+    p = Number_DrawRight(ot, p, &digits, 0x7376, dx + 0x58, 0x6E, made, 4, &rgb);
+    p = Number_DrawRight(ot, p, &digits, 0x7376, dx + 0x58, 0x82, missed, 4, &rgb);
     p = ParkRecords_DrawTime(ot, p, dx + 0x4A, 0x96, time);
     p = Park_DrawGradeBar(ot, p, dx, fill);
     for (i = 0; i < 2; i++) {

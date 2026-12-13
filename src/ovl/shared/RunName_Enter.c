@@ -26,15 +26,15 @@ typedef struct { u8 b[4]; } S8008C29C_K;
 #define NE_CLOSE 0x5A
 #endif
 #ifdef OVL_TM
-#define NE_CELL func_80089C90
+#define NE_CELL NameEntry_DrawCell2
 #define NE_LEFT 0x59
 #define NE_LINE 0x1C
-extern DR_TPAGE *func_80089C90(u_long *ot, TILE_16 *tile, s32 row, s32 col, u8 *rgb);
+extern DR_TPAGE *NameEntry_DrawCell2(u_long *ot, TILE_16 *tile, s32 row, s32 col, u8 *rgb);
 #else
-#define NE_CELL func_8001DD60
+#define NE_CELL NameEntry_DrawCell
 #define NE_LEFT -0x20
 #define NE_LINE 0x16
-extern void *func_8001DD60();
+extern void *NameEntry_DrawCell();
 #endif
 #ifdef NE_NO_TITLE
 #define NE_PLATE (&sd_comb_80099B90)
@@ -50,13 +50,13 @@ extern void *Draw_Text();
 extern s16 g_DrawBuffer;
 extern u16 g_FrameCount;
 extern u8 D_80047D6C[];   /* the characters of the wheel */
-extern u8 D_800570F4[];   /* the last name used */
+extern u8 g_SetupPlayerName[];   /* the last name used */
 extern void Screen_InitBuffers();
 extern u32 Pad_Read(s32 port, u8 *info);
 extern void Sound_PlayEffect();
 extern void *Draw_Sprite();
 extern void *Draw_TexturePage();
-extern void *func_8001DB10();
+extern void *Mesh2D_Draw();
 #if defined(OVL_HP)
 extern void *HalfPipeRecords_DrawTable();
 #elif defined(OVL_TM)
@@ -100,9 +100,9 @@ void RunName_Enter(NE_ARGS) {
     Screen_InitBuffers(db, 0x2000);
     db[0].ot = ot0;
     db[1].ot = ot1;
-    if (D_800570F4[0] != 0) {
+    if (g_SetupPlayerName[0] != 0) {
         cur = 0x2F;
-        *name = *(u32 *)D_800570F4;
+        *name = *(u32 *)g_SetupPlayerName;
     } else {
         *name = 0x40404040;
         cur = 0;
@@ -208,7 +208,7 @@ void RunName_Enter(NE_ARGS) {
             rgb[2] = v >= 8 ? (v - 8) * 12 : 0;
             rgb[0] = v * 6;
             rgb[1] = rgb[2];
-            d->cur = func_8001DB10(d->ot + 2, d->cur, wheel, 0xA0, 0x78, prev, 0x1000, rgb);
+            d->cur = Mesh2D_Draw(d->ot + 2, d->cur, wheel, 0xA0, 0x78, prev, 0x1000, rgb);
             if (turn > 0) {
                 rgb[1] = v < 9 ? (8 - v) * 12 : 0;
                 turn--;
@@ -226,7 +226,7 @@ void RunName_Enter(NE_ARGS) {
             rgb[0] = rgb[1] = rgb[2] = 0x60;
         }
         if (close < 0) {
-            d->cur = func_8001DB10(d->ot + 2, d->cur, wheel, dx + 0xA0, 0x78, cur, 0x1000, rgb);
+            d->cur = Mesh2D_Draw(d->ot + 2, d->cur, wheel, dx + 0xA0, 0x78, cur, 0x1000, rgb);
         }
         for (i = 0; i < 4; i++) {
             if (fly[i] < 0) {
@@ -235,7 +235,7 @@ void RunName_Enter(NE_ARGS) {
             if (letter[i] < 0x2F) {
                 v = 0x10 - fly[i];
                 rgb[0] = rgb[1] = rgb[2] = i < 3 ? v * 0xFF / 16 : v * 0x9F / 16 + 0x60;
-                d->cur = func_8001DB10(d->ot + 2, d->cur, wheel, (NE_LEFT + i * 0x10) * v / 16 + 0xA0,
+                d->cur = Mesh2D_Draw(d->ot + 2, d->cur, wheel, (NE_LEFT + i * 0x10) * v / 16 + 0xA0,
                                        ((row + 1) * NE_LINE - 0x34) * v / 16 + 0x78, letter[i],
                                        fly[i] * 0xE0 + 0x200, rgb);
                 if (--fly[i] == -1) {
@@ -248,7 +248,7 @@ void RunName_Enter(NE_ARGS) {
                 }
             } else {
                 rgb[0] = rgb[1] = rgb[2] = fly[i] * 6;
-                d->cur = func_8001DB10(d->ot + 2, d->cur, wheel, 0xA0, 0x78, letter[i],
+                d->cur = Mesh2D_Draw(d->ot + 2, d->cur, wheel, 0xA0, 0x78, letter[i],
                                        (0x10 - fly[i]) * 0x140 + 0x1000, rgb);
                 fly[i]--;
             }

@@ -44,8 +44,8 @@ for (;;) {
   `g_OverlayFileIds` and the overlay's end address from `g_OverlayEnds` (used to place
   the heap after it), then calls `File_Read(fileIndex, g_OverlayLoadAddr, 0, 1)`.
 - The overlay entry's **return value** selects the loading screen style for
-  `LoadingScreen_Show` (`0x800142F0`): 3 → `func_80015508`, 7 → `func_800143E0`,
-  anything else → `func_80014388`. INIT returns 6 (the default).
+  `LoadingScreen_Show` (`0x800142F0`): 3 → `LoadingScreen_ShowPicture`, 7 → `LoadingScreen_ShowRound`,
+  anything else → `LoadingScreen_Wait`. INIT returns 6 (the default).
 - The next mode is written by the overlay into the shared state structure passed to it.
 
 ## Modes

@@ -31,7 +31,7 @@ enum { BD_CANVAS = 1, BD_PALETTE, BD_SLIDERS, BD_PREVIEW, BD_MENU };
 #define BD_PIXELS ((u8 *)0x801F2000)
 
 extern s16 g_DrawBuffer;         /* display buffer */
-extern s32 D_80045370;
+extern s32 g_SaveVersion;
 extern s32 D_8004536C;
 extern u16 g_FrameCount;         /* frame counter */
 extern char D_80062B88[], D_80062B94[], D_80062BA0[], D_80062BAC[], D_80062BBC[];
@@ -50,11 +50,11 @@ extern s32 Heap_Free(void *ptr);
 extern void Screen_InitBuffers();
 extern void *Draw_Sprite();
 extern void *Draw_TexturePage();
-extern void *func_800130F0();
-extern s32 func_80017DE8(void);
-extern s32 func_8001A900(u32 slot, s16 kind, u16 *clut, u8 *pixels);
-extern s32 func_8001AE14(s16 *out);
-extern s32 func_8001AFD0(s32 slot, u16 *clut, u8 *pixels);
+extern void *Number_DrawRight();
+extern s32 Card_Format(void);
+extern s32 BoardSave_Write(u32 slot, s16 kind, u16 *clut, u8 *pixels);
+extern s32 BoardSave_List(s16 *out);
+extern s32 BoardSave_Load(s32 slot, u16 *clut, u8 *pixels);
 extern s32 Image_LoadFile();
 extern s32 GetGraphType();
 
@@ -193,7 +193,7 @@ s32 ovl_bdedit_entry(GameState *state) {
     Sound_LoadFromMemory(state->unk8, 0x41, 0, -1);
     func_8005AC10();
     /* a secret: leave the editor with these buttons held */
-    if (D_80045370 != 0 && (Pad_Read(0, NULL) & 0x401F) == 0x401F) {
+    if (g_SaveVersion != 0 && (Pad_Read(0, NULL) & 0x401F) == 0x401F) {
         D_8004536C = rand() % 2 + 10;
     }
     State_GoMainMenu(state, 1);
@@ -506,7 +506,7 @@ s32 func_8005B76C(s32 *state, char **text, s32 *timer, s32 up, u8 **img, u16 *cl
 
     switch (*state) {
     case 8:
-        r = func_8001AE14(info);
+        r = BoardSave_List(info);
         if (r == -2) {
             _show(state, text, timer, D_80062C54, 240, 5);
         } else if (r == -6) {
@@ -538,7 +538,7 @@ s32 func_8005B76C(s32 *state, char **text, s32 *timer, s32 up, u8 **img, u16 *cl
             pixels[0x1000 + i] = img[1][i];
         }
         clut[0xFF] = 0;
-        r = func_8001A900(0, b->style * 4 + b->type, clut, pixels);
+        r = BoardSave_Write(0, b->style * 4 + b->type, clut, pixels);
         Heap_Free(pixels);
         switch (r) {
         case 0:
@@ -586,7 +586,7 @@ s32 func_8005B76C(s32 *state, char **text, s32 *timer, s32 up, u8 **img, u16 *cl
         }
         break;
     case 7:
-        if (func_80017DE8() < 0) {
+        if (Card_Format() < 0) {
             _show(state, text, timer, D_80062D6C, 240, 4);
         } else {
             *text = D_80062CC8;
@@ -630,7 +630,7 @@ s32 func_8005BBAC(s32 *state, char **text, s32 *timer, s32 up, u8 **img, u16 *cl
     case 2:
         pixels = Heap_Alloc(0x2000);
         c = Heap_Alloc(0x200);
-        r = func_8001AFD0(0, c, pixels);
+        r = BoardSave_Load(0, c, pixels);
         if (r >= 0) {
             for (i = 0; i < 0x1000; i++) {
                 img[0][i] = pixels[i];
@@ -1719,7 +1719,7 @@ void *func_8005F77C(u_long *ot, void *p, s32 x, s32 y, s32 value, s32 digits, u8
     font.y = 0x68;
     font.w = 8;
     font.h = 8;
-    return func_800130F0(ot, p, &font, 0x7333, x, y, value, digits, c);
+    return Number_DrawRight(ot, p, &font, 0x7333, x, y, value, digits, c);
 }
 #else
 INCLUDE_ASM(OVL_ASM_DIR, func_8005F77C);
@@ -2475,7 +2475,7 @@ void *func_8006230C(u_long *ot, void *p, BdBoard *b) {
     font.y = 0xBC;
     font.w = 8;
     font.h = 0xC;
-    p = func_800130F0(ot, p, &font, 0x7334, 0xF0, 0x72, b->design, 2, shade[i]);
+    p = Number_DrawRight(ot, p, &font, 0x7334, 0xF0, 0x72, b->design, 2, shade[i]);
     /* the picture in the shape of the board */
     a = (g_FrameCount & 0x3F) - 0x20;
     p = _cell(ot, p, 0x60, 0x80, &shape[b->style], (a < 0 ? -a : a) + 0x1C);

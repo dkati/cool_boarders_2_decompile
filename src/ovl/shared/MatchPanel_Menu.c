@@ -15,7 +15,7 @@ extern void Music_Play();
 extern void Music_Stop();
 extern u32 RacePads_Read(void);
 extern s32 RacePads_Swap(u32 pad);
-extern void *func_8001DE20();
+extern void *MenuBackground_Draw();
 extern void *MatchPanel_Draw();
 
 #ifdef NON_MATCHING
@@ -90,7 +90,7 @@ s32 MatchPanel_Menu(s32 a0, s32 *val, s32 a2) {
         d->cur = d->pk;
         ClearOTag(d->ot, 3);
         d->cur = MatchPanel_Draw(d->ot + 2, d->cur, 0, 0, 0, 0, sub, sub ? v : item, val, a2, g_FrameCount);
-        d->cur = func_8001DE20(d->ot + 1, d->cur, 0, 0, 0, 0);
+        d->cur = MenuBackground_Draw(d->ot + 1, d->cur, 0, 0, 0, 0);
         DrawSync(0);
         VSync(0);
         PutDispEnv(&d->disp);

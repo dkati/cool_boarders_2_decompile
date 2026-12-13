@@ -12,7 +12,7 @@ extern s16 g_DrawBuffer;
 extern u16 g_FrameCount;
 extern char *g_CourseNames[];
 extern s16 g_SetupGhost;
-extern s16 D_800570F0;
+extern s16 g_SetupNoRecords;
 extern u8 sd_comb_80099B84[0xC];  /* title plate */
 extern u8 sd_comb_80099B90[8];    /* title font */
 extern u8 sd_comb_80099B98[4];    /* title colour */
@@ -26,7 +26,7 @@ extern void Rider_SetName();
 extern void *Draw_Sprite();
 extern void *Draw_TexturePage();
 extern void *Draw_Text();
-extern void *func_8001DE20();
+extern void *MenuBackground_Draw();
 extern void *CourseRecords_DrawTimes();
 extern void *CourseRecords_DrawTricks();
 extern void *CourseRecords_DrawTotals();
@@ -67,7 +67,7 @@ s32 AfterRun_Menu(s32 kind, s32 a1, s32 t, s32 course, s32 *a4) {
     db[0].ot = ot0;
     db[1].ot = ot1;
     Sound_PlayEffect(0xF, 0xC8);
-    full = D_800570F0 == 0;
+    full = g_SetupNoRecords == 0;
     do {
         next = state;
         reset = -1;
@@ -139,7 +139,7 @@ s32 AfterRun_Menu(s32 kind, s32 a1, s32 t, s32 course, s32 *a4) {
                 d->cur = CourseRecords_DrawTotals(d->ot, d->cur, course, 0, 0x60, 0, a4, 0);
             }
         }
-        d->cur = func_8001DE20(d->ot + 1, d->cur, dx, dy, 0, 0);
+        d->cur = MenuBackground_Draw(d->ot + 1, d->cur, dx, dy, 0, 0);
         d->cur = AfterRun_Draw(d->ot + 2, d->cur, dx, dy, state != 0 ? codes[item * 2 + full] : -1, a4, full);
         DrawSync(0);
         VSync(0);

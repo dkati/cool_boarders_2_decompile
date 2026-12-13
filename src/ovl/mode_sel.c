@@ -34,12 +34,12 @@ extern void Sound_SetVolumes();   /* sound: volumes */
 extern void Music_Play();   /* music: play */
 extern void Music_Stop();   /* music: stop */
 extern void *LoadScreen_ShowRandom(void);
-extern void func_80018264(void);
+extern void AutoSave_Stop(void);
 extern void Link_Close();
 extern s32 State_GoRaceMenu(GameState *state, s16 arg1);
 extern s32 State_GoBoardEditor(GameState *state);
 extern s32 State_GoRace(GameState *state, s32 arg1);
-extern void func_8001E414(void);
+extern void VsCounts_Clear(void);
 extern s32 Image_Load(u16 *img);
 extern s32 Image_LoadAt(u16 *img, s32 x, s32 y, s32 cx, s32 cy);
 extern void GsDrawOt();
@@ -161,7 +161,7 @@ static void *_sprite(ShGsOT *ot, void *p, s32 deep, s32 px, s32 py, s32 cx, s32 
 
 /* Name, progress and volumes as they are now count as saved */
 static void _set_saved(void) {
-    g_SavedProgress = *(ModeSaved *)&g_Setup->unk2C;
+    g_SavedProgress = *(ModeSaved *)g_Setup->playerName;
     g_SavedVolumes = g_CdVolume;
 }
 
@@ -209,7 +209,7 @@ s16 ovl_mode_sel_entry(GameState *state) {
     g_Setup->mode = 0;
     g_Setup->hardMode = 0;
     g_Setup->mirrorMode = 0;
-    g_Setup->unk28 = 0;
+    g_Setup->noRecords = 0;
 
     do {
         how = 0;
@@ -235,7 +235,7 @@ s16 ovl_mode_sel_entry(GameState *state) {
                     link_picture = 1;
                     Image_Load((u16 *)state->unkC[1]);
                     DrawSync(0);
-                    func_8001E414();
+                    VsCounts_Clear();
                 }
             } else if (link_picture) {
                 link_picture = 0;
@@ -411,7 +411,7 @@ s16 MainMenu_Input(s16 state) {
                     heard = 1;
                 }
             } else if ((state & 0x30) && (state & 0xF) == 3) {
-                if (g_Setup->unk28 != 0) {
+                if (g_Setup->noRecords != 0) {
                     heard = 1;
                     Sound_PlayPhraseOn(0x20000, 1);
                 }
@@ -763,20 +763,20 @@ INCLUDE_ASM(OVL_ASM_DIR, Cheat_MirrorMode);
 extern s16 g_SquarePresses;         /* presses so far */
 
 #ifdef NON_MATCHING
-/* Square four times in the opened free style sets unk28, a fifth time clears it */
+/* Square four times in the opened free style sets noRecords, a fifth time clears it */
 void Cheat_FreeStyleSquare(s16 state) {
     if ((state & 0xF) == 3 && (state & 0x30)) {
         if (g_Pad1Pressed & 0x80) {
             g_SquarePresses++;
         }
         if (g_SquarePresses == 4) {
-            g_Setup->unk28 = 1;
+            g_Setup->noRecords = 1;
             return;
         }
     } else {
         g_SquarePresses = 0;
     }
-    g_Setup->unk28 = 0;
+    g_Setup->noRecords = 0;
 }
 #else
 INCLUDE_ASM(OVL_ASM_DIR, Cheat_FreeStyleSquare);
@@ -1231,7 +1231,7 @@ s16 Options_Run(ShGsOT *ot) {
             g_NextPrim = SaveCard_Update(ot, g_NextPrim, &card);
         }
         g_NextPrim = Options_Draw(ot, g_NextPrim, sel);
-        g_NextPrim = NameEntry_Draw(ot, g_NextPrim, &g_Setup->unk2C, 0);
+        g_NextPrim = NameEntry_Draw(ot, g_NextPrim, g_Setup->playerName, 0);
         MainMenu_EndFrame(ot);
         if (card == -1) {
             break;
@@ -1284,7 +1284,7 @@ s16 Options_Run(ShGsOT *ot) {
         case 4:
             if (g_AutoSave != 0) {
                 card = 0;
-                func_80018264();
+                AutoSave_Stop();
             } else {
                 card = 1;
             }
@@ -1524,7 +1524,7 @@ extern char *g_NameLetters;       /* the 47 letters of a name; the last is '?' (
 #ifdef NON_MATCHING
 /* Type in the name, four letters ('?' = none; a typed '?' is kept as '@') */
 void NameEntry_Run(ShGsOT *ot) {
-    u8 *name = &g_Setup->unk2C;
+    u8 *name = g_Setup->playerName;
     u8 text[4];
     s16 no[4];
     s32 pos = 1;
@@ -1692,11 +1692,11 @@ INCLUDE_ASM(OVL_ASM_DIR, MainMenu_DrawText);
 
 #include "ovl/shared/Menu_DrawPadButton.c"
 
-extern s32 func_80017DE8(void);
-extern s32 func_80018230(void);
-extern s32 func_80018678(void);
-extern s32 func_80018808(void);
-extern s32 func_80019428(void);
+extern s32 Card_Format(void);
+extern s32 AutoSave_Start(void);
+extern s32 Save_Find(void);
+extern s32 Save_Write(void);
+extern s32 ChampSave_Load(void);
 extern s16 g_SavedFrames;         /* frames "save successful" has been on the screen */
 extern s16 g_SaveAction;         /* what is being done */
 extern s16 g_SaveBoxFrames;         /* frames the box has been opening (up to 5) */
@@ -1735,7 +1735,7 @@ void *SaveCard_Update(ShGsOT *ot, void *p, s16 *state) {
     s32 n, w, h;
 
     if (*state == 2 || *state == 5) {
-        if (*state == 2 && func_80045300(&g_SavedProgress, &g_Setup->unk2C, 26) == 0
+        if (*state == 2 && func_80045300(&g_SavedProgress, g_Setup->playerName, 26) == 0
             && func_80045300(&g_SavedVolumes, &g_CdVolume, 4) == 0) {
             *state = 0;
             return p;
@@ -1783,7 +1783,7 @@ void *SaveCard_Update(ShGsOT *ot, void *p, s16 *state) {
     if (g_SaveMessageFrames >= 5) {
         switch (g_SaveAction) {
         case 1:
-            g_SaveAction = func_80018678();
+            g_SaveAction = Save_Find();
             if (g_SaveAction == 1) {
                 g_SaveAction = 8;
             } else if (g_SaveAction == 0) {
@@ -1794,7 +1794,7 @@ void *SaveCard_Update(ShGsOT *ot, void *p, s16 *state) {
             break;
         case 2:
         case 7:
-            g_SaveAction = g_SaveAction == 2 ? func_80018808() : func_80018230();
+            g_SaveAction = g_SaveAction == 2 ? Save_Write() : AutoSave_Start();
             if (g_SaveAction == 0) {
                 g_SaveAction = 10;
                 g_SavedFrames = 0;
@@ -1803,7 +1803,7 @@ void *SaveCard_Update(ShGsOT *ot, void *p, s16 *state) {
             *state = 1;
             break;
         case 4:
-            g_SaveAction = func_80017DE8();
+            g_SaveAction = Card_Format();
             if (g_SaveAction == 0) {
                 g_SaveAction = 7;
             }
@@ -1811,7 +1811,7 @@ void *SaveCard_Update(ShGsOT *ot, void *p, s16 *state) {
             *state = 1;
             break;
         case 5:
-            g_SaveAction = func_80019428();
+            g_SaveAction = ChampSave_Load();
             if (g_SaveAction == 1) {
                 *state = -1;
                 break;
@@ -1858,7 +1858,7 @@ void *SaveCard_Update(ShGsOT *ot, void *p, s16 *state) {
         }
     }
     if (*state == 0 || *state == -1) {
-        g_SavedProgress = *(ModeSaved *)&g_Setup->unk2C;
+        g_SavedProgress = *(ModeSaved *)g_Setup->playerName;
         *(u32 *)&g_SavedVolumes = *(u32 *)&g_CdVolume;
     }
     return p;

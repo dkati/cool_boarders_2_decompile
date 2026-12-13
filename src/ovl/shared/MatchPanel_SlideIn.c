@@ -1,6 +1,6 @@
 extern u16 g_FrameCount; /* frame counter */
 extern void Sound_PlayEffect();
-extern void *func_8001DE20();
+extern void *MenuBackground_Draw();
 extern void *MatchPanel_Draw();
 
 #ifdef NON_MATCHING
@@ -31,7 +31,7 @@ u32 *MatchPanel_SlideIn(u_long *ot, u32 *p, s32 a2, s32 *step, s32 hold, s32 a5)
         hold = 1;
     }
     if (*step >= 0) {
-        p = func_8001DE20(ot, MatchPanel_Draw(ot, p, dx, dy, -0xA0, -0x78, 0, -1, a2, a5, g_FrameCount),
+        p = MenuBackground_Draw(ot, MatchPanel_Draw(ot, p, dx, dy, -0xA0, -0x78, 0, -1, a2, a5, g_FrameCount),
                           dx, dy, -0xA0, -0x78);
     }
     if (hold == 0) {
