@@ -76,7 +76,7 @@ controller. The window's title says who has what. Select puts the two views side
 ### The workshop
 
 `cb2workshop.exe`, next to the game, has three tabs: **Boards**, **Settings** and **Music**. Restart the game after
-changing settings or music. Your boards are under CUSTOM in the game's board choice.
+changing settings or music. Your boards are under CUSTOM in the game's board choice, each in its own style.
 
 ## Problems?
 

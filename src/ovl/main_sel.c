@@ -58,6 +58,9 @@ s32 port_own_boards(void);
 s32 port_own_board_now(s32 player);
 s32 port_own_board_kind(s32 player);
 s32 port_own_board_use(s32 player, s32 n);
+s32 port_own_boards_of(s32 style);
+s32 port_own_boards_first(s32 style);
+s32 port_own_board_style(s32 player, s32 style);
 void port_own_board_load(s32 player, s32 cx, s32 cy, s32 x, s32 y);
 void port_own_board_word(s32 x, s32 y);
 s32 port_own_ring_show(s32 player, const u32 *over[3], s32 *style);
@@ -118,11 +121,9 @@ static void Suit_Check(s32 player) {
 extern u16 g_Pad1Pressed, g_Pad1Repeated;
 static u32 *g_OwnBoardCourses; /* the menu's file: words 5 to 7 are the model's pictures */
 
-/* How the player's own board rides: 4 * style + TYPE; in the half pipe they are all free style */
-static s32 OwnBoard_Kind(s32 player) {
-    s32 kind = port_own_board_kind(player);
-
-    return g_Setup->mode == 7 ? kind & 3 : kind;
+/* The own boards in the style of the one the player has */
+static s32 OwnBoard_Others(s32 player) {
+    return port_own_boards_of(port_own_board_kind(player) >> 2);
 }
 
 /* Show the player's own board: the model's picture of its style, then its colours and picture */
@@ -139,19 +140,25 @@ static void OwnBoard_Use(s32 player, s32 n) {
     OwnBoard_LoadPicture(player);
 }
 
-/* And the one after it (way 1) or before it (-1), all around */
+/* And one of this style */
+static void OwnBoard_Style(s32 player, s32 style) {
+    port_own_board_style(player, style);
+    OwnBoard_LoadPicture(player);
+}
+
+/* And the one after it (way 1) or before it (-1) in its style, all around */
 static s32 g_OwnRingWay, g_OwnRingSteps; /* the ring is on its way to the next board */
 
 static void OwnBoard_Turn(s32 player, s32 way) {
-    s32 n = port_own_boards();
+    s32 n = OwnBoard_Others(player), first = port_own_boards_first(port_own_board_kind(player) >> 2);
 
     g_OwnRingWay = way;
     g_OwnRingSteps = 8;
-    OwnBoard_Use(player, (port_own_board_now(player) + way + n) % n);
+    OwnBoard_Use(player, first + (port_own_board_now(player) - first + way + n) % n);
 }
 
 /* Left -1, right 1, with more than one own board to choose from. Held down, every fifth picture */
-static s32 OwnBoard_Way(void) {
+static s32 OwnBoard_Way(s32 player) {
     static s32 wait;
     s32 keys = g_Pad1Pressed & 0xA000;
 
@@ -160,7 +167,7 @@ static s32 OwnBoard_Way(void) {
     } else if ((g_Pad1Repeated & 0xA000) && ++wait % 5 == 0) {
         keys = g_Pad1Repeated & 0xA000;
     }
-    return keys == 0 || port_own_boards() < 2 ? 0 : keys & 0x8000 ? -1 : 1;
+    return keys == 0 || OwnBoard_Others(player) < 2 ? 0 : keys & 0x8000 ? -1 : 1;
 }
 #else
 /* The modes in which the player may ride the board he has made */
@@ -232,8 +239,12 @@ s16 ovl_main_sel_entry(GameState *state) {
     r = port_own_boards_find(); /* the files may be others than last time */
     for (i = 0; i < 2; i++) {
         if (g_Setup->sel[i].v[4] == 23) {
+            if (r != 0 && g_Setup->mode == 7 && port_own_board_kind(i) >> 2 != 0) { /* half pipe: free style only */
+                g_Setup->sel[i].v[1] = 0;
+                r = port_own_board_style(i, 0) ? r : 0;
+            }
             if (r != 0) {
-                g_Setup->sel[i].v[1] = OwnBoard_Kind(i);
+                g_Setup->sel[i].v[1] = port_own_board_kind(i);
             } else { /* none left: the first one of the game's */
                 g_Setup->sel[i].v[4] = (g_Setup->sel[i].v[1] >> 2) * 6;
             }
@@ -2859,18 +2870,19 @@ static void _quick_board(s16 player, s32 press) {
     }
 #ifdef PORT /* the own boards come after the last of the game's */
     if (port_own_boards() != 0 && (press & 0xA000)) {
+        s32 all = g_Setup->mode == 7 ? port_own_boards_of(0) : port_own_boards();
         s32 way = press & 0x8000 ? -1 : 1;
         s32 at = v[4] == 23 ? port_own_board_now(player) + way : -1;
 
         if (v[4] != 23 && (way < 0 ? k == 0 : k == n - 1 || (k == n - 2 && _no_sign(n - 1)))) {
             g_BoardBeforeOwn[player] = v[4];
-            at = way < 0 ? port_own_boards() - 1 : 0;
+            at = way < 0 ? all - 1 : 0;
         }
-        if (at >= 0 && at < port_own_boards()) {
+        if (at >= 0 && at < all) {
             Sound_PlayEffect(3, 0x7F, 0);
             OwnBoard_Use(player, at);
             v[4] = 23;
-            v[1] = OwnBoard_Kind(player);
+            v[1] = port_own_board_kind(player);
             return;
         }
         if (v[4] == 23) { /* past the last or the first own board: back to the game's */
@@ -3177,8 +3189,8 @@ static void *_type_list(DrawTable *ot, void *p, s16 player, s32 x, s16 *value, s
     for (i = 0; i < 4 && !_no_sign(style * 4 + i); i++) {
         p = BoardSelect_DrawType(ot, p, 0x80, i * 0x16 + 0x72, i == (k & 3) && !own ? 10 : 11, i);
     }
-#ifdef PORT /* CUSTOM, under the last TYPE */
-    if (port_own_boards() != 0) {
+#ifdef PORT /* CUSTOM, under the last TYPE, when there are own boards of this style */
+    if (port_own_boards_of(style) != 0) {
         p = BoardSelect_DrawOwnWord(ot, p, 0x80, i * 0x16 + 0x72, own ? 10 : 11);
     }
 #endif
@@ -3279,10 +3291,17 @@ s16 BoardSelect_ChooseType(DrawTable *ot, s16 player) {
                 if (_no_sign(k)) {
                     k--;
                 }
-#ifdef PORT /* from CUSTOM to the first TYPE of the next style */
+#ifdef PORT /* from CUSTOM to the next style's, or to its first TYPE */
                 if (*board == 23) {
-                    k &= ~3;
-                    *board = (k >> 2) * 6;
+                    typeKind = k & ~3;
+                    typeBoard = (k >> 2) * 6;
+                    if (port_own_boards_of(k >> 2) != 0) {
+                        OwnBoard_Style(player, k >> 2);
+                        k = port_own_board_kind(player);
+                    } else {
+                        k = typeKind;
+                        *board = typeBoard;
+                    }
                 }
 #else
                 if (*board == 23 && g_Setup->ownBoardStyle != k >> 2) {
@@ -3332,10 +3351,11 @@ s16 BoardSelect_ChooseType(DrawTable *ot, s16 player) {
                 *board = typeBoard;
                 moved = 1;
             }
-        } else if ((press & 0x4000) && port_own_boards() != 0 && ((k & 3) == 3 || _no_sign(k + 1))) {
+        } else if ((press & 0x4000) && port_own_boards_of(k >> 2) != 0 && ((k & 3) == 3 || _no_sign(k + 1))) {
             typeKind = k;
             typeBoard = *board;
-            *kind = OwnBoard_Kind(player);
+            OwnBoard_Style(player, k >> 2);
+            *kind = port_own_board_kind(player);
             *board = 23;
             moved = 1;
         } else
@@ -3503,7 +3523,7 @@ s16 BoardSelect_ChooseBoard(DrawTable *ot, s16 player) {
         p = BoardSelect_DrawWord(ot, p, 0x10, 0x18, 10);
         p = BoardSelect_DrawDesignWord(ot, p);
 #ifdef PORT
-        if (*board == 23 ? port_own_boards() > 1 : way == 0 && *board < 18) {
+        if (*board == 23 ? OwnBoard_Others(player) > 1 : way == 0 && *board < 18) {
 #else
         if (way == 0 && *board < 18) {
 #endif
@@ -3555,12 +3575,12 @@ s16 BoardSelect_ChooseBoard(DrawTable *ot, s16 player) {
         }
 #ifdef PORT
         if (*board == 23) {
-            s32 turn = OwnBoard_Way();
+            s32 turn = OwnBoard_Way(player);
 
             if (turn != 0) {
                 Sound_PlayEffect(3, 0x7F, 0);
                 OwnBoard_Turn(player, turn);
-                *kind = OwnBoard_Kind(player);
+                *kind = port_own_board_kind(player);
             }
         }
 #endif
@@ -3945,7 +3965,7 @@ static void OwnRing_Place(s32 n, s32 i, s32 *pos) {
     pos[2] = 13600 - rcos(angle) * 2720 / 4096; /* 10880 in front */
 }
 
-/* The player's own boards: the one he is at in front, the others behind it. shade: of the one in front */
+/* The player's own boards of one style: the one he is at in front, the others behind it. shade: of the one in front */
 static void OwnBoard_DrawRing(DrawTable *ot, s16 player, s32 shade, s16 *spin, s16 *tilt) {
     static MsQuad faces[OWN_RING][24];
     const u32 *over[3];
@@ -3963,7 +3983,7 @@ static void OwnBoard_DrawRing(DrawTable *ot, s16 player, s32 shade, s16 *spin, s
         }
         OwnRing_Place(all, i, pos);
         from = i + g_OwnRingWay;
-        if (g_OwnRingSteps > 0 && (all == port_own_boards() || (from >= 0 && from < all))) {
+        if (g_OwnRingSteps > 0 && (all == OwnBoard_Others(player) || (from >= 0 && from < all))) {
             OwnRing_Place(all, (from + all) % all, before);
             for (k = 0; k < 3; k++) {
                 pos[k] += (before[k] - pos[k]) * g_OwnRingSteps / 8;

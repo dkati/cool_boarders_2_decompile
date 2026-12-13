@@ -14,7 +14,8 @@
 int sound_has_track(int track), sound_read_track(int track, unsigned sector, void *out);
 
 int port_own_boards_find(void), port_own_boards(void), port_own_board_now(int player), port_own_board_kind(int player);
-int port_own_board_use(int player, int n);
+int port_own_board_use(int player, int n), port_own_boards_of(int style), port_own_boards_first(int style);
+int port_own_board_style(int player, int style);
 void port_own_board_load(int player, int cx, int cy, int x, int y), port_own_board_word(int x, int y);
 
 /* in place of gpu.c: the video memory */
@@ -347,19 +348,22 @@ int main(void)
         fputs("no board", f);
         fclose(f);
     }
-    /* sorted: a (alpine), b and c (free style), d (all-around) */
+    /* sorted by style: b and c (free style), d (all-around), a (alpine) */
     CHECK(port_own_boards_find() == 4 && port_own_boards() == 4);
-    CHECK(port_own_board_now(0) == 0 && port_own_board_now(1) == 0 && port_own_board_kind(1) == 8);
-    CHECK(port_own_board_use(0, 2) && port_own_board_kind(0) == 2 && port_own_board_kind(1) == 8);
-    CHECK(port_own_board_use(1, 3) && port_own_board_kind(1) == 4 && port_own_board_now(0) == 2);
-    CHECK(!port_own_board_use(0, 4) && !port_own_board_use(0, -1) && port_own_board_now(0) == 2);
+    CHECK(port_own_board_now(0) == 0 && port_own_board_now(1) == 0 && port_own_board_kind(1) == 1);
+    CHECK(port_own_boards_of(0) == 2 && port_own_boards_of(1) == 1 && port_own_boards_of(2) == 1);
+    CHECK(port_own_boards_first(0) == 0 && port_own_boards_first(1) == 2 && port_own_boards_first(2) == 3);
+    CHECK(port_own_board_style(0, 2) && port_own_board_kind(0) == 8 && port_own_board_use(0, 1) && port_own_board_kind(0) == 2 && port_own_board_kind(1) == 1);
+    CHECK(port_own_board_style(0, 1) && port_own_board_now(0) == 2 && port_own_board_style(0, 0) && port_own_board_now(0) == 1); /* the last of the style */
+    CHECK(port_own_board_use(1, 2) && port_own_board_kind(1) == 4 && port_own_board_now(0) == 1);
+    CHECK(!port_own_board_use(0, 4) && !port_own_board_use(0, -1) && port_own_board_now(0) == 1);
     port_own_board_load(0, 0x300, 0x1EF, 0x200, 0); /* as a race of two does */
     port_own_board_load(1, 0x300, 0x1F6, 0x200, 0x40);
     CHECK(shown(&b, 0x300, 0x1F6, 0x200, 0x40) && !shown(&b, 0x300, 0x1EF, 0x200, 0));
     CHECK(board_read(&c, L"boards\\c.board") && shown(&c, 0x300, 0x1EF, 0x200, 0));
-    CHECK(port_own_boards_find() == 4 && port_own_board_now(0) == 2 && port_own_board_now(1) == 3); /* they stay */
+    CHECK(port_own_boards_find() == 4 && port_own_board_now(0) == 1 && port_own_board_now(1) == 2); /* they stay */
     DeleteFileW(L"boards\\c.board");
-    CHECK(port_own_boards_find() == 3 && port_own_board_now(0) == 0 && port_own_board_now(1) == 2);
+    CHECK(port_own_boards_find() == 3 && port_own_board_now(0) == 0 && port_own_board_now(1) == 1);
     port_own_board_word(0x1A0, 0xF0);
     CHECK(vram[0xF0][0x1A0] == 0xFFFF && vram[0xF8][0x1A0] == 0x8EFF);
 

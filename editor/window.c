@@ -256,8 +256,8 @@ static int save(int as)
         s[MAX_PATH + 99] = 0;
         MessageBoxW(frame, s, L"Save", MB_OK | MB_ICONINFORMATION);
     } else {
-        say(colours > 255 ? L"Saved, with the 255 colours that suit it best. It is in the game's board menu, under CUSTOM."
-                          : L"Saved. It is in the game's board menu, under CUSTOM.");
+        say(colours > 255 ? L"Saved, with the 255 colours that suit it best. It is in the game's board menu, under CUSTOM of its style."
+                          : L"Saved. It is in the game's board menu, under CUSTOM of its style.");
     }
     return 1;
 }

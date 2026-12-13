@@ -1,6 +1,6 @@
 /* The player's own boards, made with the board editor (editor/): the files boards/NAME.board. Each
- * player has one of them in use. The game's menu (src/ovl/main_sel.c) goes through them under CUSTOM,
- * and the races (Course_Load and the like) ask for their pictures. */
+ * player has one of them in use. The game's menu (src/ovl/main_sel.c) goes through those of a style
+ * under its CUSTOM, and the races (Course_Load and the like) ask for their pictures. */
 #include "runtime.h"
 #include "board_file.h"
 #include <windows.h>
@@ -11,20 +11,28 @@ void gpu_load(int x, int y, int w, int h, const u16 *p); /* gpu.c */
 void gpu_store(int x, int y, int w, int h, u16 *p);
 
 enum { MAX_BOARDS = 200 };
-static wchar_t boards[MAX_BOARDS][MAX_PATH]; /* names of files, sorted */
-static int count;
+static struct {
+    int style;
+    wchar_t name[MAX_PATH]; /* of the file */
+} boards[MAX_BOARDS]; /* sorted: the styles one after the other, each by name */
+static int count, count_of[3], first_of[3]; /* all, and those of each style */
 static struct { /* what a player uses */
     int n;      /* -1 none */
+    int last[3]; /* the last one of each style */
     wchar_t name[MAX_PATH];
     Board board;
 } use[2] = {{.n = -1}, {.n = -1}};
 
-static int in_order(const void *a, const void *b) { return _wcsicmp(a, b); }
+static int in_order(const void *a, const void *b)
+{
+    const __typeof__(boards[0]) *p = a, *q = b;
+    return p->style != q->style ? p->style - q->style : _wcsicmp(p->name, q->name);
+}
 
 static int load(int n, Board *b)
 {
     wchar_t path[MAX_PATH + 16];
-    _snwprintf(path, MAX_PATH + 16, BOARD_FOLDER L"\\%ls", boards[n]);
+    _snwprintf(path, MAX_PATH + 16, BOARD_FOLDER L"\\%ls", boards[n].name);
     path[MAX_PATH + 15] = 0;
     return board_read(b, path);
 }
@@ -34,9 +42,19 @@ s32 port_own_board_use(s32 player, s32 n)
 {
     if (n < 0 || n >= count || !load(n, &use[player].board))
         return 0;
-    use[player].n = n;
-    wcscpy(use[player].name, boards[n]);
+    use[player].n = use[player].last[boards[n].style] = n;
+    wcscpy(use[player].name, boards[n].name);
     return 1;
+}
+
+/* How many there are of a style, and the number of the first of them */
+s32 port_own_boards_of(s32 style) { return count_of[style]; }
+s32 port_own_boards_first(s32 style) { return first_of[style]; }
+
+/* The player takes a board of this style: the last one he had of it, or the first */
+s32 port_own_board_style(s32 player, s32 style)
+{
+    return count_of[style] && port_own_board_use(player, use[player].last[style]);
 }
 
 /* Look for the files. The boards in use stay the same ones if they are still there. Returns how many
@@ -49,16 +67,24 @@ s32 port_own_boards_find(void)
     count = 0;
     if (h != INVALID_HANDLE_VALUE) {
         do {
-            wcscpy(boards[count], d.cFileName);
-            count += load(count, &b);
+            wcscpy(boards[count].name, d.cFileName);
+            if (load(count, &b))
+                boards[count++].style = b.style;
         } while (count < MAX_BOARDS && FindNextFileW(h, &d));
         FindClose(h);
     }
     qsort(boards, (size_t)count, sizeof boards[0], in_order);
+    for (int s = 0, i = 0; s < 3; s++) {
+        first_of[s] = i;
+        while (i < count && boards[i].style == s)
+            i++;
+        count_of[s] = i - first_of[s];
+    }
     for (int p = 0; p < 2; p++) {
         int i = 0;
+        memcpy(use[p].last, first_of, sizeof first_of);
         use[p].n = -1;
-        while (i < count && _wcsicmp(boards[i], use[p].name))
+        while (i < count && _wcsicmp(boards[i].name, use[p].name))
             i++;
         port_own_board_use(p, i < count ? i : 0);
     }
@@ -111,7 +137,7 @@ static void ring_keep(int back)
     }
 }
 
-/* The player's board and those after it. Returns how many; style: of each, -1 if its file has gone */
+/* The player's board and those of its style after it. Returns how many; style: of each, -1 if its file has gone */
 s32 port_own_ring_show(s32 player, const u32 *over[3], s32 *style)
 {
     Board b;
@@ -123,11 +149,12 @@ s32 port_own_ring_show(s32 player, const u32 *over[3], s32 *style)
             to_ring(RING + i, (const u16 *)(over[i] + 5), over[i] + 136);
     }
     if (ring_first != use[player].n) {
+        int s = use[player].board.style, from = first_of[s], all = count_of[s];
         ring_first = use[player].n;
-        ring_count = count < RING ? count : RING;
+        ring_count = all < RING ? all : RING;
         for (int i = 0; i < ring_count; i++) {
             ring_style[i] = -1;
-            if (load((ring_first + i) % count, &b)) {
+            if (load(from + (ring_first - from + i) % all, &b)) {
                 ring_style[i] = b.style;
                 to_ring(i, b.colours, b.points);
             }
