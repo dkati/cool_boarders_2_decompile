@@ -1,13 +1,15 @@
 /* Platform layer (Windows): window, picture, keyboard, frame timing.
  *
  * Keys: arrows = d-pad, Z = cross, X = circle, A = square, S = triangle,
- *       Enter = start, Space = select, Q/W = L1/R1, 1/2 = L2/R2, Esc = quit.
+ *       Enter = start, Space = select, Q/W = L1/R1, 1/2 = L2/R2, Esc = quit,
+ *       F5 = PS1 or modern graphics, F6 = smooth textures, F7 = screen effect, F11 = full screen.
  * Environment: CB2_HEADLESS=1 (no window), CB2_FAST=1 (no 60 fps limit),
  *       CB2_FRAMES=n (stop after n frames), CB2_SHOT=n[,n...] (save frame n as
  *       build/port/shot_n.bmp), CB2_WAV=file (sound.c). */
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include "vars.h"
+#include "video.h"
 #include <stdio.h>
 void rt_dump_ram(FILE *f);
 #include <stdio.h>
@@ -16,12 +18,15 @@ void rt_dump_ram(FILE *f);
 void rt_dump_trace(void);
 void sound_init(int silent); /* sound.c */
 void gpu_display(u32 *out, int *w, int *h);
+void gpu_present(const u32 *out, int w, int h);
+void setting_changed(const int *value); /* disc.c: into cb2.ini */
 extern u16 rt_pad_buttons;
 
 void (*rt_exit_hook)(void); /* set by tools/port/cover.c */
 static volatile unsigned frames;
 static int headless, fast;
 static HWND wnd;
+static int direct3d; /* the picture goes through video.c, else through GDI */
 static u32 pixels[640 * 480];
 static int pic_w = 320, pic_h = 240;
 
@@ -54,6 +59,35 @@ static DWORD WINAPI watchdog(LPVOID arg)
     return 0;
 }
 
+/* ---- window ------------------------------------------------------------------ */
+static void full_screen(int on)
+{
+    static RECT before;
+    static int is;
+    if (on == is)
+        return;
+    is = on;
+    if (on) {
+        MONITORINFO m = {.cbSize = sizeof m};
+        GetWindowRect(wnd, &before);
+        GetMonitorInfoA(MonitorFromWindow(wnd, MONITOR_DEFAULTTONEAREST), &m);
+        SetWindowLongA(wnd, GWL_STYLE, (LONG)(WS_POPUP | WS_VISIBLE));
+        SetWindowPos(wnd, HWND_TOP, m.rcMonitor.left, m.rcMonitor.top, m.rcMonitor.right - m.rcMonitor.left,
+                     m.rcMonitor.bottom - m.rcMonitor.top, SWP_FRAMECHANGED);
+    } else {
+        SetWindowLongA(wnd, GWL_STYLE, WS_OVERLAPPEDWINDOW | WS_VISIBLE);
+        SetWindowPos(wnd, HWND_NOTOPMOST, before.left, before.top, before.right - before.left,
+                     before.bottom - before.top, SWP_FRAMECHANGED);
+    }
+}
+
+static void next_choice(int *option, int choices)
+{
+    *option = (*option + 1) % choices;
+    setting_changed(option);
+    video_options();
+}
+
 static LRESULT CALLBACK wndproc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
 {
     switch (msg) {
@@ -63,10 +97,32 @@ static LRESULT CALLBACK wndproc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
     case WM_KEYDOWN:
         if (wp == VK_ESCAPE)
             ExitProcess(0);
+        if (lp & 1 << 30) /* held down */
+            break;
+        if (wp == VK_F11) {
+            opt_fullscreen = !opt_fullscreen;
+            setting_changed(&opt_fullscreen);
+            full_screen(opt_fullscreen);
+        }
+        if (wp == VK_F5 && direct3d)
+            next_choice(&opt_graphics, 2);
+        if (wp == VK_F6 && direct3d)
+            next_choice(&opt_smooth, 2);
+        if (wp == VK_F7 && direct3d)
+            next_choice(&opt_effect, 3);
         break;
+    case WM_SETCURSOR:
+        if (!opt_fullscreen || LOWORD(lp) != HTCLIENT)
+            break;
+        SetCursor(NULL);
+        return TRUE;
     case WM_PAINT: {
         PAINTSTRUCT ps;
         HDC dc = BeginPaint(h, &ps);
+        if (direct3d) { /* the next frame does it */
+            EndPaint(h, &ps);
+            return 0;
+        }
         RECT rc;
         GetClientRect(h, &rc);
         BITMAPINFO bi = {0};
@@ -101,10 +157,13 @@ void plat_init(void)
     wc.hCursor = LoadCursorA(NULL, (LPCSTR)IDC_ARROW);
     RegisterClassA(&wc);
     RECT r = {0, 0, 960, 720};
+    SetProcessDPIAware(); /* or Windows enlarges a small picture */
     AdjustWindowRect(&r, WS_OVERLAPPEDWINDOW, FALSE);
     wnd = CreateWindowA("cb2", "Cool Boarders 2", WS_OVERLAPPEDWINDOW | WS_VISIBLE,
                         CW_USEDEFAULT, CW_USEDEFAULT, r.right - r.left, r.bottom - r.top, NULL,
                         NULL, wc.hInstance, NULL);
+    direct3d = video_start(wnd, 0);
+    full_screen(opt_fullscreen);
 }
 
 static void save_bmp(const char *path)
@@ -252,7 +311,13 @@ void plat_frame(void)
             TranslateMessage(&m);
             DispatchMessageA(&m);
         }
-        if (!skipping) {
+        if (direct3d && !IsIconic(wnd)) {
+            RECT rc;
+            GetClientRect(wnd, &rc);
+            video_resize(rc.right, rc.bottom);
+            if (!skipping)
+                gpu_present(pixels, pic_w, pic_h);
+        } else if (!skipping) {
             InvalidateRect(wnd, NULL, FALSE);
             UpdateWindow(wnd);
         }

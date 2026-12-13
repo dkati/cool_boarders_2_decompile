@@ -1,0 +1,127 @@
+/* The shaders of video.c (HLSL), compiled when the game starts */
+#define LINE(...) #__VA_ARGS__ "\n"
+
+/* ---- drawing the PS1's primitives ---- */
+static const char draw_text[] =
+LINE(cbuffer C : register(b0) {
+    float4 size;     /* x: left edge, y: width, z: height of the picture in VRAM pixels, w: shift */
+    float4 from;     /* shown part: x0, y0, x1, y1 as 0-1 of the texture */
+    float4 look;     /* x: smooth textures, y: effect, z: lines of the picture */
+    float4 texels;   /* size of the shown texture, size of the place on the screen */
+};)
+LINE(Texture2D<uint> vram : register(t0);)
+LINE(struct V {
+    float3 pos : POSITION; float4 col : COLOR; float2 uv : TEXCOORD0;
+    uint4 page : TEXCOORD1;  /* texpage, clut, window, flags */
+    uint4 edge : TEXCOORD2;  /* smallest u, v, largest u, v */
+};)
+LINE(struct P {
+    float4 pos : SV_Position; float4 col : COLOR; float2 uv : TEXCOORD0;
+    nointerpolation uint4 page : TEXCOORD1; nointerpolation uint4 edge : TEXCOORD2;
+};)
+LINE(P draw_vs(V v) {
+    P o;
+    float2 at = float2((v.pos.x + size.w - size.x) / size.y * 2 - 1, 1 - (v.pos.y + size.w) / size.z * 2);
+    o.pos = float4(at, 0, 1) * v.pos.z;
+    o.col = v.col; o.uv = v.uv; o.page = v.page; o.edge = v.edge;
+    return o;
+})
+LINE(uint fetch(int2 c, P p) {
+    c = clamp(c, int2(p.edge.xy), int2(p.edge.zw));
+    if (p.page.w & 32) return vram.Load(int3(c, 0));
+    uint2 mask = uint2(p.page.z, p.page.z >> 5) & 31;
+    uint2 off = uint2(p.page.z >> 10, p.page.z >> 15) & 31;
+    uint2 t = (uint2(c) & 255 & ~(mask * 8)) | ((off & mask) * 8);
+    uint2 at = uint2((p.page.x & 15) * 64, ((p.page.x >> 4) & 1) * 256);
+    uint depth = (p.page.x >> 7) & 3;
+    if (depth > 1) return vram.Load(int3((at.x + t.x) & 1023, at.y + t.y, 0));
+    uint bits = depth ? 8 : 4;
+    uint per = 16 / bits;
+    uint w = vram.Load(int3((at.x + t.x / per) & 1023, at.y + t.y, 0));
+    uint i = (w >> ((t.x % per) * bits)) & ((1u << bits) - 1);
+    return vram.Load(int3(((p.page.y & 63) * 16 + i) & 1023, (p.page.y >> 6) & 511, 0));
+})
+LINE(float3 rgb(uint t) { return float3(t & 31, (t >> 5) & 31, (t >> 10) & 31) / 31.0; })
+LINE(struct O { float4 c : SV_Target0; float4 keep : SV_Target1; };)
+LINE(O draw_ps(P p) {
+    O o;
+    uint flags = p.page.w;
+    float3 c = p.col.rgb;
+    bool semi = (flags & 4) != 0;
+    if (flags & 1) {
+        uint t = fetch(int2(floor(p.uv + 1.0 / 512)), p);
+        float3 q;
+        if (look.x != 0 && !(flags & 32)) {
+            float2 a = p.uv - 0.5;
+            float2 f = frac(a);
+            int2 i = int2(floor(a));
+            uint t0 = fetch(i, p);
+            uint t1 = fetch(i + int2(1, 0), p);
+            uint t2 = fetch(i + int2(0, 1), p);
+            uint t3 = fetch(i + int2(1, 1), p);
+            float4 k = float4((1 - f.x) * (1 - f.y), f.x * (1 - f.y), (1 - f.x) * f.y, f.x * f.y);
+            k *= float4(t0 != 0, t1 != 0, t2 != 0, t3 != 0);   /* transparent ones do not count */
+            float sum = k.x + k.y + k.z + k.w;
+            if (sum < 0.5) discard;
+            q = (rgb(t0) * k.x + rgb(t1) * k.y + rgb(t2) * k.z + rgb(t3) * k.w) / sum;
+            if (t == 0) t = t0 ? t0 : t1 ? t1 : t2 ? t2 : t3;
+        } else {
+            if (t == 0 && !(flags & 32)) discard;
+            q = rgb(t);
+        }
+        c = flags & 2 ? q : min(q * c * (255.0 / 128), 1);
+        semi = semi && (t & 0x8000);
+    }
+    if (PASS == 1 && semi) discard;
+    if (PASS == 2 && !semi) discard;
+    uint kind = (flags >> 3) & 3;
+    o.c = float4(c, 1);
+    o.keep = 0;
+    if (semi) {
+        o.c.rgb *= kind == 0 ? 0.5 : kind == 3 ? 0.25 : 1;
+        o.keep = kind == 0 ? 0.5 : 1;
+    }
+    return o;
+});
+
+/* ---- showing the picture ---- */
+static const char show_text[] =
+LINE(cbuffer C : register(b0) { float4 size; float4 from; float4 look; float4 texels; };)
+LINE(Texture2D picture : register(t1);)
+LINE(SamplerState blur : register(s0);)
+LINE(struct S { float4 pos : SV_Position; float2 at : TEXCOORD0; };)
+LINE(S show_vs(uint i : SV_VertexID) {
+    S o;
+    o.at = float2(i & 1, i >> 1);
+    o.pos = float4(o.at.x * 2 - 1, 1 - o.at.y * 2, 0, 1);
+    return o;
+})
+LINE(float4 show_ps(S s) : SV_Target {
+    float2 at = s.at;
+    float shade = 1;
+    if (look.y >= 2) {                           /* a television's glass */
+        float2 b = at * 2 - 1;
+        b *= 1 + float2(b.y * b.y, b.x * b.x) * float2(0.025, 0.035);
+        at = b * 0.5 + 0.5;
+        if (any(at < 0) || any(at > 1)) return float4(0, 0, 0, 1);
+        float2 e = at * (1 - at) * 4;
+        shade = 0.75 + 0.25 * pow(saturate(e.x * e.y * 4), 0.4);
+    }
+    /* hard pixels with only their edges mixed, so that none looks wider than the next */
+    float2 t = lerp(from.xy, from.zw, at) * texels.xy;
+    float2 grow = max(texels.zw / ((from.zw - from.xy) * texels.xy), 1);
+    float2 m = floor(t - 0.5) + 0.5;
+    t = m + saturate((t - m - 0.5) * grow + 0.5);
+    float2 side = 0.5 / texels.xy;
+    float3 c = picture.SampleLevel(blur, clamp(t / texels.xy, from.xy + side, from.zw - side), 0).rgb;
+    if (look.y >= 1) {
+        float beam = 0.5 - 0.5 * cos(at.y * look.z * 6.2831853);
+        float light = max(c.r, max(c.g, c.b));
+        c *= lerp(0.6, 1.12, lerp(beam, 1, light * 0.35));
+    }
+    if (look.y >= 2) {                           /* its red, green and blue dots */
+        uint k = uint(s.pos.x) % 3;
+        c *= float3(k == 0 ? 1.18 : 0.91, k == 1 ? 1.18 : 0.91, k == 2 ? 1.18 : 0.91);
+    }
+    return float4(saturate(c * shade), 1);
+});

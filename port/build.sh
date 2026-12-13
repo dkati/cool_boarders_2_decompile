@@ -140,7 +140,7 @@ for f in build/recomp/*.c port/*.c $game_srcs; do
         *) o=$O/obj/$(basename "${f%.c}").o; u="" ;;
     esac
     objs="$objs $o"
-    if [ ! -f "$o" ] || [ "$f" -nt "$o" ] || [ port/runtime.h -nt "$o" ] || [ port/lib.h -nt "$o" ] || [ port/native.h -nt "$o" ] || [ port/vars.h -nt "$o" ] \
+    if [ ! -f "$o" ] || [ "$f" -nt "$o" ] || [ port/runtime.h -nt "$o" ] || [ port/lib.h -nt "$o" ] || [ port/native.h -nt "$o" ] || [ port/vars.h -nt "$o" ] || [ port/video.h -nt "$o" ] || [ port/video_shaders.h -nt "$o" ] \
        || { [ -n "$u" ] && [ $G/${u}_rename.h -nt "$o" ]; }; then
         case $f in
             # two-player mode and the board editor: not worked on yet

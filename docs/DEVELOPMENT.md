@@ -36,6 +36,9 @@ worked on yet) and generated files are compiled with warnings off. Things to kno
   a modern compiler takes it that nothing is there. Two names for the same memory are just as dangerous, so there are none.
 - "function called through a non-compatible type" means that GCC makes a crash of that call.
 - The PS1 has memory at address 0, so the original sometimes goes on with a NULL pointer; the PC version must check.
+- The picture: `port/gpu.c` is the PS1's GPU in software and always runs; `port/video.c` draws the same primitives with
+  Direct3D 11 in high resolution. `sh tools/port/videotest.sh` compares the two without starting the game (they must
+  agree at the PS1's size) and saves sample pictures in `build/videotest/`
 - `sh tools/port/gtetest.sh 20000` compares the library functions with the PS1's, `... 20000 64` those of the
   GCC program.
 

@@ -1,0 +1,41 @@
+/* The picture through Direct3D 11 (video.c). gpu.c tells it everything that it draws itself. */
+#ifndef VIDEO_H
+#define VIDEO_H
+#include "runtime.h"
+
+typedef struct {
+    float x, y;    /* in VRAM, with a fraction if it is known */
+    float w;       /* distance, for textures in perspective; 1 = flat */
+    u32 rgb;
+    float u, v;
+} VideoVtx;
+
+typedef struct {                /* how a primitive is drawn */
+    int x0, y0, x1, y1;         /* drawing area, inclusive */
+    int textured, raw, semi;    /* semi: half transparent, with texpage's kind */
+    u32 texpage, clut, window;  /* as in the GPU's commands */
+} VideoPrim;
+
+extern int video_renders; /* the primitives are wanted */
+
+/* cb2.ini (see README) */
+extern int opt_graphics, opt_resolution, opt_smooth, opt_effect, opt_fullscreen;
+enum { GRAPHICS_MODERN, GRAPHICS_PS1 };
+enum { EFFECT_NONE, EFFECT_SCANLINES, EFFECT_CRT };
+
+int video_start(void *window, int warp); /* 0 = no Direct3D. warp: Windows' own software renderer (tests) */
+void video_resize(int w, int h);         /* of the window */
+void video_options(void);                /* an option has changed */
+
+void video_triangle(const VideoVtx *v, const VideoPrim *p);
+void video_quad(const VideoVtx *v, const VideoPrim *p); /* corners: 0 1 / 2 3 */
+void video_fill(int x, int y, int w, int h, u32 rgb);
+void video_touch(int x, int y, int w, int h);           /* this part of VRAM has changed */
+void video_loaded(int x, int y, int w, int h);          /* a picture came from the game into VRAM */
+void video_copied(int sx, int sy, int x, int y, int w, int h);
+
+/* Show the w x h picture at x, y of VRAM; pixels: show these instead */
+void video_show(int x, int y, int w, int h, const u32 *pixels);
+void video_read(int x, int y, int w, int h, u32 *out, int *scale); /* what has been drawn (tests) */
+void video_read_window(u32 *out); /* what is shown (tests) */
+#endif

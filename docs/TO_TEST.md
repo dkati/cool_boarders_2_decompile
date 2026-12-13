@@ -57,3 +57,17 @@ It is now made by GCC 16 with full optimization, so anything odd that the 32-bit
 - [ ] Several races in a row: no stop with "out of memory" (a crash when a race starts)
 - [ ] Saving, loading, replay, ghost, ending
 - [ ] `crash_log.txt` is written if it stops
+
+## Graphics with Direct3D (2026-12-13)
+
+Only compared with the PS1 picture on test shapes, never with the game itself. Press F5 (PS1 look) when something looks
+wrong: is it wrong there too?
+
+- [ ] The picture appears in a window and in full screen (F11), and after changing the window's size
+- [ ] F5, F6, F7 change the picture, and the choice is still there after a restart
+- [ ] Menus and texts: no lines or wrong colours at the edges of letters and pictures (also with F6 off)
+- [ ] Screens that are drawn only once stay whole when F5 is pressed or the window's size changes: logos, loading screens
+- [ ] Movies; the change from a movie to the next screen
+- [ ] In a race: snow, shadows, spray, see-through things, the sky, gaps between pieces of the course
+- [ ] Places where a piece of the screen is copied: the pause, the mode menus' pictures
+- [ ] Speed: 60 pictures a second as before

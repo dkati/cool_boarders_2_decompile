@@ -1,7 +1,8 @@
 /* Software GPU: 1024x512 16-bit VRAM, the GP0 drawing commands and GP1 display
- * control, as the PS1 GPU does them. Commands arrive through gpu_gp0() (port
- * writes and DMA channel 2). */
+ * control, as the PS1 GPU does them. Commands arrive through gpu_gp0().
+ * Everything is passed on to video.c, which draws it again for a better picture. */
 #include "runtime.h"
+#include "video.h"
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -128,6 +129,25 @@ static inline u16 modulate(u16 t, int r, int gg, int b)
     return (u16)(tr | tg << 5 | tb << 10 | (t & 0x8000));
 }
 
+/* ---- the same for video.c ------------------------------------------------- */
+static VideoPrim video_prim(int textured, int raw, int semi, u32 tpage, int clut_x, int clut_y)
+{
+    u32 window = (u32)g.tw_mask_x | (u32)g.tw_mask_y << 5 | (u32)g.tw_off_x << 10 | (u32)g.tw_off_y << 15;
+    return (VideoPrim){g.area_x0, g.area_y0, g.area_x1, g.area_y1, textured != 0, raw != 0, semi != 0, tpage,
+                       (u32)(clut_x / 16) | (u32)clut_y << 6, window};
+}
+
+/* Drawn between these corners, as far as the drawing area goes */
+static void touched(int x0, int y0, int x1, int y1)
+{
+    x0 = x0 < g.area_x0 ? g.area_x0 : x0;
+    y0 = y0 < g.area_y0 ? g.area_y0 : y0;
+    x1 = x1 > g.area_x1 ? g.area_x1 : x1;
+    y1 = y1 > g.area_y1 ? g.area_y1 : y1;
+    if (x0 <= x1 && y0 <= y1)
+        video_touch(x0, y0, x1 - x0 + 1, y1 - y0 + 1);
+}
+
 /* ---- triangles ----------------------------------------------------------- */
 typedef struct {
     int x, y;
@@ -154,6 +174,18 @@ static void triangle(const Vtx *a, const Vtx *b, const Vtx *c, int textured, int
     s64 area = (s64)(b->x - a->x) * (c->y - a->y) - (s64)(c->x - a->x) * (b->y - a->y);
     if (area == 0)
         return;
+    if (video_renders) {
+        const Vtx *from[3] = {a, b, c};
+        VideoPrim p = video_prim(textured, raw, semi, tpage, clut_x, clut_y);
+        VideoVtx t[3];
+        for (int i = 0; i < 3; i++) {
+            const Vtx *s = from[gouraud ? i : 0];
+            t[i] = (VideoVtx){(float)from[i]->x, (float)from[i]->y, 1,
+                              0xFF000000u | (u32)s->r | (u32)s->g << 8 | (u32)s->b << 16,
+                              (float)from[i]->u, (float)from[i]->v};
+        }
+        video_triangle(t, &p);
+    }
     if (area < 0) { /* make it counter-clockwise */
         const Vtx *t = b;
         b = c;
@@ -202,6 +234,7 @@ static void triangle(const Vtx *a, const Vtx *b, const Vtx *c, int textured, int
             }
         }
     }
+    touched(minx, miny, maxx, maxy);
 }
 
 static void polygon(const u32 *w)
@@ -249,6 +282,17 @@ static void line(int x0, int y0, u32 c0, int x1, int y1, u32 c1, int gouraud, in
     int n = dx > dy ? dx : dy;
     if (dx >= 1024 || dy >= 512)
         return;
+    if (video_renders) { /* as a strip one pixel wide, from the left or the top */
+        int wide = dx >= dy, turn = wide ? x1 < x0 : y1 < y0;
+        float xa = (float)(turn ? x1 : x0), ya = (float)(turn ? y1 : y0);
+        float xb = (float)(turn ? x0 : x1) + (float)wide, yb = (float)(turn ? y0 : y1) + (float)!wide;
+        u32 ca = 0xFF000000u | (turn && gouraud ? c1 : c0), cb = 0xFF000000u | (turn || !gouraud ? c0 : c1);
+        VideoPrim p = video_prim(0, 0, semi, g.texpage, 0, 0);
+        VideoVtx q[4] = {{xa, ya, 1, ca, 0, 0}, {xb, yb, 1, cb, 0, 0},
+                         {xa + (float)!wide, ya + (float)wide, 1, ca, 0, 0}, {xb + (float)!wide, yb + (float)wide, 1, cb, 0, 0}};
+        video_quad(q, &p);
+        touched(x0 < x1 ? x0 : x1, y0 < y1 ? y0 : y1, x0 > x1 ? x0 : x1, y0 > y1 ? y0 : y1);
+    }
     for (int i = 0; i <= n; i++) {
         int x = n ? x0 + (x1 - x0) * i / n : x0;
         int y = n ? y0 + (y1 - y0) * i / n : y0;
@@ -290,6 +334,17 @@ static void rect(const u32 *w)
     int r = w[0] & 255, gg = (w[0] >> 8) & 255, b = (w[0] >> 16) & 255;
     int semi_mode = (g.texpage >> 5) & 3;
     int flip_x = (g.texpage >> 12) & 1, flip_y = (g.texpage >> 13) & 1;
+    if (video_renders) {
+        VideoPrim p = video_prim(textured, raw, semi, g.texpage, clut_x, clut_y);
+        float xa = (float)x0, xb = (float)(x0 + ww), ya = (float)y0, yb = (float)(y0 + hh);
+        /* mirrored: from the far side of the first texel, but still in it */
+        float ua = (float)u0 + (flip_x ? 1 - 1 / 256.0f : 0), va = (float)v0 + (flip_y ? 1 - 1 / 256.0f : 0);
+        float ub = ua + (float)(flip_x ? -ww : ww), vb = va + (float)(flip_y ? -hh : hh);
+        u32 c = w[0] | 0xFF000000u;
+        VideoVtx q[4] = {{xa, ya, 1, c, ua, va}, {xb, ya, 1, c, ub, va}, {xa, yb, 1, c, ua, vb}, {xb, yb, 1, c, ub, vb}};
+        video_quad(q, &p);
+        touched(x0, y0, x0 + ww - 1, y0 + hh - 1);
+    }
     for (int y = 0; y < hh; y++) {
         for (int x = 0; x < ww; x++) {
             if (textured) {
@@ -345,6 +400,8 @@ static void execute(const u32 *w, int n)
         for (int j = 0; j < hh; j++)
             for (int i = 0; i < ww; i++)
                 gpu_vram[(y + j) & 511][(x + i) & 1023] = c;
+        video_touch(x, y, ww, hh);
+        video_fill(x, y, ww, hh, w[0] | 0xFF000000u);
     } else if (op >= 0x20 && op < 0x40) {
         polygon(w);
     } else if (op >= 0x40 && op < 0x60) { /* lines: (colour,) point pairs */
@@ -382,6 +439,8 @@ static void execute(const u32 *w, int n)
         for (int j = 0; j < hh; j++)
             for (int i = 0; i < ww; i++)
                 gpu_vram[(dy + j) & 511][(dx + i) & 1023] = tmp[j * ww + i];
+        video_touch(dx, dy, ww, hh);
+        video_copied(sx, sy, dx, dy, ww, hh);
     } else if (op >= 0xA0 && op < 0xE0) { /* CPU <-> VRAM: data follows / is read */
         g.xfer_x = w[1] & 0x3FF;
         g.xfer_y = (w[1] >> 16) & 0x1FF;
@@ -433,8 +492,11 @@ void gpu_gp0(u32 w)
             if (!(g.check_mask && (*d & 0x8000)))
                 *d = p | (g.set_mask ? 0x8000 : 0);
         }
-        if (g.xfer_i >= g.xfer_n)
+        if (g.xfer_i >= g.xfer_n) {
             g.xfer = 0;
+            video_touch(g.xfer_x, g.xfer_y, g.xfer_w, g.xfer_h);
+            video_loaded(g.xfer_x, g.xfer_y, g.xfer_w, g.xfer_h);
+        }
         return;
     }
     if (g.polyline) {
@@ -502,6 +564,8 @@ void gpu_fill(int x, int y, int w, int h, u32 rgb)
         for (int i = 0; i < w && x + i < 1024; i++)
             if (y + j >= 0 && x + i >= 0)
                 gpu_vram[y + j][x + i] = c;
+    video_touch(x, y, w, h);
+    video_fill(x, y, w, h, rgb | 0xFF000000u);
 }
 
 void gpu_load(int x, int y, int w, int h, const u16 *p)
@@ -512,6 +576,8 @@ void gpu_load(int x, int y, int w, int h, const u16 *p)
             if (!(g.check_mask && (*d & 0x8000)))
                 *d = *p | (g.set_mask ? 0x8000 : 0);
         }
+    video_touch(x, y, w, h);
+    video_loaded(x, y, w, h);
 }
 
 void gpu_store(int x, int y, int w, int h, u16 *p)
@@ -549,6 +615,13 @@ void gpu_display(u32 *out, int *w, int *h)
             }
         }
     }
+}
+
+/* Show it in the window through video.c; out as from gpu_display */
+void gpu_present(const u32 *out, int w, int h)
+{
+    int from_video = video_renders && g.disp_enabled && !(g.disp_mode & 0x10);
+    video_show(g.disp_x, g.disp_y, w, h, from_video ? NULL : out);
 }
 
 void gpu_debug(void)

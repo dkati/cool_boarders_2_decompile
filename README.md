@@ -21,7 +21,9 @@ This repository contains **no game data**. You need your own copy of the game.
 - ✅ Keyboard, PS4/PS5, Xbox and other Windows controllers, also plugged in while
   playing; the left stick works as the d-pad
 - ✅ Saves in `saves/card1.mcd`, a memory card file that emulators can read
-- ✅ Window of any size
+- ✅ Window of any size, or full screen (F11)
+- ✅ Sharper picture: drawn by the graphics card at the window's resolution; the PS1 look is one key away (F5)
+- ✅ Smooth textures (F6), and scanlines or an old television as screen effects (F7)
 - ✅ All single-player game code is C
 - ✅ The PS1's graphics, 3D maths, disc, video, controller and sound libraries are replaced with PC code
 - ✅ Custom settings, such as no loading times ([read below](#custom-settings-cb2ini))
@@ -37,7 +39,7 @@ This repository contains **no game data**. You need your own copy of the game.
 - ❌ **3.** Built with the latest GCC, with full optimization and all warnings on (done: the 64-bit program, with no
   warnings left in the single-player code; left: playing it, then the two-player mode and the board editor)
 - ❌ **4.** Better graphics with OpenGL or Direct3D: higher resolution, widescreen, texture filtering,
-  shaders; the PS1 look stays as an option
+  shaders; the PS1 look stays as an option (done: all but widescreen)
 - ❌ **5.** 60 fps
 - ❌ **6.** Extra clothes for some riders, without the cheat code
 - ❌ **7.** All NPCs playable
@@ -52,7 +54,8 @@ This repository contains **no game data**. You need your own copy of the game.
 ### Keyboard
 
 Arrows = d-pad, Z = cross, X = circle, A = square, S = triangle, Enter = Start,
-Space = Select, Q/W = L1/R1, 1/2 = L2/R2, Esc = quit. If a controller's buttons are mixed up,
+Space = Select, Q/W = L1/R1, 1/2 = L2/R2, Esc = quit.
+F5 = modern or PS1 graphics, F6 = smooth textures, F7 = screen effect, F11 = full screen. If a controller's buttons are mixed up,
 change their numbers in `controller.txt`.
 
 ### Custom settings (`cb2.ini`)
@@ -64,6 +67,11 @@ with a text editor and restart the game.
 | Setting | Values | Default | What it does |
 |---|---|---|---|
 | `disc` | path of a `.cue` or `.bin` file | not set | Your disc image (US version). Not needed if it is in `original_rom/`; otherwise the game asks for it once and writes it here |
+| `graphics` | `modern` / `ps1` | `modern` | `modern`: drawn by the graphics card (Direct3D 11) in high resolution. `ps1`: 320x240 pixels, as on a PS1. F5 changes it while playing |
+| `resolution` | `auto` / `1` to `12` | `auto` | For `modern`: how many times finer than on a PS1. `auto` follows the window's size |
+| `smooth_textures` | `true` / `false` | `true` | For `modern`: `false` shows the textures' pixels. F6 changes it |
+| `screen_effect` | `none` / `scanlines` / `crt` | `none` | `scanlines`: dark lines as on an old television; `crt`: also its bent glass and coloured dots. F7 changes it |
+| `fullscreen` | `true` / `false` | `false` | F11 changes it |
 | `skip_loading` | `true` / `false` | `false` | `true`: no waiting for the disc. `false`: the loading screens stay about as long as on a PS1, so you can read the tricks on them |
 | `skip_intro` | `true` / `false` | `false` | `true`: no snowboard video before the title screen |
 | `skip_uep_systems` | `true` / `false` | `false` | `true`: no UEP Systems logo at the start |

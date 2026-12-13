@@ -12,6 +12,7 @@ void cd_set_image(FILE *f);                          /* cdrom.c */
 void sound_set_tracks(wchar_t *const *paths, int count); /* sound.c */
 int cd_read_file(const char *name, u8 *out, u32 max); /* size, or -1 */
 
+#include "video.h"
 #define INI L"cb2.ini"
 #define DEFAULT_IMAGE L"original_rom\\Cool Boarders 2 (Track 01).bin"
 enum { EXE_SIZE = 266240, PATH_MAX_ = 1024 };
@@ -190,18 +191,80 @@ int port_skip_intro(void) { return skip_intro; }             /* for src/ovl/mode
 int port_skip_uep_systems(void) { return skip_uep_systems; } /* for src/ovl/init.c */
 int port_skip_sony_presents(void) { return skip_sony_presents; }
 
-/* the true/false settings; the values above are the defaults */
-static struct { const char *name; int *value, in_ini; } settings[] = {
-    {"skip_loading", &skip_loading, 0},
-    {"skip_intro", &skip_intro, 0},
-    {"skip_uep_systems", &skip_uep_systems, 0},
-    {"skip_sony_presents", &skip_sony_presents, 0},
+/* The settings, and what they can be: value 0, 1, 2, ... The values above and in video.c are the
+   defaults */
+#define YES_NO "false,true"
+static struct { const char *name; int *value; const char *choices; int in_ini; } settings[] = {
+    {"graphics", &opt_graphics, "modern,ps1", 0},
+    {"resolution", &opt_resolution, "auto,1,2,3,4,5,6,7,8,9,10,11,12", 0},
+    {"smooth_textures", &opt_smooth, YES_NO, 0},
+    {"screen_effect", &opt_effect, "none,scanlines,crt", 0},
+    {"fullscreen", &opt_fullscreen, YES_NO, 0},
+    {"skip_loading", &skip_loading, YES_NO, 0},
+    {"skip_intro", &skip_intro, YES_NO, 0},
+    {"skip_uep_systems", &skip_uep_systems, YES_NO, 0},
+    {"skip_sony_presents", &skip_sony_presents, YES_NO, 0},
 };
 enum { SETTINGS = sizeof settings / sizeof settings[0] };
 
 static int is_true(const char *v)
 {
     return !_strnicmp(v, "true", 4) || !_strnicmp(v, "yes", 3) || !_strnicmp(v, "on", 2) || *v == '1';
+}
+
+static int choice(int setting, const char *v) /* -1 = none of them */
+{
+    const char *c = settings[setting].choices;
+    size_t n = strcspn(v, " \t\r\n");
+    if (!strcmp(c, YES_NO))
+        return is_true(v);
+    for (int i = 0;; i++) {
+        size_t len = strcspn(c, ",");
+        if (len == n && !_strnicmp(c, v, n))
+            return i;
+        if (!c[len])
+            return -1;
+        c += len + 1;
+    }
+}
+
+static void write_setting(FILE *f, int setting)
+{
+    const char *c = settings[setting].choices;
+    for (int i = *settings[setting].value; i > 0; i--)
+        c += strcspn(c, ",") + 1;
+    fprintf(f, "%s=%.*s\n", settings[setting].name, (int)strcspn(c, ","), c);
+}
+
+/* A setting was changed with a key: change its line too */
+void setting_changed(const int *value)
+{
+    static char text[16384];
+    char line[PATH_MAX_ * 3];
+    size_t n;
+    FILE *f = _wfopen(INI, L"r");
+    if (!f)
+        return;
+    n = fread(text, 1, sizeof text, f);
+    int whole = n < sizeof text && feof(f);
+    fclose(f);
+    if (!whole || !(f = _wfopen(INI, L"w")))
+        return;
+    text[n] = 0;
+    for (char *p = text; *p;) {
+        size_t len = strcspn(p, "\n");
+        int own = -1;
+        snprintf(line, sizeof line, "%.*s", (int)len, p);
+        for (int i = 0; i < SETTINGS; i++)
+            if (settings[i].value == value && ini_value(line, settings[i].name))
+                own = i;
+        if (own >= 0)
+            write_setting(f, own);
+        else
+            fprintf(f, "%.*s\n", (int)len, p);
+        p += len + (p[len] == '\n');
+    }
+    fclose(f);
 }
 
 /* Add the settings that are not in the file, so that the player can see what can be set */
@@ -211,7 +274,9 @@ static void complete_ini(int new_line)
     for (int i = 0; i < SETTINGS; i++) {
         if (settings[i].in_ini || (!f && !(f = _wfopen(INI, L"a"))))
             continue;
-        fprintf(f, "%s%s=%s\n", new_line ? "\n" : "", settings[i].name, *settings[i].value ? "true" : "false");
+        if (new_line)
+            fputc('\n', f);
+        write_setting(f, i);
         new_line = 0;
     }
     if (f)
@@ -234,7 +299,9 @@ static int from_ini(wchar_t *path) /* 1 = it names a disc image */
         for (int i = 0; i < SETTINGS; i++)
             if ((v = ini_value(line, settings[i].name))) {
                 settings[i].in_ini = 1;
-                *settings[i].value = is_true(v);
+                int c = choice(i, v);
+                if (c >= 0)
+                    *settings[i].value = c;
             }
     }
     if (f)
