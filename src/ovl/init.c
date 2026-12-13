@@ -5,6 +5,9 @@
 
 extern char *g_InitFileNames[]; /* names of the disc files (File_InitTable) */
 
+#ifdef PORT
+int port_skip_uep_systems(void); /* port/disc.c */
+#endif
 void func_8005AC00(void);
 void func_8005ADC4(void);
 s32 func_8005B694(s32 skippable);
@@ -22,6 +25,9 @@ s32 ovl_init_entry(GameState *state) {
             func_8005AC00();
         }
         File_InitTable(g_InitFileNames, 0x144);
+#ifdef PORT
+        if (!port_skip_uep_systems()) /* cb2.ini */
+#endif
         func_8005B694(0);
     }
     func_8001C130(state, 0);

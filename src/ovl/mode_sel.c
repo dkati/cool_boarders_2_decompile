@@ -48,6 +48,9 @@ extern void FntFlush();
 extern void GsSortClear();
 extern void GsSwapDispBuff();
 extern void GsClearOt();
+#ifdef PORT
+int port_skip_intro(void); /* port/disc.c */
+#endif
 void s_mode_sel_800681B0(s32 i);
 void s_main_sel_8005BA2C(ShGsOT *ot);
 void s_main_sel_8005BE14(void);
@@ -184,7 +187,10 @@ s16 ovl_mode_sel_entry(GameState *state) {
     func_80015948(state->unkC[3], 2, state->unkC[4], 3);
     func_8001F378((void *)state->unkC[3]);
     func_8001F378((void *)state->unkC[4]);
-    s_mode_sel_800681B0(0);
+#ifdef PORT
+    if (!port_skip_intro()) /* cb2.ini */
+#endif
+    s_mode_sel_800681B0(0); /* the opening movie */
     SetDispMask(0);
     s_main_sel_8005BA2C(ot);
     func_8005D0FC((u32 *)state->unk8);

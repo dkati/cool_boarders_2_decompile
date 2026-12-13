@@ -37,6 +37,7 @@ It needs only your own disc image of the US version (`.cue`, or the raw `.bin` o
 the one in `original_rom/`, or asks for it once and keeps the answer in `cb2.ini`. You can also drop
 the image on the exe. There is no waiting
 for the disc; `skip_loading=false` in `cb2.ini` brings back the PS1's loading times.
+`skip_intro=true` and `skip_uep_systems=true` leave out the opening video and the UEP Systems logo.
 
 Keys: arrows = d-pad, Z = cross, X = circle, A = square, S = triangle,
 Enter = Start (also skips the intro movie), Space = Select, Q/W = L1/R1, 1/2 = L2/R2, Esc = quit.

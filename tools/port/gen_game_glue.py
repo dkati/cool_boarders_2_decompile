@@ -85,8 +85,9 @@ def main():
     wrap = f"ovr_{unit}_" if ovl else "ovr_"  # what the recompiled code calls
     files = unit
 
-    # compiler helpers the PC C library provides (__alloca, ...) are left alone
-    helpers = {n for n in undefined if n not in addr and n.startswith("_")}
+    # compiler helpers the PC C library provides (__alloca, ...) and the functions of port/
+    # that the game's code calls under #ifdef PORT (port_...) are left alone
+    helpers = {n for n in undefined if n not in addr and n.startswith(("_", "port_"))}
     undefined -= helpers
     missing = sorted(n for n in (defined | undefined) if n not in addr)
     if missing:

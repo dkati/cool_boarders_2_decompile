@@ -141,7 +141,38 @@ static const char *ini_value(char *line, const char *name)
 }
 
 extern int skip_loading; /* cdrom.c */
-static int skip_in_ini;
+static int skip_intro, skip_uep_systems;
+int port_skip_intro(void) { return skip_intro; }             /* for src/ovl/mode_sel.c */
+int port_skip_uep_systems(void) { return skip_uep_systems; } /* for src/ovl/init.c */
+
+/* the true/false settings; the values above are the defaults */
+static struct { const char *name; int *value, in_ini; } settings[] = {
+    {"skip_loading", &skip_loading, 0},
+    {"skip_intro", &skip_intro, 0},
+    {"skip_uep_systems", &skip_uep_systems, 0},
+};
+enum { SETTINGS = sizeof settings / sizeof settings[0] };
+
+static int is_true(const char *v)
+{
+    return !_strnicmp(v, "true", 4) || !_strnicmp(v, "yes", 3) || !_strnicmp(v, "on", 2) || *v == '1';
+}
+
+/* Add the settings that are not in the file, so that the player can see what can be set */
+static void complete_ini(int new_line)
+{
+    FILE *f = NULL;
+    for (int i = 0; i < SETTINGS; i++) {
+        if (settings[i].in_ini || (!f && !(f = _wfopen(INI, L"a"))))
+            continue;
+        fprintf(f, "%s%s=%s\n", new_line ? "\n" : "", settings[i].name, *settings[i].value ? "true" : "false");
+        new_line = 0;
+    }
+    if (f)
+        fclose(f);
+}
+
+static int ini_open_line; /* the file's last line has no end */
 
 static int from_ini(wchar_t *path) /* 1 = it names a disc image */
 {
@@ -149,29 +180,34 @@ static int from_ini(wchar_t *path) /* 1 = it names a disc image */
     const char *v;
     FILE *f = _wfopen(INI, L"r");
     int found = 0;
+    ini_open_line = 0;
     while (f && fgets(line, sizeof line, f)) {
+        ini_open_line = !strchr(line, '\n');
         if ((v = ini_value(line, "disc")))
             found = MultiByteToWideChar(CP_UTF8, 0, v, -1, path, PATH_MAX_) > 1;
-        else if ((v = ini_value(line, "skip_loading"))) {
-            skip_in_ini = 1;
-            skip_loading = !(_strnicmp(v, "false", 5) == 0 || _strnicmp(v, "no", 2) == 0 || *v == '0');
-        }
+        for (int i = 0; i < SETTINGS; i++)
+            if ((v = ini_value(line, settings[i].name))) {
+                settings[i].in_ini = 1;
+                *settings[i].value = is_true(v);
+            }
     }
     if (f)
         fclose(f);
     return found;
 }
 
-static void to_ini(const wchar_t *path) /* NULL = no image to remember */
+static void to_ini(const wchar_t *path) /* remember this image */
 {
     char s[PATH_MAX_ * 3];
     FILE *f = _wfopen(INI, L"w");
     if (!f)
         return;
-    if (path && WideCharToMultiByte(CP_UTF8, 0, path, -1, s, sizeof s, NULL, NULL))
+    if (WideCharToMultiByte(CP_UTF8, 0, path, -1, s, sizeof s, NULL, NULL))
         fprintf(f, "disc=%s\n", s);
-    fprintf(f, "skip_loading=%s\n", skip_loading ? "true" : "false");
     fclose(f);
+    for (int i = 0; i < SETTINGS; i++)
+        settings[i].in_ini = 0;
+    complete_ini(0);
 }
 
 static int ask(wchar_t *path)
@@ -223,12 +259,7 @@ int disc_start(const char *dropped)
     }
     if (save)
         to_ini(path);
-    else if (!skip_in_ini) { /* add it, so that the player can see what can be set */
-        FILE *f = _wfopen(INI, L"a");
-        if (f) {
-            fprintf(f, "%sskip_loading=true\n", in_ini ? "\n" : "");
-            fclose(f);
-        }
-    }
+    else
+        complete_ini(ini_open_line);
     return 1;
 }
