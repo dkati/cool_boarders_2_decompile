@@ -9,7 +9,7 @@ Needs the matching build's ELFs (`make`, see Setup) and a clang that targets Win
 (llvm-mingw). Build with `sh port/build.sh`, then run `build/port/cb2.exe`.
 It needs only your own disc image of the US version (`.cue`, or the raw `.bin` of track 1): it takes
 the one in `original_rom/`, or asks for it once and keeps the answer in `cb2.ini`. You can also drop
-the image on the exe. The settings in `cb2.ini` are explained in the [README](../README.md#settings-cb2ini).
+the image on the exe. The settings in `cb2.ini` are explained in the [README](../README.md#custom-settings-cb2ini).
 
 Keys: arrows = d-pad, Z = cross, X = circle, A = square, S = triangle,
 Enter = Start (also skips the intro movie), Space = Select, Q/W = L1/R1, 1/2 = L2/R2, Esc = quit.
@@ -24,7 +24,26 @@ Testing options (environment variables): `CB2_HEADLESS=1` (no window),
 `CB2_FRAMES=n` (stop after n frames), `CB2_SHOT=n,n` (screenshots),
 `CB2_INPUT=frame:button,...` (scripted presses), `CB2_POKE=frame:addr=value,...` (hex, writes to PS1 memory), `CB2_PROBE=x,y,frame` (log what draws
 a pixel), `CB2_VRAM=file` (dump VRAM at the end), `CB2_VERBOSE=1..3`, `CB2_FASTCD=n`,
-`CB2_COUNT=addr,...` (count calls), `CB2_CARD=file` (another memory card image).
+`CB2_WAV=file` (record the sound, with `CB2_HEADLESS`), `CB2_COUNT=addr,...` (count calls), `CB2_CARD=file` (another memory card image).
+
+### How the port works
+
+Static recompilation, with hand-written C replacing it over time:
+
+1. **Recompiler** (`tools/recomp/`): turns every MIPS function in the game (main exe and overlays)
+   into plain C automatically. The output is ugly and register-based (`r.a0 = r.s1 + 0x10;`), but a
+   PC compiler builds it. Delay slots, overlays, jump tables and GTE instructions are handled.
+2. **Runtime** (`port/`): the parts of the PS1 that the game talks to, written for PC:
+   - memory: 2 MB of RAM at the PS1's addresses, and the scratchpad
+   - GTE (3D maths) and GPU (polygons, sprites): in software
+   - disc: files, music and movies are read straight from the disc image
+   - controllers, window and sound output: Windows functions
+   - sound: voices, CD music and movie sound, mixed in `port/sound.c`
+   - the PsyQ library functions listed in `port/overrides.txt` (`LoadImage`, `DrawOTag`, `CdRead`,
+     `VSync`, ...) are C versions that use the pieces above
+3. **Swap-in**: every function in `src/`, including those inside `#ifdef NON_MATCHING`, replaces its
+   recompiled version. All single-player code is C now; the recompiler still covers two-player mode
+   and what only debugging uses.
 
 ## Setup
 

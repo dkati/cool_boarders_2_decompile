@@ -22,21 +22,25 @@ This repository contains **no game data**. You need your own copy of the game.
   playing; the left stick works as the d-pad
 - ✅ Saves in `saves/card1.mcd`, a memory card file that emulators can read
 - ✅ Window of any size
+- ✅ All single-player game code is readable C
+- ✅ The PS1's graphics, 3D maths, disc, video, controller and sound libraries are replaced with PC code
 - ✅ Custom settings, such as no loading times ([read below](#custom-settings-cb2ini))
 
 ---
 
-- ❌ Two-player mode (not yet)
-- ❌ Better graphics: higher resolution, widescreen, texture filtering, shaders
-- ❌ 60 fps
-- ❌ All NPCs playable
-- ❌ Extra clothes for some riders, without the cheat code
-- ❌ Music from your own MP3 files
-- ❌ Board editor as a program of its own, with picture import and export to the game
-- ❌ Course builder (maybe)
-- ❌ More boards and board types
-- ❌ More NPCs and players
-- ❌ New tricks
+- ❌ **1.** Two-player mode
+- ❌ **2.** Independent of the PS1's memory layout, as a 64-bit program
+- ❌ **3.** Better graphics with OpenGL or Direct3D: higher resolution, widescreen, texture filtering,
+  shaders; the PS1 look stays as an option
+- ❌ **4.** 60 fps
+- ❌ **5.** All NPCs playable
+- ❌ **6.** Extra clothes for some riders, without the cheat code
+- ❌ **7.** Music from your own MP3 files
+- ❌ **8.** Board editor as a program of its own, with picture import and export to the game
+- ❌ **9.** Course builder (maybe)
+- ❌ **10.** More boards and board types
+- ❌ **11.** More NPCs and players
+- ❌ **12.** New tricks
 
 ### Keyboard
 
@@ -78,7 +82,6 @@ with a text editor and restart the game.
 ## Development
 
 Building and running the native port, setup and decompiling: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
-The plan for the port: [docs/PORT_PLAN.md](docs/PORT_PLAN.md).
 The steps up to 219 are described in [docs/WORKLOG.md](docs/WORKLOG.md); later ones are in the
 git history.
 
