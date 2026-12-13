@@ -7,12 +7,13 @@ extern char *g_InitFileNames[]; /* names of the disc files (File_InitTable) */
 
 #ifdef PORT
 int port_skip_uep_systems(void); /* port/disc.c */
+int port_skip_sony_presents(void);
 #endif
 void func_8005AC00(void);
 void func_8005ADC4(void);
 s32 func_8005B694(s32 skippable);
 
-/* Entry: on the first boot show the warning screen (if func_80018F44 says so),
+/* Entry: on the first boot show the warning screen (no memory card: func_80018F44),
    build the disc file table and run the setup; then go to the title */
 s32 ovl_init_entry(GameState *state) {
     s32 first;
@@ -26,7 +27,7 @@ s32 ovl_init_entry(GameState *state) {
         }
         File_InitTable(g_InitFileNames, 0x144);
 #ifdef PORT
-        if (!port_skip_uep_systems()) /* cb2.ini */
+        if (!port_skip_uep_systems() || !port_skip_sony_presents()) /* cb2.ini */
 #endif
         func_8005B694(0);
     }
@@ -296,8 +297,8 @@ s32 func_8005CA34(u8 *src, u8 **out);
 /* NON_MATCHING: works like the original (used by the PC build) but not yet
    compared byte for byte (772 instructions; the original keeps many locals in
    stack slots). */
-/* The "UEP Systems PRESENTS" opening at 640x480: the logo shows, 320
-   particles (func_8005C2A4) fly in and become the "PRESENTS" letters, then
+/* The opening at 640x480: "Sony Computer Entertainment America Presents" shows,
+   then 320 particles (func_8005C2A4) fly in and become the UEP Systems logo, then
    everything fades out. With `skippable`, a button press ends it; returns 1
    if it was skipped */
 s32 func_8005B694(s32 skippable) {
@@ -375,8 +376,19 @@ s32 func_8005B694(s32 skippable) {
     PutDispEnv(&disp);
     PutDrawEnv(&draw);
     VSync(0);
+#ifdef PORT
+    if (port_skip_sony_presents()) { /* cb2.ini: begin with the particles */
+        frame = 0x87;
+        t = 0;
+    }
+#endif
     /* the frame when the particles have all arrived */
     while (frame <= kind * 20 + dur / 16 + 0x10E) {
+#ifdef PORT
+        if (port_skip_uep_systems() && frame >= 0x87) { /* cb2.ini: end before the particles */
+            break;
+        }
+#endif
         pad = func_8001B320(0, 0);
         if (skippable != 0 && ((pad ^ (prev & pad)) & 0x940)) {
             skipped = 1;
@@ -440,8 +452,12 @@ s32 func_8005B694(s32 skippable) {
                 pt++;
             }
         }
-        /* the logo, in 256-wide strips */
+        /* the Sony text, in 256-wide strips */
+#ifdef PORT
+        if (frame < 0x96 && !port_skip_sony_presents()) {
+#else
         if (frame < 0x96) {
+#endif
             c = (frame + 1) * 8;
             n = 640;
             do {
@@ -472,7 +488,7 @@ s32 func_8005B694(s32 skippable) {
                 }
             } while (n > 0);
         }
-        /* the "PRESENTS" letters, as far as the particles have arrived */
+        /* the UEP Systems logo, as far as the particles have arrived */
         n = (t * 16 - dur) / kind;
         if (n > 320) {
             n = 320;

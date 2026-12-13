@@ -402,7 +402,7 @@ void ovr_CdStatus(CPU *c)
 /* The "sector ready" interrupt (hw.c calls this when the next sector is due):
    hand one sector to the ready callback. A 2x drive gives 150 sectors a second.
    CB2_FASTCD=n makes everything n times faster. With skip_loading=true in cb2.ini
-   (the default) the game's files are there at once. */
+   the game's files are there at once. */
 extern u64 rt_next_sector;
 void rt_time_changed(void);
 
@@ -410,7 +410,7 @@ void rt_time_changed(void);
 void gm_func_800140A0(void);       /* src/game.c: the file loader's callback; movies use others */
 #define SOUND_LOADER 0x80016354u   /* the same for sound data (func_80016354), read before each ride and menu */
 #define SOUND_WAITING 0x80050568u  /* not 0 until that is done */
-int skip_loading = 1;              /* cb2.ini, read by disc.c */
+int skip_loading = 0;              /* cb2.ini, read by disc.c */
 static int load_frames, idle_frames = 1000;
 
 static int file_loading(void)

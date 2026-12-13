@@ -24,15 +24,16 @@ Space = Select, Q/W = L1/R1, 1/2 = L2/R2.
 
 | | PlayStation | PC version |
 |---|---|---|
-| Waiting for the disc | Always | None: `skip_loading=true` in `cb2.ini`, the default |
-| With `skip_loading=false` | – | The loading screens stay about as long as on a PS1, so the tricks on them can be read. 150 sectors a second like the PS1's drive; the time it needs to find a file is an estimate |
+| Waiting for the disc | Always | About as long as on a PS1: 150 sectors a second like its drive; the time it needs to find a file is an estimate |
+| With `skip_loading=true` in `cb2.ini` | – | No waiting; the loading screens only flash by |
 
 ### Start of the game
 
-Both are off by default, so everything is shown as on the PlayStation.
+All are off by default, so everything is shown as on the PlayStation.
 
 | Setting in `cb2.ini` | With `true` |
 |---|---|
+| `skip_sony_presents` | No "Sony Computer Entertainment America Presents" screen |
 | `skip_uep_systems` | No UEP Systems logo |
 | `skip_intro` | No snowboard video before the title screen |
 

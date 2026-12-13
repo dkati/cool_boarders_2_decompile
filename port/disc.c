@@ -141,15 +141,17 @@ static const char *ini_value(char *line, const char *name)
 }
 
 extern int skip_loading; /* cdrom.c */
-static int skip_intro, skip_uep_systems;
+static int skip_intro, skip_uep_systems, skip_sony_presents;
 int port_skip_intro(void) { return skip_intro; }             /* for src/ovl/mode_sel.c */
 int port_skip_uep_systems(void) { return skip_uep_systems; } /* for src/ovl/init.c */
+int port_skip_sony_presents(void) { return skip_sony_presents; }
 
 /* the true/false settings; the values above are the defaults */
 static struct { const char *name; int *value, in_ini; } settings[] = {
     {"skip_loading", &skip_loading, 0},
     {"skip_intro", &skip_intro, 0},
     {"skip_uep_systems", &skip_uep_systems, 0},
+    {"skip_sony_presents", &skip_sony_presents, 0},
 };
 enum { SETTINGS = sizeof settings / sizeof settings[0] };
 

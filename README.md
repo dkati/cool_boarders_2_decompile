@@ -38,9 +38,10 @@ with a text editor and restart the game.
 | Setting | Values | Default | What it does |
 |---|---|---|---|
 | `disc` | path of a `.cue` or `.bin` file | not set | Your disc image (US version). Not needed if it is in `original_rom/`; otherwise the game asks for it once and writes it here |
-| `skip_loading` | `true` / `false` | `true` | `true`: no waiting for the disc. `false`: the loading screens stay about as long as on a PS1, so you can read the tricks on them |
+| `skip_loading` | `true` / `false` | `false` | `true`: no waiting for the disc. `false`: the loading screens stay about as long as on a PS1, so you can read the tricks on them |
 | `skip_intro` | `true` / `false` | `false` | `true`: no snowboard video before the title screen |
 | `skip_uep_systems` | `true` / `false` | `false` | `true`: no UEP Systems logo at the start |
+| `skip_sony_presents` | `true` / `false` | `false` | `true`: no "Sony Computer Entertainment America Presents" screen at the start |
 
 ## Development
 
