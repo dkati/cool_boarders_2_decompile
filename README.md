@@ -1,15 +1,12 @@
 # Cool Boarders 2 decompilation
 
-A work-in-progress decompilation of **Cool Boarders 2** (PlayStation, 1997, UEP Systems),
-US release **SCUS-94358**. The goals:
+**Cool Boarders 2** (PlayStation, 1997, UEP Systems; US release **SCUS-94358**) as a Windows program, made from
+C source code that was written from the original game by decompiling it.
 
-1. A **matching** decompilation: C source that compiles to the original executable
-   byte for byte.
-2. A **native PC port** (Windows): every MIPS function is statically recompiled to C
-   and runs on a small PC runtime (software GPU, GTE, movies and data from your disc image).
-   The hand-decompiled C in `src/` is compiled into the PC build directly and
-   replaces the recompiled version of each function it contains, so the port
-   turns into real source code as decompilation goes on.
+- The single-player game is ordinary C code in `src/`, with no emulator under it.
+- What the PS1 did (graphics, sound, disc, controllers, memory card) is done by PC code in `port/`.
+- The same source can also be built for the PS1; together with the parts not yet in C, the result is the original
+  byte for byte. This shows that nothing got lost on the way.
 
 This repository contains **no game data**. You need your own copy of the game.
 
@@ -25,23 +22,28 @@ This repository contains **no game data**. You need your own copy of the game.
 - ✅ Sharper picture: drawn by the graphics card at the window's resolution; the PS1 look is one key away (F5)
 - ✅ Widescreen in races (F8); menus and movies stay 4:3
 - ✅ Smooth textures (F6), and scanlines or an old television as screen effects (F7)
-- ✅ All single-player game code is C
+- ✅ All single-player game code is C, in a 32-bit and a 64-bit program
 - ✅ The PS1's graphics, 3D maths, disc, video, controller and sound libraries are replaced with PC code
 - ✅ Custom settings, such as no loading times ([read below](#custom-settings-cb2ini))
 
 ---
 
-- ❌ **1.** Real names for functions, variables and files, so that the code is readable (done: sound, menus, riders, tricks, courses, saves,
-  start screens, ending and their variables; left: the two-player mode and the board editor)
-- ❌ **2.** Independent of the PS1's memory layout, as a 64-bit program (done: no converted PS1 code outside two-player
-  mode, no PS1 system or hardware emulation behind the library functions, variables have their own storage in the
-  PC program, the game's data are proper C structures, and the 64-bit program can be built next to the 32-bit one;
-  left: playing through the 64-bit program, the two-player mode, then dropping the 32-bit one)
-- ❌ **3.** Built with the latest GCC, with full optimization and all warnings on (done: the 64-bit program, with no
-  warnings left in the single-player code; left: playing it, then the two-player mode and the board editor)
-- ❌ **4.** Better graphics with OpenGL or Direct3D: higher resolution, widescreen, texture filtering,
-  shaders; the PS1 look stays as an option (done;
-  left: playing it)
+The core (🟡 = written for single player, not finished or not played yet):
+
+- 🟡 **1.** Real names, so that the code is readable. Done: functions, variables and files of the single-player game.
+  Left: 165 structure types still named after an address, structure members with unknown meaning (`unk..`), a few
+  variables and library functions
+- 🟡 **2.** Independent of the PS1's memory layout, as a 64-bit program. Done: variables and the game's data are normal
+  C variables and structures, and the 64-bit program builds. Left: playing it through, then dropping the 32-bit one
+- 🟡 **3.** Built with the latest GCC (16.2), full optimization and all warnings on. Done: the 64-bit program, without
+  warnings. Left: playing it through
+- 🟡 **4.** Better graphics with Direct3D 11: high resolution, widescreen, smooth textures, shaders, and the PS1 look
+  as an option. Done: all of it. Left: playing it
+
+The two-player mode and the PS1's board editor are in none of these yet: see 13 and 9.
+
+New things:
+
 - ❌ **5.** 60 fps
 - ❌ **6.** Extra clothes for some riders, without the cheat code
 - ❌ **7.** All NPCs playable
@@ -82,20 +84,12 @@ with a text editor and restart the game.
 
 ## Status
 
-- [x] Disc extraction tool
-- [x] Initial split of the main executable (798 functions, all still assembly)
-- [x] Matching rebuild of the main executable (all assembly)
-- [x] Identify PsyQ library functions (PsyQ 3.7, 978 names from signatures)
-- [x] Split and rebuild all 14 code overlays (3428 functions), all matching
-- [x] C toolchain: GCC 2.7.2 + maspsx (ASPSX 2.56), `-O2 -G0`
-- [x] Single-player game code in C: main program and all 14 overlays (most of it written to
-      work, not to match byte for byte; the newest parts are not play-tested yet)
-- [ ] Still assembly: two-player mode, and the parts of the PsyQ libraries that only it or debugging uses
-- [x] Native port: boots, title screen, menus with keyboard, demo race and competition events play
-- [x] Native port: movies, read and decoded by the PC
-- [x] Native port: memory card saves (`saves/card1.mcd`, standard 128 KB card image)
-- [x] Native port: sound effects, voices, music (from the disc image's audio tracks) and movie sound
-- [ ] Native port: 2-player (deferred)
+| Part | State |
+|---|---|
+| Single-player game (main program and 12 of the 14 other parts) | in C, runs on the PC; the newest changes are not play-tested ([list](docs/TO_TEST.md)) |
+| Two-player mode | 24 functions are still converted PS1 code; works only in the 32-bit program, if at all |
+| The PS1's board editor | not decompiled; a new editor will replace it |
+| PS1 build for comparison | all 15 files are the same as the original |
 
 ## Development
 
