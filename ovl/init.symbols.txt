@@ -1,3 +1,25 @@
 // Symbols local to INIT.BIN (loaded at 0x8005ab68)
 ovl_init_entry = 0x8005ab6c; // type:func
 g_InitFileNames = 0x8005F280; // size:0x510
+Warning_Show = 0x8005AC00; // type:func
+Setup_SetDefaults = 0x8005ADC4; // type:func
+Logos_Show = 0x8005B694; // type:func
+Particles_SetUp = 0x8005C2A4; // type:func
+Palette_Invert = 0x8005C7C0; // type:func
+Image_LoadBlended = 0x8005C87C; // type:func
+Lzp_Unpack = 0x8005CA34; // type:func
+g_WarningEdges = 0x8005CBBC;
+g_WarningFile = 0x8005CBC8;
+g_PresentsFile = 0x8005CBDC;
+g_UepSoundFile = 0x8005CBF0;
+g_DefaultSplits = 0x8005ECB0;
+g_DefaultTimes = 0x8005ED28;
+g_DefaultTricks = 0x8005EE90;
+g_DefaultTotals = 0x8005EFF8;
+g_DefaultTrickPoints = 0x8005F160;
+g_DefaultTrickNames = 0x8005F188;
+g_DefaultBigAir = 0x8005F1B0;
+g_DefaultBigAirTricks = 0x8005F21C;
+g_DefaultHalfPipe = 0x8005F228;
+g_DefaultHalfPipeTrick = 0x8005F24C;
+g_DefaultPark = 0x8005F250;

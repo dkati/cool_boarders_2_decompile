@@ -19,7 +19,7 @@
 #define RACE_RUN g_GhostRun2
 #endif
 
-extern u8 *sd_comb_800A5B1C;
+extern u8 *g_Progress;
 extern s16 *RACE_NAMES;
 extern RACE_CHAMP *g_Contest; /* the championship */
 extern s32 *g_BestSplits;         /* best split times of the course */
@@ -58,8 +58,8 @@ s32 RACE_ENTRY(GameState *state) {
     s16 keep;
 
     Link_Close();
-    sd_comb_800A5B1C = (u8 *)g_SetupBlock.playerName;
-    RACE_NAMES = &g_SetupBlock.unk46;
+    g_Progress = (u8 *)g_SetupBlock.playerName;
+    RACE_NAMES = &g_SetupBlock.showTrickNames;
     g_Race = (ShRace *)&g_SetupBlock;
     g_Contest = (RACE_CHAMP *)&g_SetupBlock.stage;
     g_BestSplits = (s32 *)&g_SetupBlock.courseRec[g_SetupBlock.course];

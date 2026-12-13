@@ -1773,7 +1773,7 @@ extern u8 *g_RiderMoveData[7][2];   /* data */
 extern u8 *g_RiderModels[7];      /* and his models */
 extern void *g_RiderMove;       /* the movement under way */
 extern s16 g_RiderMoveFrame;         /* and its frame */
-extern s32 D_8007AC1C[];
+extern s32 g_RiderPartNumbers[];
 void Parts_Init2();
 void *Anim_PlayFrame();
 
@@ -1783,7 +1783,7 @@ void RiderModel_Make(s16 who) {
     s32 i, first = 0;
 
     Parts_Init2(g_RiderModelParts, g_RiderPartObjects, g_RiderPartCoords, D_8007BB78, 30);
-    Anim_PlayFrame(0, g_RiderMoveData[who][0] + 8, g_RiderModelParts, D_8007AC1C, g_RiderModels[who] + 4, 0);
+    Anim_PlayFrame(0, g_RiderMoveData[who][0] + 8, g_RiderModelParts, g_RiderPartNumbers, g_RiderModels[who] + 4, 0);
     /* the part that hangs on no other one */
     for (i = 0; i < 30; i++) {
         if (g_RiderPartObjects[i].id != -1 && g_RiderPartObjects[i].coord2->super == 0) {
@@ -1823,7 +1823,7 @@ s16 RiderModel_Draw(ShGsOT *ot, s16 who, s16 k, s16 still, s32 *pos, s16 *rot) {
     s32 i;
 
     if (!still) {
-        g_RiderMove = Anim_PlayFrame(g_RiderMoveFrame, g_RiderMove, g_RiderModelParts, D_8007AC1C, g_RiderModels[who] + 4, 2);
+        g_RiderMove = Anim_PlayFrame(g_RiderMoveFrame, g_RiderMove, g_RiderModelParts, g_RiderPartNumbers, g_RiderModels[who] + 4, 2);
     }
     m = g_IdentityMatrix;
     RotMatrix((SVECTOR *)rot, &m);

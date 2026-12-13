@@ -240,7 +240,7 @@ extern int func_80044860(int fd, void *buf, int len); /* PCwrite */
 extern s32 Save_OpenFile(char *name, u8 *buf);
 extern void Save_Pack(u8 *body);
 extern s32 g_SetupStage;    /* 8 records of 0xA8 bytes start around here */
-extern u16 D_80057124[];
+extern u16 g_SetupRiders[];
 extern s16 g_SetupHardMode, g_SetupMirrorMode, g_SetupStages;
 typedef struct CardResults { s32 v[5]; } CardResults;
 extern CardResults g_CardCheckResults;
@@ -323,7 +323,7 @@ extern s32 g_SetupMode;
 extern char g_LoadingPicturesFile[]; /* "\\LOAD\\LOAD.DAT;1" */
 extern u8 g_BoardSaveMagic2[];   /* "ORGBOARD" save magic */
 extern s16 g_CdVolume; /* CD audio volume */
-extern s32 D_80058090[];
+extern s32 g_RoundInfo[];
 extern u8 g_MainSaveMagic[]; /* "CB2ASAVE" */
 extern u8 g_GhostSaveMagic2[]; /* "GHOSTDAT" */
 extern s32 D_80058000;
@@ -1092,7 +1092,7 @@ void LoadingScreen_Show(s32 type) {
             LoadingScreen_ShowPicture();
             break;
         case 7:
-            LoadingScreen_ShowRound(0, D_80058090);
+            LoadingScreen_ShowRound(0, g_RoundInfo);
             break;
         case 6:
         default:

@@ -20,49 +20,51 @@ typedef struct {
     s16 v[5];
 } Sel5;
 
-/* Per-rider record (0xA8 bytes, 8 of them at D_80057124) */
+/* A rider in the competition (0xA8 bytes, 8 of them at g_SetupRiders): ShContestRider of
+   src/ovl/shared.h */
 typedef struct {
-    s16 unk0;
-    s16 unk2[2];
-    char name[2][2][0x22]; /* 0x06 */
-    s16 unk8E;
-    s32 unk90;
-    s16 unk94[10]; /* per stage: result index, -1 = none */
+    s16 board;
+    s16 score[2];               /* big air: of each run, -1 = not yet */
+    char trickName[2][2][0x22]; /* 0x06 of each run, in two lines */
+    s16 points;                 /* 0x8E for the place */
+    s32 sum;                    /* 0x90 big air: points * 10; championship: time of the race */
+    s16 places[10];             /* 0x94 in each stage, 0 = first, -1 = none */
 } RiderRec;
 
-/* One best score or time: value, 4 name letters, 2 bytes */
+/* One best score or time */
 typedef struct {
     s32 value;
     u8 name[4];
-    u8 unk8;
-    u8 unk9;
+    u8 style;    /* of the board */
+    u8 type;
     u8 padA[2];
 } Record;
 
 /* Records of one course (0xC0 bytes) */
 typedef struct {
-    s32 unk0[3];
-    Record table[3][3];  /* 0x0C: three lists of the 3 best */
-    s32 unk78;
-    char name[0x22];     /* 0x7C */
-    char name2[0x22];    /* 0x9E */
+    s32 splits[3];        /* best time of each section */
+    Record table[3][3];   /* 0x0C the 3 best times, trick points and totals */
+    s32 trickPoints;      /* 0x78 the best trick, */
+    char trickName[0x22]; /* 0x7C its name in two lines */
+    char trickName2[0x22];
 } CourseRecords;
 
-/* Records of one event (0x68 bytes) */
+/* Records of one big air (0x68 bytes) */
 typedef struct {
     Record best[3];
-    char name[0x22];     /* 0x24 */
-    char name2[0x22];    /* 0x46 */
+    char trickName[0x22]; /* 0x24 of the best one */
+    char trickName2[0x22];
 } EventRecords;
 
+/* A record of the board park */
 typedef struct {
-    u8 unk0[4];
-    s16 unk4;
-    s16 unk6;
-    s16 unk8;
+    u8 name[4];
+    s16 grade;
+    s16 made;    /* tricks */
+    s16 missed;
     s16 padA;
-    s32 unkC;
-} SetupUnk16;
+    s32 time;
+} ParkRecord;
 
 typedef struct {
     s32 v[4];
@@ -85,7 +87,8 @@ typedef struct {
     s16 noRecords;    /* square four times on free style: no records */
     s16 stages;       /* 0x02A of the competition: 9, in hard mode 10 */
     u8 playerName[4]; /* 0x02C saved from here on (SaveBody.progress) */
-    s16 unk30, unk32;
+    s16 trickDebugWon; /* 0x030 for hitting five spectators in a free run: switches for */
+    s16 trickNamesWon; /* the debug display and the names of the tricks */
     s16 coursesOpen;  /* 0x034 how many, */
     s16 mirrorCoursesOpen; /* and in mirror mode */
     s16 ridersOpen;   /* 0x038 one bit each */
@@ -95,26 +98,27 @@ typedef struct {
     s16 ownTimes;     /* 0x040 courses whose record is the player's, one bit each */
     s16 ownTricks;
     s16 ownTotals;
-    s16 unk46, unk48;
+    s16 showTrickNames; /* 0x046 those two switches in use */
+    s16 showTrickDebug;
     s16 ownBoardStyle; /* 0x04A the board from the board editor, -1 = none */
     s16 ownBoardType;
     s16 pad4E;
     s32 stage;        /* 0x050 of the competition */
-    s32 unk54;
+    s32 run;          /* of the contest */
     s32 place;        /* 0x058 in the competition, 0 = first */
-    RiderRec rec[8];               /* 0x05C D_80057124 */
+    RiderRec rec[8];               /* 0x05C g_SetupRiders */
     CourseRecords courseRec[10];  /* 0x59C g_CourseRecords */
     EventRecords eventRec[3];     /* 0xD1C g_BigAirRecords */
     Record pipeRec[3];             /* 0xE54 g_HalfPipeRecords */
-    s32 unkE78;                    /* 0xE78 D_80057F40 */
-    char name[0x22];               /* 0xE7C */
-    char name2[0x22];              /* 0xE9E */
-    SetupUnk16 unkEC0[3];               /* 0xEC0 g_ParkRecords */
+    s32 pipeTrickPoints;           /* 0xE78 */
+    char pipeTrickName[0x22];      /* 0xE7C */
+    char pipeTrickName2[0x22];     /* 0xE9E */
+    ParkRecord parkRec[3];         /* 0xEC0 g_ParkRecords */
     u8 padEF0[0x24];
-    s32 unkF14;                    /* 0xF14 D_80057FDC */
-    S32x4 unkF18[2];
-    s32 unkF38;                    /* 0xF38 D_80058000 */
-    S32x4 unkF3C[2];
+    s32 vsCount1;                  /* 0xF14 D_80057FDC two-player results (VsCounts_Add) */
+    S32x4 vsResults1[2];
+    s32 vsCount2;                  /* 0xF38 D_80058000 */
+    S32x4 vsResults2[2];
 } GameSetup; /* 0xF5C */
 extern GameSetup g_SetupBlock;
 #define g_Setup (&g_SetupBlock)

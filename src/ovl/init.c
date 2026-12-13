@@ -9,9 +9,9 @@ extern char *g_InitFileNames[]; /* names of the disc files (File_InitTable) */
 int port_skip_uep_systems(void); /* port/disc.c */
 int port_skip_sony_presents(void);
 #endif
-void func_8005AC00(void);
-void func_8005ADC4(void);
-s32 func_8005B694(s32 skippable);
+void Warning_Show(void);
+void Setup_SetDefaults(void);
+s32 Logos_Show(s32 skippable);
 
 /* Entry: on the first boot show the warning screen (no memory card: Save_Load),
    build the disc file table and run the setup; then go to the title */
@@ -21,15 +21,15 @@ s32 ovl_init_entry(GameState *state) {
     srand(VSync(-1));
     first = state->unk8;
     if (first == -1) {
-        func_8005ADC4();
+        Setup_SetDefaults();
         if (Save_Load() == first) {
-            func_8005AC00();
+            Warning_Show();
         }
         File_InitTable(g_InitFileNames, 0x144);
 #ifdef PORT
         if (!port_skip_uep_systems() || !port_skip_sony_presents()) /* cb2.ini */
 #endif
-        func_8005B694(0);
+        Logos_Show(0);
     }
     State_GoMainMenu(state, 0);
     return 6;
@@ -38,21 +38,21 @@ s32 ovl_init_entry(GameState *state) {
 typedef struct {
     s32 x[3];
 } Edges3;
-extern Edges3 D_8005CBBC; /* 0, 256, 320: the two strips of the screen */
-extern char D_8005CBC8[]; /* "\\LOAD\\WARNING.FBD;1" */
+extern Edges3 g_WarningEdges; /* 0, 256, 320: the two strips of the screen */
+extern char g_WarningFile[]; /* "\\LOAD\\WARNING.FBD;1" */
 
 /* Show the warning screen: load WARNING.FBD (a 4-bit image at y = 256 in VRAM)
    and draw it in two strips (sprites are at most 256 wide) */
-void func_8005AC00(void) {
+void Warning_Show(void) {
     DRAWENV draw;
     DISPENV disp;
     SPRT sprt;
     DR_TPAGE tpage;
-    Edges3 xs = D_8005CBBC;
+    Edges3 xs = g_WarningEdges;
     s32 i;
 
     SetDispMask(1);
-    Image_LoadFile(D_8005CBC8);
+    Image_LoadFile(g_WarningFile);
     SetDefDrawEnv(&draw, 0, 0, 320, 240);
     draw.dtd = 0;
     draw.dfe = 1;
@@ -84,21 +84,21 @@ void func_8005AC00(void) {
     SetDispMask(1);
 }
 
-/* Default records, copied into the setup block by func_8005ADC4 */
+/* The records of a new game, copied into the setup block by Setup_SetDefaults */
 typedef struct {
     s32 v[3];
 } S32x3;
-extern S32x3 D_8005ECB0[10];
-extern Record D_8005ED28[10][3];
-extern Record D_8005EE90[10][3];
-extern Record D_8005EFF8[10][3];
-extern s32 D_8005F160[10];
-extern char *D_8005F188[10];
-extern Record D_8005F1B0[3][3];
-extern char *D_8005F21C[3];
-extern Record D_8005F228[3];
-extern char *D_8005F24C;
-extern SetupUnk16 D_8005F250[3];
+extern S32x3 g_DefaultSplits[10];
+extern Record g_DefaultTimes[10][3];
+extern Record g_DefaultTricks[10][3];
+extern Record g_DefaultTotals[10][3];
+extern s32 g_DefaultTrickPoints[10];
+extern char *g_DefaultTrickNames[10];
+extern Record g_DefaultBigAir[3][3];
+extern char *g_DefaultBigAirTricks[3];
+extern Record g_DefaultHalfPipe[3];
+extern char *g_DefaultHalfPipeTrick;
+extern ParkRecord g_DefaultPark[3];
 
 #ifdef NON_MATCHING
 /* NON_MATCHING: works like the original (used by the PC build) but does not yet
@@ -106,7 +106,7 @@ extern SetupUnk16 D_8005F250[3];
    only the registers of the rider loop's two counters are swapped. */
 /* Reset the setup and records block to the defaults (a new game without a
    memory card save) */
-void func_8005ADC4(void) {
+void Setup_SetDefaults(void) {
     s32 i;
     s32 j;
     s32 k;
@@ -135,8 +135,8 @@ void func_8005ADC4(void) {
     g_SetupBlock.playerName[1] = 0;
     g_SetupBlock.playerName[2] = 0;
     g_SetupBlock.playerName[3] = 0;
-    g_SetupBlock.unk30 = 0;
-    g_SetupBlock.unk32 = 0;
+    g_SetupBlock.trickDebugWon = 0;
+    g_SetupBlock.trickNamesWon = 0;
     g_SetupBlock.mirrorCoursesOpen = 0;
     g_SetupBlock.signBoards = 0;
     g_SetupBlock.mirrorWon = 0;
@@ -144,141 +144,141 @@ void func_8005ADC4(void) {
     g_SetupBlock.ownTricks = 0;
     g_SetupBlock.ownTotals = 0;
     g_SetupBlock.ownTimes = 0;
-    g_SetupBlock.unk46 = 0;
-    g_SetupBlock.unk48 = 0;
+    g_SetupBlock.showTrickNames = 0;
+    g_SetupBlock.showTrickDebug = 0;
     g_SetupBlock.ownBoardStyle = -1;
     g_SetupBlock.ownBoardType = -1;
     g_SetupBlock.stage = 0;
-    g_SetupBlock.unk54 = 0;
+    g_SetupBlock.run = 0;
     g_SetupBlock.place = 0;
     for (i = 0; i < 8; i++) {
-        g_SetupBlock.rec[i].unk0 = 0;
-        g_SetupBlock.rec[i].unk2[1] = -1;
-        g_SetupBlock.rec[i].unk2[0] = -1;
+        g_SetupBlock.rec[i].board = 0;
+        g_SetupBlock.rec[i].score[1] = -1;
+        g_SetupBlock.rec[i].score[0] = -1;
         for (j = 0; j < 4; j++) {
             for (k = 0x21; k >= 0; k--) {
-                g_SetupBlock.rec[i].name[j / 2][j % 2][k] = 0;
+                g_SetupBlock.rec[i].trickName[j / 2][j % 2][k] = 0;
             }
         }
-        g_SetupBlock.rec[i].unk8E = 0;
-        g_SetupBlock.rec[i].unk90 = 0;
+        g_SetupBlock.rec[i].points = 0;
+        g_SetupBlock.rec[i].sum = 0;
         for (j = 9; j >= 0; j--) {
-            g_SetupBlock.rec[i].unk94[j] = -1;
+            g_SetupBlock.rec[i].places[j] = -1;
         }
     }
     for (i = 0; i < 10; i++) {
         for (k = 0; k < 3; k++) {
-            g_SetupBlock.courseRec[i].unk0[k] = D_8005ECB0[i].v[k];
+            g_SetupBlock.courseRec[i].splits[k] = g_DefaultSplits[i].v[k];
         }
         for (j = 0; j < 3; j++) {
-            g_SetupBlock.courseRec[i].table[0][j].value = D_8005ED28[i][j].value;
+            g_SetupBlock.courseRec[i].table[0][j].value = g_DefaultTimes[i][j].value;
             for (k = 0; k < 4; k++) {
-                g_SetupBlock.courseRec[i].table[0][j].name[k] = D_8005ED28[i][j].name[k];
+                g_SetupBlock.courseRec[i].table[0][j].name[k] = g_DefaultTimes[i][j].name[k];
             }
-            g_SetupBlock.courseRec[i].table[0][j].unk8 = D_8005ED28[i][j].unk8;
-            g_SetupBlock.courseRec[i].table[0][j].unk9 = D_8005ED28[i][j].unk9;
+            g_SetupBlock.courseRec[i].table[0][j].style = g_DefaultTimes[i][j].style;
+            g_SetupBlock.courseRec[i].table[0][j].type = g_DefaultTimes[i][j].type;
         }
         for (j = 0; j < 3; j++) {
-            g_SetupBlock.courseRec[i].table[1][j].value = D_8005EE90[i][j].value;
+            g_SetupBlock.courseRec[i].table[1][j].value = g_DefaultTricks[i][j].value;
             for (k = 0; k < 4; k++) {
-                g_SetupBlock.courseRec[i].table[1][j].name[k] = D_8005EE90[i][j].name[k];
+                g_SetupBlock.courseRec[i].table[1][j].name[k] = g_DefaultTricks[i][j].name[k];
             }
-            g_SetupBlock.courseRec[i].table[1][j].unk8 = D_8005EE90[i][j].unk8;
-            g_SetupBlock.courseRec[i].table[1][j].unk9 = D_8005EE90[i][j].unk9;
+            g_SetupBlock.courseRec[i].table[1][j].style = g_DefaultTricks[i][j].style;
+            g_SetupBlock.courseRec[i].table[1][j].type = g_DefaultTricks[i][j].type;
         }
         for (j = 0; j < 3; j++) {
-            g_SetupBlock.courseRec[i].table[2][j].value = D_8005EFF8[i][j].value;
+            g_SetupBlock.courseRec[i].table[2][j].value = g_DefaultTotals[i][j].value;
             for (k = 0; k < 4; k++) {
-                g_SetupBlock.courseRec[i].table[2][j].name[k] = D_8005EFF8[i][j].name[k];
+                g_SetupBlock.courseRec[i].table[2][j].name[k] = g_DefaultTotals[i][j].name[k];
             }
-            g_SetupBlock.courseRec[i].table[2][j].unk8 = D_8005EFF8[i][j].unk8;
-            g_SetupBlock.courseRec[i].table[2][j].unk9 = D_8005EFF8[i][j].unk9;
+            g_SetupBlock.courseRec[i].table[2][j].style = g_DefaultTotals[i][j].style;
+            g_SetupBlock.courseRec[i].table[2][j].type = g_DefaultTotals[i][j].type;
         }
-        g_SetupBlock.courseRec[i].unk78 = D_8005F160[i];
+        g_SetupBlock.courseRec[i].trickPoints = g_DefaultTrickPoints[i];
         for (k = 0; k < 0x22; k++) {
-            g_SetupBlock.courseRec[i].name[k] = 0;
-            g_SetupBlock.courseRec[i].name2[k] = 0;
+            g_SetupBlock.courseRec[i].trickName[k] = 0;
+            g_SetupBlock.courseRec[i].trickName2[k] = 0;
         }
         for (k = 0; k < 0x22; k++) {
-            if (D_8005F188[i][k] == 0) {
+            if (g_DefaultTrickNames[i][k] == 0) {
                 break;
             }
-            g_SetupBlock.courseRec[i].name[k] = D_8005F188[i][k];
+            g_SetupBlock.courseRec[i].trickName[k] = g_DefaultTrickNames[i][k];
         }
     }
     for (i = 0; i < 3; i++) {
         for (j = 0; j < 3; j++) {
-            g_SetupBlock.eventRec[i].best[j].value = D_8005F1B0[i][j].value;
+            g_SetupBlock.eventRec[i].best[j].value = g_DefaultBigAir[i][j].value;
             for (k = 0; k < 4; k++) {
-                g_SetupBlock.eventRec[i].best[j].name[k] = D_8005F1B0[i][j].name[k];
+                g_SetupBlock.eventRec[i].best[j].name[k] = g_DefaultBigAir[i][j].name[k];
             }
-            g_SetupBlock.eventRec[i].best[j].unk8 = D_8005F1B0[i][j].unk8;
-            g_SetupBlock.eventRec[i].best[j].unk9 = D_8005F1B0[i][j].unk9;
+            g_SetupBlock.eventRec[i].best[j].style = g_DefaultBigAir[i][j].style;
+            g_SetupBlock.eventRec[i].best[j].type = g_DefaultBigAir[i][j].type;
         }
         for (k = 0; k < 0x22; k++) {
-            g_SetupBlock.eventRec[i].name[k] = 0;
-            g_SetupBlock.eventRec[i].name2[k] = 0;
+            g_SetupBlock.eventRec[i].trickName[k] = 0;
+            g_SetupBlock.eventRec[i].trickName2[k] = 0;
         }
         for (k = 0; k < 0x22; k++) {
-            if (D_8005F21C[i][k] == 0) {
+            if (g_DefaultBigAirTricks[i][k] == 0) {
                 break;
             }
-            g_SetupBlock.eventRec[i].name[k] = D_8005F21C[i][k];
+            g_SetupBlock.eventRec[i].trickName[k] = g_DefaultBigAirTricks[i][k];
         }
     }
     for (j = 0; j < 3; j++) {
-        g_SetupBlock.pipeRec[j].value = D_8005F228[j].value;
+        g_SetupBlock.pipeRec[j].value = g_DefaultHalfPipe[j].value;
         for (k = 0; k < 4; k++) {
-            g_SetupBlock.pipeRec[j].name[k] = D_8005F228[j].name[k];
+            g_SetupBlock.pipeRec[j].name[k] = g_DefaultHalfPipe[j].name[k];
         }
-        g_SetupBlock.pipeRec[j].unk8 = D_8005F228[j].unk8;
-        g_SetupBlock.pipeRec[j].unk9 = D_8005F228[j].unk9;
+        g_SetupBlock.pipeRec[j].style = g_DefaultHalfPipe[j].style;
+        g_SetupBlock.pipeRec[j].type = g_DefaultHalfPipe[j].type;
     }
     for (k = 0; k < 0x22; k++) {
-        g_SetupBlock.name[k] = 0;
-        g_SetupBlock.name2[k] = 0;
+        g_SetupBlock.pipeTrickName[k] = 0;
+        g_SetupBlock.pipeTrickName2[k] = 0;
     }
-    g_SetupBlock.unkE78 = 800;
+    g_SetupBlock.pipeTrickPoints = 800;
     for (k = 0; k < 0x22; k++) {
-        if (D_8005F24C[k] == 0) {
+        if (g_DefaultHalfPipeTrick[k] == 0) {
             break;
         }
-        g_SetupBlock.name[k] = D_8005F24C[k];
+        g_SetupBlock.pipeTrickName[k] = g_DefaultHalfPipeTrick[k];
     }
     for (j = 0; j < 3; j++) {
         for (k = 0; k < 4; k++) {
-            g_SetupBlock.unkEC0[j].unk0[k] = D_8005F250[j].unk0[k];
+            g_SetupBlock.parkRec[j].name[k] = g_DefaultPark[j].name[k];
         }
-        g_SetupBlock.unkEC0[j].unk4 = D_8005F250[j].unk4;
-        g_SetupBlock.unkEC0[j].unk6 = D_8005F250[j].unk6;
-        g_SetupBlock.unkEC0[j].unk8 = D_8005F250[j].unk8;
-        g_SetupBlock.unkEC0[j].unkC = D_8005F250[j].unkC;
+        g_SetupBlock.parkRec[j].grade = g_DefaultPark[j].grade;
+        g_SetupBlock.parkRec[j].made = g_DefaultPark[j].made;
+        g_SetupBlock.parkRec[j].missed = g_DefaultPark[j].missed;
+        g_SetupBlock.parkRec[j].time = g_DefaultPark[j].time;
     }
-    g_SetupBlock.unkF14 = 0;
+    g_SetupBlock.vsCount1 = 0;
     for (j = 0; j < 2; j++) {
-        g_SetupBlock.unkF18[j].v[0] = 0;
-        g_SetupBlock.unkF18[j].v[1] = 0;
-        g_SetupBlock.unkF18[j].v[2] = 0;
-        g_SetupBlock.unkF18[j].v[3] = 0;
+        g_SetupBlock.vsResults1[j].v[0] = 0;
+        g_SetupBlock.vsResults1[j].v[1] = 0;
+        g_SetupBlock.vsResults1[j].v[2] = 0;
+        g_SetupBlock.vsResults1[j].v[3] = 0;
     }
-    g_SetupBlock.unkF38 = 0;
+    g_SetupBlock.vsCount2 = 0;
     for (j = 0; j < 2; j++) {
-        g_SetupBlock.unkF3C[j].v[0] = 0;
-        g_SetupBlock.unkF3C[j].v[1] = 0;
-        g_SetupBlock.unkF3C[j].v[2] = 0;
-        g_SetupBlock.unkF3C[j].v[3] = 0;
+        g_SetupBlock.vsResults2[j].v[0] = 0;
+        g_SetupBlock.vsResults2[j].v[1] = 0;
+        g_SetupBlock.vsResults2[j].v[2] = 0;
+        g_SetupBlock.vsResults2[j].v[3] = 0;
     }
 }
 #else
-INCLUDE_ASM("asm/ovl/init/nonmatchings/init", func_8005ADC4);
+INCLUDE_ASM("asm/ovl/init/nonmatchings/init", Setup_SetDefaults);
 #endif
 
-/* One particle of the intro effect (func_8005C2A4) */
+/* A column of the UEP Systems logo that flies to its place */
 typedef struct {
     s32 x;
     s32 y;
-    s32 unk8;
-    s32 unkC;
+    s32 angle; /* these are how it begins; it ends as a column of the logo */
+    s32 size;  /* 0x100 = 1 */
 } Particle;
 
 extern s32 Pad_Read(s32 port, u8 *info); /* read pad */
@@ -286,22 +286,22 @@ extern s32 File_Load(char *name, void **out, s32 high); /* load a file */
 extern s32 Heap_Free(void *ptr); /* heap free */
 extern void Sound_LoadFromMemory(); /* sound: load a VAB */
 extern void Sound_PlayPhraseOn(); /* sound: key on */
-extern char D_8005CBDC[]; /* "\\ETC\\PRESENTS.DAT" */
-extern char D_8005CBF0[]; /* "\\SOUND\\ETC\\UEP.VB;1" */
-s32 func_8005C2A4(Particle *p, s32 *kind, s32 n);
-void func_8005C7C0(void);
-s32 func_8005C87C(u16 *p, s32 x, s32 y, s32 cx, s32 cy);
-s32 func_8005CA34(u8 *src, u8 **out);
+extern char g_PresentsFile[]; /* "\\ETC\\PRESENTS.DAT" */
+extern char g_UepSoundFile[]; /* "\\SOUND\\ETC\\UEP.VB;1" */
+s32 Particles_SetUp(Particle *p, s32 *gap, s32 n);
+void Palette_Invert(void);
+s32 Image_LoadBlended(u16 *p, s32 x, s32 y, s32 cx, s32 cy);
+s32 Lzp_Unpack(u8 *src, u8 **out);
 
 #ifdef NON_MATCHING
 /* NON_MATCHING: works like the original (used by the PC build) but not yet
    compared byte for byte (772 instructions; the original keeps many locals in
    stack slots). */
 /* The opening at 640x480: "Sony Computer Entertainment America Presents" shows,
-   then 320 particles (func_8005C2A4) fly in and become the UEP Systems logo, then
+   then 320 particles (Particles_SetUp) fly in and become the UEP Systems logo, then
    everything fades out. With `skippable`, a button press ends it; returns 1
    if it was skipped */
-s32 func_8005B694(s32 skippable) {
+s32 Logos_Show(s32 skippable) {
     u8 *prims[2];
     u_long ot[2];
     DRAWENV draw;
@@ -310,7 +310,7 @@ s32 func_8005B694(s32 skippable) {
     u32 *dat;
     u8 *logo;
     u8 *text;
-    s32 kind;
+    s32 gap;
     void *vb;
     s32 buf;
     u32 prev;
@@ -340,24 +340,24 @@ s32 func_8005B694(s32 skippable) {
     DR_TPAGE *tp;
     u_long *o;
 
-    File_Load(D_8005CBDC, (void **)&dat, 0);
+    File_Load(g_PresentsFile, (void **)&dat, 0);
     buf = 0;
     prev = -1;
     frame = 0;
     skipped = 0;
-    func_8005CA34((u8 *)dat + dat[1] * 4, &logo);
-    func_8005CA34((u8 *)dat + dat[3] * 4, &text);
-    func_8005C87C((u16 *)logo, 0x300, 0x1FD, 0x280, 0x100);
-    func_8005C87C((u16 *)text, 0x300, 0x1FF, 0x280, 0);
+    Lzp_Unpack((u8 *)dat + dat[1] * 4, &logo);
+    Lzp_Unpack((u8 *)dat + dat[3] * 4, &text);
+    Image_LoadBlended((u16 *)logo, 0x300, 0x1FD, 0x280, 0x100);
+    Image_LoadBlended((u16 *)text, 0x300, 0x1FF, 0x280, 0);
     Heap_Free(dat);
     DrawSync(0);
     Heap_Free(logo);
     t = -0x87;
     Heap_Free(text);
-    func_8005C7C0();
+    Palette_Invert();
     parts = Heap_Alloc(0x1400);
-    dur = func_8005C2A4(parts, &kind, 320);
-    File_Load(D_8005CBF0, &vb, 0);
+    dur = Particles_SetUp(parts, &gap, 320);
+    File_Load(g_UepSoundFile, &vb, 0);
     Sound_LoadFromMemory(0, -1, vb, 0);
     SetDefDrawEnv(&draw, 0, 0, 640, 480);
     draw.r0 = draw.g0 = draw.b0 = 0;
@@ -383,7 +383,7 @@ s32 func_8005B694(s32 skippable) {
     }
 #endif
     /* the frame when the particles have all arrived */
-    while (frame <= kind * 20 + dur / 16 + 0x10E) {
+    while (frame <= gap * 20 + dur / 16 + 0x10E) {
 #ifdef PORT
         if (port_skip_uep_systems() && frame >= 0x87) { /* cb2.ini: end before the particles */
             break;
@@ -395,7 +395,7 @@ s32 func_8005B694(s32 skippable) {
             break;
         }
         prev = pad;
-        end = dur / 16 + kind * 20 + 0x87;
+        end = dur / 16 + gap * 20 + 0x87;
         if (frame == end) {
             Sound_PlayPhraseOn(0x20000, 0);
         }
@@ -409,8 +409,8 @@ s32 func_8005B694(s32 skippable) {
             for (i = 0; i < 320; i++) {
                 if (age >= 0 && dur >= age) {
                     rem = dur - age;
-                    size = pt->unkC + (0x100 - pt->unkC) * age / dur;
-                    ang = pt->unk8 * rem / dur;
+                    size = pt->size + (0x100 - pt->size) * age / dur;
+                    ang = pt->angle * rem / dur;
                     h = rcos(ang) * size;
                     w = rsin(ang) * size;
                     poly = (POLY_FT4 *)p;
@@ -448,7 +448,7 @@ s32 func_8005B694(s32 skippable) {
                     setSemiTrans(poly, 1);
                     addPrim(o, poly);
                 }
-                age -= kind;
+                age -= gap;
                 pt++;
             }
         }
@@ -489,7 +489,7 @@ s32 func_8005B694(s32 skippable) {
             } while (n > 0);
         }
         /* the UEP Systems logo, as far as the particles have arrived */
-        n = (t * 16 - dur) / kind;
+        n = (t * 16 - dur) / gap;
         if (n > 320) {
             n = 320;
         }
@@ -504,7 +504,7 @@ s32 func_8005B694(s32 skippable) {
                 sprt->y0 = 0x70;
                 sprt->u0 = 0;
                 sprt->v0 = 0;
-                end = dur / 16 + kind * 20 + 0x87;
+                end = dur / 16 + gap * 20 + 0x87;
                 if (frame >= end + 120) {
                     if (frame < end + 135) {
                         c = (end - t + 1) * 8;
@@ -531,7 +531,7 @@ s32 func_8005B694(s32 skippable) {
             if (frame >= 0x87) {
                 c = frame - 0x86;
                 if (frame >= 0x96) {
-                    end = dur / 16 + kind * 20 + 0x87;
+                    end = dur / 16 + gap * 20 + 0x87;
                     if (frame >= end + 120) {
                         if (frame < end + 135) {
                             c = end - t + 1;
@@ -576,7 +576,7 @@ s32 func_8005B694(s32 skippable) {
     return skipped;
 }
 #else
-INCLUDE_ASM("asm/ovl/init/nonmatchings/init", func_8005B694);
+INCLUDE_ASM("asm/ovl/init/nonmatchings/init", Logos_Show);
 #endif
 
 #ifdef NON_MATCHING
@@ -584,9 +584,9 @@ INCLUDE_ASM("asm/ovl/init/nonmatchings/init", func_8005B694);
    compiled to the same bytes: its switch needs a jump table, which the
    original keeps in INIT's data section (jtbl_8005CC04), not in .rodata. */
 /* Set up n particles in one of 7 patterns, picked from the frame counter:
-   circles, lines, waves, random spray. *kind gets the pattern's kind (8-11);
-   returns how many frames the effect runs */
-s32 func_8005C2A4(Particle *p, s32 *kind, s32 n) {
+   circles, lines, waves, random spray. *gap: how long after one the
+   next starts (8-11), returns how long each flies, both in 1/16 of a frame */
+s32 Particles_SetUp(Particle *p, s32 *gap, s32 n) {
     s32 seed;
     s32 i;
     s32 frames;
@@ -594,78 +594,78 @@ s32 func_8005C2A4(Particle *p, s32 *kind, s32 n) {
     s32 b;
     s32 r;
 
-    *kind = 11;
+    *gap = 11;
     seed = VSync(-1);
     seed += VSync(1);
     frames = 0x3C0;
     switch (seed % 7) {
         case 1:
-            *kind = 10;
+            *gap = 10;
             frames = 0x460;
             a = seed * 19;
             for (i = 0; i < n; i++) {
                 p->x = (rsin((seed << 12) / 48) * 384 >> 12) + 320;
                 p->y = (rcos((seed << 12) / 34) * 384 >> 12) + 240;
                 seed++;
-                p->unk8 = rsin(a);
+                p->angle = rsin(a);
                 a += 19;
-                p->unkC = 0x200;
+                p->size = 0x200;
                 p++;
             }
             break;
         case 2:
-            *kind = 9;
+            *gap = 9;
             frames = 800;
             for (i = 0; i < n; i++) {
-                p->x = i - (frames / *kind - 160);
+                p->x = i - (frames / *gap - 160);
                 p->y = 240;
-                p->unk8 = 0x1000;
-                p->unkC = 0x200;
+                p->angle = 0x1000;
+                p->size = 0x200;
                 p++;
             }
             break;
         case 3:
-            *kind = 9;
+            *gap = 9;
             frames = 800;
             r = rand() % 2;
             for (i = 0; i < n; i++) {
                 p->x = n - (i - 160);
                 p->y = 240;
-                p->unk8 = 0;
-                p->unkC = r << 9;
+                p->angle = 0;
+                p->size = r << 9;
                 p++;
             }
             break;
         case 4:
-            *kind = 9;
+            *gap = 9;
             frames = 0x370;
             for (i = 0; i < n; i++) {
-                p->x = i - (frames / *kind - 160);
+                p->x = i - (frames / *gap - 160);
                 p->y = 240;
                 if (i & 1) {
-                    p->unk8 = 0x400;
+                    p->angle = 0x400;
                 } else {
-                    p->unk8 = -0x400;
+                    p->angle = -0x400;
                 }
-                p->unkC = 0x200;
+                p->size = 0x200;
                 p++;
             }
             break;
         case 5:
-            *kind = 9;
+            *gap = 9;
             frames = 800;
             a = seed * 57;
             for (i = 0; i < n; i++) {
                 p->x = i + ((rsin(a) >> 5) + 160);
                 a += 57;
                 p->y = 240;
-                p->unk8 = 0;
-                p->unkC = 0x200;
+                p->angle = 0;
+                p->size = 0x200;
                 p++;
             }
             break;
         case 6:
-            *kind = 9;
+            *gap = 9;
             frames = 800;
             a = seed * 57;
             b = seed * 72;
@@ -674,18 +674,18 @@ s32 func_8005C2A4(Particle *p, s32 *kind, s32 n) {
                 p->y = (rsin(b) >> 5) + 240;
                 b += 72;
                 a += 57;
-                p->unk8 = 0;
-                p->unkC = 0x200;
+                p->angle = 0;
+                p->size = 0x200;
                 p++;
             }
             break;
         default:
-            *kind = 8;
+            *gap = 8;
             for (i = 0; i < n; i++) {
                 p->x = rand() % 640;
                 p->y = rand() % 480;
-                p->unk8 = rand() % 0x2000 - 0x1000;
-                p->unkC = rand() % 0x200 + 4;
+                p->angle = rand() % 0x2000 - 0x1000;
+                p->size = rand() % 0x200 + 4;
                 p++;
             }
             break;
@@ -693,12 +693,12 @@ s32 func_8005C2A4(Particle *p, s32 *kind, s32 n) {
     return frames;
 }
 #else
-INCLUDE_ASM("asm/ovl/init/nonmatchings/init", func_8005C2A4);
+INCLUDE_ASM("asm/ovl/init/nonmatchings/init", Particles_SetUp);
 #endif
 
 /* Invert the colours of the 256-colour palette at (768, 511) in VRAM and store
    the result at (768, 510); black (0) stays transparent */
-void func_8005C7C0(void) {
+void Palette_Invert(void) {
     RECT r;
     u16 clut[256];
     s32 i;
@@ -724,7 +724,7 @@ void func_8005C7C0(void) {
 
 /* Upload a packed image like Image_LoadAt (header, two rectangles, pixels),
    setting the semi-transparency bit of every non-black pixel first */
-s32 func_8005C87C(u16 *p, s32 x, s32 y, s32 cx, s32 cy) {
+s32 Image_LoadBlended(u16 *p, s32 x, s32 y, s32 cx, s32 cy) {
     RECT r[2];
     s32 n;
     s32 i;
@@ -767,7 +767,7 @@ s32 func_8005C87C(u16 *p, s32 x, s32 y, s32 cx, s32 cy) {
    stored in *out. A byte with the top bit set copies 2..65 bytes from up to 512
    bytes back; otherwise 1..128 literal bytes follow. Returns the size, -1 if
    not LzP data or out of memory, -2 for another LzP version */
-s32 func_8005CA34(u8 *src, u8 **out) {
+s32 Lzp_Unpack(u8 *src, u8 **out) {
     u32 size;
     u32 done;
     u8 *dst;

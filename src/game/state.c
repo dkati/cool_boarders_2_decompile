@@ -141,9 +141,9 @@ s32 State_GoRace(GameState *state, s32 arg1) {
 
 /* GameSetup, RiderRec and g_Setup are in include/game.h */
 
-extern s16 D_80010D3C[];   /* 10 values: course setting per stage */
+extern s16 g_StageEvents[];   /* the big air of each stage of the competition */
 extern s16 g_PlacePoints[];   /* points per result; D_80010CD6 = g_PlacePoints + 1: rank thresholds */
-extern s16 D_80047D20[][10];
+extern s16 g_StageGoals[][10]; /* points needed after each stage, [1] in hard mode */
 extern void RaceFiles_LoadChamp();
 extern void RaceFiles_LoadTwo();
 extern void RaceFiles_Load();
@@ -158,7 +158,7 @@ typedef struct {
 /* NON_MATCHING: works like the original (used by the PC build) but not yet
    checked byte for byte: its switch needs a jump table in game.c's .rodata,
    and the data between that and State_GoRaceMenu's table (0x80010C94-0x80010D54:
-   file id tables, demo file names, D_80010D3C) would have to move into C first. */
+   file id tables, demo file names, g_StageEvents) would have to move into C first. */
 /* Set up the next race or event for the current game mode (g_SetupMode): load
    its files, pick the overlay to run next, then work out the competition
    standing (points so far, points needed, rank reached) */
@@ -174,28 +174,28 @@ s32 State_SetUpRace(GameState *state, s32 arg1) {
     s32 left;
     s16 v;
 
-    tbl = *(S16x10 *)D_80010D3C;
+    tbl = *(S16x10 *)g_StageEvents;
     ret = 6;
     g = g_Setup;
     state->unk4 = 4;
     two = g_SetupHardMode != 0;
     switch (g->mode) {
         case 0:
-            g->unk54 = 0;
-            rec = (RiderRec *)D_80057124;
+            g->run = 0;
+            rec = (RiderRec *)g_SetupRiders;
             for (i = 0; i < 8; i++, rec++) {
-                rec->unk0 = g->sel[0].v[1];
+                rec->board = g->sel[0].v[1];
                 for (k = 0; k < 2; k++) {
-                    rec->unk2[k] = -1;
-                    rec->name[k][0][0] = 0;
-                    rec->name[k][1][0] = 0;
-                    rec->unk8E = 0;
-                    rec->unk90 = 0;
+                    rec->score[k] = -1;
+                    rec->trickName[k][0][0] = 0;
+                    rec->trickName[k][1][0] = 0;
+                    rec->points = 0;
+                    rec->sum = 0;
                 }
                 if (g->stage == 0) {
                     g->place = 7;
                     for (k = 9; k >= 0; k--) {
-                        rec->unk94[k] = -1;
+                        rec->places[k] = -1;
                     }
                 }
             }
@@ -282,16 +282,16 @@ s32 State_SetUpRace(GameState *state, s32 arg1) {
         sum = 0;
         rec = &g->rec[g->sel[0].v[0]];
         for (i = 0; i < g->stage; i++) {
-            if (rec->unk94[i] >= 0) {
-                sum += g_PlacePoints[rec->unk94[i]];
+            if (rec->places[i] >= 0) {
+                sum += g_PlacePoints[rec->places[i]];
             }
         }
-        left = D_80047D20[two][g->stage];
-        D_80058090[0] = g->stage;
-        D_80058090[3] = sum;
-        D_80058090[2] = left;
+        left = g_StageGoals[two][g->stage];
+        g_RoundInfo[0] = g->stage;
+        g_RoundInfo[3] = sum;
+        g_RoundInfo[2] = left;
         left -= sum;
-        D_80058090[4] = g->place;
+        g_RoundInfo[4] = g->place;
         for (i = 0; i < 7; i++) {
             if (g_PlacePoints[i + 1] < left) {
                 left = i;
@@ -301,11 +301,11 @@ s32 State_SetUpRace(GameState *state, s32 arg1) {
         if (i >= 7) {
             left = -1;
         }
-        D_80058090[5] = left;
+        g_RoundInfo[5] = left;
         if (g->mode == 0) {
-            D_80058090[1] = 0;
+            g_RoundInfo[1] = 0;
         } else {
-            D_80058090[1] = 1;
+            g_RoundInfo[1] = 1;
         }
     }
     return ret;

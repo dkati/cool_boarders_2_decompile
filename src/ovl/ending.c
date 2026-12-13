@@ -51,16 +51,16 @@ typedef struct {
 typedef struct { s32 w[3]; u8 r, g, b, pad; } EndLight; /* GsF_LIGHT */
 typedef struct { s32 vp[3], vr[3], rz; void *super; } EndView; /* GsRVIEW2 */
 
-extern s16 D_80075190;         /* pieces of the scene */
-extern EndCoord D_80075198;    /* the world */
-extern u32 *D_80064080[2];     /* drawing lists */
-extern void *D_80064088[2];    /* space for primitives */
-extern s16 D_80064090;         /* VSync every so many frames */
-extern s16 D_80064094;         /* show the times */
-extern s32 D_800640A8;         /* the longest frame */
-extern EndLight D_800640AC[3];
-extern EndLight D_800640E0[3];
-extern s32 D_800630EC[];
+extern s16 g_EndPieceCount;         /* pieces of the scene */
+extern EndCoord g_EndWorld;    /* the world */
+extern u32 *g_EndLists[2];     /* drawing lists */
+extern void *g_EndPrims[2];    /* space for primitives */
+extern s16 g_EndFrameWait;         /* VSync every so many frames */
+extern s16 g_EndShowTimes;         /* show the times */
+extern s32 g_EndMaxHsync;         /* the longest frame */
+extern EndLight g_EndLights[3];
+extern EndLight g_EndSceneLights[3];
+extern s32 g_EndPartNumbers[];
 extern u16 g_AutoSave;         /* save to the memory card without asking */
 extern u16 g_Pad1Held, g_Pad2Held, g_Pad1Repeated;
 extern u16 g_Pad2Repeated, g_Pad1Pressed, g_Pad2Pressed;
@@ -109,25 +109,25 @@ void Movie_PlayNumber(s32 i);
 void Sky_Create(u8 r, u8 g, u8 b, s32 a, s32 el);
 void Sky_Draw();
 void *SmallText_Draw(u_long *ot, void *p, char *text, u16 x, u16 y);
-void func_8005AEDC(ShGsOT *ot, s32 white);
-void func_8005B158(ShGsOT *ot);
-void func_8005B644(void);
-void func_8005B780(ShGsOT *ot, EndPiece *scene, EndRider *rider);
-EndPiece *func_8005C7BC(u32 *file);
-void func_8005CCA8(EndRider *r, u32 *file);
-void func_8005CECC(ShGsOT *ot);
-void func_8005D390(ShGsOT *ot, EndPiece *scene);
-void func_8005D4C4(ShGsOT *ot, s32 n, EndPiece *scene);
-s32 func_8005D63C(ShGsOT *ot, EndRider *r, s32 move);
-void *func_8005D8D4(ShGsOT *ot, void *p);
-void *func_8005DB70(ShGsOT *ot, void *p, s32 x, s32 y);
-void *func_8005DDA8(ShGsOT *ot, void *p, s32 x, s32 y, s32 n, s32 place);
-void *func_8005EA38(ShGsOT *ot, void *p, s32 x, s32 y, s32 points);
-void *func_8005F0F4(ShGsOT *ot, void *p, s32 x, s32 y);
-void *func_8005F234(ShGsOT *ot, void *p, s32 x, s32 y);
-void func_8005F7E0(EndLight *light, s32 n);
-void *func_8005F894(ShGsOT *ot, void *p, s32 shade, s32 abr);
-void *func_8005FCF0(u_long *ot, void *p, s32 what, s32 x, s32 y);
+void End_FinishFrame(ShGsOT *ot, s32 white);
+void End_SetUp(ShGsOT *ot);
+void End_SetClothes(void);
+void End_ShowAwards(ShGsOT *ot, EndPiece *scene, EndRider *rider);
+EndPiece *EndScene_Create(u32 *file);
+void EndRider_Create(EndRider *r, u32 *file);
+void End_ShowPrize(ShGsOT *ot);
+void EndScene_Draw(ShGsOT *ot, EndPiece *scene);
+void EndScene_DrawPiece(ShGsOT *ot, s32 n, EndPiece *scene);
+s32 EndRider_Draw(ShGsOT *ot, EndRider *r, s32 move);
+void *EndList_DrawTitle(ShGsOT *ot, void *p);
+void *EndList_Draw(ShGsOT *ot, void *p, s32 x, s32 y);
+void *EndList_DrawStage(ShGsOT *ot, void *p, s32 x, s32 y, s32 n, s32 place);
+void *EndList_DrawSum(ShGsOT *ot, void *p, s32 x, s32 y, s32 points);
+void *EndList_DrawPlaceTitle(ShGsOT *ot, void *p, s32 x, s32 y);
+void *EndList_DrawPlace(ShGsOT *ot, void *p, s32 x, s32 y);
+void End_SetLights(EndLight *light, s32 n);
+void *End_DrawFade(ShGsOT *ot, void *p, s32 shade, s32 abr);
+void *EndPrize_DrawButtons(u_long *ot, void *p, s32 what, s32 x, s32 y);
 
 #ifdef NON_MATCHING
 static s32 _file_part(u32 *file, s32 n) {
@@ -148,38 +148,38 @@ s32 ovl_ending_entry(GameState *state) {
     Sound_LoadFromMemory(state->unkC[4], 0x29, state->unkC[5], 0x2A);
     Heap_Free((void *)state->unkC[4]);
     Heap_Free((void *)state->unkC[5]);
-    func_8005B158(ot);
-    scene = func_8005C7BC((u32 *)state->unk8);
+    End_SetUp(ot);
+    scene = EndScene_Create((u32 *)state->unk8);
     for (i = 0; i < 3; i++) {
-        func_8005CCA8(&rider[i], (u32 *)state->unkC[1 + i]);
+        EndRider_Create(&rider[i], (u32 *)state->unkC[1 + i]);
     }
     pictures = (u32 *)state->unkC[0];
     Menu_LoadTim((u32 *)_file_part(pictures, 1 + g_Setup->sel[0].v[2] * 2));
     Menu_LoadTim((u32 *)_file_part(pictures, 2 + g_Setup->sel[0].v[3] * 2));
-    func_8005B644();
+    End_SetClothes();
     if (g_Setup->place < 3) {
-        func_8005B780(ot, scene, rider);
+        End_ShowAwards(ot, scene, rider);
     }
     Movie_PlayNumber(2);
     if (g_Setup->place < 3) {
-        func_8005CECC(ot);
+        End_ShowPrize(ot);
     }
     /* the competition is over: a new one starts from nothing */
     g_Setup->stage = 0;
-    g_Setup->unk54 = 0;
+    g_Setup->run = 0;
     g_Setup->place = 0;
     for (i = 0; i < 8; i++) {
         RiderRec *r = &g_Setup->rec[i];
 
-        r->unk0 = 0;
-        r->unk2[1] = -1;
-        for (j = 0; j < (s32)sizeof(r->name); j++) {
-            ((char *)r->name)[j] = 0;
+        r->board = 0;
+        r->score[1] = -1;
+        for (j = 0; j < (s32)sizeof(r->trickName); j++) {
+            ((char *)r->trickName)[j] = 0;
         }
-        r->unk8E = 0;
-        r->unk90 = 0;
+        r->points = 0;
+        r->sum = 0;
         for (j = 0; j < 10; j++) {
-            r->unk94[j] = -1;
+            r->places[j] = -1;
         }
     }
     State_GoMainMenu(state, 1);
@@ -189,58 +189,58 @@ s32 ovl_ending_entry(GameState *state) {
 INCLUDE_ASM(OVL_ASM_DIR, ovl_ending_entry);
 #endif
 
-extern char D_80062EB0[];      /* "Hsync = %03d" */
-extern char D_80062EC0[];      /* "Max Hsync = %03d" */
-extern char D_80062ED4[];      /* "Wait = %02d" */
+extern char g_TextHsync[];      /* "Hsync = %03d" */
+extern char g_TextMaxHsync[];      /* "Max Hsync = %03d" */
+extern char g_TextWait[];      /* "Wait = %02d" */
 
 #ifdef NON_MATCHING
 /* The end of a frame. The second pad can show the times (select) and change the
    speed (L2 with up and down) */
-void func_8005AEDC(ShGsOT *ot, s32 white) {
+void End_FinishFrame(ShGsOT *ot, s32 white) {
     s32 buf = GsGetActiveBuff();
     s32 c = white ? 0xFF : 0;
     s32 t;
 
     Menu_ReadPads();
-    if (D_80064094 != 0) {
+    if (g_EndShowTimes != 0) {
         FntFlush(-1);
     }
     DrawSync(0);
-    t = VSync(D_80064090);
+    t = VSync(g_EndFrameWait);
     GsSwapDispBuff();
     GsSortClear(c, c, c, &ot[buf]);
     GsDrawOt(&ot[buf]);
     buf = GsGetActiveBuff();
     GsClearOt(0, 0, &ot[buf]);
-    GsSetWorkBase(D_80064088[buf]);
+    GsSetWorkBase(g_EndPrims[buf]);
     if (g_Pad2Pressed & 0x100) {
-        D_80064094 = (D_80064094 + 1) % 2;
+        g_EndShowTimes = (g_EndShowTimes + 1) % 2;
     }
     if (g_Pad2Pressed & 0x800) {
-        D_800640A8 = 0;
+        g_EndMaxHsync = 0;
     }
     if (g_Pad2Held & 4) {
-        if ((g_Pad2Pressed & 0x1000) && ++D_80064090 >= 31) {
-            D_80064090 = 30;
+        if ((g_Pad2Pressed & 0x1000) && ++g_EndFrameWait >= 31) {
+            g_EndFrameWait = 30;
         }
-        if ((g_Pad2Pressed & 0x4000) && --D_80064090 < 0) {
-            D_80064090 = 0;
+        if ((g_Pad2Pressed & 0x4000) && --g_EndFrameWait < 0) {
+            g_EndFrameWait = 0;
         }
     }
-    if (D_800640A8 < t) {
-        D_800640A8 = t;
+    if (g_EndMaxHsync < t) {
+        g_EndMaxHsync = t;
     }
-    FntPrint(D_80062EB0, t);
-    FntPrint(D_80062EC0, D_800640A8);
-    FntPrint(D_80062ED4, D_80064090);
+    FntPrint(g_TextHsync, t);
+    FntPrint(g_TextMaxHsync, g_EndMaxHsync);
+    FntPrint(g_TextWait, g_EndFrameWait);
 }
 #else
-INCLUDE_ASM(OVL_ASM_DIR, func_8005AEDC);
+INCLUDE_ASM(OVL_ASM_DIR, End_FinishFrame);
 #endif
 
 #ifdef NON_MATCHING
 /* Make the screen, the drawing lists and the lights ready */
-void func_8005B158(ShGsOT *ot) {
+void End_SetUp(ShGsOT *ot) {
     static const EndLight light[3] = {
         {{0, 1, -1}, 0x40, 0x40, 0x40, 0},
         {{1, 1, 1}, 0x40, 0x40, 0x40, 0},
@@ -250,30 +250,30 @@ void func_8005B158(ShGsOT *ot) {
 
     Screen_SetSize(0x140, 0xF0);
     GsSetProjection(0x200);
-    GsInitCoordinate2(0, &D_80075198);
+    GsInitCoordinate2(0, &g_EndWorld);
     for (i = 0; i < 2; i++) {
-        D_80064080[i] = Heap_Alloc(0x4180);
+        g_EndLists[i] = Heap_Alloc(0x4180);
         ot[i].length = 12;
-        ot[i].org = D_80064080[i];
+        ot[i].org = g_EndLists[i];
         ot[i].offset = 0;
         ot[i].point = 0;
-        ot[i].tag = D_80064080[i] + 0xFFF;
+        ot[i].tag = g_EndLists[i] + 0xFFF;
     }
     i = GsGetActiveBuff();
     GsClearOt(0, 0, &ot[i]);
-    D_80064088[0] = Heap_Alloc(0x1D4C0);
-    D_80064088[1] = Heap_Alloc(0x1D4C0);
-    GsSetWorkBase(D_80064088[i]);
-    D_80064090 = 3;
-    D_80064094 = 0;
+    g_EndPrims[0] = Heap_Alloc(0x1D4C0);
+    g_EndPrims[1] = Heap_Alloc(0x1D4C0);
+    GsSetWorkBase(g_EndPrims[i]);
+    g_EndFrameWait = 3;
+    g_EndShowTimes = 0;
     GsSetLightMode(0);
     for (i = 0; i < 3; i++) {
-        D_800640AC[i] = light[i];
+        g_EndLights[i] = light[i];
     }
-    Menu_SetLights((struct S80069814 *)D_800640AC, 4);
+    Menu_SetLights((struct S80069814 *)g_EndLights, 4);
     g_PadsPressed = 0;
     g_PadsHeld = 0;
-    D_800640A8 = 0;
+    g_EndMaxHsync = 0;
     g_Pad1Pressed = 0;
     g_Pad1Held = 0;
     g_Pad2Pressed = 0;
@@ -282,7 +282,7 @@ void func_8005B158(ShGsOT *ot) {
     g_Pad2Repeated = 0;
 }
 #else
-INCLUDE_ASM(OVL_ASM_DIR, func_8005B158);
+INCLUDE_ASM(OVL_ASM_DIR, End_SetUp);
 #endif
 
 #include "ovl/shared/Menu_ReadPads.c"
@@ -294,7 +294,7 @@ INCLUDE_ASM(OVL_ASM_DIR, func_8005B158);
 #ifdef NON_MATCHING
 /* The winner's clothes have three colours below each other in the picture: turn them
    until the chosen one is on top */
-void func_8005B644(void) {
+void End_SetClothes(void) {
     static const s16 x[4] = {0x200, 0x240, 0x180, 0x1C0};
     u_long row[0x30 * 0x20 / 2];
     s32 px = x[g_Setup->sel[0].v[0]];
@@ -317,11 +317,11 @@ void func_8005B644(void) {
     DrawSync(0);
 }
 #else
-INCLUDE_ASM(OVL_ASM_DIR, func_8005B644);
+INCLUDE_ASM(OVL_ASM_DIR, End_SetClothes);
 #endif
 
-extern VECTOR D_80062EEC[3];   /* where the riders stand at first */
-extern VECTOR D_80062F1C[3];   /* and on the podium */
+extern VECTOR g_EndRiderStarts[3];   /* where the riders stand at first */
+extern VECTOR g_PodiumPlaces[3];   /* and on the podium */
 
 #ifdef NON_MATCHING
 /* A frame of the scene but for what is written over it. at: the camera; move: which
@@ -335,13 +335,13 @@ static void _award_scene(ShGsOT *ot, EndPiece *scene, EndRider *rider, EndView *
     view->vp[1] = at[1];
     view->vp[2] = at[2];
     GsSetRefView2L(view);
-    func_8005D390(ot, scene);
+    EndScene_Draw(ot, scene);
     for (i = 0; i < 3; i++) {
-        D_800640E0[i].r = D_800640E0[i].g = D_800640E0[i].b = 0xA0;
+        g_EndSceneLights[i].r = g_EndSceneLights[i].g = g_EndSceneLights[i].b = 0xA0;
     }
-    func_8005F7E0(D_800640E0, 2);
+    End_SetLights(g_EndSceneLights, 2);
     for (i = 0; i < 3; i++) {
-        if (func_8005D63C(o, &rider[i], move[i]) == 2 && once) {
+        if (EndRider_Draw(o, &rider[i], move[i]) == 2 && once) {
             move[i] = 0;
         }
     }
@@ -360,8 +360,8 @@ static s32 _skip(void) {
 
 #ifdef NON_MATCHING
 /* The award scene; start ends it */
-void func_8005B780(ShGsOT *ot, EndPiece *scene, EndRider *rider) {
-    const VECTOR *winner = &D_80062F1C[g_Setup->place];
+void End_ShowAwards(ShGsOT *ot, EndPiece *scene, EndRider *rider) {
+    const VECTOR *winner = &g_PodiumPlaces[g_Setup->place];
     s32 who = g_Setup->sel[0].v[0];
     struct { u32 tag, code[2]; } list_area[2], full_area[2]; /* DR_AREA */
     s16 move[3] = {0, 0, 0};
@@ -385,9 +385,9 @@ void func_8005B780(ShGsOT *ot, EndPiece *scene, EndRider *rider) {
     }
     Sky_Create(0x2A, 0x59, 0xB0, 0, 0);
     for (i = 0; i < 3; i++) {
-        rider[i].pos.vx = D_80062EEC[i].vx;
-        rider[i].pos.vy = D_80062EEC[i].vy;
-        rider[i].pos.vz = D_80062EEC[i].vz;
+        rider[i].pos.vx = g_EndRiderStarts[i].vx;
+        rider[i].pos.vy = g_EndRiderStarts[i].vy;
+        rider[i].pos.vz = g_EndRiderStarts[i].vz;
         rider[i].rot.vx = 0;
         rider[i].rot.vy = 0x800;
         rider[i].rot.vz = 0;
@@ -410,9 +410,9 @@ void func_8005B780(ShGsOT *ot, EndPiece *scene, EndRider *rider) {
     for (t = 0; !skip; t++) {
         _award_scene(ot, scene, rider, &view, at, move, 0);
         if (t <= 0x40) {
-            g_NextPrim = func_8005F894(&ot[GsGetActiveBuff()], g_NextPrim, 0xFF - t * 4, 1);
+            g_NextPrim = End_DrawFade(&ot[GsGetActiveBuff()], g_NextPrim, 0xFF - t * 4, 1);
         }
-        func_8005AEDC(ot, 1);
+        End_FinishFrame(ot, 1);
         if (t == 0x37) {
             Music_Play(0x13, 1);
         }
@@ -435,7 +435,7 @@ void func_8005B780(ShGsOT *ot, EndPiece *scene, EndRider *rider) {
     move[0] = move[1] = move[2] = 1;
     for (t = 0; !skip;) {
         _award_scene(ot, scene, rider, &view, at, move, 1);
-        func_8005AEDC(ot, 1);
+        End_FinishFrame(ot, 1);
         if (++t == 50) {
             Sound_PlayPhraseOn(0x10000, g_Setup->place + 4);
         }
@@ -451,18 +451,18 @@ void func_8005B780(ShGsOT *ot, EndPiece *scene, EndRider *rider) {
     if (!skip) {
         _camera(at, winner, -0x800, -0xC0, -0x780);
         for (i = 0; i < 3; i++) {
-            rider[i].pos.vx = D_80062F1C[i].vx;
-            rider[i].pos.vy = D_80062F1C[i].vy;
-            rider[i].pos.vz = D_80062F1C[i].vz;
+            rider[i].pos.vx = g_PodiumPlaces[i].vx;
+            rider[i].pos.vy = g_PodiumPlaces[i].vy;
+            rider[i].pos.vz = g_PodiumPlaces[i].vz;
             move[i] = 1;
         }
         _award_scene(ot, scene, rider, &view, at, move, 0);
-        func_8005AEDC(ot, 1);
+        End_FinishFrame(ot, 1);
     }
     move[0] = move[1] = move[2] = 0;
     for (t = 0; !skip;) {
         _award_scene(ot, scene, rider, &view, at, move, 0);
-        func_8005AEDC(ot, 1);
+        End_FinishFrame(ot, 1);
         if (t < 5) {
             at[0] += 0xC8;
             at[2] += 0xC8;
@@ -498,18 +498,18 @@ void func_8005B780(ShGsOT *ot, EndPiece *scene, EndRider *rider) {
         buf = GsGetActiveBuff();
         o = &ot[buf];
         if (t >= 861) {
-            g_NextPrim = func_8005F894(o, g_NextPrim, (t - 860) * 5, 2);
+            g_NextPrim = End_DrawFade(o, g_NextPrim, (t - 860) * 5, 2);
         }
-        g_NextPrim = func_8005D8D4(o, g_NextPrim);
+        g_NextPrim = EndList_DrawTitle(o, g_NextPrim);
         addPrim(&o->org[3], &full_area[buf]);
         y = scroll / 100 + 0xD0;
-        g_NextPrim = func_8005DB70(o, g_NextPrim, 0, y);
+        g_NextPrim = EndList_Draw(o, g_NextPrim, 0, y);
         addPrim(&o->org[3], &list_area[buf]);
         if (y >= -0x1C8) {
             scroll -= 0x53;
         }
         _award_scene(ot, scene, rider, &view, at, move, 0);
-        func_8005AEDC(ot, 1);
+        End_FinishFrame(ot, 1);
         if (t < 40) {
             at[0] += t - 30;
             at[2] += t - 50;
@@ -531,12 +531,12 @@ void func_8005B780(ShGsOT *ot, EndPiece *scene, EndRider *rider) {
     DrawSync(0);
 }
 #else
-INCLUDE_ASM(OVL_ASM_DIR, func_8005B780);
+INCLUDE_ASM(OVL_ASM_DIR, End_ShowAwards);
 #endif
 
 #ifdef NON_MATCHING
 /* Make the models of the scene ready */
-EndPiece *func_8005C7BC(u32 *file) {
+EndPiece *EndScene_Create(u32 *file) {
     static const s16 attr1[6] = {0x400, 0x200, 0, 0, 0x400, 0x400}; /* of piece 1 */
     u32 *tmd = file + file[1] + 1;
     u32 *head = file + file[2] + 1;
@@ -547,16 +547,16 @@ EndPiece *func_8005C7BC(u32 *file) {
     VECTOR pos;
     s32 i, k, n;
 
-    D_80075190 = head[0];
+    g_EndPieceCount = head[0];
     GsMapModelingData(tmd);
-    coord = Heap_Alloc(D_80075190 * sizeof(EndCoord));
+    coord = Heap_Alloc(g_EndPieceCount * sizeof(EndCoord));
     for (k = 0; k < 6; k++) {
-        obj[k] = Heap_Alloc(D_80075190 * sizeof(EndObj));
+        obj[k] = Heap_Alloc(g_EndPieceCount * sizeof(EndObj));
     }
-    for (i = 0; i < D_80075190; i++) {
+    for (i = 0; i < g_EndPieceCount; i++) {
         EndPiece *e = &scene[i];
 
-        GsInitCoordinate2(&D_80075198, &coord[i]);
+        GsInitCoordinate2(&g_EndWorld, &coord[i]);
         for (k = 0; k < 6; k++) {
             n = (s32)e->model[k];
             e->model[k] = NULL;
@@ -580,20 +580,20 @@ EndPiece *func_8005C7BC(u32 *file) {
     return scene;
 }
 #else
-INCLUDE_ASM(OVL_ASM_DIR, func_8005C7BC);
+INCLUDE_ASM(OVL_ASM_DIR, EndScene_Create);
 #endif
 
 #ifdef NON_MATCHING
 /* Make a rider ready. file: its models and four movements */
-void func_8005CCA8(EndRider *r, u32 *file) {
+void EndRider_Create(EndRider *r, u32 *file) {
     static const s8 dir[3][3] = {{0, 1, 1}, {1, 1, 1}, {-1, 1, 1}};
     u32 *p;
     s32 i;
 
     for (i = 0; i < 3; i++) {
-        D_800640E0[i].w[0] = dir[i][0];
-        D_800640E0[i].w[1] = dir[i][1];
-        D_800640E0[i].w[2] = dir[i][2];
+        g_EndSceneLights[i].w[0] = dir[i][0];
+        g_EndSceneLights[i].w[1] = dir[i][1];
+        g_EndSceneLights[i].w[2] = dir[i][2];
     }
     r->tmd = file + file[1] + 1;
     GsMapModelingData(r->tmd);
@@ -604,9 +604,9 @@ void func_8005CCA8(EndRider *r, u32 *file) {
         r->first[i] = p[2];
     }
     r->cur = r->move[0];
-    GsInitCoordinate2(&D_80075198, &r->coord);
+    GsInitCoordinate2(&g_EndWorld, &r->coord);
     Parts_Init2(r->list, r->part, r->bone, r->param, 32);
-    Anim_PlayFrame(0, r->move[0], r->list, D_800630EC, r->tmd, 0);
+    Anim_PlayFrame(0, r->move[0], r->list, g_EndPartNumbers, r->tmd, 0);
     /* the part that hangs on no other one hangs on the rider */
     for (i = 0; i < 31 && (r->part[i].id == -1 || r->part[i].coord2->super != 0); i++) {
     }
@@ -615,36 +615,36 @@ void func_8005CCA8(EndRider *r, u32 *file) {
     r->time = r->first[0];
 }
 #else
-INCLUDE_ASM(OVL_ASM_DIR, func_8005CCA8);
+INCLUDE_ASM(OVL_ASM_DIR, EndRider_Create);
 #endif
 
-extern char *D_80062F70[3];    /* "HARD MODE", "MIRROR MODE", "BOOST MODE" */
-extern char D_80062F7C[];      /* "NICE SHREADING!!" */
-extern char D_80062F90[];      /* "NOW TAKE IT TO THE NEXT LEVEL" */
-extern char D_80062FB0[];      /* "Now saving!" */
-extern char D_80062FBC[];      /* "Save Successful!" */
+extern char *g_PrizeNames[3];    /* "HARD MODE", "MIRROR MODE", "BOOST MODE" */
+extern char g_TextNiceShredding[];      /* "NICE SHREADING!!" (sic) */
+extern char g_TextNextLevel[];      /* "NOW TAKE IT TO THE NEXT LEVEL" */
+extern char g_EndTextSaving[];      /* "Now saving!" */
+extern char g_EndTextSaved[];      /* "Save Successful!" */
 
 #ifdef NON_MATCHING
 static void _prize(ShGsOT *ot, s32 what, char *below) {
     u_long *org = (u_long *)&ot[GsGetActiveBuff()].org[1];
 
     if (what != 2) {
-        g_NextPrim = SmallText_Draw(org, g_NextPrim, D_80062F7C, 0x3C, 0x60);
-        g_NextPrim = SmallText_Draw(org, g_NextPrim, D_80062F90, 0x3C, 0x70);
-        g_NextPrim = SmallText_Draw(org, g_NextPrim, D_80062F70[what], 0x44, 0x88);
-        g_NextPrim = func_8005FCF0(org, g_NextPrim, what, 0xA4, 0x86);
+        g_NextPrim = SmallText_Draw(org, g_NextPrim, g_TextNiceShredding, 0x3C, 0x60);
+        g_NextPrim = SmallText_Draw(org, g_NextPrim, g_TextNextLevel, 0x3C, 0x70);
+        g_NextPrim = SmallText_Draw(org, g_NextPrim, g_PrizeNames[what], 0x44, 0x88);
+        g_NextPrim = EndPrize_DrawButtons(org, g_NextPrim, what, 0xA4, 0x86);
     }
     if (below != NULL) {
         g_NextPrim = SmallText_Draw(org, g_NextPrim, below, 0x74, 0xD0);
     }
-    func_8005AEDC(ot, 0);
+    End_FinishFrame(ot, 0);
 }
 #endif
 
 #ifdef NON_MATCHING
 /* What the place has won: 0 (after mirror mode) hard mode, 1 mirror mode and all
    courses, 2 nothing new to show, only to save */
-void func_8005CECC(ShGsOT *ot) {
+void End_ShowPrize(ShGsOT *ot) {
     s32 what = 0;
     s32 i;
 
@@ -676,13 +676,13 @@ void func_8005CECC(ShGsOT *ot) {
     }
     if (what >= 0) {
         for (i = 0; i < 90; i++) {
-            _prize(ot, what, i > 60 && g_AutoSave != 0 ? D_80062FB0 : NULL);
+            _prize(ot, what, i > 60 && g_AutoSave != 0 ? g_EndTextSaving : NULL);
         }
         if (g_AutoSave != 0) {
             Save_Write();
             if (g_AutoSave != 0) {
                 for (i = 0; i < 45; i++) {
-                    _prize(ot, what, D_80062FBC);
+                    _prize(ot, what, g_EndTextSaved);
                 }
             }
         }
@@ -690,31 +690,31 @@ void func_8005CECC(ShGsOT *ot) {
     DrawSync(0);
 }
 #else
-INCLUDE_ASM(OVL_ASM_DIR, func_8005CECC);
+INCLUDE_ASM(OVL_ASM_DIR, End_ShowPrize);
 #endif
 
 #ifdef NON_MATCHING
 /* Draw the scene and the sky, with weak light */
-void func_8005D390(ShGsOT *ot, EndPiece *scene) {
+void EndScene_Draw(ShGsOT *ot, EndPiece *scene) {
     ShGsOT *o = &ot[GsGetActiveBuff()];
     s32 i;
 
     for (i = 0; i < 3; i++) {
-        D_800640E0[i].r = D_800640E0[i].g = D_800640E0[i].b = 0x30;
+        g_EndSceneLights[i].r = g_EndSceneLights[i].g = g_EndSceneLights[i].b = 0x30;
     }
-    func_8005F7E0(D_800640E0, 4);
-    for (i = 0; i < D_80075190; i++) {
-        func_8005D4C4(o, i, scene);
+    End_SetLights(g_EndSceneLights, 4);
+    for (i = 0; i < g_EndPieceCount; i++) {
+        EndScene_DrawPiece(o, i, scene);
     }
     Sky_Draw(o, 0x1F800000, 0xC0);
 }
 #else
-INCLUDE_ASM(OVL_ASM_DIR, func_8005D390);
+INCLUDE_ASM(OVL_ASM_DIR, EndScene_Draw);
 #endif
 
 #ifdef NON_MATCHING
 /* Draw piece n; its models go to different depths of the list */
-void func_8005D4C4(ShGsOT *ot, s32 n, EndPiece *scene) {
+void EndScene_DrawPiece(ShGsOT *ot, s32 n, EndPiece *scene) {
     static const s16 deep[6] = {0x60, 0x60, 0x20, 4, 0x60, 0x20};
     EndPiece *e = &scene[n];
     MATRIX lw, ls;
@@ -732,17 +732,17 @@ void func_8005D4C4(ShGsOT *ot, s32 n, EndPiece *scene) {
     }
 }
 #else
-INCLUDE_ASM(OVL_ASM_DIR, func_8005D4C4);
+INCLUDE_ASM(OVL_ASM_DIR, EndScene_DrawPiece);
 #endif
 
 #ifdef NON_MATCHING
 /* Draw a rider; move: go on with his movement. Returns its number */
-s32 func_8005D63C(ShGsOT *ot, EndRider *r, s32 move) {
+s32 EndRider_Draw(ShGsOT *ot, EndRider *r, s32 move) {
     MATRIX m, lw;
     s32 i;
 
     if (move) {
-        r->cur = Anim_PlayFrame(r->time, r->cur, r->list, D_800630EC, r->tmd, 2);
+        r->cur = Anim_PlayFrame(r->time, r->cur, r->list, g_EndPartNumbers, r->tmd, 2);
     }
     m = g_IdentityMatrix;
     RotMatrix(&r->rot, &m);
@@ -776,7 +776,7 @@ s32 func_8005D63C(ShGsOT *ot, EndRider *r, s32 move) {
     return r->no;
 }
 #else
-INCLUDE_ASM(OVL_ASM_DIR, func_8005D63C);
+INCLUDE_ASM(OVL_ASM_DIR, EndRider_Draw);
 #endif
 
 #ifdef NON_MATCHING
@@ -811,7 +811,7 @@ static void *_end_pic(ShGsOT *ot, void *p, const EndPic *c, s32 x, s32 y, s32 du
 
 #ifdef NON_MATCHING
 /* The title over the points */
-void *func_8005D8D4(ShGsOT *ot, void *p) {
+void *EndList_DrawTitle(ShGsOT *ot, void *p) {
     static const EndPic t[2] = {
         {0x390, 0x1CC, 0, 0x60, -0x34, -0x68, 0x68, 0x18},
         {0x300, 0x1CC, 0, 0x18, -0x40, -0x40, 0xB0, 0x10},
@@ -821,14 +821,14 @@ void *func_8005D8D4(ShGsOT *ot, void *p) {
     return _end_pic(ot, p, &t[1], 0, 0, 0, 0, 4);
 }
 #else
-INCLUDE_ASM(OVL_ASM_DIR, func_8005D8D4);
+INCLUDE_ASM(OVL_ASM_DIR, EndList_DrawTitle);
 #endif
 
 #ifdef NON_MATCHING
 /* The player's places in all stages, the points, the result; what is on the screen */
-void *func_8005DB70(ShGsOT *ot, void *p, s32 x, s32 y) {
+void *EndList_Draw(ShGsOT *ot, void *p, s32 x, s32 y) {
     static const s16 points[10] = {0, 9, 7, 5, 4, 3, 2, 1, 0, 0}; /* of places -1 to 8 */
-    s16 *place = g_Setup->rec[g_Setup->sel[0].v[0]].unk94;
+    s16 *place = g_Setup->rec[g_Setup->sel[0].v[0]].places;
     s32 sum = 0;
     s32 i;
 
@@ -837,25 +837,25 @@ void *func_8005DB70(ShGsOT *ot, void *p, s32 x, s32 y) {
     }
     for (i = 0; i < g_Setup->stages; i++) {
         if (y + i * 0x30 < 0xF1 && y + i * 0x30 >= 0x38) {
-            p = func_8005DDA8(ot, p, x, y, i, place[i]);
+            p = EndList_DrawStage(ot, p, x, y, i, place[i]);
         }
     }
-    p = func_8005EA38(ot, p, x, y, sum);
+    p = EndList_DrawSum(ot, p, x, y, sum);
     if (y + 0x1C8 < 0xF0) {
-        p = func_8005F0F4(ot, p, x, y);
+        p = EndList_DrawPlaceTitle(ot, p, x, y);
     }
     if (y + 0x260 < 0xF0) {
-        p = func_8005F234(ot, p, x, y);
+        p = EndList_DrawPlace(ot, p, x, y);
     }
     return p;
 }
 #else
-INCLUDE_ASM(OVL_ASM_DIR, func_8005DB70);
+INCLUDE_ASM(OVL_ASM_DIR, EndList_Draw);
 #endif
 
 #ifdef NON_MATCHING
 /* Stage n: its number (the last one a word), the name of the course, the place */
-void *func_8005DDA8(ShGsOT *ot, void *p, s32 x, s32 y, s32 n, s32 place) {
+void *EndList_DrawStage(ShGsOT *ot, void *p, s32 x, s32 y, s32 n, s32 place) {
     static const EndPic name[10] = {
         {0x350, 0x1CD, 0, 0xC0, -0x3C, -0x78, 0x58, 0x10},
         {0x3D0, 0x1CC, 0x50, 0x80, -0x3C, -0x48, 0x70, 0x10},
@@ -905,12 +905,12 @@ void *func_8005DDA8(ShGsOT *ot, void *p, s32 x, s32 y, s32 n, s32 place) {
     return _end_pic(ot, p, &none, x, row, 0, 0, 3);
 }
 #else
-INCLUDE_ASM(OVL_ASM_DIR, func_8005DDA8);
+INCLUDE_ASM(OVL_ASM_DIR, EndList_DrawStage);
 #endif
 
 #ifdef NON_MATCHING
 /* The sum of the points */
-void *func_8005EA38(ShGsOT *ot, void *p, s32 x, s32 y, s32 points) {
+void *EndList_DrawSum(ShGsOT *ot, void *p, s32 x, s32 y, s32 points) {
     static const EndPic t[2] = {
         {0x330, 0x1CC, 0, 0x38, -0x3C, 0x178, 0x70, 0x10},
         {0x3C0, 0x1CC, 0xC8, 0x60, 0x54, 0x178, 0x18, 0x10},
@@ -925,22 +925,23 @@ void *func_8005EA38(ShGsOT *ot, void *p, s32 x, s32 y, s32 points) {
     return _end_pic(ot, p, &digit, x + 8, y, points % 10 * 8, 0, 3);
 }
 #else
-INCLUDE_ASM(OVL_ASM_DIR, func_8005EA38);
+INCLUDE_ASM(OVL_ASM_DIR, EndList_DrawSum);
 #endif
 
 #ifdef NON_MATCHING
-void *func_8005F0F4(ShGsOT *ot, void *p, s32 x, s32 y) {
+/* The heading of the final place */
+void *EndList_DrawPlaceTitle(ShGsOT *ot, void *p, s32 x, s32 y) {
     static const EndPic t = {0x380, 0x1CC, 0, 0x48, -0x60, 0x1C8, 0xC0, 0x18};
 
     return _end_pic(ot, p, &t, x, y, 0, 0, 3);
 }
 #else
-INCLUDE_ASM(OVL_ASM_DIR, func_8005F0F4);
+INCLUDE_ASM(OVL_ASM_DIR, EndList_DrawPlaceTitle);
 #endif
 
 #ifdef NON_MATCHING
 /* The final place */
-void *func_8005F234(ShGsOT *ot, void *p, s32 x, s32 y) {
+void *EndList_DrawPlace(ShGsOT *ot, void *p, s32 x, s32 y) {
     static const EndPic t[4] = {
         {0x340, 0x1CC, 0x68, 0x70, -0x5C, 0x1E8, 0x58, 0x10},
         {0x340, 0x1CC, 0xD0, 0x38, 0x34, 0x1E8, 0x28, 0x10},
@@ -954,12 +955,12 @@ void *func_8005F234(ShGsOT *ot, void *p, s32 x, s32 y) {
     return _end_pic(ot, p, &t[3], x, y, 0, 0, 3);
 }
 #else
-INCLUDE_ASM(OVL_ASM_DIR, func_8005F234);
+INCLUDE_ASM(OVL_ASM_DIR, EndList_DrawPlace);
 #endif
 
 #ifdef NON_MATCHING
 /* Three flat lights and an ambient level of 1/n */
-void func_8005F7E0(EndLight *light, s32 n) {
+void End_SetLights(EndLight *light, s32 n) {
     s32 i;
 
     for (i = 0; i < 3; i++) {
@@ -968,12 +969,12 @@ void func_8005F7E0(EndLight *light, s32 n) {
     GsSetAmbient(0x1000 / n, 0x1000 / n, 0x1000 / n);
 }
 #else
-INCLUDE_ASM(OVL_ASM_DIR, func_8005F7E0);
+INCLUDE_ASM(OVL_ASM_DIR, End_SetLights);
 #endif
 
 #ifdef NON_MATCHING
 /* Cover the screen with a grey that is added (abr 1) or taken away (2) */
-void *func_8005F894(ShGsOT *ot, void *p, s32 shade, s32 abr) {
+void *End_DrawFade(ShGsOT *ot, void *p, s32 shade, s32 abr) {
     POLY_F4 *q = p;
     DR_TPAGE *d;
     s32 i;
@@ -997,14 +998,14 @@ void *func_8005F894(ShGsOT *ot, void *p, s32 shade, s32 abr) {
     return d + 1;
 }
 #else
-INCLUDE_ASM(OVL_ASM_DIR, func_8005F894);
+INCLUDE_ASM(OVL_ASM_DIR, End_DrawFade);
 #endif
 
 #include "ovl/shared/SmallText_Draw.c"
 
 #ifdef NON_MATCHING
 /* The buttons to hold for the prize: what 0 to 2 */
-void *func_8005FCF0(u_long *ot, void *p, s32 what, s32 x, s32 y) {
+void *EndPrize_DrawButtons(u_long *ot, void *p, s32 what, s32 x, s32 y) {
     static const s16 list[3][3] = {{1, 0, 6}, {3, 0, 6}, {2, 0, 6}};
     static const struct { s16 cx; u8 u, v, w; } cell[9] = {
         {0x350, 0x80, 0x60, 0x10}, {0x310, 0x80, 0x50, 0x20}, {0x320, 0xA0, 0x50, 0x20},
@@ -1041,7 +1042,7 @@ void *func_8005FCF0(u_long *ot, void *p, s32 what, s32 x, s32 y) {
     return d + 1;
 }
 #else
-INCLUDE_ASM(OVL_ASM_DIR, func_8005FCF0);
+INCLUDE_ASM(OVL_ASM_DIR, EndPrize_DrawButtons);
 #endif
 
 #include "ovl/shared/Sky_Create.c"

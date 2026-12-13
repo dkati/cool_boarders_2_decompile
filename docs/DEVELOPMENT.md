@@ -123,3 +123,7 @@ loads the files of a race and `src/game/files.c` has the CD files, pictures and 
 Saving is in `src/game/saves.c`, which also says what is where in the save file: `Card_` (the memory card itself),
 `Save_` (settings and records), `AutoSave_`, `ChampSave_` (a championship, in the same file; partly in `src/ovl/sbc2.c`),
 `GhostSave_` and `BoardSave_`. `src/game/pads.c` has the controllers and `src/game/link.c` the link cable.
+
+`src/ovl/init.c` runs once at the start: the settings and records of a new game (`Setup_SetDefaults`), the memory card
+warning and the logos (`Logos_Show`). `src/ovl/ending.c` is the end of the competition: the awards (`End_`, `EndScene_`,
+`EndRider_`), the scrolling list of points (`EndList_`) and what has been won (`End_ShowPrize`).

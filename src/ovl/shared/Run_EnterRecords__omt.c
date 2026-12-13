@@ -22,7 +22,7 @@ extern char D_800931D8[];      /* name-entry screen file */
 extern void Ranking_Run();
 #define NAME_FILE D_800931D8
 #else
-extern u8 D_800579D4[];        /* 0x68 bytes per course */
+extern u8 g_BigAirRecordsByCourse[];        /* 0x68 bytes per course */
 extern char D_80093538[];
 extern s32 BigAirRecords_Run();
 #define NAME_FILE D_80093538
@@ -40,7 +40,7 @@ s32 Run_EnterRecords(s32 board, s32 kind, u32 v, u32 trick, u8 *name0, u8 *name1
     u8 *keep = rec + 0x28;
 #else
 s32 Run_EnterRecords(s32 who, s32 board, s32 kind, u32 v, u8 *name0, u8 *name1) {
-    u8 *rec = D_800579D4 + who * 0x68;
+    u8 *rec = g_BigAirRecordsByCourse + who * 0x68;
     u8 *keep = rec + 0x24;
 #endif
     u8 *names[2];

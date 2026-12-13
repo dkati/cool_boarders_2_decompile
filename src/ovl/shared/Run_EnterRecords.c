@@ -15,8 +15,8 @@ typedef struct {
     s32 after[3];
 } S8008BAC8_R;                 /* passed on to the screens that follow */
 extern u8 g_CourseRecords[];        /* records: 0xC0 bytes per course */
-extern u16 D_80057108[2];      /* courses with a 1st place, per table */
-extern u16 D_8005710C;
+extern u16 g_SetupOwnTimes[2];      /* courses with a 1st place, per table */
+extern u16 g_SetupOwnTotals;
 extern u16 g_SetupRidersOpen;         /* unlocked extras */
 extern u16 g_SetupSignBoards;         /* bonus boards already given */
 extern s32 g_SaveNeeded;         /* save data changed */
@@ -68,9 +68,9 @@ s32 Run_EnterRecords(s32 who, u8 board, u8 kind, s32 v0, s32 v1, s32 v2, u32 *ti
         tbl[2] = (S8008BAC8_E *)(rec + 0x54);
         r.names[0] = name0;
         r.names[1] = name1;
-        r.before[0] = Bits_Count(D_80057108[0]);
-        r.before[1] = Bits_Count(D_80057108[1]);
-        r.before[2] = Bits_Count(D_8005710C);
+        r.before[0] = Bits_Count(g_SetupOwnTimes[0]);
+        r.before[1] = Bits_Count(g_SetupOwnTimes[1]);
+        r.before[2] = Bits_Count(g_SetupOwnTotals);
         r.rank[0] = Records_FindTimePlace(tbl[0], v0);
         r.rank[1] = Records_FindPointsPlace(tbl[1], v1);
         r.rank[2] = Records_FindPointsPlace(tbl[2], v2);
@@ -82,13 +82,13 @@ s32 Run_EnterRecords(s32 who, u8 board, u8 kind, s32 v0, s32 v1, s32 v2, u32 *ti
             first = r.rank[2] >= 0 ? 2 : -1;
         }
         if (r.rank[0] == 0) {
-            D_80057108[0] |= 1 << who;
+            g_SetupOwnTimes[0] |= 1 << who;
         }
         if (r.rank[1] == 0) {
-            D_80057108[1] |= 1 << who;
+            g_SetupOwnTimes[1] |= 1 << who;
         }
         if (r.rank[2] == 0) {
-            D_8005710C |= 1 << who;
+            g_SetupOwnTotals |= 1 << who;
         }
         for (k = 0; k < 3; k++) {
             if (times[k] < ((u32 *)rec)[k]) {
@@ -154,9 +154,9 @@ s32 Run_EnterRecords(s32 who, u8 board, u8 kind, s32 v0, s32 v1, s32 v2, u32 *ti
             }
         }
         CourseRecords_Run(1, who, first, (s32)&r);
-        r.after[0] = Bits_Count(D_80057108[0]);
-        r.after[1] = Bits_Count(D_80057108[1]);
-        r.after[2] = Bits_Count(D_8005710C);
+        r.after[0] = Bits_Count(g_SetupOwnTimes[0]);
+        r.after[1] = Bits_Count(g_SetupOwnTimes[1]);
+        r.after[2] = Bits_Count(g_SetupOwnTotals);
         if (!(g_SetupSignBoards & 1) && r.before[1] == 4 && r.after[1] == 5) {
             g_SetupSignBoards |= 1;
             got = 0;

@@ -63,7 +63,7 @@ extern void Course_FreePartsAndCopies(void);
 extern void Course_FreeParts(void);
 #endif
 #ifdef OVL_FREE
-extern u8 *sd_comb_800A5B1C;
+extern u8 *g_Progress;
 extern ShBlock3BF4 *g_GhostRun;
 extern void Figure_InitRider();
 #endif
@@ -103,8 +103,8 @@ s32 Race_Run(u8 *f, s32 n) {
         /* the recorded run says whether the course is mirrored */
         g_Mirrored = ((u8 *)g_GhostRun)[8] != 0 ? -1 : 0;
     }
-    RL_SET[0] = *(s16 *)(sd_comb_800A5B1C + 6);
-    RL_SET[1] = *(s16 *)(sd_comb_800A5B1C + 4);
+    RL_SET[0] = *(s16 *)(g_Progress + 6);
+    RL_SET[1] = *(s16 *)(g_Progress + 4);
 #endif
     ok = RL_LOAD(f, (s16 *)g_Race);
     ok &= Race_Alloc();

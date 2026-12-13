@@ -848,7 +848,7 @@ s32 ChampSave_Unpack(u8 *data, u8 *body) {
     g_SetupBoard = *(u16 *)(p + 0xE);
     q = p;
     for (; i < 8; p += 0x14, r += 0xA8, off += 0xA8, i++, q += 2) {
-        *(u16 *)((u8 *)D_80057124 + off) = *(u16 *)(q + 0x14);
+        *(u16 *)((u8 *)g_SetupRiders + off) = *(u16 *)(q + 0x14);
         j = 0;
         dst = (u16 *)r;
         src = (u16 *)(p + 0x24);

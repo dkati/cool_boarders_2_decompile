@@ -293,3 +293,4 @@ g_GhostAction = 0x8007CD40;
 g_GhostsOnCard = 0x8007CD44;
 g_GhostInfo = 0x8007CD48;
 g_MusicNames = 0x8007ACA8;
+g_RiderPartNumbers = 0x8007AC1C;
