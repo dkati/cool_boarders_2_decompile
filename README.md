@@ -87,8 +87,6 @@ rider).
 ## Development
 
 Building and running the native port, setup and decompiling: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
-The steps up to 219 are described in [docs/WORKLOG.md](docs/WORKLOG.md); later ones are in the
-git history.
 
 ## Third-party code
 
