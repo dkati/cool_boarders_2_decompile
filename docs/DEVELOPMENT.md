@@ -9,7 +9,7 @@ Needs the matching build's ELFs (`make`, see Setup) and a clang that targets Win
 (llvm-mingw). Build with `sh port/build.sh`, then run `build/port/cb2.exe`.
 It needs only your own disc image of the US version (`.cue`, or the raw `.bin` of track 1): it takes
 the one in `original_rom/`, or asks for it once and keeps the answer in `cb2.ini`. You can also drop
-the image on the exe. The settings in `cb2.ini` are explained in the [README](../README.md#custom-settings-cb2ini).
+the image on the exe. The settings in `cb2.ini` are explained in the workshop's Settings tab.
 
 `sh port/build.sh 64` builds the same as a 64-bit program, `build/port64/cb2.exe`. Two-player mode does not work
 there yet: its converted PS1 code expects the PS1's layout. The 64-bit program keeps all the game's memory below

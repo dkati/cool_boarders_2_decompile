@@ -18,7 +18,7 @@ typedef struct {                /* how a primitive is drawn */
 
 extern int video_renders; /* the primitives are wanted */
 
-/* cb2.ini (see README) */
+/* cb2.ini (settings.c) */
 extern int opt_graphics, opt_resolution, opt_smooth, opt_effect, opt_fullscreen, opt_wide;
 enum { GRAPHICS_MODERN, GRAPHICS_PS1 };
 enum { EFFECT_NONE, EFFECT_SCANLINES, EFFECT_CRT };
