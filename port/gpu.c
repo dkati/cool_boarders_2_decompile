@@ -3,6 +3,7 @@
  * Everything is passed on to video.c, which draws it again for a better picture. */
 #include "runtime.h"
 #include "video.h"
+#include "big_buffer.h"
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -432,7 +433,9 @@ static void execute(const u32 *w, int n)
     } else if (op >= 0x80 && op < 0xA0) { /* VRAM -> VRAM copy */
         int sx = w[1] & 0x3FF, sy = (w[1] >> 16) & 0x1FF, dx = w[2] & 0x3FF, dy = (w[2] >> 16) & 0x1FF;
         int ww = ((w[3] - 1) & 0x3FF) + 1, hh = (((w[3] >> 16) - 1) & 0x1FF) + 1;
-        static u16 tmp[512 * 1024];
+        static u16 *tmp;
+        if (!tmp)
+            tmp = big_buffer(512 * 1024 * sizeof *tmp);
         for (int j = 0; j < hh; j++)
             for (int i = 0; i < ww; i++)
                 tmp[j * ww + i] = gpu_vram[(sy + j) & 511][(sx + i) & 1023];

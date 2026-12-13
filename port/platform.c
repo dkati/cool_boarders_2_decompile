@@ -11,6 +11,7 @@
 #include <windows.h>
 #include "vars.h"
 #include "video.h"
+#include "big_buffer.h"
 #include "controller.h"
 #include "music.h"
 #include <stdio.h>
@@ -35,7 +36,7 @@ static volatile int standing; /* the window is being moved or the music window i
 static HWND wnd;
 extern int port_extra_width; /* libgte.c */
 static int direct3d; /* the picture goes through video.c, else through GDI */
-static u32 pixels[640 * 480];
+static u32 *pixels; /* 640 x 480 */
 static int pic_w = 320, pic_h = 240;
 
 /* ---- watchdog: if no frame finishes for 5 seconds, show where the code is --- */
@@ -166,6 +167,7 @@ static LRESULT CALLBACK wndproc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
 
 void plat_init(void)
 {
+    pixels = big_buffer(640 * 480 * sizeof *pixels);
     headless = getenv("CB2_HEADLESS") != NULL;
     fast = getenv("CB2_FAST") != NULL || headless;
     if (!getenv("CB2_NO_WATCHDOG"))   /* for long tests inside one frame */

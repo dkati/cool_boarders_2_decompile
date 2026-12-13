@@ -20,6 +20,7 @@
 #include <stddef.h>
 #include <stdio.h>
 #include "video.h"
+#include "big_buffer.h"
 #include "video_shaders.h"
 
 extern u16 gpu_vram[512][1024];
@@ -44,7 +45,7 @@ typedef struct {
     RECT area;
 } Run;
 
-static Vtx vtx[MAX_VTX];
+static Vtx *vtx; /* MAX_VTX of them */
 static Run runs[MAX_RUNS];
 static int vtx_count, run_count;
 static int scale, want_scale = 1, win_w, win_h;
@@ -198,7 +199,7 @@ static int make_states(void)
     s.Filter = D3D11_FILTER_MIN_MAG_MIP_LINEAR;
     s.AddressU = s.AddressV = s.AddressW = D3D11_TEXTURE_ADDRESS_CLAMP;
     D3D11_BUFFER_DESC v = {0};
-    v.ByteWidth = sizeof vtx;
+    v.ByteWidth = MAX_VTX * sizeof(Vtx);
     v.Usage = D3D11_USAGE_DYNAMIC;
     v.BindFlags = D3D11_BIND_VERTEX_BUFFER;
     v.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
@@ -354,6 +355,8 @@ void video_touch(int x, int y, int w, int h)
 
 static Vtx *room(int n, int how, const RECT *area) /* for n corners */
 {
+    if (!vtx)
+        vtx = big_buffer(MAX_VTX * sizeof(Vtx));
     if (vtx_count + n > MAX_VTX || run_count == MAX_RUNS)
         flush();
     Run *r = run_count ? &runs[run_count - 1] : NULL;

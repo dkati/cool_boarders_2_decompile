@@ -4,6 +4,7 @@
  * clothes of the competition, the abilities there, and for the menu a portrait made from the model and
  * the name from the results. */
 #include "runtime.h"
+#include "big_buffer.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -229,8 +230,8 @@ void port_rival_racers(s32 *models)
 /* ---- the menu ------------------------------------------------------------ */
 enum { PW = 64, PH = 80, FINE = 4, BW = PW * FINE, BH = PH * FINE };
 typedef struct { float x, y, z, u, v, c[3]; } Corner;
-static float depth[BW * BH];
-static float shade[BW * BH][3];
+static float *depth;      /* BW * BH points */
+static float (*shade)[3];
 
 static u16 skin_point(int k, u16 colours, int u, int v)
 {
@@ -276,6 +277,10 @@ static void draw_rider(int k)
     static const float way[2] = {0.42f, 0.91f}; /* 65 degrees */
     const u8 *m = model(k);
 
+    if (!depth) {
+        depth = big_buffer(BW * BH * sizeof *depth);
+        shade = big_buffer(BW * BH * sizeof *shade);
+    }
     for (int i = 0; i < BW * BH; i++)
         depth[i] = 1e9f;
     for (u32 n = 0; n < sizeof parts; n++) {

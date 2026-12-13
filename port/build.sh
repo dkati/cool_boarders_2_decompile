@@ -158,4 +158,14 @@ for p in $pids; do wait $p; done
 $CC -c $G/vars.s -o $O/obj/vars_s.o
 objs="$O/obj/vars_s.o $objs" # first: the GPU's links reach 16 MB (link_ptr in runtime.h)
 $CC $objs -o $O/cb2.exe $LDFLAGS -lgdi32 -luser32 -lwinmm -lhid -lsetupapi
+# The GPU's links have 24 bits: a variable above 16 MB that is drawn from would be looked for in the wrong
+# place (link_ptr in runtime.h). Large buffers of the PC side: big_buffer.h
+if "$NM" "$O/cb2.exe" | awk '$2 ~ /^[bBdD]$/ && $3 !~ /^\.debug/ {
+        a = tolower($1); sub(/^0+/, "", a)
+        if (length(a) == 8 && substr(a, 1, 2) > "60") { print "above the 16 MB: " a " " $3; bad++ } }
+        END { exit bad == 0 }'; then
+    rm -f "$O/cb2.exe"
+    echo "the program is too large for the GPU's links"
+    exit 1
+fi
 echo "built $O/cb2.exe"

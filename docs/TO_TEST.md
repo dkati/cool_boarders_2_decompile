@@ -1,8 +1,13 @@
 # To test by playing
 
-Changes that compile and pass the automatic checks, but that nobody has played yet. Build:
-`build/port/cb2.exe` (not the older `cb2.exe` in the main folder). If the game stops, keep
-`crash_log.txt`. Delete a line here when it works.
+Changes that compile and pass the automatic checks, but that nobody has played yet. Play
+`build/port64/cb2.exe`, the 64-bit program. If something is wrong, try the same in `build/port/cb2.exe`, the 32-bit
+one. If the game stops, keep `crash_log.txt`. Delete a line here when it works.
+
+## Found by playing (2026-12-13)
+
+- [ ] Own boards in the board choice: go to CUSTOM and through the boards, also with the board turning in the window.
+      It stopped there (the program had grown past the 16 MB that the GPU's links reach)
 
 ## Library functions with ordinary arguments, no PS1 system or hardware emulation (2026-12-13)
 
