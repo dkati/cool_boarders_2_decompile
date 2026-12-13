@@ -1,8 +1,8 @@
 /* libgte for the PC: PsyQ's 3D maths library. Each function gives the same result as the PS1
  * version and leaves the same values in the GTE registers (gte.c), because the games' own GTE
  * code reads them afterwards. tools/port/gtetest.sh compares them with the original code.
- * Listed in overrides.txt: arguments come in a0-a3 and on the stack, the result goes to v0. */
-#include "runtime.h"
+ * Listed in native.txt; "u32" arguments that are not numbers are addresses in PS1 memory. */
+#include "lib.h"
 #include <math.h>
 #include <stdio.h>
 #include "libgte_atan.h"
@@ -26,9 +26,6 @@ enum { RGBC = 6, OTZ = 7, IR0 = 8, IR1, IR2, IR3, SXY0 = 12, SXY1, SXY2, SZ3 = 1
 enum { C_ROT = 0, C_TRANS = 5, C_LIGHT = 8, C_BACK = 13, C_COLOR = 16, C_FAR = 21, C_OFX = 24, C_OFY,
        C_H, C_DQA, C_DQB, C_FLAG = 31 };
 
-#define ARG(n) ((n) < 4 ? c->r[4 + (n)] : MEM_LW(c->r[29] + 4 * (n)))
-#define SARG(n) ((s32)ARG(n))
-#define RET(v) (c->r[2] = (u32)(v))
 
 static u32 get(int reg) { return gte_read_data(0, reg); }
 static void put(int reg, u32 v) { gte_write_data(0, reg, v); }
@@ -88,16 +85,14 @@ static s32 sin_turn(int a) /* 0 <= a < TURN */
     return -tbl[T_SIN + (a <= HALF + QUARTER ? a - HALF : TURN - a)];
 }
 
-void ovr_rsin(CPU *c)
+s32 pc_rsin(s32 a)
 {
-    s32 a = SARG(0);
-    RET(a < 0 ? -sin_turn(-(u32)a & 0xFFF) : sin_turn(a & 0xFFF));
+    return a < 0 ? -sin_turn(-(u32)a & 0xFFF) : sin_turn(a & 0xFFF);
 }
 
-void ovr_rcos(CPU *c)
+s32 pc_rcos(s32 a)
 {
-    s32 a = SARG(0);
-    RET(sin_turn(((a < 0 ? -(u32)a : (u32)a) + QUARTER) & 0xFFF));
+    return sin_turn(((a < 0 ? -(u32)a : (u32)a) + QUARTER) & 0xFFF);
 }
 
 /* The RotMatrix functions use another sine table, which repeats a value at every quarter turn:
@@ -117,17 +112,16 @@ static void sin_cos(s32 a, s32 *sn, s32 *cs)
     *cs = sin_table(t + QUARTER);
 }
 
-void ovr_ratan2(CPU *c)
+s32 pc_ratan2(s32 y, s32 x)
 {
-    s32 y = SARG(0), x = SARG(1), v;
+    s32 v;
     int neg_x = x < 0, neg_y = y < 0;
     if (neg_x)
         x = (s32)-(u32)x;
     if (neg_y)
         y = (s32)-(u32)y;
     if (!x && !y) {
-        RET(0);
-        return;
+        return 0;
     }
     s32 small = y < x ? y : x, big = y < x ? x : y, q = 0;
     if (small & 0x7FE00000)
@@ -139,13 +133,13 @@ void ovr_ratan2(CPU *c)
         v = QUARTER - v;
     if (neg_x)
         v = HALF - v;
-    RET(neg_y ? -v : v);
+    return neg_y ? -v : v;
 }
 
 /* arc tangent, by turning the vector (1, y) onto the x axis in ever smaller steps */
-void ovr_catan(CPU *c)
+s32 pc_catan(s32 y)
 {
-    s32 x = ONE, y = SARG(0), z = 0;
+    s32 x = ONE, z = 0;
     for (int i = 0; i < 12; i++) {
         s32 dx = y >> i, dy = x >> i;
         if (y < 0) {
@@ -158,7 +152,7 @@ void ovr_catan(CPU *c)
             z += catan_step[i];
         }
     }
-    RET(z);
+    return z;
 }
 
 /* ---- square roots -------------------------------------------------------- */
@@ -174,24 +168,22 @@ static int root_index(s32 v, int even)
     return (even >= 24 ? (s32)((u32)v << (even - 24)) : v >> (24 - even)) - 64;
 }
 
-void ovr_Lzc(CPU *c)
+s32 pc_Lzc(u32 v)
 {
-    RET(count_bits(ARG(0)));
+    return count_bits(v);
 }
 
-void ovr_SquareRoot0(CPU *c) /* integer */
+u32 pc_SquareRoot0(s32 a) /* integer */
 {
-    s32 a = SARG(0);
     int n = count_bits(a), even = n & ~1;
-    RET(n == 32 ? 0 : (u32)(tbl[T_SQRT + root_index(a, even)] << ((31 - even) >> 1)) >> 12);
+    return n == 32 ? 0 : (u32)(tbl[T_SQRT + root_index(a, even)] << ((31 - even) >> 1)) >> 12;
 }
 
-void ovr_SquareRoot12(CPU *c) /* 4.12 */
+u32 pc_SquareRoot12(s32 a) /* 4.12 */
 {
-    s32 a = SARG(0);
     int n = count_bits(a), even = n & ~1, shift = (19 - even) >> 1;
     u32 r = n == 32 ? 0 : (u32)(s32)tbl[T_SQRT + root_index(a, even)];
-    RET(shift >= 0 ? r << shift : r >> -shift);
+    return shift >= 0 ? r << shift : r >> -shift;
 }
 
 static s32 root_steps(s32 a) /* square root of a number near 1.0 (8.24) */
@@ -206,12 +198,11 @@ static s32 root_steps(s32 a) /* square root of a number near 1.0 (8.24) */
     return x;
 }
 
-void ovr_csqrt(CPU *c)
+s32 pc_csqrt(s32 a)
 {
-    s32 a = SARG(0), n, r;
+    s32 n, r;
     if (!a) {
-        RET(0);
-        return;
+        return 0;
     }
     n = 8 - count_bits(a);
     if (n >= 0) {
@@ -222,12 +213,12 @@ void ovr_csqrt(CPU *c)
         r = root_steps((s32)((u32)a << (-2 * n & 31)));
     }
     n -= 6;
-    RET(n < 0 ? r >> -n : (s32)((u32)r << n));
+    return n < 0 ? r >> -n : (s32)((u32)r << n);
 }
 
-void ovr_VectorNormal(CPU *c)
+void pc_VectorNormal(u32 in, u32 out)
 {
-    u32 in = ARG(0), out = ARG(1), v[3], sum;
+    u32 v[3], sum;
     int even, shift;
     for (int i = 0; i < 3; i++)
         put(IR1 + i, v[i] = MEM_LW(in + 4 * i));
@@ -264,34 +255,32 @@ static void mul_matrix(u32 a, u32 b, u32 out) /* out = a * b */
     MEM_SW(M(out, 2, 2), r[2][2]); /* a whole word, as on the PS1 */
 }
 
-void ovr_MulMatrix0(CPU *c) { mul_matrix(ARG(0), ARG(1), ARG(2)); RET(ARG(2)); }
-void ovr_MulMatrix(CPU *c) { mul_matrix(ARG(0), ARG(1), ARG(0)); RET(ARG(0)); }
-void ovr_MulMatrix2(CPU *c) { mul_matrix(ARG(0), ARG(1), ARG(1)); RET(ARG(1)); }
+u32 pc_MulMatrix0(u32 a, u32 b, u32 out) { mul_matrix(a, b, out); return out; }
+u32 pc_MulMatrix(u32 a, u32 b) { mul_matrix(a, b, a); return a; }
+u32 pc_MulMatrix2(u32 a, u32 b) { mul_matrix(a, b, b); return b; }
 
-void ovr_TransMatrix(CPU *c)
+u32 pc_TransMatrix(u32 m, u32 v)
 {
     for (int i = 0; i < 3; i++)
-        MEM_SW(ARG(0) + 0x14 + 4 * i, MEM_LW(ARG(1) + 4 * i));
-    RET(ARG(0));
+        MEM_SW(m + 0x14 + 4 * i, MEM_LW(v + 4 * i));
+    return m;
 }
 
-void ovr_ScaleMatrix(CPU *c)
+u32 pc_ScaleMatrix(u32 m, u32 v)
 {
-    u32 m = ARG(0);
     s32 s[3];
     for (int i = 0; i < 3; i++)
-        s[i] = (s32)MEM_LW(ARG(1) + 4 * i);
+        s[i] = (s32)MEM_LW(v + 4 * i);
     for (int i = 0; i < 8; i++)
         MEM_SH(m + 2 * i, mul12(half(m + 2 * i), s[i % 3]));
     MEM_SW(m + 16, mul12(half(m + 16), s[2]));
-    RET(m);
+    return m;
 }
 
 /* Each value is stored two loads late, as on the PS1: it matters when both are the same matrix. */
-void ovr_TransposeMatrix(CPU *c)
+u32 pc_TransposeMatrix(u32 a, u32 b)
 {
     static const u8 from[9] = { 0, 3, 6, 1, 4, 7, 2, 5, 8 };
-    u32 a = ARG(0), b = ARG(1);
     s32 v[9];
     MEM_SH(b, half(a));
     v[1] = half(a + 2 * from[1]);
@@ -300,12 +289,11 @@ void ovr_TransposeMatrix(CPU *c)
             v[i + 1] = half(a + 2 * from[i + 1]);
         MEM_SH(b + 2 * i, v[i]);
     }
-    RET(b);
+    return b;
 }
 
-void ovr_RotMatrix(CPU *c)
+u32 pc_RotMatrix(u32 v, u32 m)
 {
-    u32 v = ARG(0), m = ARG(1);
     s32 sx, cx, sy, cy, sz, cz, t;
     sin_cos(half(v), &sx, &cx);
     sin_cos(half(v + 2), &sy, &cy);
@@ -321,7 +309,7 @@ void ovr_RotMatrix(CPU *c)
     t = (sz * -sy) >> 12;
     MEM_SH(M(m, 1, 1), mul12(cz, cx) + mul12(t, sx));
     MEM_SH(M(m, 2, 1), mul12(cz, sx) - mul12(t, cx));
-    RET(m);
+    return m;
 }
 
 /* turn two rows of a matrix */
@@ -334,29 +322,29 @@ static void turn_rows(u32 m, int p, int q, s32 sn, s32 cs)
     }
 }
 
-static void rot_axis(CPU *c, int p, int q, int sign)
+static u32 rot_axis(s32 angle, u32 m, int p, int q, int sign)
 {
     s32 sn, cs;
-    sin_cos(SARG(0), &sn, &cs);
-    turn_rows(ARG(1), p, q, sn * sign, cs);
-    RET(ARG(1));
+    sin_cos(angle, &sn, &cs);
+    turn_rows(m, p, q, sn * sign, cs);
+    return m;
 }
 
-void ovr_RotMatrixX(CPU *c) { rot_axis(c, 1, 2, 1); }
-void ovr_RotMatrixY(CPU *c) { rot_axis(c, 0, 2, -1); }
-void ovr_RotMatrixZ(CPU *c) { rot_axis(c, 0, 1, 1); }
+u32 pc_RotMatrixX(s32 angle, u32 m) { return rot_axis(angle, m, 1, 2, 1); }
+u32 pc_RotMatrixY(s32 angle, u32 m) { return rot_axis(angle, m, 0, 2, -1); }
+u32 pc_RotMatrixZ(s32 angle, u32 m) { return rot_axis(angle, m, 0, 1, 1); }
 
 /* ---- matrix * vector ----------------------------------------------------- */
-void ovr_ApplyMatrixLV(CPU *c) /* 32-bit vector: done in two halves of 15 bits */
+u32 pc_ApplyMatrixLV(u32 m, u32 v, u32 out) /* 32-bit vector: done in two halves of 15 bits */
 {
     s32 hi[3], lo[3], r[3];
-    load_m(C_ROT, ARG(0));
+    load_m(C_ROT, m);
     for (int i = 0; i < 3; i++) {
-        s32 v = (s32)MEM_LW(ARG(1) + 4 * i);
-        u32 a = v < 0 ? -(u32)v : (u32)v;
+        s32 part = (s32)MEM_LW(v + 4 * i);
+        u32 a = part < 0 ? -(u32)part : (u32)part;
         hi[i] = (s32)a >> 15;
         lo[i] = a & 0x7FFF;
-        if (v < 0) {
+        if (part < 0) {
             hi[i] = -hi[i];
             lo[i] = -lo[i];
         }
@@ -370,28 +358,28 @@ void ovr_ApplyMatrixLV(CPU *c) /* 32-bit vector: done in two halves of 15 bits *
         put(IR1 + i, lo[i]);
     cmd(ROT_IR);
     for (int i = 0; i < 3; i++)
-        MEM_SW(ARG(2) + 4 * i, get(MAC1 + i) + ((u32)r[i] << 3));
-    RET(ARG(2));
+        MEM_SW(out + 4 * i, get(MAC1 + i) + ((u32)r[i] << 3));
+    return out;
 }
 
-void ovr_ApplyMatrixSV(CPU *c)
+u32 pc_ApplyMatrixSV(u32 m, u32 v, u32 out)
 {
-    load_m(C_ROT, ARG(0));
-    load_v(0, ARG(1));
+    load_m(C_ROT, m);
+    load_v(0, v);
     cmd(ROT_V0);
     for (int i = 0; i < 3; i++)
-        MEM_SH(ARG(2) + 2 * i, get(IR1 + i));
-    RET(ARG(2));
+        MEM_SH(out + 2 * i, get(IR1 + i));
+    return out;
 }
 
-void ovr_RotTransSV(CPU *c)
+void pc_RotTransSV(u32 v, u32 out, u32 flag)
 {
-    load_v(0, ARG(0));
+    load_v(0, v);
     cmd(ROTTRANS_V0);
-    store(ARG(1) + 4, IR3);
-    MEM_SH(ARG(1), get(IR1));
-    MEM_SH(ARG(1) + 2, get(IR2));
-    MEM_SW(ARG(2), getc_(C_FLAG));
+    store(out + 4, IR3);
+    MEM_SH(out, get(IR1));
+    MEM_SH(out + 2, get(IR2));
+    MEM_SW(flag, getc_(C_FLAG));
 }
 
 /* ---- control registers --------------------------------------------------- */
@@ -399,7 +387,7 @@ enum { STACK_MAX = 20 };
 static u32 m_stack[STACK_MAX][8];
 static int m_top;
 
-void ovr_PushMatrix(CPU *c)
+void pc_PushMatrix(void)
 {
     if (m_top >= STACK_MAX) {
         printf("PushMatrix: no room for another matrix\n");
@@ -410,7 +398,7 @@ void ovr_PushMatrix(CPU *c)
     m_top++;
 }
 
-void ovr_PopMatrix(CPU *c)
+void pc_PopMatrix(void)
 {
     if (m_top <= 0) {
         printf("PopMatrix: no matrix left\n");
@@ -421,202 +409,231 @@ void ovr_PopMatrix(CPU *c)
         putc_(C_ROT + i, m_stack[m_top][i]);
 }
 
-void ovr_SetRotMatrix(CPU *c) { load_m(C_ROT, ARG(0)); }
-void ovr_SetLightMatrix(CPU *c) { load_m(C_LIGHT, ARG(0)); }
-void ovr_SetColorMatrix(CPU *c) { load_m(C_COLOR, ARG(0)); }
+void pc_SetRotMatrix(u32 m) { load_m(C_ROT, m); }
+void pc_SetLightMatrix(u32 m) { load_m(C_LIGHT, m); }
+void pc_SetColorMatrix(u32 m) { load_m(C_COLOR, m); }
 
-void ovr_SetTransMatrix(CPU *c)
+void pc_SetTransMatrix(u32 m)
 {
     for (int i = 0; i < 3; i++)
-        putc_(C_TRANS + i, MEM_LW(ARG(0) + 0x14 + 4 * i));
+        putc_(C_TRANS + i, MEM_LW(m + 0x14 + 4 * i));
 }
 
-static void set_color(CPU *c, int base)
+static void set_color(int base, s32 r, s32 g, s32 b)
 {
+    putc_(base, (u32)r << 4);
+    putc_(base + 1, (u32)g << 4);
+    putc_(base + 2, (u32)b << 4);
+}
+
+void pc_SetBackColor(s32 r, s32 g, s32 b) { set_color(C_BACK, r, g, b); }
+void pc_SetFarColor(s32 r, s32 g, s32 b) { set_color(C_FAR, r, g, b); }
+
+void pc_SetGeomOffset(s32 x, s32 y)
+{
+    putc_(C_OFX, x << 16);
+    putc_(C_OFY, y << 16);
+}
+
+void pc_ReadGeomOffset(u32 x, u32 y)
+{
+    MEM_SW(x, (s32)getc_(C_OFX) >> 16);
+    MEM_SW(y, (s32)getc_(C_OFY) >> 16);
+}
+
+void pc_SetGeomScreen(s32 h) { putc_(C_H, h); }
+s32 pc_ReadGeomScreen(void) { return getc_(C_H); }
+void pc_SetDQA(s32 a) { putc_(C_DQA, a); }
+void pc_SetDQB(s32 b) { putc_(C_DQB, b); }
+
+void pc_ReadSZfifo3(u32 z0, u32 z1, u32 z2)
+{
+    const u32 arg[] = { z0, z1, z2 };
     for (int i = 0; i < 3; i++)
-        putc_(base + i, ARG(i) << 4);
-}
-
-void ovr_SetBackColor(CPU *c) { set_color(c, C_BACK); }
-void ovr_SetFarColor(CPU *c) { set_color(c, C_FAR); }
-
-void ovr_SetGeomOffset(CPU *c)
-{
-    putc_(C_OFX, ARG(0) << 16);
-    putc_(C_OFY, ARG(1) << 16);
-}
-
-void ovr_ReadGeomOffset(CPU *c)
-{
-    MEM_SW(ARG(0), (s32)getc_(C_OFX) >> 16);
-    MEM_SW(ARG(1), (s32)getc_(C_OFY) >> 16);
-}
-
-void ovr_SetGeomScreen(CPU *c) { putc_(C_H, ARG(0)); }
-void ovr_ReadGeomScreen(CPU *c) { RET(getc_(C_H)); }
-void ovr_SetDQA(CPU *c) { putc_(C_DQA, ARG(0)); }
-void ovr_SetDQB(CPU *c) { putc_(C_DQB, ARG(0)); }
-
-void ovr_ReadSZfifo3(CPU *c)
-{
-    for (int i = 0; i < 3; i++)
-        store(ARG(i), SZ3 - 2 + i);
+        store(arg[i], SZ3 - 2 + i);
 }
 
 /* ---- light --------------------------------------------------------------- */
-void ovr_NormalColor(CPU *c)
+void pc_NormalColor(u32 normal, u32 rgb)
 {
-    load_v(0, ARG(0));
+    load_v(0, normal);
     cmd(NCS);
-    store(ARG(1), RGB2);
+    store(rgb, RGB2);
 }
 
-void ovr_NormalColorCol3(CPU *c)
+void pc_NormalColorCol3(u32 n0, u32 n1, u32 n2, u32 color, u32 rgb0, u32 rgb1, u32 rgb2)
 {
-    load_v3(ARG(0), ARG(1), ARG(2));
-    put(RGBC, MEM_LW(ARG(3)));
+    const u32 arg[] = { n0, n1, n2, color, rgb0, rgb1, rgb2 };
+    load_v3(n0, n1, n2);
+    put(RGBC, MEM_LW(color));
     cmd(NCCT);
     for (int i = 0; i < 3; i++)
-        store(ARG(4 + i), RGB0 + i);
+        store(arg[4 + i], RGB0 + i);
 }
 
 /* ---- points to the screen ------------------------------------------------ */
-void ovr_RotTransPers(CPU *c) /* v, sxy, p, flag */
+s32 pc_RotTransPers(u32 v, u32 sxy, u32 p, u32 flag) /* v, sxy, p, flag */
 {
-    load_v(0, ARG(0));
+    load_v(0, v);
     cmd(RTPS);
-    store(ARG(1), SXY2);
-    store(ARG(2), IR0);
-    MEM_SW(ARG(3), getc_(C_FLAG));
-    RET((s32)get(SZ3) >> 2);
+    store(sxy, SXY2);
+    store(p, IR0);
+    MEM_SW(flag, getc_(C_FLAG));
+    return (s32)get(SZ3) >> 2;
 }
 
 /* v0-v3, sxy0-sxy3, p, flag */
-static void rot_pers4(CPU *c)
+static void rot_pers4(const u32 *arg)
 {
     u32 flag;
-    load_v3(ARG(0), ARG(1), ARG(2));
+    load_v3(arg[0], arg[1], arg[2]);
     cmd(RTPT);
     for (int i = 0; i < 3; i++)
-        store(ARG(4 + i), SXY0 + i);
+        store(arg[4 + i], SXY0 + i);
     flag = getc_(C_FLAG);
-    load_v(0, ARG(3));
+    load_v(0, arg[3]);
     cmd(RTPS);
-    store(ARG(7), SXY2);
-    store(ARG(8), IR0);
-    MEM_SW(ARG(9), getc_(C_FLAG) | flag);
+    store(arg[7], SXY2);
+    store(arg[8], IR0);
+    MEM_SW(arg[9], getc_(C_FLAG) | flag);
 }
 
-void ovr_RotTransPers4(CPU *c)
+s32 pc_RotTransPers4(u32 v0, u32 v1, u32 v2, u32 v3, u32 sxy0, u32 sxy1, u32 sxy2, u32 sxy3, u32 p, u32 flag)
 {
-    rot_pers4(c);
-    RET((s32)get(SZ3) >> 2);
+    const u32 arg[] = { v0, v1, v2, v3, sxy0, sxy1, sxy2, sxy3, p, flag };
+    rot_pers4(arg);
+    return (s32)get(SZ3) >> 2;
 }
 
-void ovr_RotAverage4(CPU *c)
+s32 pc_RotAverage4(u32 v0, u32 v1, u32 v2, u32 v3, u32 sxy0, u32 sxy1, u32 sxy2, u32 sxy3, u32 p, u32 flag)
 {
-    rot_pers4(c);
+    const u32 arg[] = { v0, v1, v2, v3, sxy0, sxy1, sxy2, sxy3, p, flag };
+    rot_pers4(arg);
     cmd(AVSZ4);
-    RET(get(OTZ));
+    return get(OTZ);
 }
 
-void ovr_RotAverage3(CPU *c) /* v0-v2, sxy0-sxy2, p, flag */
+s32 pc_RotAverage3(u32 v0, u32 v1, u32 v2, u32 sxy0, u32 sxy1, u32 sxy2, u32 p, u32 flag) /* v0-v2, sxy0-sxy2, p, flag */
 {
-    load_v3(ARG(0), ARG(1), ARG(2));
+    const u32 arg[] = { v0, v1, v2, sxy0, sxy1, sxy2, p, flag };
+    load_v3(v0, v1, v2);
     cmd(RTPT);
     for (int i = 0; i < 3; i++)
-        store(ARG(3 + i), SXY0 + i);
-    store(ARG(6), IR0);
-    MEM_SW(ARG(7), getc_(C_FLAG));
+        store(arg[3 + i], SXY0 + i);
+    store(p, IR0);
+    MEM_SW(flag, getc_(C_FLAG));
     cmd(AVSZ3);
-    RET(get(OTZ));
+    return get(OTZ);
 }
 
 /* The Nclip functions stop, with a result <= 0, when a triangle shows its back. */
-static int nclip(CPU *c, u32 flag_to)
+static s32 nclip(u32 flag_to)
 {
     MEM_SW(flag_to, getc_(C_FLAG));
     cmd(NCLIP);
-    return (s32)RET(get(MAC0)) > 0;
+    return (s32)get(MAC0);
 }
 
-void ovr_RotAverageNclip3(CPU *c) /* v0-v2, sxy0-sxy2, p, otz, flag */
+s32 pc_RotAverageNclip3(u32 v0, u32 v1, u32 v2, u32 sxy0, u32 sxy1, u32 sxy2, u32 p, u32 otz, u32 flag) /* v0-v2, sxy0-sxy2, p, otz, flag */
 {
-    load_v3(ARG(0), ARG(1), ARG(2));
+    const u32 arg[] = { v0, v1, v2, sxy0, sxy1, sxy2, p, otz, flag };
+    s32 area;
+    load_v3(v0, v1, v2);
     cmd(RTPT);
-    if (!nclip(c, ARG(8)))
-        return;
+    area = nclip(flag);
+    if (area <= 0)
+        return area;
     for (int i = 0; i < 3; i++)
-        store(ARG(3 + i), SXY0 + i);
-    store(ARG(6), IR0);
+        store(arg[3 + i], SXY0 + i);
+    store(p, IR0);
     cmd(AVSZ3);
-    store(ARG(7), OTZ);
+    store(otz, OTZ);
+    return area;
 }
 
-void ovr_RotAverageNclip4(CPU *c) /* v0-v3, sxy0-sxy3, p, otz, flag */
+s32 pc_RotAverageNclip4(u32 v0, u32 v1, u32 v2, u32 v3, u32 sxy0, u32 sxy1, u32 sxy2, u32 sxy3, u32 p, u32 otz, u32 flag) /* v0-v3, sxy0-sxy3, p, otz, flag */
 {
-    u32 flag;
-    load_v3(ARG(0), ARG(1), ARG(2));
+    const u32 arg[] = { v0, v1, v2, v3, sxy0, sxy1, sxy2, sxy3, p, otz, flag };
+    s32 area;
+    u32 first;
+    load_v3(v0, v1, v2);
     cmd(RTPT);
-    flag = getc_(C_FLAG);
-    if (!nclip(c, ARG(10)))
-        return;
+    first = getc_(C_FLAG);
+    area = nclip(flag);
+    if (area <= 0)
+        return area;
     for (int i = 0; i < 3; i++)
-        store(ARG(4 + i), SXY0 + i);
-    load_v(0, ARG(3));
+        store(arg[4 + i], SXY0 + i);
+    load_v(0, v3);
     cmd(RTPS);
-    store(ARG(7), SXY2);
-    store(ARG(8), IR0);
-    MEM_SW(ARG(10), getc_(C_FLAG) | flag);
+    store(sxy3, SXY2);
+    store(p, IR0);
+    MEM_SW(flag, getc_(C_FLAG) | first);
     cmd(AVSZ4);
-    store(ARG(9), OTZ);
+    store(otz, OTZ);
+    return area;
 }
 
 /* v0-v2, normals 0-2, colour, sxy0-sxy2, rgb0-rgb2, otz, flag */
-static void nclip_color3(CPU *c, u32 light)
+static s32 nclip_color3(const u32 *arg, u32 light)
 {
-    load_v3(ARG(0), ARG(1), ARG(2));
+    s32 area;
+    load_v3(arg[0], arg[1], arg[2]);
     cmd(RTPT);
-    if (!nclip(c, ARG(14))) {
-        put(0, MEM_LW(ARG(3))); /* the PS1 code has already begun to load the normals */
-        return;
+    area = nclip(arg[14]);
+    if (area <= 0) {
+        put(0, MEM_LW(arg[3])); /* the PS1 code has already begun to load the normals */
+        return area;
     }
-    load_v3(ARG(3), ARG(4), ARG(5));
-    put(RGBC, MEM_LW(ARG(6)));
+    load_v3(arg[3], arg[4], arg[5]);
+    put(RGBC, MEM_LW(arg[6]));
     cmd(light);
     for (int i = 0; i < 3; i++)
-        store(ARG(7 + i), SXY0 + i);
+        store(arg[7 + i], SXY0 + i);
     for (int i = 0; i < 3; i++)
-        store(ARG(10 + i), RGB0 + i);
+        store(arg[10 + i], RGB0 + i);
     cmd(AVSZ3);
-    store(ARG(13), OTZ);
+    store(arg[13], OTZ);
+    return area;
 }
 
-void ovr_RotAverageNclipColorCol3(CPU *c) { nclip_color3(c, NCCT); }
-void ovr_RotAverageNclipColorDpq3(CPU *c) { nclip_color3(c, NCDT); }
+s32 pc_RotAverageNclipColorCol3(u32 v0, u32 v1, u32 v2, u32 n0, u32 n1, u32 n2, u32 color, u32 sxy0, u32 sxy1, u32 sxy2, u32 rgb0, u32 rgb1, u32 rgb2, u32 otz, u32 flag)
+{
+    const u32 arg[] = { v0, v1, v2, n0, n1, n2, color, sxy0, sxy1, sxy2, rgb0, rgb1, rgb2, otz, flag };
+    return nclip_color3(arg, NCCT);
+}
+s32 pc_RotAverageNclipColorDpq3(u32 v0, u32 v1, u32 v2, u32 n0, u32 n1, u32 n2, u32 color, u32 sxy0, u32 sxy1, u32 sxy2, u32 rgb0, u32 rgb1, u32 rgb2, u32 otz, u32 flag)
+{
+    const u32 arg[] = { v0, v1, v2, n0, n1, n2, color, sxy0, sxy1, sxy2, rgb0, rgb1, rgb2, otz, flag };
+    return nclip_color3(arg, NCDT);
+}
 
 /* the same with fog worked out for each corner */
-void ovr_RotAverageNclipColorDpq3_1(CPU *c)
+s32 pc_RotAverageNclipColorDpq3_1(u32 v0, u32 v1, u32 v2, u32 n0, u32 n1, u32 n2, u32 color, u32 sxy0, u32 sxy1, u32 sxy2, u32 rgb0, u32 rgb1, u32 rgb2, u32 otz, u32 flag)
 {
+    const u32 arg[] = { v0, v1, v2, n0, n1, n2, color, sxy0, sxy1, sxy2, rgb0, rgb1, rgb2, otz, flag };
+    s32 area;
     u32 fog[3];
     for (int i = 0; i < 3; i++) {
-        load_v(0, ARG(i));
+        load_v(0, arg[i]);
         cmd(RTPS);
         fog[i] = get(IR0);
     }
-    if (!nclip(c, ARG(14)))
-        return;
+    area = nclip(flag);
+    if (area <= 0)
+        return area;
     for (int i = 0; i < 3; i++) {
-        load_v(0, ARG(3 + i));
+        load_v(0, arg[3 + i]);
         if (i == 0)
-            put(RGBC, MEM_LW(ARG(6)));
+            put(RGBC, MEM_LW(color));
         put(IR0, fog[i]);
         cmd(NCDS);
-        store(ARG(7 + i), SXY0 + i);
-        store(ARG(10 + i), RGB2);
+        store(arg[7 + i], SXY0 + i);
+        store(arg[10 + i], RGB2);
     }
     cmd(AVSZ3);
-    store(ARG(13), OTZ);
+    store(otz, OTZ);
+    return area;
 }
 
 /* ---- models --------------------------------------------------------------
@@ -732,10 +749,12 @@ static u32 tmd_faces(int kind, int corners, u32 face, u32 verts, u32 norms, u32 
 }
 
 /* faces, vertices, [normals,] packets, number of faces, shift, ordering table */
-#define TMD_FLAT(name, kind, corners) void ovr_GsTMDfast##name(CPU *c) \
-    { RET(tmd_faces(kind, corners, ARG(0), ARG(1), 0, ARG(2), ARG(3), ARG(4), ARG(5))); }
-#define TMD_LIT(name, kind, corners) void ovr_GsTMDfast##name(CPU *c) \
-    { RET(tmd_faces((kind) | LIT, corners, ARG(0), ARG(1), ARG(2), ARG(3), ARG(4), ARG(5), ARG(6))); }
+#define TMD_FLAT(name, kind, corners) \
+    u32 pc_GsTMDfast##name(u32 face, u32 verts, u32 out, u32 n, s32 shift, u32 ot) \
+    { return tmd_faces(kind, corners, face, verts, 0, out, n, shift, ot); }
+#define TMD_LIT(name, kind, corners) \
+    u32 pc_GsTMDfast##name(u32 face, u32 verts, u32 norms, u32 out, u32 n, s32 shift, u32 ot) \
+    { return tmd_faces((kind) | LIT, corners, face, verts, norms, out, n, shift, ot); }
 TMD_FLAT(NF3, FLAT, 3)
 TMD_FLAT(NF4, FLAT, 4)
 TMD_FLAT(NG3, SMOOTH, 3)
@@ -769,17 +788,18 @@ static s32 div0(s32 a, s32 b) /* as the PS1's CPU does it */
     return (s32)t.lo;
 }
 
-void ovr_InitClip(CPU *c) /* buffer, screen width and height, distance to it, near, far */
+void pc_InitClip(u32 buffer, s32 width, s32 height, s32 screen, s32 near, s32 far) /* buffer, screen width and height, distance to it, near, far */
 {
-    s32 h = SARG(3);
-    clip.buffer = ARG(0);
+    const u32 arg[] = { buffer, width, height, screen, near, far };
+    s32 h = screen;
+    clip.buffer = buffer;
     for (int i = 0; i < 2; i++) {
-        s32 size = SARG(1 + i) / 2;
+        s32 size = arg[1 + i] / 2;
         clip.slope[i] = div0((u32)h << 12, size);
         clip.limit[i] = div0((u32)size << 12, h);
     }
-    clip.near = SARG(4);
-    clip.far = SARG(5);
+    clip.near = near;
+    clip.far = far;
 }
 
 static void to_view(u32 e) /* view position and limits of a corner */
@@ -892,21 +912,21 @@ static int clip_polygon(int kind, u32 list, int n)
 }
 
 /* v0-v2, [uv0-uv2,] [rgb0-rgb2,] list of 2 * 10 pointers; the result is the number of corners */
-static void clip3(CPU *c, int kind)
+static int clip3(const u32 *arg, int kind)
 {
     u32 e = clip.buffer, list;
-    int arg = 3, n;
+    int next = 3, n;
     for (int i = 0; i < 3; i++)
         for (int j = 0; j < 4; j++)
-            MEM_SH(e + i * EV_SIZE + 2 * j, MEM_LH(ARG(i) + 2 * j));
+            MEM_SH(e + i * EV_SIZE + 2 * j, MEM_LH(arg[i] + 2 * j));
     if (kind & TEX)
-        for (int i = 0; i < 3; i++, arg++)
-            MEM_SH(e + i * EV_SIZE + EV_UV, MEM_LH(ARG(arg)));
+        for (int i = 0; i < 3; i++, next++)
+            MEM_SH(e + i * EV_SIZE + EV_UV, MEM_LH(arg[next]));
     if (kind & SMOOTH)
-        for (int i = 0; i < 3; i++, arg++)
+        for (int i = 0; i < 3; i++, next++)
             for (int j = 0; j < 2; j++)
-                MEM_SH(e + i * EV_SIZE + EV_RGB + 2 * j, MEM_LH(ARG(arg) + 2 * j));
-    list = ARG(arg);
+                MEM_SH(e + i * EV_SIZE + EV_RGB + 2 * j, MEM_LH(arg[next] + 2 * j));
+    list = arg[next];
     for (int i = 0; i < 3; i++) {
         to_view(e + i * EV_SIZE);
         MEM_SW(list + 4 * i, e + i * EV_SIZE);
@@ -919,13 +939,29 @@ static void clip3(CPU *c, int kind)
         store(e + EV_SXY, SXY2);
         store(e + EV_P, IR0);
     }
-    RET(n);
+    return n;
 }
 
-void ovr_Clip3FP(CPU *c) { clip3(c, FLAT); }
-void ovr_Clip3GP(CPU *c) { clip3(c, SMOOTH); }
-void ovr_Clip3FTP(CPU *c) { clip3(c, TEX); }
-void ovr_Clip3GTP(CPU *c) { clip3(c, TEX | SMOOTH); }
+s32 pc_Clip3FP(u32 v0, u32 v1, u32 v2, u32 list)
+{
+    const u32 arg[] = { v0, v1, v2, list };
+    return clip3(arg, FLAT);
+}
+s32 pc_Clip3GP(u32 v0, u32 v1, u32 v2, u32 rgb0, u32 rgb1, u32 rgb2, u32 list)
+{
+    const u32 arg[] = { v0, v1, v2, rgb0, rgb1, rgb2, list };
+    return clip3(arg, SMOOTH);
+}
+s32 pc_Clip3FTP(u32 v0, u32 v1, u32 v2, u32 uv0, u32 uv1, u32 uv2, u32 list)
+{
+    const u32 arg[] = { v0, v1, v2, uv0, uv1, uv2, list };
+    return clip3(arg, TEX);
+}
+s32 pc_Clip3GTP(u32 v0, u32 v1, u32 v2, u32 uv0, u32 uv1, u32 uv2, u32 rgb0, u32 rgb1, u32 rgb2, u32 list)
+{
+    const u32 arg[] = { v0, v1, v2, uv0, uv1, uv2, rgb0, rgb1, rgb2, list };
+    return clip3(arg, TEX | SMOOTH);
+}
 
 /* ---- subdividing faces near the camera -----------------------------------
  * A large textured face looks bent on the PS1, so it is split into 4, 16 ... small ones. The work
@@ -1068,8 +1104,8 @@ static u32 div_face(int kind, int corners, u32 out, u32 d, u32 depth, u32 lv)
     return out;
 }
 
-void ovr_RCpolyFT3(CPU *c) { RET(div_face(TEX, 3, ARG(0), ARG(1), 0, ARG(1) + DIV_WORK(3))); }
-void ovr_RCpolyGT3(CPU *c) { RET(div_face(TEX | SMOOTH, 3, ARG(0), ARG(1), 0, ARG(1) + DIV_WORK(3))); }
+u32 pc_RCpolyFT3(u32 out, u32 work) { return div_face(TEX, 3, out, work, 0, work + DIV_WORK(3)); }
+u32 pc_RCpolyGT3(u32 out, u32 work) { return div_face(TEX | SMOOTH, 3, out, work, 0, work + DIV_WORK(3)); }
 
 /* The corners of a face on the screen, their colours if it is lit, and its place in the ordering
  * table (OTZ). Returns 0 when the camera sees its back. */
@@ -1189,8 +1225,9 @@ static u32 tmd_divided(int kind, int corners, u32 face, u32 verts, u32 norms, u3
 }
 
 /* faces, vertices, normals, packets, number, shift, ordering table, work area */
-#define TMD_DIV(name, kind) void ovr_##name(CPU *c) \
-    { RET(tmd_divided((kind) | LIT, 3, ARG(0), ARG(1), ARG(2), ARG(3), ARG(4), ARG(5), ARG(6), ARG(7))); }
+#define TMD_DIV(name, kind) \
+    u32 pc_##name(u32 face, u32 verts, u32 norms, u32 out, u32 n, s32 shift, u32 ot, u32 work) \
+    { return tmd_divided((kind) | LIT, 3, face, verts, norms, out, n, shift, ot, work); }
 TMD_DIV(GsTMDdivTF3L, TEX)
 TMD_DIV(func_80024A48, TEX | SMOOTH) /* GsTMDdivTG3L */
 
@@ -1199,11 +1236,11 @@ TMD_DIV(func_80024A48, TEX | SMOOTH) /* GsTMDdivTG3L */
 enum { GS_OBJ_LIGHT = (int)0x80058AD4, GS_OBJ_MODE = (int)0x8005803C, GS_OBJ_OWN = (int)0x80058040,
        GS_OBJ_DARK = (int)0x80058038, GS_OBJ_DIV = (int)0x8005AB58, GS_LIGHTS = (int)0x8005AB18,
        GS_PACKETS = (int)0x80058ACC, GS_SIZE_X = (int)0x80058E10, GS_SIZE_Y = (int)0x80058E18 };
-void ovr_func_80032908(CPU *c)
+void pc_func_80032908(u32 object, u32 ot, s32 shift, u32 work)
 {
-    u32 object = ARG(0), ot = ARG(1), work = ARG(3), attr = MEM_LW(object), level = attr >> 9 & 7;
+    u32 attr = MEM_LW(object), level = attr >> 9 & 7;
     u32 tmd = MEM_LW(object + 8), face, left;
-    int shift = SARG(2), fog;
+    int fog;
     if ((s32)attr < 0)
         return;
     MEM_SW(GS_OBJ_LIGHT, attr & 7);

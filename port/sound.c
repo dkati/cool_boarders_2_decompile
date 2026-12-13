@@ -427,47 +427,48 @@ static void set_voices(u32 attr)
     }
 }
 
-void ovr_SpuSetKey(CPU *c)
+void pc_SpuSetKey(u32 on, u32 bits)
 {
     EnterCriticalSection(&lock);
-    if (c->r[4] <= 1)
-        set_keys((int)c->r[4], c->r[5]);
+    if (on <= 1)
+        set_keys((int)on, bits);
     LeaveCriticalSection(&lock);
 }
 
-void ovr_SpuSetVoiceAttr(CPU *c)
+void pc_SpuSetVoiceAttr(u32 attr)
 {
     EnterCriticalSection(&lock);
-    set_voices(c->r[4]);
+    set_voices(attr);
     LeaveCriticalSection(&lock);
 }
 
-void ovr_SpuSetKeyOnWithAttr(CPU *c)
+void pc_SpuSetKeyOnWithAttr(u32 attr)
 {
     EnterCriticalSection(&lock);
-    set_voices(c->r[4]);
-    set_keys(1, MEM_LW(c->r[4]));
+    set_voices(attr);
+    set_keys(1, MEM_LW(attr));
     LeaveCriticalSection(&lock);
 }
 
 /* 0 = off, 1 = on, 2 = going off, 3 = on, but the sound is over */
-void ovr_SpuGetKeyStatus(CPU *c)
+s32 pc_SpuGetKeyStatus(u32 bits)
 {
-    c->r[2] = (u32)-1;
+    s32 status = -1;
     EnterCriticalSection(&lock);
     for (int i = 0; i < VOICES; i++)
-        if (c->r[4] >> i & 1) {
+        if (bits >> i & 1) {
             Voice *v = &voices[i];
-            c->r[2] = v->on ? 1 : v->last == 2 ? 3 : v->level ? 2 : 0;
+            status = v->on ? 1 : v->last == 2 ? 3 : v->level ? 2 : 0;
             break;
         }
     LeaveCriticalSection(&lock);
+    return status;
 }
 
 /* SpuCommonAttr: mask, volume (2), modes (2), now (2), CD volume (2)... */
-void ovr_SpuSetCommonAttr(CPU *c)
+void pc_SpuSetCommonAttr(u32 a)
 {
-    u32 a = c->r[4], mask = MEM_LW(a);
+    u32 mask = MEM_LW(a);
     EnterCriticalSection(&lock);
     if (!mask || mask & 1)
         main_left = (s16)MEM_LH(a + 4);
@@ -480,10 +481,10 @@ void ovr_SpuSetCommonAttr(CPU *c)
     LeaveCriticalSection(&lock);
 }
 
-void ovr_SpuSetTransferStartAddr(CPU *c)
+u32 pc_SpuSetTransferStartAddr(u32 addr)
 {
-    write_at = (c->r[4] + 7) & (MEMORY - 8);
-    c->r[2] = write_at;
+    write_at = (addr + 7) & (MEMORY - 8);
+    return write_at;
 }
 
 static void put_data(u32 from, u32 size)
@@ -494,25 +495,24 @@ static void put_data(u32 from, u32 size)
     LeaveCriticalSection(&lock);
 }
 
-void ovr_SpuWrite(CPU *c) /* (data, size) */
+u32 pc_SpuWrite(u32 data, u32 size)
 {
-    put_data(c->r[4], c->r[5]);
-    c->r[2] = c->r[5];
+    put_data(data, size);
+    return size;
 }
 
-void ovr_SpuWritePartly(CPU *c) /* the next one goes on from there */
+u32 pc_SpuWritePartly(u32 data, u32 size) /* the next one goes on from there */
 {
-    put_data(c->r[4], c->r[5]);
-    write_at += c->r[5];
-    c->r[2] = c->r[5];
+    put_data(data, size);
+    write_at += size;
+    return size;
 }
 
-void ovr_SpuIsTransferCompleted(CPU *c) { c->r[2] = 1; }
+s32 pc_SpuIsTransferCompleted(void) { return 1; }
 
 /* All voices begin with an endless silent sample, which noise voices keep playing */
-void ovr_SpuInit(CPU *c)
+void pc_SpuInit(void)
 {
-    (void)c;
     EnterCriticalSection(&lock);
     memset(memory + 0x1000, 7, 16);
     for (int i = 0; i < VOICES; i++)
@@ -520,25 +520,24 @@ void ovr_SpuInit(CPU *c)
     LeaveCriticalSection(&lock);
 }
 
-void ovr_SpuSetNoiseVoice(CPU *c)
+u32 pc_SpuSetNoiseVoice(u32 on, u32 bits)
 {
     EnterCriticalSection(&lock);
-    if (c->r[4] == 0)
-        noise_voices &= ~c->r[5];
-    else if (c->r[4] == 1)
-        noise_voices |= c->r[5] & 0xFFFFFF;
-    c->r[2] = noise_voices;
+    if (on == 0)
+        noise_voices &= ~bits;
+    else if (on == 1)
+        noise_voices |= bits & 0xFFFFFF;
     LeaveCriticalSection(&lock);
+    return noise_voices;
 }
 
-void ovr_SpuSetNoiseClock(CPU *c)
+s32 pc_SpuSetNoiseClock(s32 n)
 {
-    s32 n = (s32)c->r[4];
-    c->r[2] = (u32)(noise_clock = n < 0 ? 0 : n > 63 ? 63 : n);
+    return noise_clock = n < 0 ? 0 : n > 63 ? 63 : n;
 }
 
 /* nothing to do here: start, stop, DMA mode, mute off */
-void ovr_SpuStart(CPU *c) { (void)c; }
-void ovr_SpuQuit(CPU *c) { (void)c; }
-void ovr_SpuSetTransferMode(CPU *c) { c->r[2] = c->r[4]; }
-void ovr_SpuSetMute(CPU *c) { c->r[2] = c->r[4]; }
+void pc_SpuStart(void) {}
+void pc_SpuQuit(void) {}
+u32 pc_SpuSetTransferMode(u32 mode) { return mode; }
+u32 pc_SpuSetMute(u32 on) { return on; }

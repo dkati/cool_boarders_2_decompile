@@ -357,21 +357,21 @@ int pc_func_80044860(void) { return -1; } /* PCwrite */
 
 /* ---- library functions around the BIOS ------------------------------------- */
 /* The PS1 versions patch the memory card driver in the BIOS; there is none here. */
-void ovr_InitCARD(CPU *c) { (void)c; }
-void ovr_StartCARD(CPU *c) { (void)c; }
-void ovr_StopCARD(CPU *c) { (void)c; }
+void pc_InitCARD(void) {}
+void pc_StartCARD(void) {}
+void pc_StopCARD(void) {}
 
-void ovr__card_clear(CPU *c) /* take note of a new card */
+s32 pc__card_clear(u32 chan) /* take note of a new card */
 {
-    card_result(mc_present(c->r[4]) ? 0x0004 : 0x0100);
-    c->r[2] = 1;
+    card_result(mc_present(chan) ? 0x0004 : 0x0100);
+    return 1;
 }
 
-/* buffer, format, values. The values are 32-bit words, as vsprintf expects them here */
-void ovr_sprintf(CPU *c)
+int pc_sprintf(char *to, const char *format, ...)
 {
-    u32 a[32];
-    for (int i = 0; i < 32; i++)
-        a[i] = i < 2 ? c->r[6 + i] : MEM_LW(c->r[29] + 8 + 4 * i);
-    c->r[2] = (u32)vsprintf(host_str(c->r[4]), host_str(c->r[5]), (va_list)a);
+    va_list values;
+    va_start(values, format);
+    int n = vsprintf(to, format, values);
+    va_end(values);
+    return n;
 }

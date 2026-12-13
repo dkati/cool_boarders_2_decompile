@@ -514,7 +514,7 @@ def main():
                 t.write("        {" + ",".join(str(x) for x in b) + "},\n")
             t.write("    }\n};\n")
     with open(f"{a.out_prefix}_ovr.c", "w", newline="\n") as o:
-        o.write(f"/* generated: functions replaced by the runtime (port/overrides.txt) */\n"
+        o.write(f"/* generated: functions replaced by the runtime (port/native.txt) */\n"
                 f"#include \"{stem}_funcs.h\"\n\n")
         for f in funcs:
             if f.name in skip:

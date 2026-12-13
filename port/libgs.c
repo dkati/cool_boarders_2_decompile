@@ -1,13 +1,10 @@
 /* libgs for the PC: PsyQ's library for models, cameras and lights: all functions the game calls. The library's
  * variables stay where the PS1 program has them, because the game reads some of them itself.
- * Listed in overrides.txt; tools/port/gtetest.sh compares them with the original code. */
-#include "runtime.h"
+ * Listed in native.txt; tools/port/gtetest.sh compares them with the original code. */
+#include "lib.h"
 #include <stdio.h>
 #include <string.h>
 
-#define ARG(n) ((n) < 4 ? c->r[4 + (n)] : MEM_LW(c->r[29] + 4 * (n)))
-#define SARG(n) ((s32)ARG(n))
-#define RET(v) (c->r[2] = (u32)(v))
 
 /* the library's variables */
 enum {
@@ -41,24 +38,6 @@ enum { MAT_T = 20, MAT_SIZE = 32 };
 /* GsCOORDINATE2 */
 enum { CO_FLAG = 0, CO_LOCAL = 4, CO_WORLD = 36, CO_PARENT = 72, CO_CHILD = 76 };
 
-/* libgte.c */
-#define LIB(name) void ovr_##name(CPU *c)
-LIB(SetRotMatrix); LIB(SetTransMatrix); LIB(SetLightMatrix); LIB(SetColorMatrix); LIB(PushMatrix);
-LIB(PopMatrix); LIB(MulMatrix); LIB(MulMatrix2); LIB(ApplyMatrixLV); LIB(ScaleMatrix); LIB(SquareRoot0);
-LIB(SetGeomScreen); LIB(SetDQA); LIB(SetDQB); LIB(SetFarColor); LIB(SetBackColor);
-LIB(SetGeomOffset); LIB(TransposeMatrix); LIB(rsin); LIB(rcos); LIB(csqrt); LIB(Lzc);
-/* libgpu.c */
-LIB(DrawOTag); LIB(ClearOTagR); LIB(ResetGraph); LIB(PutDrawEnv); LIB(PutDispEnv); LIB(SetDispMask);
-
-static u32 lib(void (*f)(CPU *), u32 a, u32 b, u32 d)
-{
-    CPU t;
-    t.r[4] = a;
-    t.r[5] = b;
-    t.r[6] = d;
-    f(&t);
-    return t.r[2];
-}
 #define HOST(p) ((u32)(uintptr_t)(p)) /* static data of the program can be used like PS1 memory */
 
 static void copy_matrix(u32 to, u32 from)
@@ -72,21 +51,23 @@ static void copy_matrix(u32 to, u32 from)
 static void mul_coord(u32 a, u32 b, u32 out)
 {
     static s32 t[3];
-    lib(ovr_ApplyMatrixLV, a, b + MAT_T, HOST(t));
-    lib(out == a ? ovr_MulMatrix : ovr_MulMatrix2, a, b, 0);
+    pc_ApplyMatrixLV(a, b + MAT_T, HOST(t));
+    if (out == a)
+        pc_MulMatrix(a, b);
+    else
+        pc_MulMatrix2(a, b);
     for (int i = 0; i < 3; i++)
         MEM_SW(out + MAT_T + 4 * i, t[i] + MEM_LW(a + MAT_T + 4 * i));
 }
 
-void ovr_GsSetLsMatrix(CPU *c)
+void pc_GsSetLsMatrix(u32 m)
 {
-    lib(ovr_SetRotMatrix, ARG(0), 0, 0);
-    lib(ovr_SetTransMatrix, ARG(0), 0, 0);
+    pc_SetRotMatrix(m);
+    pc_SetTransMatrix(m);
 }
 
-void ovr_GsInitCoordinate2(CPU *c) /* parent, coordinate system */
+void pc_GsInitCoordinate2(u32 parent, u32 co) /* parent, coordinate system */
 {
-    u32 parent = ARG(0), co = ARG(1);
     copy_matrix(co + CO_LOCAL, GS_IDENTITY);
     MEM_SW(co + CO_PARENT, parent);
     MEM_SW(co + CO_FLAG, 0);
@@ -130,31 +111,31 @@ static void local_to_world(u32 co, u32 out)
     }
 }
 
-void ovr_GsGetLw(CPU *c) /* to the world */
+void pc_GsGetLw(u32 co, u32 out) /* to the world */
 {
-    local_to_world(ARG(0), ARG(1));
+    local_to_world(co, out);
 }
 
-void ovr_GsGetLs(CPU *c) /* to the screen */
+void pc_GsGetLs(u32 co, u32 out) /* to the screen */
 {
-    local_to_world(ARG(0), ARG(1));
-    mul_coord(GS_VIEW, ARG(1), ARG(1));
+    local_to_world(co, out);
+    mul_coord(GS_VIEW, out, out);
 }
 
-void ovr_GsGetLws(CPU *c) /* both */
+void pc_GsGetLws(u32 co, u32 world, u32 out) /* both */
 {
-    local_to_world(ARG(0), ARG(1));
-    copy_matrix(ARG(2), ARG(1));
-    mul_coord(GS_VIEW, ARG(2), ARG(2));
+    local_to_world(co, world);
+    copy_matrix(out, world);
+    mul_coord(GS_VIEW, out, out);
 }
 
-void ovr_GsScaleScreen(CPU *c)
+void pc_GsScaleScreen(u32 scale)
 {
     static s32 size[3];
     for (int i = 0; i < 3; i++)
-        size[i] = (s16)MEM_LH(ARG(0) + 2 * i);
+        size[i] = (s16)MEM_LH(scale + 2 * i);
     copy_matrix(GS_VIEW, GS_IDENTITY2);
-    lib(ovr_ScaleMatrix, GS_VIEW, HOST(size), 0);
+    pc_ScaleMatrix(GS_VIEW, HOST(size));
     for (int i = 0; i < 3; i++)
         MEM_SW(GS_VIEW + MAT_T + 4 * i, (s32)(MEM_LW(GS_VIEW + MAT_T + 4 * i) * (u32)size[i]) / 4096);
 }
@@ -162,7 +143,7 @@ void ovr_GsScaleScreen(CPU *c)
 /* ---- camera -------------------------------------------------------------- */
 enum { VIEW_AT = 0, VIEW_TO = 12, VIEW_ROLL = 24, VIEW_PARENT = 28 }; /* GsRVIEW2 */
 
-static s32 square_root(u32 v) { return (s32)lib(ovr_SquareRoot0, v, 0, 0); }
+static s32 square_root(u32 v) { return (s32)pc_SquareRoot0(v); }
 
 static s32 divide(s32 a, s32 b) /* with the PS1's results for x / 0 */
 {
@@ -191,13 +172,13 @@ static void turn(char axis, s32 sine, s32 cosine)
         m[1] = -s;
         m[3] = s;
     }
-    lib(ovr_MulMatrix, GS_VIEW, HOST(m), 0);
+    pc_MulMatrix(GS_VIEW, HOST(m));
 }
 
 static void start_view(u32 view)
 {
     s32 roll = -(s32)MEM_LW(view + VIEW_ROLL); /* in degrees * 4096 */
-    s32 cosine = (s32)lib(ovr_rcos, roll / 360, 0, 0), sine = (s32)lib(ovr_rsin, roll / 360, 0, 0);
+    s32 cosine = pc_rcos(roll / 360), sine = pc_rsin(roll / 360);
     copy_matrix(GS_VIEW, GS_IDENTITY3);
     if (roll)
         turn('z', sine, cosine);
@@ -209,11 +190,11 @@ static void finish_view(u32 view)
     static u32 parent[MAT_SIZE / 4], back[MAT_SIZE / 4];
     for (int i = 0; i < 3; i++)
         at[i] = -(s32)MEM_LW(view + VIEW_AT + 4 * i);
-    lib(ovr_ApplyMatrixLV, GS_VIEW, HOST(at), GS_VIEW + MAT_T);
+    pc_ApplyMatrixLV(GS_VIEW, HOST(at), GS_VIEW + MAT_T);
     if (MEM_LW(view + VIEW_PARENT)) { /* the camera is fixed to something */
         local_to_world(MEM_LW(view + VIEW_PARENT), HOST(parent));
-        lib(ovr_TransposeMatrix, HOST(parent), HOST(back), 0);
-        lib(ovr_ApplyMatrixLV, HOST(back), HOST(parent) + MAT_T, HOST(at));
+        pc_TransposeMatrix(HOST(parent), HOST(back));
+        pc_ApplyMatrixLV(HOST(back), HOST(parent) + MAT_T, HOST(at));
         for (int i = 0; i < 3; i++)
             back[MAT_T / 4 + i] = -(u32)at[i];
         mul_coord(GS_VIEW, HOST(back), HOST(back));
@@ -223,9 +204,8 @@ static void finish_view(u32 view)
 }
 
 /* Both return 1 if the camera looks at the place where it is */
-void ovr_GsSetRefView2(CPU *c)
+s32 pc_GsSetRefView2(u32 view)
 {
-    u32 view = ARG(0);
     s32 v[6], d[3], max = 0, length, flat;
     int bits = 0;
     start_view(view);
@@ -243,32 +223,31 @@ void ovr_GsSetRefView2(CPU *c)
         d[i] = v[3 + i] - v[i];
     length = square_root((u32)d[0] * d[0] + (u32)d[1] * d[1] + (u32)d[2] * d[2]);
     if (!length) {
-        RET(1);
-        return;
+        return 1;
     }
     flat = square_root((u32)d[0] * d[0] + (u32)d[2] * d[2]);
     turn('x', -divide(-d[1] * 4096, length), divide(flat << 12, length));
     if (flat)
         turn('y', -divide(d[0] * 4096, flat), divide(d[2] * 4096, flat));
     finish_view(view);
-    RET(0);
+    return 0;
 }
 
 /* 4096 * d / the square root of sum (sum is at least d * d) */
 static s32 part(u32 d, u32 sum)
 {
-    u32 square = d * d, zeros = lib(ovr_Lzc, square, 0, 0);
+    u32 square = d * d, zeros = pc_Lzc(square);
     if (zeros > 12)
         return divide((s32)(d << 12), square_root(sum));
     CPU t;
     rt_divu(&t, square << zeros, sum >> (12 - zeros));
-    s32 root = (s32)lib(ovr_csqrt, t.lo, 0, 0);
+    s32 root = pc_csqrt(t.lo);
     return (s32)d < 0 ? -root : root;
 }
 
-void ovr_GsSetRefView2L(CPU *c) /* more exact: no bits are dropped */
+s32 pc_GsSetRefView2L(u32 view) /* more exact: no bits are dropped */
 {
-    u32 view = ARG(0), d[3], sum, flat, zeros;
+    u32 d[3], sum, flat, zeros;
     s32 cosine;
     start_view(view);
     for (int i = 0; i < 3; i++)
@@ -276,17 +255,16 @@ void ovr_GsSetRefView2L(CPU *c) /* more exact: no bits are dropped */
     flat = d[0] * d[0] + d[2] * d[2];
     sum = flat + d[1] * d[1];
     if (!sum) {
-        RET(1);
-        return;
+        return 1;
     }
-    zeros = lib(ovr_Lzc, flat, 0, 0);
+    zeros = pc_Lzc(flat);
     if (zeros > 12) {
         s32 root = square_root(flat);
         cosine = divide(root << 12, square_root(sum));
     } else {
         CPU t;
         rt_divu(&t, flat << zeros, sum >> (12 - zeros));
-        cosine = (s32)lib(ovr_csqrt, t.lo, 0, 0);
+        cosine = pc_csqrt(t.lo);
     }
     turn('x', -part(-d[1], sum), cosine);
     if (flat) {
@@ -294,30 +272,29 @@ void ovr_GsSetRefView2L(CPU *c) /* more exact: no bits are dropped */
         turn('y', sine, part(d[2], flat));
     }
     finish_view(view);
-    RET(0);
+    return 0;
 }
 
 /* ---- lights -------------------------------------------------------------- */
-void ovr_GsSetLightMatrix(CPU *c)
+void pc_GsSetLightMatrix(u32 m)
 {
-    static u32 m[MAT_SIZE / 4];
-    copy_matrix(HOST(m), GS_LIGHT_WS);
-    lib(ovr_PushMatrix, 0, 0, 0);
-    lib(ovr_MulMatrix, HOST(m), ARG(0), 0);
-    lib(ovr_PopMatrix, 0, 0, 0);
-    lib(ovr_SetLightMatrix, HOST(m), 0, 0);
+    static u32 light[MAT_SIZE / 4];
+    copy_matrix(HOST(light), GS_LIGHT_WS);
+    pc_PushMatrix();
+    pc_MulMatrix(HOST(light), m);
+    pc_PopMatrix();
+    pc_SetLightMatrix(HOST(light));
 }
 
-void ovr_GsSetFlatLight(CPU *c) /* number 0-2, light: direction x, y, z and colour r, g, b */
+s32 pc_GsSetFlatLight(u32 id, u32 light) /* number 0-2, light: direction x, y, z and colour r, g, b */
 {
-    u32 id = ARG(0), light = ARG(1), sum = 0;
+    u32 sum = 0;
     s32 length;
     for (int i = 0; i < 3; i++)
         sum += MEM_LW(light + 4 * i) * MEM_LW(light + 4 * i);
-    length = (s32)lib(ovr_SquareRoot0, sum, 0, 0);
+    length = (s32)pc_SquareRoot0(sum);
     if (!length) {
-        RET(-1);
-        return;
+        return -1;
     }
     for (int i = 0; id < 3 && i < 3; i++) {
         CPU t;
@@ -325,29 +302,28 @@ void ovr_GsSetFlatLight(CPU *c) /* number 0-2, light: direction x, y, z and colo
         MEM_SH(GS_LIGHT_WS + 6 * id + 2 * i, t.lo);
         MEM_SH(GS_LIGHT_COLOR + 6 * i + 2 * id, ((s32)(MEM_LB(light + 12 + i) & 0xFF) << 12) / 255);
     }
-    lib(ovr_SetColorMatrix, GS_LIGHT_COLOR, 0, 0);
-    RET(0);
+    pc_SetColorMatrix(GS_LIGHT_COLOR);
+    return 0;
 }
 
-void ovr_GsSetLightMode(CPU *c)
+void pc_GsSetLightMode(u32 mode)
 {
-    if (ARG(0) <= 3)
-        MEM_SW(GS_LIGHT_MODE, ARG(0));
+    if (mode <= 3)
+        MEM_SW(GS_LIGHT_MODE, mode);
     else
-        printf("GsSetLightMode: no mode %d\n", SARG(0));
+        printf("GsSetLightMode: no mode %d\n", (s32)mode);
 }
 
-void ovr_GsSetFogParam(CPU *c)
+void pc_GsSetFogParam(u32 fog)
 {
-    u32 fog = ARG(0);
-    lib(ovr_SetDQA, (s16)MEM_LH(fog), 0, 0);
-    lib(ovr_SetDQB, MEM_LW(fog + 4), 0, 0);
-    lib(ovr_SetFarColor, MEM_LB(fog + 8) & 0xFF, MEM_LB(fog + 9) & 0xFF, MEM_LB(fog + 10) & 0xFF);
+    pc_SetDQA((s16)MEM_LH(fog));
+    pc_SetDQB(MEM_LW(fog + 4));
+    pc_SetFarColor(MEM_LB(fog + 8) & 0xFF, MEM_LB(fog + 9) & 0xFF, MEM_LB(fog + 10) & 0xFF);
 }
 
-void ovr_GsSetAmbient(CPU *c)
+void pc_GsSetAmbient(s32 r, s32 g, s32 b)
 {
-    lib(ovr_SetBackColor, SARG(0) >> 4, SARG(1) >> 4, SARG(2) >> 4);
+    pc_SetBackColor(r >> 4, g >> 4, b >> 4);
 }
 
 /* ---- screen -------------------------------------------------------------- */
@@ -364,7 +340,7 @@ static void set_clip(u32 x, u32 y, u32 w, u32 h) /* GsSetDrawBuffClip */
     MEM_SH(GS_DRAWENV + 2, y + buffer_y(0));
     MEM_SH(GS_DRAWENV + 4, w);
     MEM_SH(GS_DRAWENV + 6, h);
-    lib(ovr_PutDrawEnv, GS_DRAWENV, 0, 0);
+    pc_PutDrawEnv((DRAWENV *)(uintptr_t)GS_DRAWENV);
 }
 
 static void set_offset(s32 x, s32 y) /* GsSetDrawBuffOffset */
@@ -376,9 +352,9 @@ static void set_offset(s32 x, s32 y) /* GsSetDrawBuffOffset */
         MEM_SW(GS_OFFSET, 0);
         MEM_SH(GS_DRAWENV + ENV_OFS, x);
         MEM_SH(GS_DRAWENV + ENV_OFS + 2, y);
-        lib(ovr_PutDrawEnv, GS_DRAWENV, 0, 0);
+        pc_PutDrawEnv((DRAWENV *)(uintptr_t)GS_DRAWENV);
     } else {
-        lib(ovr_SetGeomOffset, x, y, 0);
+        pc_SetGeomOffset(x, y);
         MEM_SH(GS_OFFSET, x);
         MEM_SH(GS_OFFSET + 2, y);
     }
@@ -390,18 +366,19 @@ static void buffer_changed(void)
     set_offset((s16)MEM_LH(GS_CENTER), (s16)MEM_LH(GS_CENTER + 2));
 }
 
-void ovr_func_8001F824(CPU *c) /* InitGeom, without its patch of the PS1's system */
+void pc_func_8001F824(void) /* InitGeom, without its patch of the PS1's system */
 {
     static const s32 start[7] = { 0, 0, 1000, -4194, 0x1400000, 341, 256 }; /* ofx ofy h dqa dqb zsf3 zsf4 */
     for (int i = 0; i < 7; i++)
-        gte_write_ctrl(c, 24 + i, (u32)start[i]);
+        gte_write_ctrl((CPU *)0, 24 + i, (u32)start[i]);
 }
 
 /* width, height, mode (1 interlace, 4 the GPU adds the offset, bits 4-5 how to reset), dither, 24 bit */
-void ovr_GsInitGraph(CPU *c)
+void pc_GsInitGraph(u32 w, u32 h, u32 mode, u32 dither, u32 rgb24)
 {
-    u32 w = ARG(0) & 0xFFFF, h = ARG(1) & 0xFFFF, mode = ARG(2), dither = ARG(3), rgb24 = ARG(4);
-    lib(ovr_ResetGraph, (mode >> 4 & 3) == 3 ? 3 : 0, 0, 0);
+    w &= 0xFFFF;
+    h &= 0xFFFF;
+    pc_ResetGraph((mode >> 4 & 3) == 3 ? 3 : 0);
 
     for (int i = ENV_OFS; i < ENV_TPAGE; i += 2)
         MEM_SH(GS_DRAWENV + i, 0);
@@ -409,7 +386,7 @@ void ovr_GsInitGraph(CPU *c)
     MEM_SB(GS_DRAWENV + ENV_DTD, dither);
     MEM_SB(GS_DRAWENV + ENV_DFE, 0);
     MEM_SB(GS_DRAWENV + ENV_ISBG, 0);
-    lib(ovr_PutDrawEnv, GS_DRAWENV, 0, 0);
+    pc_PutDrawEnv((DRAWENV *)(uintptr_t)GS_DRAWENV);
     for (int i = 0; i < DISP_INTER; i += 2)
         MEM_SH(GS_DISPENV + i, i == 4 ? w : i == 6 ? h : 0);
     if (MEM_LW(VIDEO_MODE) == 1) {
@@ -419,10 +396,10 @@ void ovr_GsInitGraph(CPU *c)
     MEM_SB(GS_DISPENV + DISP_INTER, mode & 1);
     MEM_SB(GS_DISPENV + DISP_RGB24, rgb24);
     MEM_SH(GS_GPU_OFFSET, mode & 4);
-    lib(ovr_PutDispEnv, GS_DISPENV, 0, 0);
+    pc_PutDispEnv((DISPENV *)(uintptr_t)GS_DISPENV);
 
-    ovr_func_8001F824(c);
-    lib(ovr_SetFarColor, 0, 0, 0);
+    pc_func_8001F824();
+    pc_SetFarColor(0, 0, 0);
     MEM_SW(GS_OFFSET, 0);
     MEM_SH(GS_ACTIVE, 0);
 
@@ -452,9 +429,8 @@ void ovr_GsInitGraph(CPU *c)
     buffer_changed();
 }
 
-void ovr_GsInit3D(CPU *c)
+void pc_GsInit3D(void)
 {
-    (void)c;
     MEM_SH(GS_CENTER, (s32)MEM_LW(GS_WIDTH) / 2);
     MEM_SH(GS_CENTER + 2, (s32)MEM_LW(GS_HEIGHT) / 2);
     set_offset((s16)MEM_LH(GS_CENTER), (s16)MEM_LH(GS_CENTER + 2));
@@ -463,42 +439,42 @@ void ovr_GsInit3D(CPU *c)
     MEM_SW(GS_3D_B, 0x3FFF);
 }
 
-void ovr_GsDefDispBuff(CPU *c) /* x, y of the first picture, x, y of the second */
+void pc_GsDefDispBuff(s32 x0, s32 y0, s32 x1, s32 y1) /* x, y of the first picture, x, y of the second */
 {
+    const u32 arg[] = { x0, y0, x1, y1 };
     for (int i = 0; i < 4; i++) {
         u32 at = 2 * (i >> 1) + 4 * (i & 1);
-        MEM_SH(GS_BUFFER + at, ARG(i));
-        MEM_SH(GS_BUFFER2 + at, MEM_LH(GS_GPU_OFFSET) & 0xFFFF ? 0 : ARG(i));
+        MEM_SH(GS_BUFFER + at, arg[i]);
+        MEM_SH(GS_BUFFER2 + at, MEM_LH(GS_GPU_OFFSET) & 0xFFFF ? 0 : arg[i]);
     }
     buffer_changed();
 }
 
-void ovr_GsSwapDispBuff(CPU *c) /* show the finished picture, draw into the other */
+void pc_GsSwapDispBuff(void) /* show the finished picture, draw into the other */
 {
-    (void)c;
     MEM_SH(GS_DISPENV, buffer_x(0));
     MEM_SH(GS_DISPENV + 2, buffer_y(0));
-    lib(ovr_PutDispEnv, GS_DISPENV, 0, 0);
-    lib(ovr_SetDispMask, 1, 0, 0);
+    pc_PutDispEnv((DISPENV *)(uintptr_t)GS_DISPENV);
+    pc_SetDispMask(1);
     MEM_SW(GS_FRAME, MEM_LW(GS_FRAME) == 0xFFFFFFFFu ? 1 : MEM_LW(GS_FRAME) + 1); /* 0 = "changed" */
     MEM_SH(GS_ACTIVE, !(MEM_LH(GS_ACTIVE) & 0xFFFF));
     buffer_changed();
 }
 
-void ovr_GsSetOffset(CPU *c) { set_offset(SARG(0), SARG(1)); }
+void pc_GsSetOffset(s32 x, s32 y) { set_offset(x, y); }
 
-void ovr_GsSetClip(CPU *c)
+void pc_GsSetClip(u32 r)
 {
-    u32 r = ARG(0);
     set_clip(MEM_LH(r), MEM_LH(r + 2), MEM_LH(r + 4), MEM_LH(r + 6));
 }
 
-void ovr_GsSortClear(CPU *c) /* r, g, b, ordering table */
+void pc_GsSortClear(u32 r, u32 g, u32 b, u32 ot) /* r, g, b, ordering table */
 {
-    u32 packet = GS_CLEAR + 16 * (s16)MEM_LH(GS_ACTIVE), tag = MEM_LW(ARG(3) + 16);
+    const u32 arg[] = { r, g, b, ot };
+    u32 packet = GS_CLEAR + 16 * (s16)MEM_LH(GS_ACTIVE), tag = MEM_LW(ot + 16);
     s32 w = (s32)MEM_LW(GS_WIDTH);
     for (int i = 0; i < 3; i++)
-        MEM_SB(packet + 4 + i, ARG(i));
+        MEM_SB(packet + 4 + i, arg[i]);
     MEM_SH(packet + 8, buffer_x(0));
     MEM_SH(packet + 10, buffer_y(0));
     MEM_SH(packet + 12, MEM_LB(GS_DISPENV + DISP_RGB24) & 0xFF ? w * 3 / 2 : w);
@@ -508,21 +484,21 @@ void ovr_GsSortClear(CPU *c) /* r, g, b, ordering table */
 }
 
 /* ---- ordering table, frames ---------------------------------------------- */
-void ovr_GsClearOt(CPU *c) /* offset, point, table: length (2^n), entries, offset, point, end */
+void pc_GsClearOt(u32 offset, u32 point, u32 ot) /* table: length (2^n), entries, offset, point, end */
 {
-    u32 ot = ARG(2), entries = MEM_LW(ot + 4), n = 1u << (MEM_LW(ot) & 31);
-    MEM_SW(ot + 8, ARG(0) & 0xFFFF);
-    MEM_SW(ot + 12, ARG(1) & 0xFFFF);
+    u32 entries = MEM_LW(ot + 4), n = 1u << (MEM_LW(ot) & 31);
+    MEM_SW(ot + 8, offset & 0xFFFF);
+    MEM_SW(ot + 12, point & 0xFFFF);
     MEM_SW(ot + 16, entries + 4 * n - 4);
-    lib(ovr_ClearOTagR, entries, n, 0);
+    pc_ClearOTagR(entries, n);
 }
 
-void ovr_GsGetActiveBuff(CPU *c) { RET((s16)MEM_LH(GS_ACTIVE)); }
+s32 pc_GsGetActiveBuff(void) { return (s16)MEM_LH(GS_ACTIVE); }
 
 /* ---- models -------------------------------------------------------------- */
-void ovr_GsMapModelingData(CPU *c) /* offsets in a TMD become addresses, once */
+void pc_GsMapModelingData(u32 tmd) /* offsets in a TMD become addresses, once */
 {
-    u32 tmd = ARG(0), flags = MEM_LW(tmd), base = tmd + 8;
+    u32 flags = MEM_LW(tmd), base = tmd + 8;
     if (flags & 1)
         return;
     MEM_SW(tmd, flags | 1);
@@ -531,9 +507,9 @@ void ovr_GsMapModelingData(CPU *c) /* offsets in a TMD become addresses, once */
             MEM_SW(base + 28 * i + j, MEM_LW(base + 28 * i + j) + base);
 }
 
-void ovr_GsLinkObject3(CPU *c) /* PMD, object handlers; the result is the number of objects */
+s32 pc_GsLinkObject3(u32 pmd, u32 object) /* PMD, object handlers; the result is the number of objects */
 {
-    u32 pmd = ARG(0), object = ARG(1), packets = pmd + (MEM_LW(pmd + 8) & ~3u), at = pmd + 16;
+    u32 packets = pmd + (MEM_LW(pmd + 8) & ~3u), at = pmd + 16;
     s32 n = (s32)MEM_LW(pmd + 12);
     for (s32 i = 0; i < n; i++, object += 24) {
         s32 pointers = (s32)MEM_LW(at);
@@ -542,7 +518,7 @@ void ovr_GsLinkObject3(CPU *c) /* PMD, object handlers; the result is the number
         MEM_SW(object + 12, at);
         at += 4 + 4 * (pointers > 0 ? pointers : 0);
     }
-    RET(n);
+    return n;
 }
 
 /* size of a face in a TMD, by its GPU code (without the see-through bit) and flags */
@@ -557,11 +533,11 @@ static int face_size(u32 code, u32 flags)
 
 /* TMD, object handler, object number. The faces are counted in groups of one kind; the number is
  * written into the first face of each group, for the drawing functions. */
-void ovr_GsLinkObject4(CPU *c)
+void pc_GsLinkObject4(u32 tmd, u32 handler, u32 number)
 {
-    u32 object = ARG(0) + 28 * ARG(2), face = MEM_LW(object + 16), n = MEM_LW(object + 20);
+    u32 object = tmd + 28 * number, face = MEM_LW(object + 16), n = MEM_LW(object + 20);
     u32 group = face, count = 0, last = 0;
-    MEM_SW(ARG(1) + 8, object);
+    MEM_SW(handler + 8, object);
     for (; n; n--, count++) {
         u32 kind = MEM_LW(face) >> 16; /* code and flags */
         if (last >> 8 && kind != last) {
@@ -619,41 +595,41 @@ static void sort_faces(u32 group, u32 corners, u32 ot, u32 shift, int second, in
     } while (--count > 0);
 }
 
-void ovr_GsSortObject3(CPU *c) /* object handler, ordering table, shift */
+void pc_GsSortObject3(u32 object, u32 ot, u32 shift) /* object handler, ordering table, shift */
 {
-    u32 object = ARG(0), attributes = MEM_LW(object), list = MEM_LW(object + 12), n;
+    u32 attributes = MEM_LW(object), list = MEM_LW(object + 12), n;
     if ((s32)attributes < 0) /* switched off */
         return;
     n = MEM_LW(list);
     for (u32 i = 1; i <= n; i++) {
         u32 group = MEM_LW(object + 8) + (MEM_LW(list + 4 * i) & ~3u);
-        sort_faces(group, MEM_LW(object + 16), MEM_LW(ARG(1) + 4), ARG(2), (MEM_LH(GS_ACTIVE) & 0xFFFF) != 0,
+        sort_faces(group, MEM_LW(object + 16), MEM_LW(ot + 4), shift, (MEM_LH(GS_ACTIVE) & 0xFFFF) != 0,
                    (MEM_LH(group + 2) & 0x20) || (attributes & 0x100));
     }
 }
 
-void ovr_GsSetProjection(CPU *c) { lib(ovr_SetGeomScreen, ARG(0), 0, 0); }
-void ovr_GsDrawOt(CPU *c) { lib(ovr_DrawOTag, MEM_LW(ARG(0) + 16), 0, 0); }
-void ovr_GsSetWorkBase(CPU *c) { MEM_SW(GS_WORK, ARG(0)); }
+void pc_GsSetProjection(s32 h) { pc_SetGeomScreen(h); }
+void pc_GsDrawOt(u32 ot) { pc_DrawOTag(MEM_LW(ot + 16)); }
+void pc_GsSetWorkBase(u32 packets) { MEM_SW(GS_WORK, packets); }
 
 /* ---- reading a model face by face ---------------------------------------- */
 enum { TMD_VERTS = 0x80054C0Cu, TMD_NORMS = 0x80054C10u, TMD_FACE = 0x80054C14u, TMD_COUNT = 0x80054C18u };
 
-void ovr_OpenTMD(CPU *c) /* model, object number; the result is the number of faces */
+s32 pc_OpenTMD(u32 tmd, u32 number) /* model, object number; the result is the number of faces */
 {
-    u32 base = ARG(0) + 12, object = base + 28 * ARG(1);
+    u32 base = tmd + 12, object = base + 28 * number;
     MEM_SW(TMD_VERTS, base + MEM_LW(object));
     MEM_SW(TMD_NORMS, base + MEM_LW(object + 8));
     MEM_SW(TMD_FACE, base + MEM_LW(object + 16));
     MEM_SW(TMD_COUNT, MEM_LW(object + 20));
-    RET(MEM_LW(object + 20));
+    return MEM_LW(object + 20);
 }
 
 /* TMD_PRIM: header, colours, texture page, palette, texture places, corners, normals, numbers */
 enum { TP_RGB = 4, TP_PAGE = 20, TP_CLUT = 22, TP_UV = 24, TP_V = 32, TP_N = 64, TP_VERTS = 96, TP_NORMS = 100,
        TP_VN = 104, TP_NN = 112, TP_SIZE = 120 };
 
-void ovr_ReadTMD(CPU *c) /* the result is 0 for an unknown kind of face */
+u32 pc_ReadTMD(u32 p) /* the result is 0 for an unknown kind of face */
 {
     static const struct {
         u32 header; /* without the see-through bit */
@@ -668,7 +644,7 @@ void ovr_ReadTMD(CPU *c) /* the result is 0 for an unknown kind of face */
         { 0x29010305, 4, 0, 4, 0, 8, 2, 0, 0, 16 },    { 0x39010608, 4, 0, 4, 4, 20, 2, 0, 0, 28 },
         { 0x2D010709, 4, 1, 20, 0, 24, 2, 0, 0, 32 },  { 0x3D010A0C, 4, 1, 20, 4, 36, 2, 0, 0, 44 },
     };
-    u32 p = ARG(0), face = MEM_LW(TMD_FACE), verts = MEM_LW(TMD_VERTS), norms = MEM_LW(TMD_NORMS);
+    u32 face = MEM_LW(TMD_FACE), verts = MEM_LW(TMD_VERTS), norms = MEM_LW(TMD_NORMS);
     int k = 0;
     for (int i = 0; i < TP_SIZE; i += 4)
         MEM_SW(p + i, 0);
@@ -677,8 +653,7 @@ void ovr_ReadTMD(CPU *c) /* the result is 0 for an unknown kind of face */
         k++;
     if (k == 16) {
         printf("ReadTMD: unknown face %08x\n", MEM_LW(face));
-        RET(0);
-        return;
+        return 0;
     }
     if (kinds[k].textured) {
         MEM_SH(p + TP_PAGE, MEM_LH(face + 10));
@@ -701,5 +676,5 @@ void ovr_ReadTMD(CPU *c) /* the result is 0 for an unknown kind of face */
             MEM_SH(p + TP_N + 8 * i + j, MEM_LH(norms + 8 * (MEM_LH(p + TP_NN + 2 * i) & 0xFFFF) + j));
         }
     MEM_SW(TMD_FACE, face + kinds[k].size);
-    RET(p);
+    return p;
 }

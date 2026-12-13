@@ -1,11 +1,11 @@
 /* CD-ROM: PC versions of the PsyQ libcd functions the game uses. Sectors come
  * from the user's own disc image (raw 2352-byte sectors, track 1). */
-#include "runtime.h"
+#include "lib.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <ctype.h>
 
-void rt_fatal(CPU *c, const char *fmt, ...);
+extern CPU *rt_cpu;
 u32 rt_call_guest2(CPU *c, u32 addr, u32 a0, u32 a1);
 extern int rt_verbose;
 
@@ -161,36 +161,32 @@ u32 cd_loc_to_lba(u32 addr)
     return bcd(MEM_LB(addr)) * 60 * 75 + bcd(MEM_LB(addr + 1)) * 75 + bcd(MEM_LB(addr + 2));
 }
 
-void ovr_CdInit(CPU *c)
+s32 pc_CdInit(void)
 {
-    c->r[2] = 1;
+    return 1;
 }
 
-void ovr_CdIntToPos(CPU *c)
+u32 pc_CdIntToPos(s32 sector, u32 pos)
 {
-    s32 n = (s32)c->r[4] + 150, part[3] = {n / 75 / 60, n / 75 % 60, n % 75};
+    s32 n = sector + 150, part[3] = {n / 75 / 60, n / 75 % 60, n % 75};
     for (int i = 0; i < 3; i++)
-        MEM_SB(c->r[5] + i, tobcd(part[i]));
-    c->r[2] = c->r[5];
+        MEM_SB(pos + i, tobcd(part[i]));
+    return pos;
 }
 
-void ovr_CdPosToInt(CPU *c)
+s32 pc_CdPosToInt(u32 p)
 {
-    u32 p = c->r[4];
-    c->r[2] = (u32)((bcd(MEM_LB(p) & 0xFF) * 60 + bcd(MEM_LB(p + 1) & 0xFF)) * 75 + bcd(MEM_LB(p + 2) & 0xFF) - 150);
+    return (bcd(MEM_LB(p) & 0xFF) * 60 + bcd(MEM_LB(p + 1) & 0xFF)) * 75 + bcd(MEM_LB(p + 2) & 0xFF) - 150;
 }
 
 /* CdlFILE *CdSearchFile(CdlFILE *fp, char *name) */
-void ovr_CdSearchFile(CPU *c)
+u32 pc_CdSearchFile(u32 fp, const char *name)
 {
-    u32 fp = c->r[4];
-    const char *name = (const char *)rt_ptr(c->r[5], 1);
     u32 lba, size;
     if (!name || !iso_find(name, &lba, &size)) {
         if (rt_verbose)
             fprintf(stderr, "CdSearchFile: %s not found\n", name ? name : "?");
-        c->r[2] = 0;
-        return;
+        return 0;
     }
     lba_to_loc(lba, fp);
     MEM_SW(fp + 4, size);
@@ -202,13 +198,12 @@ void ovr_CdSearchFile(CPU *c)
     }
     if (rt_verbose > 1)
         fprintf(stderr, "CdSearchFile %s -> lba %u size %u\n", name, lba, size);
-    c->r[2] = fp;
+    return fp;
 }
 
-static void control(CPU *c, u32 com, u32 param, u32 result)
+static void control(u32 com, u32 param, u32 result)
 {
     u32 lba;
-    (void)c;
     if (rt_verbose > 1)
         fprintf(stderr, "CdControl %02X param %02X %02X %02X (lba %u, mode %02X, ready_cb %08X)\n", com,
                 param ? MEM_LB(param) : 0, param ? MEM_LB(param + 1) : 0,
@@ -271,29 +266,29 @@ static void control(CPU *c, u32 com, u32 param, u32 result)
 }
 
 /* int CdControl(u_char com, u_char *param, u_char *result) and the B/F variants */
-void ovr_CdControl(CPU *c)
+s32 pc_CdControl(u32 com, u32 param, u32 result)
 {
-    control(c, c->r[4] & 0xFF, c->r[5], c->r[6]);
-    c->r[2] = 1;
+    control(com & 0xFF, param, result);
+    return 1;
 }
 
-void ovr_CdControlB(CPU *c)
+s32 pc_CdControlB(u32 com, u32 param, u32 result)
 {
-    ovr_CdControl(c);
+    return pc_CdControl(com, param, result);
 }
 
-void ovr_CdControlF(CPU *c)
+s32 pc_CdControlF(u32 com, u32 param)
 {
-    control(c, c->r[4] & 0xFF, c->r[5], 0);
-    c->r[2] = 1;
+    control(com & 0xFF, param, 0);
+    return 1;
 }
 
 /* int CdRead(int sectors, u_long *buf, int mode): done at once */
-void ovr_CdRead(CPU *c)
+s32 pc_CdRead(u32 sectors, u32 buf, u32 how)
 {
-    read_left = c->r[4];
-    read_dst = c->r[5];
-    u32 mode = c->r[6] & 0xFF;
+    read_left = sectors;
+    read_dst = buf;
+    u32 mode = how & 0xFF;
     if (rt_verbose > 1)
         fprintf(stderr, "CdRead %u sectors at lba %u to %08X mode %02X\n", read_left, loc_lba,
                 read_dst, mode);
@@ -313,95 +308,90 @@ void ovr_CdRead(CPU *c)
         read_left--;
     }
     loc_lba = cur_lba;
-    c->r[2] = 1;
     if (read_cb)
-        rt_call_guest2(c, read_cb, 2 /* CdlComplete */, CD_RESULT_ADDR);
+        rt_call_guest2(rt_cpu, read_cb, 2 /* CdlComplete */, CD_RESULT_ADDR);
+    return 1;
 }
 
 /* int CdReadSync(int mode, u_char *result): sectors still to read */
-void ovr_CdReadSync(CPU *c)
+s32 pc_CdReadSync(s32 mode, u32 result)
 {
-    if (c->r[5])
-        MEM_SB(c->r[5], 0x02);
-    c->r[2] = 0;
+    if (result)
+        MEM_SB(result, 0x02);
+    return 0;
 }
 
-void ovr_CdReadCallback(CPU *c)
+u32 pc_CdReadCallback(u32 func)
 {
     u32 old = read_cb;
-    read_cb = c->r[4];
-    c->r[2] = old;
+    read_cb = func;
+    return old;
 }
 
-void ovr_CdReadyCallback(CPU *c)
+u32 pc_CdReadyCallback(u32 func)
 {
     u32 old = ready_cb;
-    ready_cb = c->r[4];
-    c->r[2] = old;
+    ready_cb = func;
+    return old;
 }
 
-void ovr_CdSyncCallback(CPU *c)
+u32 pc_CdSyncCallback(u32 func)
 {
     u32 old = sync_cb;
-    sync_cb = c->r[4];
-    c->r[2] = old;
+    sync_cb = func;
+    return old;
 }
 
 /* CdDataCallback(func): like libcd, the function runs when a CD DMA finishes */
-void ovr_DMACallback(CPU *c);
-void ovr_CdDataCallback(CPU *c)
+u32 pc_CdDataCallback(u32 func)
 {
-    c->r[5] = c->r[4];
-    c->r[4] = 3;
-    ovr_DMACallback(c);
+    return pc_DMACallback(3, func);
 }
 
 /* int CdGetSector(void *madr, int size_in_words): copy from the current sector */
-void ovr_CdGetSector(CPU *c)
+s32 pc_CdGetSector(u32 dst, u32 words)
 {
-    u32 dst = c->r[4], words = c->r[5];
     u32 off = ((cd_mode & 0x20) ? 12 : 24) + sector_pos;
     for (u32 i = 0; i < words * 4 && off + i < RAW; i++)
         MEM_SB(dst + i, sector[off + i]);
     sector_pos += words * 4;
-    c->r[2] = 1;
+    return 1;
 }
 
 /* int CdSync(int mode, u_char *result) */
-void ovr_CdSync(CPU *c)
+s32 pc_CdSync(s32 mode, u32 result)
 {
-    if (c->r[5])
-        MEM_SB(c->r[5], 0x02);
-    c->r[2] = 2; /* CdlComplete */
+    if (result)
+        MEM_SB(result, 0x02);
+    return 2; /* CdlComplete */
 }
 
 static int in_ready_cb; /* a sector was just handed over */
 
-void ovr_CdReady(CPU *c)
+s32 pc_CdReady(s32 mode, u32 result)
 {
     if (in_ready_cb) {
-        if (c->r[5])
-            MEM_SB(c->r[5], 0x22); /* motor on, reading */
-        c->r[2] = 1; /* CdlDataReady */
+        if (result)
+            MEM_SB(result, 0x22); /* motor on, reading */
+        return 1; /* CdlDataReady */
     } else {
-        c->r[2] = 0; /* CdlNoIntr */
+        return 0; /* CdlNoIntr */
     }
 }
 
-void ovr_CdFlush(CPU *c)
+void pc_CdFlush(void)
 {
-    (void)c;
 }
 
-void ovr_CdMix(CPU *c) /* left to left, left to right, right to right, right to left: the game never crosses them */
+s32 pc_CdMix(u32 volumes) /* left to left, left to right, right to right, right to left: the game never crosses them */
 {
-    sound_cd_volume(MEM_LB(c->r[4]), MEM_LB(c->r[4] + 2));
-    c->r[2] = 1;
+    sound_cd_volume(MEM_LB(volumes), MEM_LB(volumes + 2));
+    return 1;
 }
 
-void ovr_CdStatus(CPU *c)
+s32 pc_CdStatus(void)
 {
-    c->r[2] = 0x02;
+    return 0x02;
 }
 
 /* The "sector ready" interrupt (hw.c calls this when the next sector is due):

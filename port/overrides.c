@@ -1,6 +1,5 @@
-/* PC versions of PsyQ library functions (listed in port/overrides.txt).
- * Each ovr_NAME gets its arguments in a0-a3 (then the stack) and returns in v0,
- * like the original. */
+/* PC versions of PsyQ library functions (listed in port/native.txt).
+ * pc_NAME is NAME with ordinary arguments. */
 #include "runtime.h"
 #include <stdlib.h>
 #include <stdio.h>
@@ -32,23 +31,22 @@ u32 rt_call_guest(CPU *c, u32 addr, u32 a0)
 static u32 pad_buf[2], pad_len[2];
 u16 rt_pad_buttons = 0xFFFF; /* port 1, active low, filled in by the platform layer */
 
-void ovr_InitPAD(CPU *c)
+s32 pc_InitPAD(u32 buf1, u32 len1, u32 buf2, u32 len2)
 {
-    pad_buf[0] = c->r[4];
-    pad_len[0] = c->r[5];
-    pad_buf[1] = c->r[6];
-    pad_len[1] = c->r[7];
-    c->r[2] = 1;
+    pad_buf[0] = buf1;
+    pad_len[0] = len1;
+    pad_buf[1] = buf2;
+    pad_len[1] = len2;
+    return 1;
 }
 
-void ovr_StartPAD(CPU *c)
+s32 pc_StartPAD(void)
 {
-    c->r[2] = 1;
+    return 1;
 }
 
-void ovr_StopPAD(CPU *c)
+void pc_StopPAD(void)
 {
-    (void)c;
 }
 
 static void pad_update(void)
@@ -86,12 +84,10 @@ void vblank_irq(CPU *c)
 
 /* VSync(mode): 0 = wait for the next vblank, n > 1 = wait n vblanks,
    1 = time since the last one (in horizontal lines), < 0 = the vblank counter */
-void ovr_VSync(CPU *c)
+s32 pc_VSync(s32 mode)
 {
-    s32 mode = (s32)c->r[4];
     if (mode < 0) {
-        c->r[2] = vsync_count;
-        return;
+        return vsync_count;
     }
     if (mode == 1) {
         /* CB2_VSYNC1=n fixes the value (tests: the C and recompiled builds
@@ -101,22 +97,21 @@ void ovr_VSync(CPU *c)
             const char *e = getenv("CB2_VSYNC1");
             fixed = e ? atoi(e) : -1;
         }
-        c->r[2] = fixed >= 0 ? (u32)fixed : rt_vblank_count_cycles() / 2154; /* cycles per line */
-        return;
+        return fixed >= 0 ? (u32)fixed : rt_vblank_count_cycles() / 2154; /* cycles per line */
     }
     int n = mode == 0 ? 1 : mode;
     for (int i = 0; i < n; i++)
         rt_wait_vblank();
-    c->r[2] = 0;
+    return 0;
 }
 
-void ovr_VSyncCallback(CPU *c)
+u32 pc_VSyncCallback(u32 func)
 {
-    vsync_callback = c->r[4];
-    c->r[2] = 0;
+    vsync_callback = func;
+    return 0;
 }
 
-void ovr_SendPAD(CPU *c)
+s32 pc_SendPAD(void)
 {
-    c->r[2] = 1;
+    return 1;
 }

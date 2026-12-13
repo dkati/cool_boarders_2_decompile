@@ -19,13 +19,13 @@ static void note(int what, u32 a, u32 b, int env_size)
     for (int i = 0; i < env_size; i++)
         calls = calls * 31 + *(u8 *)(uintptr_t)(a + i);
 }
-void ovr_ClearOTagR(CPU *c) { note(1, c->r[4], c->r[5], 0); }
-void ovr_ResetGraph(CPU *c) { note(2, c->r[4], 0, 0); }
-void ovr_PutDrawEnv(CPU *c) { note(3, c->r[4], 0, 25); }
-void ovr_PutDispEnv(CPU *c) { note(4, c->r[4], 0, 19); }
-void ovr_DrawOTag(CPU *c) { note(6, c->r[4], 0, 0); }
-void ovr_GetGraphType(CPU *c) { c->r[2] = 3; }
-void ovr_SetDispMask(CPU *c) { note(5, c->r[4], 0, 0); }
+void pc_ClearOTagR(u32 ot, s32 n) { note(1, ot, n, 0); }
+void pc_ResetGraph(s32 mode) { note(2, mode, 0, 0); }
+void pc_PutDrawEnv(u32 env) { note(3, env, 0, 25); }
+void pc_PutDispEnv(u32 env) { note(4, env, 0, 19); }
+void pc_DrawOTag(u32 ot) { note(6, ot, 0, 0); }
+int pc_GetGraphType(void) { return 3; }
+void pc_SetDispMask(s32 on) { note(5, on, 0, 0); }
 void rt_fn_enter(u32 a) { (void)a; }
 void rt_service_irq(void) {}
 void rt_loop_check(void) {}
@@ -58,7 +58,7 @@ void rt_bad_insn(CPU *c, u32 pc, u32 w) { (void)c; (void)pc; (void)w; }
 /* what the parts of libgpu.c, cdrom.c and bios.c that are not tested ask for */
 #define NONE(name) void name(void) { printf(#name " called\n"); }
 NONE(gpu_reset) NONE(gpu_gp0) NONE(gpu_fill) NONE(gpu_load) NONE(gpu_store) NONE(gpu_show) NONE(gpu_set_display)
-NONE(gm_File_OnSector) NONE(rt_time_changed) NONE(rt_call_guest2) NONE(ovr_DMACallback) NONE(rt_tick) NONE(rt_fatal)
+NONE(gm_File_OnSector) NONE(rt_time_changed) NONE(rt_call_guest2) NONE(pc_DMACallback) NONE(rt_tick) NONE(rt_fatal)
 CPU *rt_cpu;
 NONE(gm_Sound_OnSector) NONE(sound_music_playing) NONE(sound_music_stop) NONE(sound_music_play) NONE(sound_cd_volume)
 NONE(mc_present) NONE(mc_close) NONE(mc_lseek) NONE(mc_read) NONE(mc_write) NONE(mc_open) NONE(mc_format)

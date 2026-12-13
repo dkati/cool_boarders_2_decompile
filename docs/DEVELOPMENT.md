@@ -39,9 +39,8 @@ Static recompilation, with hand-written C replacing it over time:
    - disc: files, music and movies are read straight from the disc image
    - controllers, window and sound output: Windows functions
    - sound: voices, CD music and movie sound, mixed in `port/sound.c`
-   - the PsyQ library functions listed in `port/overrides.txt` (`LoadImage`, `DrawOTag`, `CdRead`,
-     `VSync`, ...) are C versions that use the pieces above;
-     the ones in `port/native.txt` are ordinary C functions without the PS1's registers
+   - the library functions listed in `port/native.txt` (`LoadImage`, `DrawOTag`, `CdRead`, `VSync`,
+     `strlen`, ...): ordinary C functions that use the pieces above
 3. **Swap-in**: every function in `src/`, including those inside `#ifdef NON_MATCHING`, replaces its
    recompiled version. All single-player code is C now; the recompiler still covers two-player mode
    and what only debugging uses.

@@ -1,24 +1,10 @@
 /* libgpu for the PC: the functions of PsyQ's LIBGPU SYS.OBJ the game uses, written against the
  * renderer in gpu.c. The PS1 versions queue their work, start DMA transfers and wait for the
  * GPU; here a call draws at once, so there is no queue and DrawSync never has to wait.
- * Listed in overrides.txt: arguments come in a0-a3, the result goes to v0.
+ * Listed in native.txt.
  * Most functions that build primitives in memory are macros in the game; the rest are at the end. */
-#include "runtime.h"
+#include "lib.h"
 #include <stdlib.h>
-
-typedef struct { s16 x, y, w, h; } RECT;
-typedef struct {
-    RECT disp, screen;
-    u8 isinter, isrgb24, pad0, pad1;
-} DISPENV; /* 0x14 */
-typedef struct {
-    RECT clip;
-    s16 ofs[2];
-    RECT tw;
-    u16 tpage;
-    u8 dtd, dfe, isbg, r0, g0, b0;
-    u32 tag, code[15]; /* DR_ENV */
-} DRAWENV; /* 0x5C */
 
 /* gpu.c */
 void gpu_gp0(u32 w);
@@ -39,9 +25,6 @@ static DRAWENV draw_env;
 static DISPENV disp_env;
 static u8 debug_level, queue_mode = 1;
 
-#define ARG(n) c->r[4 + (n)]
-#define PTR(type, a) ((type *)rt_ptr((a), 4))
-#define RET(v) (c->r[2] = (u32)(v))
 
 static int clamp(int v, int max)
 {
@@ -49,9 +32,9 @@ static int clamp(int v, int max)
 }
 
 /* ---- set-up -------------------------------------------------------------- */
-void ovr_ResetGraph(CPU *c)
+s32 pc_ResetGraph(s32 mode)
 {
-    int mode = ARG(0) & 7;
+    mode &= 7;
     if (mode == 0 || mode == 3 || mode == 5) {
         if (mode != 3 || !draw_env.clip.w)
             gpu_reset();
@@ -59,43 +42,43 @@ void ovr_ResetGraph(CPU *c)
         memset(&disp_env, 0xFF, sizeof disp_env);
         debug_level = 0;
         queue_mode = 1;
-        RET(GRAPH_TYPE);
+        return GRAPH_TYPE;
     } else {
-        RET(0);
+        return 0;
     }
 }
 
-void ovr_SetGraphDebug(CPU *c)
+s32 pc_SetGraphDebug(s32 level)
 {
     u8 old = debug_level;
-    debug_level = (u8)ARG(0);
-    RET(old);
+    debug_level = (u8)level;
+    return old;
 }
 
-void ovr_GetGraphDebug(CPU *c) { RET(debug_level); }
+s32 pc_GetGraphDebug(void) { return debug_level; }
 
-void ovr_SetGraphQueue(CPU *c) /* no queue on the PC */
+s32 pc_SetGraphQueue(s32 mode) /* no queue on the PC */
 {
     u8 old = queue_mode;
-    queue_mode = (u8)ARG(0);
-    RET(old);
+    queue_mode = (u8)mode;
+    return old;
 }
 
-void ovr_GetGraphType(CPU *c) { RET(GRAPH_TYPE); }
+s32 pc_GetGraphType(void) { return GRAPH_TYPE; }
 
-void ovr_DrawSyncCallback(CPU *c) { RET(0); } /* the game only ever clears it */
+u32 pc_DrawSyncCallback(void) { return 0; } /* the game only ever clears it */
 
-void ovr_DrawSync(CPU *c)
+s32 pc_DrawSync(void)
 {
     rt_tick(120); /* some time passes in loops that wait */
-    RET(0);
+    return 0;
 }
 
-void ovr_GetODE(CPU *c) /* which field is shown */
+s32 pc_GetODE(void) /* which field is shown */
 {
     static u32 odd;
     rt_tick(120);
-    RET(odd ^= 1);
+    return odd ^= 1;
 }
 
 /* ---- VRAM ---------------------------------------------------------------- */
@@ -107,29 +90,25 @@ static void clear(RECT *r, u32 rgb)
     gpu_fill(r->x, r->y, r->w, r->h, rgb);
 }
 
-void ovr_ClearImage(CPU *c) /* rect, r, g, b */
+s32 pc_ClearImage(RECT *r, u32 red, u32 green, u32 blue)
 {
-    clear(PTR(RECT, ARG(0)), (ARG(1) & 0xFF) | (ARG(2) & 0xFF) << 8 | (ARG(3) & 0xFF) << 16);
-    RET(0);
+    clear(r, (red & 0xFF) | (green & 0xFF) << 8 | (blue & 0xFF) << 16);
+    return 0;
 }
 
-void ovr_ClearImage2(CPU *c) { ovr_ClearImage(c); }
+s32 pc_ClearImage2(RECT *r, u32 red, u32 green, u32 blue) { return pc_ClearImage(r, red, green, blue); }
 
-void ovr_LoadImage(CPU *c) /* rect, pixels */
+s32 pc_LoadImage(RECT *r, const u16 *p)
 {
-    RECT *r = PTR(RECT, ARG(0));
-    const u16 *p = PTR(u16, ARG(1));
     r->w = clamp(r->w, VRAM_W);
     r->h = clamp(r->h, VRAM_H);
     if (r->w * r->h && p)
         gpu_load(r->x, r->y, r->w, r->h, p);
-    RET(0);
+    return 0;
 }
 
-void ovr_StoreImage(CPU *c)
+s32 pc_StoreImage(RECT *r, u16 *p)
 {
-    RECT *r = PTR(RECT, ARG(0));
-    u16 *p = PTR(u16, ARG(1));
     r->w = clamp(r->w, VRAM_W);
     r->h = clamp(r->h, VRAM_H);
     if (r->w * r->h && p) {
@@ -137,42 +116,38 @@ void ovr_StoreImage(CPU *c)
         if (r->w * r->h & 1) /* whole words are written */
             p[r->w * r->h] = 0;
     }
-    RET(0);
+    return 0;
 }
 
-void ovr_MoveImage(CPU *c) /* rect, x, y */
+s32 pc_MoveImage(RECT *r, u32 x, u32 y)
 {
-    RECT *r = PTR(RECT, ARG(0));
     if (r->w == 0 || r->h == 0) {
-        RET(-1);
-        return;
+        return -1;
     }
     gpu_gp0(0x80000000);
     gpu_gp0((u16)r->x | (u32)(u16)r->y << 16);
-    gpu_gp0((ARG(1) & 0xFFFF) | ARG(2) << 16);
+    gpu_gp0((x & 0xFFFF) | y << 16);
     gpu_gp0((u16)r->w | (u32)(u16)r->h << 16);
-    RET(0);
+    return 0;
 }
 
 /* ---- ordering tables and primitives --------------------------------------- */
-void ovr_ClearOTag(CPU *c) /* ot, n: each entry points to the next */
+u32 pc_ClearOTag(u32 ot, s32 n) /* each entry points to the next */
 {
-    u32 a = ARG(0);
-    s32 n = (s32)ARG(1);
-    RET(a);
+    u32 a = ot;
     for (; n > 1; n--, a += 4)
         MEM_SW(a, (a + 4) & 0xFFFFFF);
     MEM_SW(a, OT_END);
+    return ot;
 }
 
-void ovr_ClearOTagR(CPU *c) /* each entry points to the one before */
+u32 pc_ClearOTagR(u32 ot, s32 n) /* each entry points to the one before */
 {
-    u32 a = ARG(0);
-    s32 n = (s32)ARG(1);
+    u32 a = ot;
     for (s32 i = 1; i < n; i++)
         MEM_SW(a + 4 * i, (a + 4 * (i - 1)) & 0x1FFFFF);
     MEM_SW(a, OT_END);
-    RET(a);
+    return a;
 }
 
 /* A primitive starts with its tag: the next one's address and its length in words */
@@ -189,19 +164,16 @@ static void draw_list(u32 a)
     }
 }
 
-void ovr_DrawOTag(CPU *c)
+void pc_DrawOTag(u32 ot)
 {
-    draw_list(ARG(0));
-    RET(0);
+    draw_list(ot);
 }
 
-void ovr_DrawPrim(CPU *c) /* one primitive, without its followers */
+void pc_DrawPrim(const u32 *p) /* one primitive, without its followers */
 {
-    const u32 *p = PTR(const u32, ARG(0));
     u32 n = p[0] >> 24;
     for (u32 i = 1; i <= n; i++)
         gpu_gp0(p[i]);
-    RET(0);
 }
 
 /* ---- GPU commands that change the drawing settings ------------------------ */
@@ -228,38 +200,34 @@ static u32 cmd_window(const RECT *w)
            (u32)((-w->h & 0xFF) >> 3) << 5 | (u32)((-w->w & 0xFF) >> 3);
 }
 
-static void set_prim(CPU *c, u32 code0, u32 code1)
+static void set_prim(u32 p, u32 code0, u32 code1)
 {
-    u32 p = ARG(0);
     MEM_SB(p + 3, 2);
     MEM_SW(p + 4, code0);
     MEM_SW(p + 8, code1);
 }
 
-void ovr_SetTexWindow(CPU *c) { set_prim(c, cmd_window(ARG(1) ? PTR(RECT, ARG(1)) : NULL), 0); }
+void pc_SetTexWindow(u32 prim, const RECT *window) { set_prim(prim, cmd_window(window), 0); }
 
-void ovr_SetDrawArea(CPU *c)
+void pc_SetDrawArea(u32 prim, const RECT *r)
 {
-    const RECT *r = PTR(RECT, ARG(1));
-    set_prim(c, cmd_area(0xE3000000, r->x, r->y),
+    set_prim(prim, cmd_area(0xE3000000, r->x, r->y),
              cmd_area(0xE4000000, r->x + r->w - 1, r->y + r->h - 1));
 }
 
-void ovr_SetDrawOffset(CPU *c)
+void pc_SetDrawOffset(u32 prim, const s16 *o)
 {
-    const s16 *o = PTR(s16, ARG(1));
-    set_prim(c, cmd_offset(o[0], o[1]), 0);
+    set_prim(prim, cmd_offset(o[0], o[1]), 0);
 }
 
-void ovr_SetPriority(CPU *c)
+void pc_SetPriority(u32 prim, s32 check, s32 set)
 {
-    set_prim(c, 0xE6000000 | (ARG(1) ? 2 : 0) | (ARG(2) ? 1 : 0), 0);
+    set_prim(prim, 0xE6000000 | (check ? 2 : 0) | (set ? 1 : 0), 0);
 }
 
-void ovr_SetDrawMode(CPU *c) /* prim, dfe, dtd, tpage, texture window */
+void pc_SetDrawMode(u32 prim, s32 dfe, s32 dtd, u32 tpage, const RECT *window)
 {
-    u32 tw = MEM_LW(c->r[29] + 0x10);
-    set_prim(c, cmd_mode(ARG(1), ARG(2), ARG(3) & 0xFFFF), cmd_window(tw ? PTR(RECT, tw) : NULL));
+    set_prim(prim, cmd_mode(dfe, dtd, tpage & 0xFFFF), cmd_window(window));
 }
 
 /* The primitive that sets up a drawing environment. The library fills the background with a
@@ -290,48 +258,45 @@ static void build_env(u32 *dr, const DRAWENV *e, int always)
     ((u8 *)dr)[3] = (u8)(n - 1);
 }
 
-void ovr_SetDrawEnv(CPU *c) { build_env(PTR(u32, ARG(0)), PTR(DRAWENV, ARG(1)), 1); }
+void pc_SetDrawEnv(u32 *prim, const DRAWENV *e) { build_env(prim, e, 1); }
 
-void ovr_PutDrawEnv(CPU *c)
+DRAWENV *pc_PutDrawEnv(DRAWENV *e)
 {
-    DRAWENV *e = PTR(DRAWENV, ARG(0));
     build_env(&e->tag, e, 0);
     e->tag |= 0xFFFFFF;
     for (u32 i = 0; i < e->tag >> 24; i++)
         gpu_gp0(e->code[i]);
     draw_env = *e;
-    RET(ARG(0));
+    return e;
 }
 
-void ovr_DrawOTagEnv(CPU *c) /* ot, env */
+void pc_DrawOTagEnv(u32 ot, DRAWENV *e)
 {
-    DRAWENV *e = PTR(DRAWENV, ARG(1));
     build_env(&e->tag, e, 0);
-    e->tag = (e->tag & 0xFF000000) | (ARG(0) & 0xFFFFFF);
+    e->tag = (e->tag & 0xFF000000) | (ot & 0xFFFFFF);
     for (u32 i = 0; i < e->tag >> 24; i++)
         gpu_gp0(e->code[i]);
     draw_env = *e;
-    draw_list(ARG(0));
+    draw_list(ot);
 }
 
-void ovr_GetDrawEnv(CPU *c)
+DRAWENV *pc_GetDrawEnv(DRAWENV *e)
 {
-    *PTR(DRAWENV, ARG(0)) = draw_env;
-    RET(ARG(0));
+    *e = draw_env;
+    return e;
 }
 
 /* ---- the picture on the screen --------------------------------------------- */
-void ovr_SetDispMask(CPU *c)
+void pc_SetDispMask(s32 on)
 {
-    if (!ARG(0))
+    if (!on)
         memset(&disp_env, 0xFF, sizeof disp_env);
-    gpu_show(ARG(0) != 0);
+    gpu_show(on != 0);
 }
 
 /* The screen rectangle (where the picture sits on a television) has no use here */
-void ovr_PutDispEnv(CPU *c)
+DISPENV *pc_PutDispEnv(DISPENV *e)
 {
-    DISPENV *e = PTR(DISPENV, ARG(0));
     int w = e->disp.w, mode;
     mode = w <= 280 ? 0 : w <= 352 ? 1 : w <= 400 ? 0x40 : w <= 560 ? 2 : 3;
     if (e->isrgb24)
@@ -343,65 +308,59 @@ void ovr_PutDispEnv(CPU *c)
     e->pad0 = 0; /* NTSC */
     gpu_set_display(e->disp.x, e->disp.y, mode);
     disp_env = *e;
-    RET(ARG(0));
+    return e;
 }
 
-void ovr_GetDispEnv(CPU *c)
+DISPENV *pc_GetDispEnv(DISPENV *e)
 {
-    *PTR(DISPENV, ARG(0)) = disp_env;
-    RET(ARG(0));
+    *e = disp_env;
+    return e;
 }
 
 /* ---- set-up of environments and primitives -------------------------------- */
 #define VIDEO_MODE 0x8004F3B4u /* 1 = PAL */
 
-void ovr_SetVideoMode(CPU *c)
+s32 pc_SetVideoMode(s32 mode)
 {
     u32 old = MEM_LW(VIDEO_MODE);
-    MEM_SW(VIDEO_MODE, ARG(0));
-    RET(old);
+    MEM_SW(VIDEO_MODE, mode);
+    return old;
 }
 
-void ovr_GetVideoMode(CPU *c) { RET(MEM_LW(VIDEO_MODE)); }
+s32 pc_GetVideoMode(void) { return MEM_LW(VIDEO_MODE); }
 
-void ovr_SetDefDrawEnv(CPU *c) /* env, x, y, w, h */
+DRAWENV *pc_SetDefDrawEnv(DRAWENV *e, s32 x, s32 y, s32 w, s32 h)
 {
-    u32 env = ARG(0);
-    s32 h = (s32)MEM_LW(c->r[29] + 16);
-    DRAWENV *e = PTR(DRAWENV, env);
-    e->clip.x = e->ofs[0] = (s16)ARG(1);
-    e->clip.y = e->ofs[1] = (s16)ARG(2);
-    e->clip.w = (s16)ARG(3);
+    e->clip.x = e->ofs[0] = (s16)x;
+    e->clip.y = e->ofs[1] = (s16)y;
+    e->clip.w = (s16)w;
     e->clip.h = (s16)h;
     e->tw.x = e->tw.y = e->tw.w = e->tw.h = 0;
     e->tpage = 10;
     e->dtd = 1;
     e->dfe = h < (MEM_LW(VIDEO_MODE) ? 289 : 257); /* drawing into the shown picture */
     e->isbg = e->r0 = e->g0 = e->b0 = 0;
-    RET(env);
+    return e;
 }
 
-void ovr_SetDefDispEnv(CPU *c) /* env, x, y, w, h */
+DISPENV *pc_SetDefDispEnv(DISPENV *e, s32 x, s32 y, s32 w, s32 h)
 {
-    u32 env = ARG(0);
-    DISPENV *e = PTR(DISPENV, env);
     memset(e, 0, 20);
-    e->disp.x = (s16)ARG(1);
-    e->disp.y = (s16)ARG(2);
-    e->disp.w = (s16)ARG(3);
-    e->disp.h = (s16)MEM_LW(c->r[29] + 16);
-    RET(env);
+    e->disp.x = (s16)x;
+    e->disp.y = (s16)y;
+    e->disp.w = (s16)w;
+    e->disp.h = (s16)h;
+    return e;
 }
 
-void ovr_GetTPage(CPU *c) /* colours (0 = 4 bit, 1 = 8 bit, 2 = 15 bit), blending, x, y */
+u32 pc_GetTPage(u32 colors, u32 blend, u32 x, u32 y) /* colours: 0 = 4 bit, 1 = 8 bit, 2 = 15 bit */
 {
-    u32 x = ARG(2), y = ARG(3);
-    RET((ARG(0) & 3) << 7 | (ARG(1) & 3) << 5 | (y & 0x100) >> 4 | (x & 0x3FF) >> 6 | (y & 0x200) << 2);
+    return (colors & 3) << 7 | (blend & 3) << 5 | (y & 0x100) >> 4 | (x & 0x3FF) >> 6 | (y & 0x200) << 2;
 }
 
-void ovr_GetClut(CPU *c) /* x, y */
+u32 pc_GetClut(s32 x, s32 y)
 {
-    RET((ARG(1) << 6 | ((s32)ARG(0) >> 4 & 0x3F)) & 0xFFFF);
+    return (y << 6 | (x >> 4 & 0x3F)) & 0xFFFF;
 }
 
 static void prim_head(u32 p, int words, int code)
@@ -410,12 +369,12 @@ static void prim_head(u32 p, int words, int code)
     MEM_SB(p + 7, code);
 }
 
-void ovr_SetPolyFT4(CPU *c) { prim_head(ARG(0), 9, 0x2C); }
-void ovr_SetPolyGT4(CPU *c) { prim_head(ARG(0), 12, 0x3C); }
-void ovr_SetSprt(CPU *c) { prim_head(ARG(0), 4, 0x64); }
+void pc_SetPolyFT4(u32 p) { prim_head(p, 9, 0x2C); }
+void pc_SetPolyGT4(u32 p) { prim_head(p, 12, 0x3C); }
+void pc_SetSprt(u32 p) { prim_head(p, 4, 0x64); }
 
-void ovr_SetDrawTPage(CPU *c) /* packet, draw into the shown picture, dither, page */
+void pc_SetDrawTPage(u32 p, s32 dfe, s32 dtd, u32 tpage) /* packet, draw into the shown picture, dither, page */
 {
-    MEM_SB(ARG(0) + 3, 1);
-    MEM_SW(ARG(0) + 4, 0xE1000000u | (ARG(1) ? 0x400 : 0) | (ARG(2) ? 0x200 : 0) | (ARG(3) & 0x9FF));
+    MEM_SB(p + 3, 1);
+    MEM_SW(p + 4, 0xE1000000u | (dfe ? 0x400 : 0) | (dtd ? 0x200 : 0) | (tpage & 0x9FF));
 }

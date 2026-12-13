@@ -125,29 +125,29 @@ u32 rt_vblank_count_cycles(void)
     return (u32)(rt_cycles - (next_vblank - VBLANK_CYCLES));
 }
 
-void ovr_DMACallback(CPU *c)
+u32 pc_DMACallback(u32 channel, u32 func)
 {
-    u32 ch = c->r[4] & 7, old = dma_cb[ch];
-    dma_cb[ch] = c->r[5];
+    u32 ch = channel & 7, old = dma_cb[ch];
+    dma_cb[ch] = func;
     /* like libetc: a callback enables the channel's interrupt in DICR */
-    if (c->r[5])
+    if (func)
         REG(0x0F4) |= 0x00800000u | (1u << (16 + ch));
     else
         REG(0x0F4) &= ~(1u << (16 + ch));
-    c->r[2] = old;
+    return old;
 }
 
-void ovr_InterruptCallback(CPU *c)
+u32 pc_InterruptCallback(u32 irq, u32 func)
 {
-    u32 irq = c->r[4] & 15, old = irq_cb[irq];
-    irq_cb[irq] = c->r[5];
-    c->r[2] = old;
+    u32 old = irq_cb[irq & 15];
+    irq_cb[irq & 15] = func;
+    return old;
 }
 
 /* libetc sets up and removes the PS1's interrupt handlers with these; the PC has none */
-void ovr_ResetCallback(CPU *c) { c->r[2] = 0; }
-void ovr_StopCallback(CPU *c) { c->r[2] = 0; }
-void ovr_PadStop(CPU *c) { (void)c; }
+s32 pc_ResetCallback(void) { return 0; }
+s32 pc_StopCallback(void) { return 0; }
+void pc_PadStop(void) {}
 
 /* ---- DMA ----------------------------------------------------------------- */
 static void dma_run(int ch)

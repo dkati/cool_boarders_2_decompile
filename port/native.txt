@@ -1,9 +1,9 @@
-# PsyQ and system functions that the game's C calls directly on the PC (one name per line):
-# NAME is pc_NAME() in port/, with ordinary C arguments (bios.c unless it says otherwise).
-# tools/port/gen_game_glue.py reads this list. The functions of overrides.txt still get their
-# arguments in the PS1's registers; they are to move here.
+# Functions of the PS1's libraries and system that port/ replaces (one name per line). NAME is
+# pc_NAME() in port/, with ordinary C arguments. The game's C calls it directly
+# (tools/port/gen_game_glue.py); what is left of the recompiled code gets there through ovr_NAME(),
+# which takes the arguments out of the PS1's registers (port/native.h).
 
-# text and memory
+# text and memory (bios.c)
 bzero
 memcpy
 memset
@@ -44,3 +44,211 @@ FntFlush
 PCcreat
 PCclose
 func_80044860
+
+# controllers (overrides.c)
+InitPAD
+StartPAD
+StopPAD
+
+# vertical blank (overrides.c)
+VSync
+VSyncCallback
+SendPAD
+
+# CD-ROM (cdrom.c): sectors come from the disc image
+CdInit
+CdSearchFile
+CdControl
+CdControlB
+CdControlF
+CdRead
+CdReadSync
+CdReadCallback
+CdReadyCallback
+CdSyncCallback
+CdDataCallback
+CdGetSector
+CdSync
+CdReady
+CdFlush
+CdMix
+CdStatus
+
+# interrupt callbacks (hw.c)
+DMACallback
+InterruptCallback
+
+# graphics (libgpu.c)
+ResetGraph
+SetGraphDebug
+GetGraphDebug
+SetGraphQueue
+GetGraphType
+DrawSyncCallback
+DrawSync
+GetODE
+ClearImage
+ClearImage2
+LoadImage
+StoreImage
+MoveImage
+ClearOTag
+ClearOTagR
+DrawPrim
+DrawOTag
+DrawOTagEnv
+SetTexWindow
+SetDrawArea
+SetDrawOffset
+SetPriority
+SetDrawMode
+SetDrawEnv
+PutDrawEnv
+GetDrawEnv
+SetDispMask
+PutDispEnv
+GetDispEnv
+
+# libgte (libgte.c), checked by tools/port/gtetest.sh
+rsin
+rcos
+ratan2
+catan
+csqrt
+Lzc
+SquareRoot0
+SquareRoot12
+VectorNormal
+MulMatrix0
+MulMatrix
+MulMatrix2
+TransMatrix
+ScaleMatrix
+TransposeMatrix
+RotMatrix
+RotMatrixX
+RotMatrixY
+RotMatrixZ
+ApplyMatrixLV
+ApplyMatrixSV
+RotTransSV
+PushMatrix
+PopMatrix
+SetRotMatrix
+SetTransMatrix
+SetLightMatrix
+SetColorMatrix
+SetBackColor
+SetFarColor
+SetGeomOffset
+ReadGeomOffset
+SetGeomScreen
+ReadGeomScreen
+SetDQA
+SetDQB
+ReadSZfifo3
+NormalColor
+NormalColorCol3
+RotTransPers
+RotTransPers4
+RotAverage3
+RotAverage4
+RotAverageNclip3
+RotAverageNclip4
+RotAverageNclipColorCol3
+RotAverageNclipColorDpq3
+RotAverageNclipColorDpq3_1
+GsTMDfastNF3
+GsTMDfastNF4
+GsTMDfastNG3
+GsTMDfastNG4
+GsTMDfastTNF4
+GsTMDfastTNG4
+GsTMDfastF4L
+GsTMDfastG4L
+GsTMDfastTF4L
+GsTMDfastTG4L
+InitClip
+Clip3FP
+Clip3GP
+Clip3FTP
+Clip3GTP
+RCpolyFT3
+RCpolyGT3
+GsTMDdivTF3L
+func_80024A48
+func_80032908
+
+# libgs (libgs.c), checked by tools/port/gtetest.sh
+GsSetLsMatrix
+GsInitCoordinate2
+GsGetLw
+GsGetLs
+GsGetLws
+GsScaleScreen
+GsSetLightMatrix
+GsSetFlatLight
+GsSetLightMode
+GsSetFogParam
+GsSetAmbient
+GsGetActiveBuff
+GsMapModelingData
+GsLinkObject3
+GsLinkObject4
+GsClearOt
+GsInitGraph
+GsInit3D
+GsDefDispBuff
+GsSwapDispBuff
+GsSetOffset
+GsSetClip
+GsSortClear
+GsSetRefView2
+GsSetRefView2L
+GsSortObject3
+GsSetProjection
+GsDrawOt
+GsSetWorkBase
+func_8001F824
+OpenTMD
+ReadTMD
+
+# small set-up functions (libgpu.c, cdrom.c, bios.c, hw.c)
+SetVideoMode
+GetVideoMode
+SetDefDrawEnv
+SetDefDispEnv
+GetTPage
+GetClut
+SetPolyFT4
+SetPolyGT4
+SetSprt
+SetDrawTPage
+CdIntToPos
+CdPosToInt
+InitCARD
+StartCARD
+StopCARD
+_card_clear
+sprintf
+ResetCallback
+StopCallback
+PadStop
+
+# sound (sound.c)
+SpuSetKey
+SpuSetVoiceAttr
+SpuSetKeyOnWithAttr
+SpuGetKeyStatus
+SpuSetCommonAttr
+SpuSetTransferStartAddr
+SpuWritePartly
+SpuIsTransferCompleted
+SpuStart
+SpuQuit
+SpuSetTransferMode
+SpuSetNoiseVoice
+SpuSetNoiseClock
+SpuSetMute
+SpuInit
+SpuWrite

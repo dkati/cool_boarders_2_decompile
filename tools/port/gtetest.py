@@ -12,7 +12,8 @@ for f in files:
         body[m[1]] = m[0]
         name_of[m[2]] = m[1]
 # libgpu's functions (the tester has its own) and a patch of the PS1's system are not run
-for n in ('ClearOTagR', 'ResetGraph', 'PutDrawEnv', 'PutDispEnv', 'SetDispMask', 'DrawOTag', 'GetGraphType', '_patch_gte'):
+SPECIAL = ['ClearOTagR', 'ResetGraph', 'PutDrawEnv', 'PutDispEnv', 'SetDispMask', 'DrawOTag', 'GetGraphType']
+for n in SPECIAL + ['_patch_gte']:
     body[name_of[n]] = 'void ovr_%s(CPU *c);\nvoid %s(CPU *c) { %s; }\n' % (n, name_of[n], '(void)c' if n[0] == '_' else 'ovr_%s(c)' % n)
 # GsSortObject4 finds its drawing functions in a table
 drawers = [f for n, f in name_of.items() if re.match('GsTMD(fast|div)', n)] + [
@@ -27,12 +28,13 @@ while todo:
 text = ''.join(body[f] for f in sorted(used))
 calls = set(re.findall(r'\b(f_[0-9A-F]{8})\(c\)', text))
 with open(out, 'w') as o:
-    o.write('#include "runtime.h"\n#include "gtetest.h"\n')
+    o.write('#include "native.h"\n#include "gtetest.h"\n')
     o.writelines('void %s(CPU *c);\n' % f for f in sorted(calls | used))
     o.writelines('void %s(CPU *c) { (void)c; }\n' % f for f in sorted(calls - used))
     o.write(text)
     for n in want:
-        o.write('void ovr_%s(CPU *c);\n' % n)
+        o.write('FROM_PS1(%s)\n' % n)
+    o.writelines('FROM_PS1(%s)\n' % n for n in SPECIAL + ['InitClip'])
     o.write('void orig_InitClip(CPU *c) { %s(c); }\n' % name_of['InitClip'])
     o.write('const Drawer drawers[] = {\n')
     o.writelines('    {0x%s, %s},\n' % (f[2:], f) for f in drawers)
