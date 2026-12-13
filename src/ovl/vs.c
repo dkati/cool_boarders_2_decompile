@@ -13,13 +13,13 @@ INCLUDE_ASM(OVL_ASM_DIR, ovl_vs_entry);
 
 #include "ovl/shared/State_FreeFiles.c"
 
-INCLUDE_ASM("asm/ovl/vs/nonmatchings/vs", Race_SetUp);
+#include "ovl/shared/Race_SetUp.c"
 
 #include "ovl/shared/Race_Alloc.c"
 
 #include "ovl/shared/Race_Free.c"
 
-INCLUDE_ASM("asm/ovl/vs/nonmatchings/vs", Race_StartFrame);
+#include "ovl/shared/Race_StartFrame.c"
 
 #include "ovl/shared/TimeLimit_Change.c"
 
@@ -33,13 +33,13 @@ INCLUDE_ASM("asm/ovl/vs/nonmatchings/vs", Race_StartFrame);
 
 #include "ovl/shared/Screen_FadeLate.c"
 
-INCLUDE_ASM("asm/ovl/vs/nonmatchings/vs", Screen_SetLayout);
+#include "ovl/shared/Screen_SetLayout__vs.c"
 
-INCLUDE_ASM("asm/ovl/vs/nonmatchings/vs", Race_Loop);
+#include "ovl/shared/Race_Loop__comb.c"
 
-INCLUDE_ASM("asm/ovl/vs/nonmatchings/vs", Race_DrawFrame);
+#include "ovl/shared/Race_DrawFrame__vs.c"
 
-INCLUDE_ASM("asm/ovl/vs/nonmatchings/vs", Rider_DrawView);
+#include "ovl/shared/Rider_DrawView.c"
 
 #include "ovl/shared/Screen_DrawBox.c"
 
@@ -59,9 +59,9 @@ INCLUDE_ASM("asm/ovl/vs/nonmatchings/vs", Rider_DrawView);
 
 #include "ovl/shared/Rider_UpdateBoardSound.c"
 
-INCLUDE_ASM("asm/ovl/vs/nonmatchings/vs", func_8005EFFC);
+#include "ovl/shared/Hud_Draw.c"
 
-INCLUDE_ASM("asm/ovl/vs/nonmatchings/vs", Hud_DrawSigns);
+#include "ovl/shared/Hud_DrawSigns__comb.c"
 
 #include "ovl/shared/Race_FinalPlace.c"
 
@@ -69,7 +69,7 @@ INCLUDE_ASM("asm/ovl/vs/nonmatchings/vs", Hud_DrawSigns);
 
 #include "ovl/shared/Race_BumpRiders.c"
 
-INCLUDE_ASM("asm/ovl/vs/nonmatchings/vs", Race_MeasureSpeeds);
+#include "ovl/shared/Race_MeasureSpeeds.c"
 
 #include "ovl/shared/Race_TotalPoints.c"
 
@@ -133,7 +133,7 @@ INCLUDE_ASM("asm/ovl/vs/nonmatchings/vs", Race_MeasureSpeeds);
 
 #include "ovl/shared/Rider_PushCopy.c"
 
-INCLUDE_ASM("asm/ovl/vs/nonmatchings/vs", Race_Run);
+#include "ovl/shared/Race_Run.c"
 
 #include "ovl/shared/Race_Start.c"
 
@@ -167,7 +167,7 @@ INCLUDE_ASM("asm/ovl/vs/nonmatchings/vs", Race_Run);
 
 #include "ovl/shared/Figure_TakeRoot.c"
 
-INCLUDE_ASM("asm/ovl/vs/nonmatchings/vs", Figure_InitRider);
+#include "ovl/shared/Figure_InitRider.c"
 
 #include "ovl/shared/Rider_MirrorPictures.c"
 
@@ -198,7 +198,7 @@ void Race_ClearSpare(s32 demo) {
 
 #include "ovl/shared/Speaker_Say.c"
 
-INCLUDE_ASM("asm/ovl/vs/nonmatchings/vs", Rider_Cry);
+#include "ovl/shared/Rider_Cry.c"
 
 #include "ovl/shared/Trick_CountPoints.c"
 
@@ -240,7 +240,7 @@ INCLUDE_ASM("asm/ovl/vs/nonmatchings/vs", Rider_Cry);
 
 #include "ovl/shared/Hud_DrawBigWords.c"
 
-INCLUDE_ASM("asm/ovl/vs/nonmatchings/vs", func_8006BDB0);
+#include "ovl/shared/Hud_DrawCheckpoint.c"
 
 #include "ovl/shared/Hud_DrawEndMenu.c"
 
@@ -248,7 +248,7 @@ INCLUDE_ASM("asm/ovl/vs/nonmatchings/vs", func_8006BDB0);
 
 #include "ovl/shared/Hud_DrawCourseSign.c"
 
-INCLUDE_ASM("asm/ovl/vs/nonmatchings/vs", func_8006BEFC);
+#include "ovl/shared/Hud_DrawPlace.c"
 
 #include "ovl/shared/Rider_IsOnScreen.c"
 
@@ -260,7 +260,7 @@ INCLUDE_ASM("asm/ovl/vs/nonmatchings/vs", func_8006BEFC);
 
 #include "ovl/shared/Hud_DrawTurns.c"
 
-INCLUDE_ASM("asm/ovl/vs/nonmatchings/vs", func_8006C5C0);
+#include "ovl/shared/Hud_DrawRaceBar__vs.c"
 
 #include "ovl/shared/Rails_SetUp.c"
 
@@ -322,9 +322,9 @@ INCLUDE_ASM("asm/ovl/vs/nonmatchings/vs", func_8006C5C0);
 
 #include "ovl/shared/Rider_SetPose.c"
 
-INCLUDE_ASM("asm/ovl/vs/nonmatchings/vs", Rider_PoseAtFinish);
+#include "ovl/shared/Rider_PoseAtFinish__comb.c"
 
-INCLUDE_ASM("asm/ovl/vs/nonmatchings/vs", Rider_PoseAtEnd);
+#include "ovl/shared/Rider_PoseAtEnd__comb.c"
 
 #include "ovl/shared/TextMenu_Reset.c"
 
@@ -537,11 +537,11 @@ void Race_ClearEvent(s32 demo) {
 
 #include "ovl/shared/TrackCamera_Move.c"
 
-INCLUDE_ASM("asm/ovl/vs/nonmatchings/vs", func_80086A58);
+#include "ovl/shared/JumpPoints_DrawSmall.c"
 
-INCLUDE_ASM("asm/ovl/vs/nonmatchings/vs", func_80086B48);
+#include "ovl/shared/RaceBar_Draw.c"
 
-INCLUDE_ASM("asm/ovl/vs/nonmatchings/vs", func_80086D60);
+#include "ovl/shared/Checkpoint_DrawSmallGap.c"
 
 #include "ovl/shared/CourseRecords_Run.c"
 

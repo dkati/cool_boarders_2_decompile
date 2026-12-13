@@ -35,7 +35,7 @@ INCLUDE_ASM(OVL_ASM_DIR, ovl_comb_entry);
 
 #include "ovl/shared/Screen_SetLayout.c"
 
-INCLUDE_ASM("asm/ovl/comb/nonmatchings/comb", Race_Loop);
+#include "ovl/shared/Race_Loop__comb.c"
 
 #include "ovl/shared/Race_DrawFrame.c"
 
@@ -198,7 +198,7 @@ void Race_ClearSpare(s32 demo) {
 
 #include "ovl/shared/Speaker_Say.c"
 
-INCLUDE_ASM("asm/ovl/comb/nonmatchings/comb", Rider_Cry);
+#include "ovl/shared/Rider_Cry.c"
 
 #include "ovl/shared/Trick_CountPoints.c"
 
@@ -260,7 +260,7 @@ INCLUDE_ASM("asm/ovl/comb/nonmatchings/comb", Rider_Cry);
 
 #include "ovl/shared/Hud_DrawTurns.c"
 
-INCLUDE_ASM("asm/ovl/comb/nonmatchings/comb", Hud_DrawRaceBar);
+#include "ovl/shared/Hud_DrawRaceBar__comb.c"
 
 #include "ovl/shared/Rails_SetUp.c"
 
@@ -322,7 +322,7 @@ INCLUDE_ASM("asm/ovl/comb/nonmatchings/comb", Hud_DrawRaceBar);
 
 #include "ovl/shared/Rider_SetPose.c"
 
-INCLUDE_ASM("asm/ovl/comb/nonmatchings/comb", Rider_PoseAtFinish);
+#include "ovl/shared/Rider_PoseAtFinish__comb.c"
 
 #include "ovl/shared/Rider_PoseAtEnd__comb.c"
 

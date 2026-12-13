@@ -37,6 +37,7 @@ void video_copied(int sx, int sy, int x, int y, int w, int h);
 void video_wide(int y);
 void video_frame_done(void);
 int port_side_room(void);
+s32 port_view_shift(s32 x, s32 w);
 
 /* Show the w x h picture at x, y of VRAM; pixels: show these instead */
 void video_show(int x, int y, int w, int h, const u32 *pixels);

@@ -265,6 +265,44 @@ int main(int argc, char **argv)
         video_read_window(out);
         bmp(wide ? "build/videotest/wide.bmp" : "build/videotest/not_wide.bmp", out, 1280, 720, 0);
     }
+    /* two players side by side in a wide window: each half has its background up to the window's side
+       and the middle of its view in its own middle, and nothing comes into the other half */
+    static const struct { int x; u32 back, mark; } view[2] = {{0, 0x800000, 0x00FF00}, {160, 0x000080, 0x00FFFF}};
+    area(0, 0, 320, 240);
+    gpu_set_display(0, 0, 1);
+    port_wide_frame();
+    for (int i = 0; i < 2; i++) {
+        int middle = view[i].x + 80 + port_view_shift(view[i].x, 160);
+        gpu_gp0(0xE3000000 | (u32)view[i].x);
+        gpu_gp0(0xE4000000 | (u32)(view[i].x + 159) | 239u << 10);
+        gpu_gp0(0xE5000000 | ((u32)middle & 0x7FF) | 120u << 11);
+        gpu_gp0(0x60000000 | view[i].back);
+        gpu_gp0(xy(-80, -120));
+        gpu_gp0(xy(160, 240));
+        gpu_gp0(0x60000000 | view[i].mark); /* too wide for the view */
+        gpu_gp0(xy(-300, 50));
+        gpu_gp0(xy(600, 20));
+        gpu_gp0(0x60FFFFFF);
+        gpu_gp0(xy(-10, -10));
+        gpu_gp0(xy(20, 20));
+    }
+    port_view_shift(0, 320);
+    gpu_present(plain, w, h);
+    video_read_window(out);
+    bmp("build/videotest/two_views.bmp", out, 1280, 720, 0);
+    {
+        static const struct { int x, y; u32 rgb; } want[] = {
+            {4, 100, 0x000080}, {636, 100, 0x000080}, {644, 100, 0x800000}, {1275, 100, 0x800000}, /* backgrounds */
+            {320, 360, 0xFFFFFF}, {960, 360, 0xFFFFFF},                                            /* the middles */
+            {4, 540, 0x00FF00}, {636, 540, 0x00FF00}, {644, 540, 0xFFFF00}, {1275, 540, 0xFFFF00}};
+        for (unsigned i = 0; i < sizeof want / sizeof want[0]; i++) {
+            u32 is = out[want[i].y * 1280 + want[i].x] & 0xFFFFFF;
+            if (is != want[i].rgb) {
+                printf("two views: %06X at %d, %d, not %06X\n", is, want[i].x, want[i].y, want[i].rgb);
+                bad++;
+            }
+        }
+    }
     printf("%d kinds, %d different\n", KINDS, bad);
     return bad != 0;
 }

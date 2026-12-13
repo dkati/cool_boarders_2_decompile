@@ -1,4 +1,4 @@
-/* for: bp comb free hp omt sbc1 sbc2 tm */
+/* for: bp comb free hp omt sbc1 sbc2 tm vs */
 #if OVL_RIDER == 0
 #define RL_LOAD Course_Load
 #define RL_TMD g_PieceModels
@@ -8,14 +8,14 @@
 #define RL_TMD g_PieceModels2
 #define RL_HEAD g_CourseHead2
 #endif
-#ifdef OVL_COMB
+#if defined(OVL_COMB) || defined(OVL_VS)
 #define RL_SET g_DebugSwitches
 #define RL_FLAG g_HardMode
 #else
 #define RL_SET g_DebugSwitches2
 #define RL_FLAG g_HardMode2
 #endif
-#if defined(OVL_COMB) || defined(OVL_SBC2)
+#if defined(OVL_COMB) || defined(OVL_SBC2) || defined(OVL_VS)
 #define RL_START Race_Start
 #else
 #define RL_START Race_Start2
@@ -47,7 +47,9 @@ extern void *g_ParkWalls;
 extern SceneObject *g_CourseObjects;
 extern Coord2 *g_CourseCoords;
 extern void Walls_Set();
-#elif defined(OVL_FREE)
+#elif defined(OVL_FREE) || defined(OVL_VS)
+#define OWN_FIGURES
+extern void Figure_InitRider();
 extern void Course_FreePartsAndCopies(void);
 #else
 extern void Course_FreeParts(void);
@@ -55,7 +57,6 @@ extern void Course_FreeParts(void);
 #ifdef OVL_FREE
 extern u8 *g_Progress;
 extern RunRecord *g_GhostRun;
-extern void Figure_InitRider();
 #endif
 #ifdef OVL_COMB
 extern s32 g_LinkState;
@@ -104,7 +105,7 @@ s32 Race_Run(u8 *f, s32 n) {
     RL_MUSIC();
     Hud_SetPictures();
     Hud_SetFonts();
-#ifdef OVL_FREE
+#ifdef OWN_FIGURES
     for (i = 0; i < RIDERS; i++) {
         Figure_InitRider(g_Riders[i], i, -(((s16 *)g_Race)[i * 5] == 6));
     }
@@ -126,7 +127,11 @@ s32 Race_Run(u8 *f, s32 n) {
     while (state >= 2 && state < 10) {
         ShRace *race = g_Race;
 
+#ifdef OVL_VS
+        half = 0;
+#else
         half = race->course == 1 || race->course == 6 || race->course == 0xF ? -1 : 0;
+#endif
         RL_START(race, state, 0, half);
         NearModel_SetClip(g_NearestWanted, 400);
         Snowfall_Create(300);
@@ -173,7 +178,7 @@ s32 Race_Run(u8 *f, s32 n) {
     VSync(0);
     SpuSetKey(0, 0x7F80FF);
     RL_FREE();
-#if defined(OVL_FREE)
+#if defined(OWN_FIGURES)
     Course_FreePartsAndCopies();
 #elif !defined(OVL_TM)
     Course_FreeParts();
@@ -203,5 +208,6 @@ INCLUDE_ASM(OVL_ASM_DIR, Race_Run);
 #undef RL_SET
 #undef RL_FLAG
 #undef RL_START
+#undef OWN_FIGURES
 #undef RL_FREE
 #undef RL_MUSIC

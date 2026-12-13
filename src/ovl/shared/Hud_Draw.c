@@ -1,4 +1,4 @@
-/* for: bp comb free hp omt sbc1 sbc2 tm */
+/* for: bp comb free hp omt sbc1 sbc2 tm vs */
 #if defined(OVL_OMT) || defined(OVL_SBC1)
 #define FEW_PANELS /* only the last trick and the score */
 #endif
@@ -6,7 +6,7 @@ extern s32 Hud_DrawFakieSign();
 #ifndef FEW_PANELS
 extern void Hud_DrawTurns();
 #endif
-#if defined(OVL_COMB) || defined(OVL_FREE) || defined(OVL_HP) || defined(OVL_TM) || defined(OVL_SBC2)
+#if defined(OVL_COMB) || defined(OVL_FREE) || defined(OVL_HP) || defined(OVL_TM) || defined(OVL_SBC2) || defined(OVL_VS)
 extern void Hud_DrawCheckpoint();
 #endif
 
@@ -26,7 +26,7 @@ extern void Hud_DrawCheckpoint();
 #endif
 extern void SCORE();
 
-#if defined(OVL_COMB) || defined(OVL_FREE) || defined(OVL_TM)
+#if defined(OVL_COMB) || defined(OVL_FREE) || defined(OVL_TM) || defined(OVL_VS)
 #define LAP_PANEL Hud_DrawBigWords
 extern void LAP_PANEL();
 #elif defined(OVL_SBC2)
@@ -39,7 +39,8 @@ extern void Hud_DrawFalls();
 #if defined(OVL_COMB) || defined(OVL_FREE) || defined(OVL_HP)
 extern void Hud_DrawCourseSign();
 #endif
-#if !defined(OVL_BP) && !defined(OVL_SBC2)
+#if !defined(OVL_BP) && !defined(OVL_SBC2) && !defined(OVL_VS)
+#define TRICK_NAMES
 extern s16 g_ShowTrickNames;
 extern void Hud_DrawTrickName();
 #endif
@@ -51,9 +52,12 @@ extern void Hud_DrawJumpPoints();
 #define ARROW Rider_DrawArrow2
 extern s32 ARROW();
 #endif
-#ifdef OVL_COMB
+#if defined(OVL_COMB) || defined(OVL_VS)
 extern s32 g_ScoreKind; /* game mode */
 extern void Hud_DrawPlace();
+#endif
+#ifdef OVL_VS
+extern void Hud_DrawJumpPoints();
 #endif
 #ifdef OVL_SBC2
 extern s32 g_PlaceNeeded;
@@ -65,7 +69,8 @@ extern void Hud_DrawPlace();
 /* Per-frame panels for rider r, each overlay with those it needs: speed,
    time, place, the last trick, the turn counter, the arrow to the rider
    behind and the score. `paused` != mode: they stand still; mode 3 is a
-   replay. */
+   replay. With two views on the screen there is less, and it is closer to
+   the middle. */
 void Hud_Draw(DrawTable *ot, void *p, s32 paused, s32 mode) {
     Rider *r = p;
     s32 on = -(paused != mode);
@@ -73,16 +78,25 @@ void Hud_Draw(DrawTable *ot, void *p, s32 paused, s32 mode) {
     s32 course = r->camera->view;
     s32 k = *(u16 *)&r->bonus;
     s32 n MAYBE_UNUSED, dir MAYBE_UNUSED;
+#ifdef OVL_VS
+    s32 low = g_SplitKind == 2; /* one above the other */
+#endif
 
     if (last < 0) {
         last = 0;
     }
     if (course == 1 || g_Race->mode == 6) {
+#ifdef OVL_VS
+        r->fakieSign = Hud_DrawFakieSign(ot, r->fakie, r->fakieSign, low ? 0 : -0x40, low ? 0x1C : -0xA);
+#else
         r->fakieSign = Hud_DrawFakieSign(ot, r->fakie, r->fakieSign, 0, 0);
+#endif
     } else {
         r->fakieSign = 0xC8;
     }
-#if !defined(OVL_BP) && !defined(FEW_PANELS)
+#if defined(OVL_VS)
+    Hud_DrawCheckpoint(ot, -g_SplitKind, &r->gap, on, r->gapTime);
+#elif !defined(OVL_BP) && !defined(FEW_PANELS)
     Hud_DrawCheckpoint(ot, 2, &r->gap, on, r->gapTime);
 #endif
 #ifdef LAP_PANEL
@@ -94,7 +108,7 @@ void Hud_Draw(DrawTable *ot, void *p, s32 paused, s32 mode) {
 #if defined(OVL_COMB) || defined(OVL_FREE) || defined(OVL_HP)
     Hud_DrawCourseSign(ot, &r->sign, on);
 #endif
-#if !defined(OVL_BP) && !defined(OVL_SBC2)
+#ifdef TRICK_NAMES
     if (g_ShowTrickNames != 0) {
         Hud_DrawTrickName(ot, (u8 *)r->tricks + last * TRICK_SIZE, &r->trickName, on, 0x78);
     }
@@ -124,11 +138,16 @@ void Hud_Draw(DrawTable *ot, void *p, s32 paused, s32 mode) {
         r->arrowDir = ARROW(ot, &r->arrowGrow, on, r, r->arrow, r->arrowDir, dir, 3);
     }
 #endif
-#if defined(OVL_COMB)
+#if defined(OVL_COMB) || defined(OVL_VS)
     if (g_ScoreKind == 4) {
         k = r->record.falls;
     }
+#ifdef OVL_VS
+    SCORE(ot, r->record.splits, r->checkpoint, (u8 *)r->tricks, r->trickCount, low ? 0 : 0x50, low ? 0 : -0x24,
+          g_ScoreKind, k);
+#else
     SCORE(ot, r->record.splits, r->checkpoint, (u8 *)r->tricks, r->trickCount, 0, 0, g_ScoreKind, k);
+#endif
     if (g_ScoreKind == 1 && r->jumpPoints >= 0) {
         r->jumpPoints = -1;
     }
@@ -141,6 +160,10 @@ void Hud_Draw(DrawTable *ot, void *p, s32 paused, s32 mode) {
 #endif
 #if defined(OVL_COMB) || defined(OVL_FREE)
     Hud_DrawJumpPoints(ot, (u8 *)r->tricks + last * TRICK_SIZE, &r->jumpPoints, r->jumpResult, on, 0);
+#endif
+#ifdef OVL_VS
+    Hud_DrawJumpPoints(ot, (u8 *)r->tricks + last * TRICK_SIZE, &r->jumpPoints, r->jumpResult, on, g_SplitKind);
+    Hud_DrawPlace(ot, r->place, 1, low ? -8 : 0x48, low ? -0x28 : 0x10);
 #endif
 #ifdef OVL_COMB
     Hud_DrawPlace(ot, r->place, 1, 0, 0);
@@ -158,3 +181,4 @@ INCLUDE_ASM(OVL_ASM_DIR, Hud_Draw);
 #undef LAP_PANEL
 #undef ARROW
 #undef FEW_PANELS
+#undef TRICK_NAMES

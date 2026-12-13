@@ -9,6 +9,7 @@
 #include <string.h>
 typedef unsigned char u8;
 typedef unsigned short u16;
+#include "controller.h"
 
 /* A file controller.txt with lines like "cross 1" gives other button numbers for winmm, for
    adapters of old pads; "show 1" prints the number of each button pressed. */
@@ -38,11 +39,12 @@ static u16 stick(int x, int y) /* -100 to 100, y down */
     return (x < -50 ? 1 << 7 : 0) | (x > 50 ? 1 << 5 : 0) | (y < -50 ? 1 << 4 : 0) | (y > 50 ? 1 << 6 : 0);
 }
 
-static u16 read_xinput(int *found)
+/* Xbox pad number i */
+static u16 read_xinput(DWORD i, int *found)
 {
     typedef struct { DWORD packet; WORD buttons; BYTE lt, rt; SHORT lx, ly, rx, ry; } State;
     static DWORD (WINAPI *get)(DWORD, State *);
-    static int init, wait;
+    static int init, wait[4];
     /* PS1 bit of each XInput button: up down left right start back L3 R3 LB RB - - A B X Y */
     static const signed char bit[16] = {4, 6, 7, 5, 3, 0, 1, 2, 10, 11, -1, -1, 14, 13, 15, 12};
     State st;
@@ -56,28 +58,29 @@ static u16 read_xinput(int *found)
         init = 1;
     }
     *found = 0;
-    if (!get || (wait > 0 && wait--))
+    if (!get || (wait[i] > 0 && wait[i]--))
         return 0;
-    for (DWORD i = 0; i < 4; i++) {
-        if (get(i, &st) != 0)
-            continue;
-        *found = 1;
-        for (int k = 0; k < 16; k++)
-            if (bit[k] >= 0 && (st.buttons >> k & 1))
-                b |= 1u << bit[k];
-        if (st.lt > 60)
-            b |= 1 << 8;
-        if (st.rt > 60)
-            b |= 1 << 9;
-        return b | stick(st.lx / 328, -st.ly / 328);
+    if (get(i, &st) != 0) {
+        wait[i] = 120 + 15 * (int)i; /* asking for a missing pad is slow: again in two seconds */
+        return 0;
     }
-    wait = 120; /* asking for a missing pad is slow: again in two seconds */
-    return 0;
+    *found = 1;
+    for (int k = 0; k < 16; k++)
+        if (bit[k] >= 0 && (st.buttons >> k & 1))
+            b |= 1u << bit[k];
+    if (st.lt > 60)
+        b |= 1 << 8;
+    if (st.rt > 60)
+        b |= 1 << 9;
+    return b | stick(st.lx / 328, -st.ly / 328);
 }
 
 /* ---- PlayStation 4 and 5 pads ---------------------------------------------- */
 #define SONY 0x054C
-static volatile LONG sony_buttons, sony_on; /* on: 1 none, 4 PS4, 5 PS5 */
+#define SONYS 2 /* pads at once, a thread for each */
+static volatile LONG sony_buttons[SONYS], sony_on[SONYS]; /* on: 1 none, 4 PS4, 5 PS5 */
+static char sony_path[SONYS][1024]; /* which device each thread has */
+static CRITICAL_SECTION sony_lock;
 
 /* One input report. len: the device's report length (64 by cable). -1 = not an input report */
 int sony_parse(const u8 *r, int len, int ps5)
@@ -105,8 +108,8 @@ int sony_parse(const u8 *r, int len, int ps5)
     return b | stick((s[0] - 128) * 100 / 128, (s[1] - 128) * 100 / 128);
 }
 
-/* Opens the first PlayStation pad */
-static HANDLE sony_open(int *len, int *ps5)
+/* Opens the first PlayStation pad that the other thread does not have */
+static HANDLE sony_open(int slot, int *len, int *ps5)
 {
     GUID guid;
     HDEVINFO list;
@@ -125,6 +128,8 @@ static HANDLE sony_open(int *len, int *ps5)
         u.d.cbSize = sizeof u.d;
         if (!SetupDiGetDeviceInterfaceDetailA(list, &di, &u.d, sizeof u, NULL, NULL))
             continue;
+        if (!strcmp(u.d.DevicePath, sony_path[!slot]))
+            continue;
         f = CreateFileA(u.d.DevicePath, 0, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, OPEN_EXISTING, 0, NULL);
         if (f == INVALID_HANDLE_VALUE)
             continue;
@@ -142,6 +147,8 @@ static HANDLE sony_open(int *len, int *ps5)
         *len = caps.InputReportByteLength;
         found = CreateFileA(u.d.DevicePath, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL,
                             OPEN_EXISTING, 0, NULL);
+        if (found != INVALID_HANDLE_VALUE)
+            snprintf(sony_path[slot], sizeof sony_path[slot], "%s", u.d.DevicePath);
     }
     SetupDiDestroyDeviceInfoList(list);
     return found;
@@ -149,72 +156,99 @@ static HANDLE sony_open(int *len, int *ps5)
 
 static DWORD WINAPI sony_thread(LPVOID arg)
 {
-    static u8 buf[2048];
-    (void)arg;
+    int slot = (int)(INT_PTR)arg;
+    u8 buf[2048];
     for (;;) {
         int len = 0, ps5 = 0;
         DWORD got;
-        HANDLE f = sony_open(&len, &ps5);
+        HANDLE f;
+        EnterCriticalSection(&sony_lock);
+        f = sony_open(slot, &len, &ps5);
+        LeaveCriticalSection(&sony_lock);
         if (f != INVALID_HANDLE_VALUE) {
             while (len <= (int)sizeof buf && ReadFile(f, buf, (DWORD)len, &got, NULL)) {
                 int b = got >= 10 ? sony_parse(buf, len, ps5) : -1;
                 if (b >= 0) {
-                    InterlockedExchange(&sony_buttons, b);
-                    InterlockedExchange(&sony_on, ps5 ? 5 : 4);
+                    InterlockedExchange(&sony_buttons[slot], b);
+                    InterlockedExchange(&sony_on[slot], ps5 ? 5 : 4);
                 }
             }
             CloseHandle(f);
+            EnterCriticalSection(&sony_lock);
+            sony_path[slot][0] = 0;
+            LeaveCriticalSection(&sony_lock);
         }
-        InterlockedExchange(&sony_on, 1);
-        InterlockedExchange(&sony_buttons, 0);
+        InterlockedExchange(&sony_on[slot], 1);
+        InterlockedExchange(&sony_buttons[slot], 0);
         Sleep(1000); /* look again */
     }
     return 0;
 }
 
 /* ---- other pads (winmm) ------------------------------------------------------ */
-static u16 read_winmm(int *found, int show)
+#define OTHERS 2 /* pads at once */
+typedef struct {
+    int id, has_pov, centred; /* id: winmm's number + 1, 0 = none */
+    DWORD shown;
+} Other;
+
+/* Looks for a pad that is not in use */
+static void find_winmm(Other *pad, int used)
 {
-    static int id = -1, wait, has_pov, centred;
-    static DWORD shown;
     JOYINFOEX j;
     JOYCAPSA c;
+    for (UINT i = 0; i < 16; i++) {
+        memset(&j, 0, sizeof j);
+        memset(&c, 0, sizeof c);
+        j.dwSize = sizeof j;
+        j.dwFlags = JOY_RETURNBUTTONS;
+        /* some keyboards and mice also show up here, without buttons */
+        if ((int)i + 1 != used && joyGetPosEx(i, &j) == JOYERR_NOERROR &&
+            joyGetDevCapsA(i, &c, sizeof c) == JOYERR_NOERROR && c.wNumButtons >= 8 && c.wNumAxes >= 2 &&
+            c.wMid != SONY) {
+            pad->id = (int)i + 1;
+            pad->has_pov = (c.wCaps & JOYCAPS_HASPOV) != 0;
+            pad->centred = 0;
+            pad->shown = 0;
+            return;
+        }
+    }
+}
+
+static u16 read_winmm(int slot, int *found, int show)
+{
+    static Other pads[OTHERS];
+    static int wait[OTHERS];
+    Other *pad = &pads[slot];
+    JOYINFOEX j;
     u16 b = 0;
     int x, y;
     *found = 0;
+    if (!pad->id) {
+        if (wait[slot] > 0 && wait[slot]--)
+            return 0;
+        wait[slot] = 120 + 60 * slot;
+        find_winmm(pad, pads[!slot].id);
+        if (!pad->id)
+            return 0;
+    }
     memset(&j, 0, sizeof j);
     j.dwSize = sizeof j;
     j.dwFlags = JOY_RETURNBUTTONS | JOY_RETURNPOV | JOY_RETURNX | JOY_RETURNY;
-    if (id < 0) {
-        if (wait > 0 && wait--)
-            return 0;
-        wait = 120;
-        for (UINT i = 0; i < 16 && id < 0; i++) {
-            memset(&c, 0, sizeof c);
-            /* some keyboards and mice also show up here, without buttons */
-            if (joyGetPosEx(i, &j) == JOYERR_NOERROR && joyGetDevCapsA(i, &c, sizeof c) == JOYERR_NOERROR &&
-                c.wNumButtons >= 8 && c.wNumAxes >= 2 && c.wMid != SONY) {
-                id = (int)i;
-                has_pov = (c.wCaps & JOYCAPS_HASPOV) != 0;
-                centred = 0;
-            }
-        }
-        if (id < 0)
-            return 0;
-    } else if (joyGetPosEx((UINT)id, &j) != JOYERR_NOERROR) {
-        id = -1; /* unplugged */
+    if (joyGetPosEx((UINT)pad->id - 1, &j) != JOYERR_NOERROR) {
+        pad->id = 0; /* unplugged */
         return 0;
     }
     *found = 1;
-    if (show && j.dwButtons & ~shown)
+    if (show && j.dwButtons & ~pad->shown)
         for (int k = 0; k < 32; k++)
-            if ((j.dwButtons & ~shown) >> k & 1)
+            if ((j.dwButtons & ~pad->shown) >> k & 1)
                 fprintf(stderr, "controller button %d\n", k);
-    shown = j.dwButtons;
+    pad->shown = j.dwButtons;
     for (int k = 0; k < 16; k++)
         if (pad_map[k] >= 0 && pad_map[k] < 32 && (j.dwButtons >> pad_map[k] & 1))
             b |= 1u << k;
-    if (has_pov && j.dwPOV < 36000) {
+    if (pad->has_pov && j.dwPOV < 36000) {
         int a = (int)(j.dwPOV / 100);
         if (a > 290 || a < 70) b |= 1 << 4;
         if (a > 20 && a < 160) b |= 1 << 5;
@@ -224,32 +258,38 @@ static u16 read_winmm(int *found, int show)
     x = ((int)j.dwXpos - 32768) / 328;
     y = ((int)j.dwYpos - 32768) / 328;
     if (x > -30 && x < 30 && y > -30 && y < 30)
-        centred = 1;
-    return centred ? b | stick(x, y) : b; /* a stick counts once it has been in the middle */
+        pad->centred = 1;
+    return pad->centred ? b | stick(x, y) : b; /* a stick counts once it has been in the middle */
 }
 
-/* The buttons of the controller in use; *name says which, NULL = none */
-u16 read_controller(const char **name)
+/* The buttons of every controller. Each has a place of its own as long as it is connected:
+   two PlayStation pads, four Xbox pads, two others. names[i] = NULL: there is none. */
+void read_controllers(u16 buttons[PAD_SLOTS], const char *names[PAD_SLOTS])
 {
     static int init, show;
-    int found;
-    u16 b;
+    int found, xbox = 0, n = 0;
     if (!init) {
         controller_file(&show);
-        CreateThread(NULL, 0, sony_thread, NULL, 0, NULL);
+        InitializeCriticalSection(&sony_lock);
+        for (int i = 0; i < SONYS; i++)
+            CreateThread(NULL, 0, sony_thread, (LPVOID)(INT_PTR)i, 0, NULL);
         init = 1;
     }
-    if (sony_on >= 4) {
-        *name = sony_on == 5 ? "PS5 controller" : "PS4 controller";
-        return (u16)sony_buttons;
+    for (int i = 0; i < SONYS; i++, n++) {
+        names[n] = sony_on[i] == 5 ? "PS5 controller" : sony_on[i] == 4 ? "PS4 controller" : NULL;
+        buttons[n] = names[n] ? (u16)sony_buttons[i] : 0;
     }
-    *name = "Xbox controller";
-    b = read_xinput(&found);
-    if (!found) {
-        *name = "controller";
-        b = read_winmm(&found, show);
+    for (int i = 0; i < 4; i++, n++) {
+        buttons[n] = read_xinput((DWORD)i, &found);
+        names[n] = found ? "Xbox controller" : NULL;
+        xbox |= found;
     }
-    if (!found)
-        *name = NULL;
-    return b;
+    for (int i = 0; i < OTHERS; i++, n++) {
+        /* winmm has the Xbox pads too */
+        buttons[n] = 0;
+        found = 0;
+        if (!xbox)
+            buttons[n] = read_winmm(i, &found, show);
+        names[n] = found ? "controller" : NULL;
+    }
 }

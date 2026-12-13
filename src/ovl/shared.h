@@ -324,8 +324,18 @@ typedef struct {
     (q)->v0 = (q)->v1 = (V0), (q)->v2 = (q)->v3 = (V1), \
     (q)->x0 = (q)->x2 = (X0), (q)->x1 = (q)->x3 = (X1), \
     (q)->y0 = (q)->y1 = (Y0), (q)->y2 = (q)->y3 = (Y1)
-/* Per player (1 here) and per display buffer */
-extern DrawTable g_DrawTables[1][2];
+/* Per view and per display buffer. Two players on one screen have a view each (g_ViewTables), and
+   g_DrawTable is a small table for what is drawn over the whole screen. */
+#ifdef OVL_VS
+#define VIEWS 2
+extern DrawTable g_ScreenTables[2];
+extern DrawTable *g_ViewTables[VIEWS];
+extern s32 g_SplitKind; /* 1 = the views are side by side, 2 = one above the other */
+#else
+#define VIEWS 1
+#define g_ViewTables g_DrawTable
+#endif
+extern DrawTable g_DrawTables[VIEWS][2];
 extern DrawTable *g_DrawTable[1];
 
 /* A 16-byte TILE primitive */
@@ -380,16 +390,10 @@ extern s32 g_RaceFlags;
    laid out differently in BP, so files cast it to their own type. */
 extern Rider *g_Riders[RIDERS];
 
-/* Colours of each course: what the screen is cleared with, then the sky's. The two-player race
-   has a table that starts at the sky's colour. */
+/* Colours of each course: what the screen is cleared with, then the sky's */
 typedef struct {
-#ifndef OVL_VS
     u8 back[4];
-#endif
     u8 r, g, b, pad;
-#ifdef OVL_VS
-    u8 pad4[4];
-#endif
 } SkyColours;
 #ifdef OVL_TM
 

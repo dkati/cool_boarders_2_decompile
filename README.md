@@ -3,7 +3,7 @@
 **Cool Boarders 2** (PlayStation, 1997, UEP Systems; US release **SCUS-94358**) as a Windows program, made from
 C source code that was written from the original game by decompiling it.
 
-- The single-player game is ordinary C code in `src/`, with no emulator under it.
+- The game is ordinary C code in `src/`, with no emulator under it.
 - What the PS1 did (graphics, sound, disc, controllers, memory card) is done by PC code in `port/`.
 - A second build makes the PS1 files again, byte for byte the same as the original. It uses the C that matches exactly,
   and the original's assembly for the rest (much of the C is written to work, not to match).
@@ -17,20 +17,22 @@ This repository contains **no game data**. You need your own copy of the game.
 - ✅ Effects, voices, music and movies with sound
 - ✅ Keyboard, PS4/PS5, Xbox and other Windows controllers, also plugged in while
   playing; the left stick works as the d-pad
+- 🟡 Two players on one PC with a split screen, also in widescreen: with two controllers, or one on the keyboard
+  ([how](#two-players)). Written, not played yet
 - ✅ Saves in `saves/card1.mcd`, a memory card file that emulators can read
 - ✅ Window of any size, or full screen (F11)
 - ✅ Sharper picture: drawn by the graphics card at the window's resolution; the PS1 look is one key away (F5)
 - ✅ Widescreen in races (F8); menus and movies stay 4:3
 - ✅ Smooth textures (F6), and scanlines or an old television as screen effects (F7)
-- ✅ All single-player game code is C, in a 32-bit and a 64-bit program
+- ✅ All game code is C, single player and two players, in a 32-bit and a 64-bit program
 - ✅ The PS1's graphics, 3D maths, disc, video, controller and sound libraries are replaced with PC code
 - ✅ Custom settings, such as no loading times ([read below](#custom-settings-cb2ini))
 
 ---
 
-The core (🟡 = written for single player, not finished or not played yet):
+The core (🟡 = not finished or not played yet):
 
-- ✅ **1.** Real names, so that the code is readable: functions, variables, structures and files of the single-player
+- ✅ **1.** Real names, so that the code is readable: functions, variables, structures and files of the
   game. Structure members that are set but never read are called `unused..`
 - 🟡 **2.** Independent of the PS1's memory layout, as a 64-bit program. Done: variables and the game's data are normal
   C variables and structures, and the 64-bit program builds. Left: playing it through, then dropping the 32-bit one. Loaded files and the game's
@@ -40,7 +42,7 @@ The core (🟡 = written for single player, not finished or not played yet):
 - 🟡 **4.** Better graphics with Direct3D 11: high resolution, widescreen, smooth textures, shaders, and the PS1 look
   as an option. Done: all of it. Left: playing it
 
-The two-player mode and the PS1's board editor are in none of these yet: see 13 and 9.
+The PS1's board editor is in none of these: see 9.
 
 New things:
 
@@ -52,8 +54,8 @@ New things:
 - ❌ **10.** More boards and board types
 - ❌ **11.** New tricks
 - ❌ **12.** More NPCs and players
-- ❌ **13.** Two-player mode: first on one PC (split screen, two controllers), later online, in place of the PS1's
-  link cable
+- 🟡 **13.** Two-player mode. Done: on one PC, with a split screen. Left: playing it, then online play in place of the
+  PS1's link cable
 - ❌ **14.** Course builder (maybe)
 
 ### Keyboard
@@ -62,6 +64,12 @@ Arrows = d-pad, Z = cross, X = circle, A = square, S = triangle, Enter = Start,
 Space = Select, Q/W = L1/R1, 1/2 = L2/R2, Esc = quit.
 F5 = modern or PS1 graphics, F6 = smooth textures, F7 = screen effect, F8 = widescreen, F11 = full screen. If a controller's buttons are mixed up,
 change their numbers in `controller.txt`.
+
+### Two players
+
+Connect a controller and choose the two-player mode in the menu. With two controllers each player has one, and
+player 1 can use the keyboard too. With one controller, player 1 plays on the keyboard and player 2 with the
+controller. The window's title says who has what. Select puts the two views side by side or one above the other.
 
 ### Custom settings (`cb2.ini`)
 
@@ -87,8 +95,8 @@ with a text editor and restart the game.
 
 | Part | State |
 |---|---|
-| Single-player game (main program and 12 of the 14 other parts) | in C, runs on the PC; the newest changes are not play-tested ([list](docs/TO_TEST.md)) |
-| Two-player mode | 24 functions are still converted PS1 code; the 64-bit program cannot run it |
+| The game (main program and 13 of the 14 other parts) | in C, runs on the PC; the newest changes are not play-tested ([list](docs/TO_TEST.md)) |
+| Two-player mode | in C, in both programs; not played yet. The link cable mode has no cable: online play comes later |
 | The PS1's board editor | not decompiled; a new editor will replace it |
 | PS1 build for comparison | all 15 files are the same as the original |
 

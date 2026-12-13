@@ -8,8 +8,6 @@ extern void SnowSpray_Add();
    frames without speed), from t = 0x1E stand in the stance pose. Keeps the
    pads for the replay and the last positions. Returns the new t. */
 s32 Rider_RideOut(Rider *r, s32 t) {
-    s32 *pos = r->now.pos;
-    s32 *old = r->last.pos;
     s32 stood = r->last.air;
     s32 keys = g_Buttons[2] | g_Buttons[6];
     s32 pose = r->switched + 0x24;
@@ -32,7 +30,8 @@ s32 Rider_RideOut(Rider *r, s32 t) {
     }
 #ifndef OVL_VS
     n = r->now.air;
-    SnowSpray_Add(r->spray, pos[0] - old[0], pos[1] - old[1], pos[2] - old[2], n <= 0 || n >= 3);
+    SnowSpray_Add(r->spray, r->now.pos[0] - r->last.pos[0], r->now.pos[1] - r->last.pos[1],
+                  r->now.pos[2] - r->last.pos[2], n <= 0 || n >= 3);
 #endif
     n = r->time;
     ++r->frames;

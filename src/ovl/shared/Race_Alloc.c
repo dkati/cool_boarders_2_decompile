@@ -11,9 +11,7 @@
 #else
 #define RA_SPRAY_COL g_DarkSprayColour
 #endif
-#if defined(OVL_VS)
-#define RA_SKY_COL g_SkyColours
-#elif defined(OVL_FREE) || defined(OVL_HP) || defined(OVL_OMT)
+#if defined(OVL_FREE) || defined(OVL_HP) || defined(OVL_OMT)
 #define RA_SKY_COL g_BackColours2
 #else
 #define RA_SKY_COL g_BackColours
@@ -36,10 +34,7 @@
 #define RA_LIST 8
 #endif
 #ifdef OVL_VS
-#define RA_VIEWS 2
-extern void *g_ViewMemory1, *g_ViewMemory2;
-#else
-#define RA_VIEWS 1
+extern void *g_ScreenTableMemory, *g_ScreenTableMemoryB;
 #endif
 #if defined(OVL_COMB) || defined(OVL_VS)
 extern s32 g_MatchRule, g_MatchWinner;
@@ -56,7 +51,7 @@ extern RiderStart g_Racers[8];
 extern RiderStart g_RiderStarts[];
 #define RA_STARTS g_RiderStarts
 #endif
-extern void *RA_BUFS[RA_VIEWS][2];   /* per rider: two 0x20C0-byte buffers */
+extern void *RA_BUFS[VIEWS][2];   /* per view: two 0x20C0-byte buffers */
 extern SkyColours RA_SKY_COL[]; /* per course: what the screen is cleared with, colour of the sky */
 extern SkyTurn RA_SKY_TURN[]; /* per course: which way the sky is turned */
 extern Rider *g_Riders[RIDERS];     /* the riders */
@@ -99,7 +94,7 @@ s32 Race_Alloc(void) {
                         -((i == 0 ? mode : *(s16 *)((u8 *)g_Race + 0xA)) == 6));
 #endif
     }
-    for (i = 0; i < RA_VIEWS; i++) {
+    for (i = 0; i < VIEWS; i++) {
         RA_BUFS[i][0] = Heap_Alloc(0x20C0);
         if (RA_BUFS[i][0] == NULL) {
             return 0;
@@ -110,12 +105,12 @@ s32 Race_Alloc(void) {
         }
     }
 #ifdef OVL_VS
-    g_ViewMemory1 = Heap_Alloc(0x40);
-    if (g_ViewMemory1 == NULL) {
+    g_ScreenTableMemory = Heap_Alloc(0x40);
+    if (g_ScreenTableMemory == NULL) {
         return 0;
     }
-    g_ViewMemory2 = Heap_Alloc(0x40);
-    if (g_ViewMemory2 == NULL) {
+    g_ScreenTableMemoryB = Heap_Alloc(0x40);
+    if (g_ScreenTableMemoryB == NULL) {
         return 0;
     }
 #endif
@@ -143,4 +138,3 @@ INCLUDE_ASM(OVL_ASM_DIR, Race_Alloc);
 #undef RA_SKY_TURN
 #undef RA_COURSE
 #undef RA_LIST
-#undef RA_VIEWS

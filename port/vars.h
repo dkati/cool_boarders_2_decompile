@@ -41,7 +41,8 @@ extern u8 g_NextPrim[]; /* libgs: GsOUT_PACKET_P, where the next packet goes */
  * game's variables, where the GPU's links reach it too */
 #ifdef _WIN64
 extern u8 game_stack[];
-enum { GAME_STACK = 0x80000 }; /* as in gen_vars.py */
+extern u8 game_packets[]; /* what a race draws: two buffers (port_packets in vars.c) */
+enum { GAME_STACK = 0x80000, GAME_PACKETS = 0x80000 }; /* as in gen_vars.py */
 #endif
 
 void vars_start(const u8 *exe, u32 addr, u32 size); /* starting values from the disc's program */

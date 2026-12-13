@@ -47,6 +47,8 @@ Enter = Start (also skips the intro movie), Space = Select, Q/W = L1/R1, 1/2 = L
 Game controllers work too (d-pad or left stick; PS4/PS5 pads as labelled, Xbox pads with A = cross).
 Keyboard and controller work at the same time; the window title names the one pressed last.
 Controllers can be plugged in while the game runs.
+With two players each has his own (`share_controllers` in `port/platform.c`); with one controller player 1 has the
+keyboard. Programs that show one controller as two (a PS4 pad also as an Xbox pad) confuse this: close them.
 If the buttons of another kind of pad are mixed up, make a file `controller.txt` where you start the game:
 `show 1` prints the number of each button pressed, and lines like `cross 2` set them.
 A crash writes `crash_log.txt` there.
@@ -75,8 +77,8 @@ Static recompilation, with hand-written C replacing it over time:
    - the library functions listed in `port/native.txt` (`LoadImage`, `DrawOTag`, `CdRead`, `VSync`,
      `strlen`, ...): ordinary C functions that use the pieces above
 3. **Swap-in**: every function in `src/`, including those inside `#ifdef NON_MATCHING`, replaces its
-   recompiled version. All single-player code is C now; the recompiler still covers the 24
-   functions of two-player mode that are not decompiled yet; no other PS1 code is in the program.
+   recompiled version. All of the game is C now except the PS1's board editor, so no
+   converted PS1 code is in the program; the recompiler still makes the tables of the functions.
 
 ## Setup
 

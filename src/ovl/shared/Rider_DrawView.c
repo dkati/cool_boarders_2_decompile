@@ -1,4 +1,4 @@
-/* for: bp comb free hp omt sbc1 sbc2 tm */
+/* for: bp comb free hp omt sbc1 sbc2 tm vs */
 #if RIDERS > 1
 #define VIEW_NEXT Camera_NextView
 #else
@@ -34,6 +34,9 @@ extern s32 Rider_IsOnScreen();
 extern void Hud_BlinkRiderMark();
 #endif
 extern void Flyer_Update(DrawTable *w, Rider *rider);
+#ifdef OVL_VS
+extern void Figure_PlaceAt(Figure *a, RiderStart *b, void *coord);
+#endif
 
 #if defined(OVL_BP) || defined(OVL_HP)
 #define VIEW_SKY 3
@@ -42,7 +45,7 @@ extern void Flyer_Update(DrawTable *w, Rider *rider);
 #endif
 
 #ifdef NON_MATCHING
-/* One frame of a rider's view (single-player variant): handle the
+/* One frame of a rider's view: handle the
    camera-mode button (the change waits until the camera rig allows it),
    run the camera, draw the sky and course, the snow, then the rider with
    its spray, and the HUD. Returns the course-section result (-1: draw the
@@ -99,8 +102,13 @@ s32 Rider_DrawView(DrawTable *ot, s32 who, s32 paused, s32 mode, s32 draw) {
         if (sw == -1 && r->start->delay < 0) {
             VIEW_NEXT(r);
             view = cam->view;
+#ifndef OVL_VS
             Camera_SetView(r, view);
+#endif
         }
+#ifdef OVL_VS
+        Camera_SetView(r, view); /* how far away it is depends on the way the screen is split */
+#endif
     }
     Camera_Move(r, frozen);
 #ifdef OVL_TM
@@ -153,7 +161,13 @@ s32 Rider_DrawView(DrawTable *ot, s32 who, s32 paused, s32 mode, s32 draw) {
             o->coord.coord.t[1] = o->now.pos[1] - b->pos[1];
             o->coord.coord.t[2] = o->now.pos[2] - b->pos[2];
         }
-#ifndef OVL_HP
+#ifdef OVL_VS
+        if (i != who) {
+            /* the other player is drawn with a simpler model: the one of the records 2 and 3 */
+            o->start = &g_RiderStarts[2 + i];
+            Figure_PlaceAt(&o->figure, o->start, &o->boardCoord);
+        }
+#elif !defined(OVL_HP)
 #ifdef OVL_FREE
         if (i == 0)
 #endif
@@ -168,6 +182,12 @@ s32 Rider_DrawView(DrawTable *ot, s32 who, s32 paused, s32 mode, s32 draw) {
                             ((cam->yaw
                               - ratan2(o->last.pos[0] - r->last.pos[0],
                                        o->last.pos[2] - r->last.pos[2])) << 20) >> 20);
+        }
+#endif
+#ifdef OVL_VS
+        if (i != who) {
+            o->start = &g_RiderStarts[i];
+            Figure_PlaceAt(&o->figure, o->start, &o->boardCoord);
         }
 #endif
         o->coord.coord.t[0] = 0;

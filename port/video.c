@@ -54,6 +54,7 @@ static int shown_w = 320; /* width of the pictures: what is to the right of them
    on for ROOM pixels on both. A picture stays wide until something else is drawn into it. */
 enum { ROOM = -LEFT };
 static int wide_now;
+static int view_shift; /* of the view that is being drawn, see port_view_shift */
 static u8 wide_pic[2]; /* upper and lower half of VRAM */
 
 enum { TILE_W = 64, TILE_H = 32, TILE_ROWS = 512 / TILE_H };
@@ -375,6 +376,7 @@ void video_wide(int y) /* the frame that is drawn from now on, into the picture 
 void video_frame_done(void)
 {
     wide_now = 0;
+    view_shift = 0;
 }
 
 static void not_wide(int y0, int y1)
@@ -394,6 +396,15 @@ int port_side_room(void)
     return room < 0 ? 0 : room > ROOM ? ROOM : room;
 }
 
+/* Two players side by side: in the wide picture the left half goes on to the left and the right half
+   to the right, so the middle of each is further out. x, w: the view on the 320 wide screen */
+s32 port_view_shift(s32 x, s32 w)
+{
+    int half = wide_now && shown_w == 320 && w * 2 == shown_w;
+    view_shift = !half ? 0 : x ? port_side_room() / 2 : -(port_side_room() / 2);
+    return view_shift;
+}
+
 static void corners(const VideoVtx *v, int n, const VideoPrim *p)
 {
     RECT area = {p->x0, p->y0, p->x1 + 1, p->y1 + 1};
@@ -403,16 +414,20 @@ static void corners(const VideoVtx *v, int n, const VideoPrim *p)
     if (area.left >= area.right || area.top >= area.bottom)
         return;
     not_wide(p->y0, p->y1);
-    if (wide_now && area.left == 0 && area.right == shown_w) {
+    int whole = area.left == 0 && area.right == shown_w;
+    if (wide_now && (whole || (area.right - area.left) * 2 == shown_w)) {
         int sides = 0;
-        area.left -= ROOM;
-        area.right += ROOM;
+        float left = (float)(area.left + view_shift), right = (float)(area.right + view_shift);
+        if (area.left == 0)
+            area.left -= ROOM;
+        if (area.right == shown_w)
+            area.right += ROOM;
         for (int i = 0; i < n; i++)
-            sides += v[i].x == 0 || v[i].x == (float)shown_w;
-        if (sides == n && !p->textured) { /* over the whole screen: darkness, background */
+            sides += v[i].x == left || v[i].x == right;
+        if (sides == n && !p->textured) { /* over the whole view: darkness, background */
             for (int i = 0; i < n; i++) {
                 wider[i] = v[i];
-                wider[i].x += v[i].x == 0 ? -ROOM : ROOM;
+                wider[i].x = (float)(v[i].x == left ? area.left : area.right);
             }
             v = wider;
         }

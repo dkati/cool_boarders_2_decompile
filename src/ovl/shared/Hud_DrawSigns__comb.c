@@ -1,3 +1,4 @@
+/* for: comb vs */
 extern void Hud_DrawStartSign();
 extern void Hud_DrawReplaySign();
 extern void Hud_DrawCheckpoint();
@@ -24,9 +25,17 @@ void Hud_DrawSigns(DrawTable *w, Rider *r, s32 paused, s32 mode) {
     Hud_DrawEndMenu(w, &r->endSign, hold);
     if (mode != 3) {
         if (r->timeLeft >= 0) {
+#ifdef OVL_VS
+            Hud_DrawTimeLeft(w, t1 < t0 ? t1 : t0, g_SplitKind == 2 ? 0x78 : 0, g_SplitKind == 2 ? 0x5C : 0);
+#else
             Hud_DrawTimeLeft(w, t1 < t0 ? t1 : t0, 0, 0);
+#endif
         }
+#ifdef OVL_VS
+        Hud_DrawRaceBar(w, a, b, r->start->end, g_SplitKind);
+#else
         Hud_DrawRaceBar(w, a, b, r->start->end);
+#endif
         return;
     }
     if (g_RaceStage >= 6 && g_RaceStage < 8) {

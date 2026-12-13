@@ -1,10 +1,13 @@
-/* for: bp comb free hp omt sbc1 tm */
-#if defined(OVL_COMB) || defined(OVL_FREE)
+/* for: bp comb free hp omt sbc1 tm vs */
+#if defined(OVL_COMB) || defined(OVL_VS)
+#define RS_MATCH /* two players */
+#endif
+#if OVL_RIDER == 0
 #define RS_CAMS g_Cameras
 #define RS_RECS 4
 #define RS_FFB0 0
 #define RS_SIZE g_RiderSizes
-extern void *g_DrawTableMemory[1][2];
+extern void *g_DrawTableMemory[VIEWS][2];
 extern void *g_Cameras[RIDERS];
 #define RS_BUFS g_DrawTableMemory
 extern s16 g_GoofyRiders[];
@@ -25,7 +28,10 @@ extern void *g_Cameras2[1];
 extern void Rider_Init2(Rider *r, Camera *cam, s32 back, s16 a3, s32 side, s32 b5);
 extern void Rider_Restart2(Rider *r, RiderStart *rec, s32 reset, s32 from);
 #endif
-#ifdef OVL_COMB
+#ifdef OVL_VS
+extern void *g_ScreenTableMemory, *g_ScreenTableMemoryB;
+#endif
+#ifdef RS_MATCH
 extern void Rider_FillStart();
 extern s32 g_LinkState;
 extern s32 g_ScoreKind, g_CatchUpSpeed, g_LastCheckpoint;
@@ -40,7 +46,7 @@ extern s16 g_OtherBoards[];
 extern s32 RS_SIZE[];    /* model scale per rider */
 #define RS_LAP4 g_LastLapTime
 #endif
-#if defined(OVL_COMB)
+#if defined(RS_MATCH)
 extern s32 g_CatchUpRider;  /* two players: the one behind (-1, -2) is made faster, 0 none */
 #elif defined(OVL_BP)
 extern s32 g_TrickPanelOn;
@@ -100,9 +106,18 @@ void Race_SetUp(s32 mode, s32 back, s16 trickNames, s32 snow, s32 play) {
     g_RaceClock = RS_FFB0;
     Race_SetFrameRate(2);
     g_ScratchUsed = 0;
-    DrawTable_Init(&g_DrawTables[0][0], RS_BUFS[0][0], 0xB);
-    DrawTable_Init(&g_DrawTables[0][1], RS_BUFS[0][1], 0xB);
+    for (i = 0; i < VIEWS; i++) {
+        DrawTable_Init(&g_DrawTables[i][0], RS_BUFS[i][0], 0xB);
+        DrawTable_Init(&g_DrawTables[i][1], RS_BUFS[i][1], 0xB);
+    }
+#ifdef OVL_VS
+    g_SplitKind = 1;
+    Screen_SetLayout(1);
+    DrawTable_Init(&g_ScreenTables[0], g_ScreenTableMemory, 4);
+    DrawTable_Init(&g_ScreenTables[1], g_ScreenTableMemoryB, 4);
+#else
     Screen_SetLayout(0);
+#endif
 #ifdef OVL_SBC1
     for (i = 0; i < 8; i++) {
         g_Contest->e[i].board = i == me ? g_Race->board : g_OtherBoards[i];
@@ -112,22 +127,33 @@ void Race_SetUp(s32 mode, s32 back, s16 trickNames, s32 snow, s32 play) {
         s16 *pl = (s16 *)g_Race + (i != 0 && i != 2 ? 5 : 0);
         RiderStart *rec = &g_RiderStarts[i];
 
-#ifdef OVL_COMB
+#if defined(OVL_COMB)
         Rider_FillStart(rec, i, i >= 2 ? ~pl[0] : pl[0], pl[1], -1, rec->parts, rec->coords, rec->params);
+#elif defined(OVL_VS)
+        {
+            /* records 2 and 3 are the same riders as seen by the other one; they share the coordinates */
+            RiderStart *of = &g_RiderStarts[i % 2];
+
+            Rider_FillStart(rec, i, i >= 2 ? ~pl[0] : pl[0], pl[1], -1, rec->parts, of->coords, of->params);
+        }
 #elif defined(OVL_TM)
         Rider_FillStart2(rec, i, i != 0 ? ~pl[0] : pl[0], pl[1], 0xB4, rec->parts, rec->coords, rec->params);
 #else
         Rider_FillStart2(rec, i, i != 0 ? ~pl[0] : pl[0], pl[1], -1, rec->parts, rec->coords, rec->params);
 #endif
-        if (i == 0) {
+        if (i < VIEWS) {
             rec->sound = 0x80;
         }
     }
     g_Camera = RS_CAMS[0];
     for (i = 0; i < RIDERS; i++) {
         RiderStart *rec = &g_RiderStarts[i];
-#if defined(OVL_COMB)
+#if defined(RS_MATCH)
+#ifdef OVL_VS
+        s32 side = 0;
+#else
         s32 side = g_LinkState == 2;
+#endif
         s32 b = back;
 
         if (i != 0) {
@@ -191,7 +217,7 @@ void Race_SetUp(s32 mode, s32 back, s16 trickNames, s32 snow, s32 play) {
     g_PauseLines[3] = g_SelectText;
 #else
     g_PauseLines[2] = g_ContinueText;
-#ifdef OVL_COMB
+#ifdef RS_MATCH
     g_PauseLines[3] = g_RetireText;
 #else
     g_PauseLines[5] = g_RetireText;
@@ -207,6 +233,8 @@ void Race_SetUp(s32 mode, s32 back, s16 trickNames, s32 snow, s32 play) {
     g_PiecesAhead = 0x12;
 #elif defined(OVL_TM)
     g_PiecesAhead = 8;
+#elif defined(OVL_VS)
+    g_PiecesAhead = 5;
 #else
     g_PiecesAhead = mode == 2 ? 6 : mode == 8 ? 0xA : 0xC;
 #endif
@@ -222,7 +250,7 @@ void Race_SetUp(s32 mode, s32 back, s16 trickNames, s32 snow, s32 play) {
     for (i = 4; i >= 0; i--) {
         AROUND(&RS_LAP4)[i - 4] = 0;
     }
-#if defined(OVL_COMB)
+#if defined(RS_MATCH)
     g_LastCheckpoint = 0;
     switch (g_Race->rule) {
     case 0:
@@ -254,3 +282,4 @@ INCLUDE_ASM(OVL_ASM_DIR, Race_SetUp);
 #undef RS_SIZE
 #undef RS_BUFS
 #undef RS_LAP4
+#undef RS_MATCH

@@ -1,4 +1,15 @@
-extern void Speaker_Say();  /* start a tune */
+/* for: comb vs */
+/* what the announcer says: player 1 lost, won, nobody won */
+#ifdef OVL_VS
+#define SAY_LOST 7
+#define SAY_WON 7
+#define SAY_DRAW 8
+#else
+#define SAY_LOST 0x17
+#define SAY_WON 0x15
+#define SAY_DRAW 0x16
+#endif
+extern void Speaker_Say();
 extern void Race_StartFrame();
 extern void Race_DrawFrame();
 extern u32 RacePads_Read(void);
@@ -47,7 +58,7 @@ void Rider_PoseAtEnd(Rider *r, Rider *r2, s32 result) {
         r->bigWordKind = 10;
         r2->bigWordKind = 9;
         rand();
-        tune = 0x17;
+        tune = SAY_LOST;
         pose[1].anim[0] = 0x5A;
         pose[1].anim[1] = 0x5B;
         pose[1].base = 0;
@@ -55,12 +66,12 @@ void Rider_PoseAtEnd(Rider *r, Rider *r2, s32 result) {
         r->bigWordKind = 9;
         r2->bigWordKind = 10;
         rand();
-        tune = 0x15;
+        tune = SAY_WON;
         pose[0].anim[0] = 0x5A;
         pose[0].anim[1] = 0x5B;
         pose[0].base = 0;
     } else {
-        tune = 0x16;
+        tune = SAY_DRAW;
         r->bigWordKind = 11;
         r2->bigWordKind = 11;
     }
@@ -108,6 +119,6 @@ INCLUDE_ASM(OVL_ASM_DIR, Rider_PoseAtEnd);
 #undef POSE_STEP
 #undef VIEW_TURN
 #undef VIEW_MOVE
-#undef TUNE
-#undef TURN_BY
-#undef TIMED_POSE
+#undef SAY_LOST
+#undef SAY_WON
+#undef SAY_DRAW

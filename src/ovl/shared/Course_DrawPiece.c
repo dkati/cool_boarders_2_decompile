@@ -31,7 +31,6 @@ void Course_DrawPiece(DrawTable *ot, Camera *cam, s32 *off, s32 piece, s32 from,
     CoursePiece *t = &g_CoursePieces[piece];
     s32 *list = (s32 *)g_PiecesDrawn;
     s32 shift = 3;
-    s32 course = g_Race->course;
     s32 i, vis, a, b, close;
     Coord2 *co;
     SceneObject *o;
@@ -122,7 +121,7 @@ void Course_DrawPiece(DrawTable *ot, Camera *cam, s32 *off, s32 piece, s32 from,
             DRAW(0, a, 0x18, 1)
 #undef DRAW
 #ifndef OVL_VS
-            Scenery_Move(ot, shift, course, piece);
+            Scenery_Move(ot, shift, g_Race->course, piece);
 #endif
         }
         co = FROM32(Coord2 *, FROM32(SceneObject *, t->objects[0])->coord);

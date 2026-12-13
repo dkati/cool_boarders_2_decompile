@@ -108,10 +108,8 @@ for o in $OVERLAYS; do
     if [ ! -f build/recomp/${o}_table.c ] || [ build/ovl/$o.elf -nt build/recomp/${o}_table.c ] \
        || [ $R -nt build/recomp/${o}_table.c ] || [ build/recomp/skip.txt -nt build/recomp/${o}_table.c ]; then
         rm -f build/recomp/${o}_[0-9]*.c
-        # only two-player mode still has recompiled code that is reached
-        case $o in comb|vs) code="--vars asm/ovl/$o/nonmatchings" ;; *) code=--no-code ;; esac
         python $R build/ovl/$o.elf build/recomp/$o --section .$o --text-start ${o}_TEXT_START \
-            --text-end ${o}_TEXT_END --prefix ${o}_ --extern build/scus_943.58.elf --overlay $o $code \
+            --text-end ${o}_TEXT_END --prefix ${o}_ --extern build/scus_943.58.elf --overlay $o --no-code \
             --skip build/recomp/skip.txt
     fi
     ovl_list="$ovl_list $o"
@@ -140,11 +138,11 @@ for f in build/recomp/*.c port/*.c $game_srcs; do
         *) o=$O/obj/$(basename "${f%.c}").o; u="" ;;
     esac
     objs="$objs $o"
-    if [ ! -f "$o" ] || [ "$f" -nt "$o" ] || [ port/runtime.h -nt "$o" ] || [ port/lib.h -nt "$o" ] || [ port/native.h -nt "$o" ] || [ port/vars.h -nt "$o" ] || [ port/video.h -nt "$o" ] || [ port/video_shaders.h -nt "$o" ] \
+    if [ ! -f "$o" ] || [ "$f" -nt "$o" ] || [ port/runtime.h -nt "$o" ] || [ port/lib.h -nt "$o" ] || [ port/native.h -nt "$o" ] || [ port/vars.h -nt "$o" ] || [ port/video.h -nt "$o" ] || [ port/video_shaders.h -nt "$o" ] || [ port/controller.h -nt "$o" ] \
        || { [ -n "$u" ] && [ $G/${u}_rename.h -nt "$o" ]; }; then
         case $f in
-            # two-player mode and the board editor: not worked on yet
-            src/ovl/vs.c|src/ovl/bdedit.c) flags="$GAMEFLAGS -w -include $G/${u}_rename.h" ;;
+            # the board editor: not worked on
+            src/ovl/bdedit.c) flags="$GAMEFLAGS -w -include $G/${u}_rename.h" ;;
             src/game.c|src/ovl/*) flags="$GAMEFLAGS $GAMEWARN -include $G/${u}_rename.h" ;;
             port/*) flags=$CFLAGS ;;
             $G/*) flags="$CFLAGS -w" ;; # generated

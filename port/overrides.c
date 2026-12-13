@@ -29,7 +29,8 @@ u32 rt_call_guest(CPU *c, u32 addr, u32 a0)
 
 /* ---- controllers --------------------------------------------------------- */
 static u32 pad_buf[2], pad_len[2];
-u16 rt_pad_buttons = 0xFFFF; /* port 1, active low, filled in by the platform layer */
+u16 rt_pad_buttons[2] = {0xFFFF, 0xFFFF}; /* ports 1 and 2, active low, filled in by the platform layer */
+int rt_pad2; /* there is a controller for port 2 */
 
 s32 pc_InitPAD(u32 buf1, u32 len1, u32 buf2, u32 len2)
 {
@@ -51,14 +52,18 @@ void pc_StopPAD(void)
 
 static void pad_update(void)
 {
-    if (pad_buf[0]) {
-        MEM_SB(pad_buf[0] + 0, 0x00);  /* data valid */
-        MEM_SB(pad_buf[0] + 1, 0x41);  /* digital pad */
-        MEM_SB(pad_buf[0] + 2, rt_pad_buttons & 0xFF);
-        MEM_SB(pad_buf[0] + 3, rt_pad_buttons >> 8);
+    for (int i = 0; i < 2; i++) {
+        if (!pad_buf[i])
+            continue;
+        if (i == 1 && !rt_pad2) {
+            MEM_SB(pad_buf[i], 0xFF); /* nothing plugged in */
+            continue;
+        }
+        MEM_SB(pad_buf[i] + 0, 0x00);  /* data valid */
+        MEM_SB(pad_buf[i] + 1, 0x41);  /* digital pad */
+        MEM_SB(pad_buf[i] + 2, rt_pad_buttons[i] & 0xFF);
+        MEM_SB(pad_buf[i] + 3, rt_pad_buttons[i] >> 8);
     }
-    if (pad_buf[1])
-        MEM_SB(pad_buf[1], 0xFF); /* nothing plugged into port 2 */
 }
 
 /* ---- vertical blank ------------------------------------------------------- */

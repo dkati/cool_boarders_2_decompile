@@ -41,7 +41,7 @@ Names that were parts of a larger variable are now its members. Worth a look:
 ## The 64-bit program (2026-12-13)
 
 `build/port64/cb2.exe`, started from the same folder as the 32-bit one (it uses the same settings and saves; copy
-`saves/` first). Not two-player: that only works in the 32-bit program. If something is wrong, try the same in
+`saves/` first). If something is wrong, try the same in
 `build/port/cb2.exe`: is it wrong there too?
 
 It is now made by GCC 16 with full optimization, so anything odd that the 32-bit program does not do is worth a note.
@@ -80,3 +80,29 @@ Widescreen (full screen or a wide window, F8 turns it on and off):
 - [ ] Nothing is seen at the sides that should be hidden: pictures and texts waiting to slide in
 - [ ] From a race to a menu or a loading screen and back: the sides are black there, with nothing left over from the race
 - [ ] The arrows towards the other riders
+
+## Two players on one PC (2026-12-13)
+
+The last 24 functions were converted PS1 code until now, and there was no second controller. Nobody has played this
+mode in the new version. Try it in `build/port64/cb2.exe`.
+
+Controllers:
+
+- [ ] One controller and the keyboard: the mode can be chosen, player 1 has the keyboard, player 2 the controller
+- [ ] Two controllers: one each; the window's title says which; both PS4/PS5, both Xbox, one of each
+- [ ] Without any controller the mode cannot be chosen (a sound says no)
+- [ ] Pulling out a controller during a race and plugging it in again: the same player gets it back
+- [ ] Afterwards in single player every controller and the keyboard work again
+
+The menus and the race:
+
+- [ ] Both players choose rider, clothes and board; course and handicap
+- [ ] Both views are drawn, side by side and one above the other; Select changes between them
+- [ ] In each view: course, sky, snow, both riders, shadows, time, speed, place, jump points, the time at a checkpoint
+- [ ] The bar with both riders' places, in both arrangements; the ten seconds' warning
+- [ ] Each player can pause, go on, start again and leave
+- [ ] The finish: the poses, who has won, the results and the menu after it; a second race starts fresh
+- [ ] Falls, falling off the course, time running out for one of them
+- [ ] Widescreen: side by side each view goes on to its own side with its rider in the middle; one above the other
+  both are wide; nothing of one view is in the other
+- [ ] Speed: as smooth as with one player

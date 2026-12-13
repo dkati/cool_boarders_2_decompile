@@ -1,4 +1,7 @@
 /* for: bp free hp omt sbc1 sbc2 tm */
+#ifdef PORT
+extern void *port_packets(s32 buf, void *own); /* port/vars.c */
+#endif
 /* what differs between the overlays */
 #if defined(OVL_FREE) || defined(OVL_HP)
 #define OFF_COURSE Rider_OffCourse
@@ -173,7 +176,11 @@ static void _race_buffers(void) {
     s32 buf = GsGetActiveBuff();
     s32 i;
 
+#ifdef PORT
+    GsSetWorkBase(port_packets(buf, g_PacketBuffers[buf]));
+#else
     GsSetWorkBase(g_PacketBuffers[buf]);
+#endif
     for (i = 0; i < 1; i++) {
         g_DrawTable[i] = &g_DrawTables[i][buf];
         ClearOTagR(g_DrawTable[i]->org, 0x800);

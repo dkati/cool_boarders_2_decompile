@@ -10,6 +10,7 @@
 #include <windows.h>
 #include "vars.h"
 #include "video.h"
+#include "controller.h"
 #include <stdio.h>
 void rt_dump_ram(FILE *f);
 #include <stdio.h>
@@ -20,7 +21,8 @@ void sound_init(int silent); /* sound.c */
 void gpu_display(u32 *out, int *w, int *h);
 void gpu_present(const u32 *out, int w, int h);
 void setting_changed(const int *value); /* disc.c: into cb2.ini */
-extern u16 rt_pad_buttons;
+extern u16 rt_pad_buttons[2]; /* overrides.c */
+extern int rt_pad2;
 
 void (*rt_exit_hook)(void); /* set by tools/port/cover.c */
 static volatile unsigned frames;
@@ -213,7 +215,7 @@ static void scripted_input(void)
             continue;
         for (int i = 0; i < 16; i++)
             if (names[i][0] && !strcmp(colon + 1, names[i]))
-                rt_pad_buttons &= ~(1u << i);
+                rt_pad_buttons[0] &= ~(1u << i);
     }
 }
 
@@ -230,8 +232,40 @@ static void poke_script(unsigned frames)
     }
 }
 
-u16 read_controller(const char **name); /* controller.c */
 int cd_skipping(void); /* cdrom.c */
+const OverlayInfo *rt_current_overlay(void); /* runtime.c */
+
+/* Do two players play, so that each needs a controller of his own? From the choice of the riders on;
+ * the menu before that is for anybody. */
+static int two_players(void)
+{
+    const OverlayInfo *o = rt_current_overlay();
+    s32 mode = *(s32 *)(uintptr_t)(MAIN_VAR(0x800570C8u) + 0x18); /* g_SetupBlock.mode */
+    return mode == 3 && o && (!strcmp(o->name, "main_sel") || !strcmp(o->name, "vs"));
+}
+
+/* Which controllers the two players have (places in read_controllers' lists, -1 = none). Both keep
+ * theirs until it is unplugged. With one controller player 1 has the keyboard, which is his in any case. */
+static int player_pad[2] = {-1, -1};
+
+static void share_controllers(const char *names[PAD_SLOTS])
+{
+    int free_pads[PAD_SLOTS], n = 0;
+    for (int k = 0; k < 2; k++)
+        if (player_pad[k] >= 0 && !names[player_pad[k]])
+            player_pad[k] = -1;
+    for (int i = 0; i < PAD_SLOTS; i++)
+        if (names[i] && i != player_pad[0] && i != player_pad[1])
+            free_pads[n++] = i;
+    if (player_pad[0] < 0 && player_pad[1] < 0 && n >= 2) {
+        player_pad[0] = free_pads[0];
+        player_pad[1] = free_pads[1];
+    } else if (player_pad[1] < 0 && n > 0) {
+        player_pad[1] = free_pads[0];
+    } else if (player_pad[0] < 0 && n > 0) {
+        player_pad[0] = free_pads[0];
+    }
+}
 
 static void read_keys(void)
 {
@@ -239,31 +273,56 @@ static void read_keys(void)
         {VK_SPACE, 0}, {VK_RETURN, 3}, {VK_UP, 4}, {VK_RIGHT, 5}, {VK_DOWN, 6}, {VK_LEFT, 7},
         {'1', 8}, {'2', 9}, {'Q', 10}, {'W', 11}, {'S', 12}, {'X', 13}, {'Z', 14}, {'A', 15},
     };
-    static u16 old_keys, old_pad;
-    static const char *shown;
-    const char *name, *used = shown;
-    u16 keys = 0, pad = read_controller(&name);
+    static u16 old_keys, old_pads[PAD_SLOTS];
+    static const char *used;
+    static char shown[100];
+    const char *names[PAD_SLOTS];
+    char title[100];
+    u16 keys = 0, pads[PAD_SLOTS], of[2] = {0, 0};
+    int count = 0;
+
+    read_controllers(pads, names);
     if (!wnd || GetForegroundWindow() != wnd) {
-        pad = 0;
+        memset(pads, 0, sizeof pads);
     } else {
         for (unsigned i = 0; i < sizeof map / sizeof map[0]; i++)
             if (GetAsyncKeyState(map[i].vk) & 0x8000)
                 keys |= 1u << map[i].bit;
     }
-    /* both work at any time; the window title names the one pressed last */
     if (keys & ~old_keys)
         used = "Keyboard";
-    if (pad & ~old_pad)
-        used = name;
     old_keys = keys;
-    old_pad = pad;
-    if (wnd && (used != shown)) {
-        char t[100];
-        snprintf(t, sizeof t, "Cool Boarders 2 - %s", used);
-        SetWindowTextA(wnd, t);
-        shown = used;
+    for (int i = 0; i < PAD_SLOTS; i++) {
+        count += names[i] != NULL;
+        if (pads[i] & ~old_pads[i])
+            used = names[i];
+        old_pads[i] = pads[i];
     }
-    rt_pad_buttons = (u16)~(keys | pad);
+    rt_pad2 = count > 0;
+    if (two_players()) {
+        share_controllers(names);
+        of[0] = keys;
+        for (int i = 0; i < 2; i++)
+            if (player_pad[i] >= 0)
+                of[i] |= pads[player_pad[i]];
+        rt_pad2 = player_pad[1] >= 0;
+        snprintf(title, sizeof title, "Cool Boarders 2 - Player 1: %s, player 2: %s",
+                 player_pad[0] >= 0 ? names[player_pad[0]] : "keyboard",
+                 player_pad[1] >= 0 ? names[player_pad[1]] : "no controller");
+    } else {
+        /* all work at any time; the window title names the one pressed last */
+        player_pad[0] = player_pad[1] = -1;
+        of[0] = keys;
+        for (int i = 0; i < PAD_SLOTS; i++)
+            of[0] |= pads[i];
+        snprintf(title, sizeof title, "Cool Boarders 2%s%s", used ? " - " : "", used ? used : "");
+    }
+    if (wnd && strcmp(title, shown)) {
+        SetWindowTextA(wnd, title);
+        strcpy(shown, title);
+    }
+    rt_pad_buttons[0] = (u16)~of[0];
+    rt_pad_buttons[1] = (u16)~of[1];
 }
 
 void plat_frame(void)
@@ -327,7 +386,7 @@ void plat_frame(void)
         }
         read_keys();
     } else {
-        rt_pad_buttons = 0xFFFF;
+        rt_pad_buttons[0] = rt_pad_buttons[1] = 0xFFFF;
     }
     scripted_input();
     poke_script(frames);

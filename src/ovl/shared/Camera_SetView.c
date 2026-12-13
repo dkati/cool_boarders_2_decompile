@@ -1,7 +1,7 @@
 /* for: bp comb free hp omt sbc1 sbc2 tm vs */
 extern void GsSetProjection();
 #ifdef OVL_VS
-extern s32 g_OneView; /* 1: the screen is not split */
+extern s32 g_SplitKind; /* 1: the screen is not split */
 #define VIEW_FAR 0x190
 #define VIEW_Z 0x249
 #else
@@ -48,7 +48,7 @@ void Camera_SetView(Rider *r, u32 view) {
     }
 #ifdef OVL_VS
     if (view != 1) {
-        c->dist = g_OneView == 1 ? 0x190 : 0xFA;
+        c->dist = g_SplitKind == 1 ? 0x190 : 0xFA;
         c->back = -c->dist;
     }
 #endif

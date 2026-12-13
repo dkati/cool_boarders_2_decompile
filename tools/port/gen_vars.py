@@ -80,6 +80,7 @@ with open(os.path.join(out, "vars.s"), "w", newline="\n") as f:
             f.write(f"    .p2align 3\n    .globl {u.name}_at_{a}\n{u.name}_at_{a}:\n    .space {v[1]} # {v[3]}\n")
     if wide:  # the stack the game's C code runs on (port/vars.h)
         f.write("    .p2align 12\n    .globl game_stack\ngame_stack:\n    .space 0x80000\n")
+        f.write("    .globl game_packets\ngame_packets:\n    .space 0x80000\n")
     for u in units:
         unit = "game" if u is main else u.name
         lines = open(os.path.join(out, f"{unit}_syms.s")).read().splitlines()
