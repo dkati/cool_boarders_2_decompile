@@ -65,7 +65,7 @@ picture size no longer apply then.
 |---|---|
 | Better graphics | Higher resolution, widescreen, texture filtering and shaders are stage 4 above. Beyond that: replacement textures and more detailed models |
 | All NPCs playable | Every rider the game has can be chosen in the menu |
-| Extra clothes from *Killing Session* | The clothes that only the Japanese version (*Cool Boarders 2: Killing Session*) has. They must be read from the player's own disc of that version; this repository contains no game data |
+| Extra clothes for some riders | They are already in the game, behind a cheat code. The PC version will have them on from the start |
 | Music from MP3 files | The player's own files instead of the disc's tracks. |
 | Board editor as a program of its own | A Windows `.exe` that makes boards, imports pictures and exports boards to the game. It replaces the game's own board editor, which will be removed |
 | Course (stage) builder | Maybe. Needs the course format to be understood completely |

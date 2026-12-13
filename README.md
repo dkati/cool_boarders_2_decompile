@@ -13,6 +13,23 @@ US release **SCUS-94358**. The goals:
 
 This repository contains **no game data**. You need your own copy of the game.
 
+## What the PC version has
+
+- ✅ Runs on Windows from your own disc image (`.cue` or `.bin`), no emulator needed
+- ✅ Single player: free ride, competitions, Big Air, Halfpipe, Board Park
+- ✅ Effects, voices, music and movies with sound
+- ✅ Keyboard, PS4/PS5, Xbox and other Windows controllers, also plugged in while playing
+- ✅ Left stick works as the d-pad
+- ✅ Saves in `saves/card1.mcd`, a memory card file that emulators can read
+- ✅ Window of any size
+- ✅ Optional: no loading times
+- ✅ Optional: skip the Sony screen, the UEP Systems logo and the intro video
+- ❌ Two-player mode (not yet)
+
+Keyboard: arrows = d-pad, Z = cross, X = circle, A = square, S = triangle, Enter = Start,
+Space = Select, Q/W = L1/R1, 1/2 = L2/R2, Esc = quit. If a controller's buttons are mixed up,
+change their numbers in `controller.txt`.
+
 ## Status
 
 - [x] Disc extraction tool
@@ -51,8 +68,8 @@ The plan for the port: [docs/PORT_PLAN.md](docs/PORT_PLAN.md).
 
 ## Project log
 
-What is different from the original game: [DIFF.md](DIFF.md). The steps up to 219 are described in
-[docs/WORKLOG.md](docs/WORKLOG.md); later ones are in the git history.
+The steps up to 219 are described in [docs/WORKLOG.md](docs/WORKLOG.md); later ones are in the
+git history.
 
 ## Third-party code
 
