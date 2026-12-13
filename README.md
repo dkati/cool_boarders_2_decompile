@@ -41,6 +41,8 @@ This repository contains **no game data**. You need your own copy of the game.
 
 ✅ done, 🟡 implemented but not tested
 
+---
+
 <a name="keyboard"></a>
 <details>
 <summary><b>Keyboard</b></summary>
