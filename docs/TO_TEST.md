@@ -8,6 +8,7 @@ one. If the game stops, keep `crash_log.txt`. Delete a line here when it works.
 
 - [ ] The game starts: logos, title, the demo race after a while
 - [ ] Intro movie and the ending's movie: picture and sound
+- [ ] Music without crackling at normal speed (the sound card ran out of data until 2026-12-13)
 - [ ] Music and sound effects in the menus and in a race, also after several races
 - [ ] Controller and keyboard
 - [ ] Loading times with `skip_loading` false and true
