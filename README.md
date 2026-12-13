@@ -41,6 +41,7 @@ This repository contains **no game data**. You need your own copy of the game.
 - ❌ **10.** More boards and board types
 - ❌ **11.** More NPCs and players
 - ❌ **12.** New tricks
+- ❌ **13.** Built with the latest GCC, with full optimization and all warnings on (after 2)
 
 ### Keyboard
 
