@@ -1072,6 +1072,7 @@ INCLUDE_ASM(OVL_ASM_DIR, EndPrize_DrawButtons);
 extern s16 g_CdVolume; /* CD volume */
 #include "ovl/shared/Movie_Play.c"
 
+#ifndef PORT /* the PC's own player: port/movie.c */
 #include "ovl/shared/Movie_Init.c"
 
 #include "ovl/shared/Movie_StartStream.c"
@@ -1085,7 +1086,9 @@ extern s16 g_CdVolume; /* CD volume */
 #include "ovl/shared/Movie_NextFrame.c"
 
 #include "ovl/shared/Movie_WaitDecoded.c"
+#endif
 
+#ifndef PORT /* the movie decoder */
 #include "ovl/shared/DecDCTReset.c"
 
 #include "ovl/shared/DecDCTGetEnv.c"
@@ -1125,3 +1128,4 @@ INCLUDE_ASM("asm/ovl/ending/nonmatchings/ending", s_mode_sel_8006F704);
 INCLUDE_ASM("asm/ovl/ending/nonmatchings/ending", DecDCTvlc);
 
 #include "ovl/shared/DecDCTvlcBuild.c"
+#endif

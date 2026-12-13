@@ -42,7 +42,7 @@ if [ "${GAME_C:-1}" = 1 ]; then
         if [ $u = game ]; then src=src/game.c; elf=build/scus_943.58.elf; extra=""
         else src=src/ovl/$u.c; elf=build/ovl/$u.elf; extra="$u build/scus_943.58.elf"; fi
         if [ ! -f $G/${u}_glue.c ] || [ $src -nt $G/${u}_glue.c ] || [ $elf -nt $G/${u}_glue.c ] \
-           || [ tools/port/gen_game_glue.py -nt $G/${u}_glue.c ] || [ include/psyq.h -nt $G/${u}_glue.c ]; then
+           || [ tools/port/gen_game_glue.py -nt $G/${u}_glue.c ] || [ port/native.txt -nt $G/${u}_glue.c ] || [ include/psyq.h -nt $G/${u}_glue.c ]; then
             $CC $GAMEFLAGS -c $src -o $G/${u}_pass1.o
             python tools/port/gen_game_glue.py "$NM" $G/${u}_pass1.o $elf $src $G $extra
         fi

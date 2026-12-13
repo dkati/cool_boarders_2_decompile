@@ -10,7 +10,7 @@ D=build/gtetest
 mkdir -p $D
 if [ ! -f $D/orig_table.c ] || [ build/scus_943.58.elf -nt $D/orig_table.c ] || [ tools/recomp/recomp.py -nt $D/orig_table.c ]; then
     rm -f $D/orig_*.c
-    python tools/recomp/recomp.py build/scus_943.58.elf $D/orig > /dev/null
+    python tools/recomp/recomp.py build/scus_943.58.elf $D/orig --ptr-from disc/[A-Z]*.BIN > /dev/null
 fi
 python tools/port/gtetest.py $D/funcs.c tools/port/gtetest.txt $D/orig_[0-9]*.c
 $CC -O1 -w -Iport -Itools/port -c $D/funcs.c -o $D/funcs.o

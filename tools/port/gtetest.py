@@ -14,7 +14,10 @@ for f in files:
 # libgpu's functions (the tester has its own) and a patch of the PS1's system are not run
 for n in ('ClearOTagR', 'ResetGraph', 'PutDrawEnv', 'PutDispEnv', 'SetDispMask', 'DrawOTag', 'GetGraphType', '_patch_gte'):
     body[name_of[n]] = 'void ovr_%s(CPU *c);\nvoid %s(CPU *c) { %s; }\n' % (n, name_of[n], '(void)c' if n[0] == '_' else 'ovr_%s(c)' % n)
-todo, used = [name_of[n] for n in want + ['InitClip']], set()
+# GsSortObject4 finds its drawing functions in a table
+drawers = [f for n, f in name_of.items() if re.match('GsTMD(fast|div)', n)] + [
+    'f_8003319C', 'f_800333D4', 'f_800342BC', 'f_80034500', 'f_80024A48', 'f_80034C38']
+todo, used = [name_of[n] for n in want + ['InitClip']] + drawers, set()
 while todo:
     f = todo.pop()
     if f in used or f not in body:
@@ -31,6 +34,9 @@ with open(out, 'w') as o:
     for n in want:
         o.write('void ovr_%s(CPU *c);\n' % n)
     o.write('void orig_InitClip(CPU *c) { %s(c); }\n' % name_of['InitClip'])
+    o.write('const Drawer drawers[] = {\n')
+    o.writelines('    {0x%s, %s},\n' % (f[2:], f) for f in drawers)
+    o.write('};\nconst int drawer_count = sizeof drawers / sizeof drawers[0];\n')
     o.write('const Test tests[] = {\n')
     for l in open(names):
         if l.strip() and l[0] != '#':

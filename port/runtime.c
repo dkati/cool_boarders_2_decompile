@@ -311,14 +311,23 @@ u32 rt_enter_c(void *fn, const u32 *args)
 static u32 guest_call_addr;
 static u32 guest_call_args[16];
 static u32 guest_call_sp;
+static void *guest_call_native; /* a PC function to call instead of addr, or NULL */
 
 static u32 guest_call_thunk(void)
 {
     CPU *c = rt_cpu;
     u32 addr = guest_call_addr, sp = c->r[29], ra = c->r[31];
+    void *native = guest_call_native;
     u32 a[16];
     memcpy(a, guest_call_args, sizeof a);
     c->r[29] = guest_call_sp;
+    if (native) {
+        FN_ENTER(addr); /* time passes, as it does in recompiled code */
+        u32 result = ((u32 (*)(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32))native)(
+            a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8], a[9], a[10], a[11], a[12], a[13], a[14], a[15]);
+        c->r[29] = sp;
+        return result;
+    }
     for (int i = 0; i < 4; i++)
         c->r[4 + i] = a[i];
     for (int i = 4; i < 16; i++)
@@ -330,12 +339,11 @@ static u32 guest_call_thunk(void)
     return c->r[2];
 }
 
-/* hand-decompiled C calls recompiled code (or a library function) at addr;
-   returns v0. Callee-saved registers are kept by the recompiled callee. */
-u32 rt_c_to_guest(u32 addr, const u32 *args)
+static u32 leave_c(void *native, u32 addr, const u32 *args)
 {
     CPU *c = rt_cpu;
     u32 esp = current_esp();
+    guest_call_native = native;
     guest_call_addr = addr;
     memcpy(guest_call_args, args, sizeof guest_call_args);
     if (on_guest_stack(esp)) {
@@ -348,6 +356,14 @@ u32 rt_c_to_guest(u32 addr, const u32 *args)
     guest_call_sp = c->r[29] - 0x40;
     return guest_call_thunk();
 }
+
+/* hand-decompiled C calls recompiled code (or a library function) at addr;
+   returns v0. Callee-saved registers are kept by the recompiled callee. */
+u32 rt_c_to_guest(u32 addr, const u32 *args) { return leave_c(NULL, addr, args); }
+
+/* hand-decompiled C calls a function of port/ with ordinary arguments (native.txt) that
+   replaces the PS1's function at addr */
+u32 rt_c_to_pc(void *fn, u32 addr, const u32 *args) { return leave_c(fn, addr, args); }
 
 /* ---- start-up ------------------------------------------------------------- */
 extern u8 disc_exe[]; /* disc.c: the game's program, from the disc image */

@@ -1,0 +1,46 @@
+# PsyQ and system functions that the game's C calls directly on the PC (one name per line):
+# NAME is pc_NAME() in port/, with ordinary C arguments (bios.c unless it says otherwise).
+# tools/port/gen_game_glue.py reads this list. The functions of overrides.txt still get their
+# arguments in the PS1's registers; they are to move here.
+
+# text and memory
+bzero
+memcpy
+memset
+strcat
+strcpy
+strlen
+func_80045300
+# random numbers: the same as on the PS1
+rand
+srand
+# events and the system
+OpenEvent
+CloseEvent
+EnableEvent
+TestEvent
+EnterCriticalSection
+ExitCriticalSection
+ChangeClearPAD
+func_80044938
+__main
+# files on the memory card
+_bu_init
+_card_info
+_card_load
+open
+close
+read
+write
+lseek
+format
+# the link cable: none
+func_8003D0D4
+func_8003D10C
+func_8003D714
+# debugging: text on the screen, files on the developers' PC
+FntPrint
+FntFlush
+PCcreat
+PCclose
+func_80044860

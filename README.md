@@ -30,7 +30,8 @@ This repository contains **no game data**. You need your own copy of the game.
 
 - ❌ **1.** Real names for functions, variables and files, so that the code is readable (done: sound, menus, riders, tricks, courses, saves,
   start screens, ending and their variables; left: the two-player mode and the board editor)
-- ❌ **2.** Independent of the PS1's memory layout, as a 64-bit program
+- ❌ **2.** Independent of the PS1's memory layout, as a 64-bit program (done: single-player mode runs without any
+  converted PS1 code; next: variables and pointers)
 - ❌ **3.** Built with the latest GCC, with full optimization and all warnings on (after 2)
 - ❌ **4.** Better graphics with OpenGL or Direct3D: higher resolution, widescreen, texture filtering,
   shaders; the PS1 look stays as an option

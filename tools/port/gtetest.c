@@ -32,10 +32,15 @@ void rt_loop_check(void) {}
 void rt_watch_hit(u32 a, u32 v) { (void)a; (void)v; }
 u32 rt_io_read(u32 a, int n) { (void)a; (void)n; return 0; }
 void rt_io_write(u32 a, u32 v, int n) { (void)a; (void)v; (void)n; }
-void rt_call(CPU *c, u32 a) /* the PS1's BIOS */
+void rt_call(CPU *c, u32 a) /* the PS1's BIOS, or a function from GsSortObject4's table */
 {
     u32 *r = c->r;
     u8 *to = (u8 *)(uintptr_t)r[4], *from = (u8 *)(uintptr_t)r[5];
+    for (int i = 0; i < drawer_count; i++)
+        if (drawers[i].addr == a) {
+            drawers[i].fn(c);
+            return;
+        }
     switch (a == 0xA0 ? r[9] : 0) {
     case 0x1B: r[2] = strlen((char *)to); break;
     case 0x2A: case 0x2C: memmove(to, from, r[6]); r[2] = r[4]; break;
@@ -54,6 +59,8 @@ void rt_bad_insn(CPU *c, u32 pc, u32 w) { (void)c; (void)pc; (void)w; }
 #define NONE(name) void name(void) { printf(#name " called\n"); }
 NONE(gpu_reset) NONE(gpu_gp0) NONE(gpu_fill) NONE(gpu_load) NONE(gpu_store) NONE(gpu_show) NONE(gpu_set_display)
 NONE(gm_File_OnSector) NONE(rt_time_changed) NONE(rt_call_guest2) NONE(ovr_DMACallback) NONE(rt_tick) NONE(rt_fatal)
+CPU *rt_cpu;
+NONE(gm_Sound_OnSector) NONE(sound_music_playing) NONE(sound_music_stop) NONE(sound_music_play) NONE(sound_cd_volume)
 NONE(mc_present) NONE(mc_close) NONE(mc_lseek) NONE(mc_read) NONE(mc_write) NONE(mc_open) NONE(mc_format)
 int rt_verbose, rt_crit;
 u64 rt_next_sector;
@@ -318,6 +325,107 @@ static int test_near(const Test *f, int rounds)
     return bad != 0;
 }
 
+/* GsSortObject4: an object whose model has groups of random faces, of the kinds and with the
+ * attributes the game uses. Compared: the packets, the ordering table, libgs's variables and the
+ * GTE registers, except colours (as in test_model) and SZ0, which a subdivided face leaves. */
+enum { S_SIZE = 0x20000, S_WORK = 0x1C0000 };
+static int test_object(const Test *f, int rounds)
+{
+    static const u8 codes[] = { 0x20, 0x21, 0x24, 0x25, 0x28, 0x29, 0x2C, 0x2D, 0x30, 0x31, 0x34, 0x35, 0x38, 0x39, 0x3C, 0x3D };
+    static const u8 sizes[] = { 16, 16, 24, 28, 20, 16, 32, 32, 20, 24, 28, 36, 24, 28, 36, 44 };
+    static CPU start, a, b;
+    static u32 d0[32], k0[32], da[32], ka[32];
+    static u8 m0[S_SIZE], ma[S_SIZE], g0[G_SIZE], ga[G_SIZE];
+    u8 *mem = rt_ram + T_FACE;
+    int bad = 0;
+    long long total = 0;
+    for (int i = 0; i < 0x40004; i++)
+        ((s16 *)(rt_ram + 0x130000))[i] = (s32)(rnd() % 4000) - 2000;
+    if (rounds > 20000)
+        rounds = 20000;
+    for (int n = 0; n < rounds; n++) {
+        random_state(0);
+        if (rnd() % 4 == 0)
+            gte_write_ctrl(0, 7, rnd() % 3000);
+        for (int i = 0; i < S_SIZE / 4; i++)
+            ((u32 *)mem)[i] = rnd();
+        u32 *w = (u32 *)mem, *ots = w + 16, *tmd = w + 32, left = 0;
+        w[0] = (rnd() & 1) << 30 | (rnd() & 3) << 9 | (rnd() & 7) << 3 | (rnd() % 16 == 0) << 31;
+        w[2] = 0x80000000u + T_FACE + 128;
+        ots[1] = 0x80000000u + T_FACE + 0x2000;
+        ots[2] = rnd() % 64;
+        tmd[0] = 0x80130000;
+        tmd[2] = 0x80130008;
+        tmd[4] = 0x80000000u + T_FACE + 0x400;
+        u8 *face = mem + 0x400;
+        for (int g = rnd() % 5, kind = 0; g; g--) {
+            u32 count = 1 + rnd() % 3;
+            left += count;
+            kind = rnd() & 15;
+            for (u32 i = 0; i < count; i++, face += sizes[kind]) {
+                if (i == 0)
+                    *(u16 *)face = count;
+                face[2] = rnd() & 3; /* no colours that change over a lit face */
+                face[3] = codes[kind] | (rnd() & 1) << 1;
+            }
+        }
+        tmd[5] = left;
+        *(u32 *)(rt_ram + 0x5AB18) = rnd() % 2;
+        *(u32 *)(rt_ram + 0x58E10) = 320;
+        *(u32 *)(rt_ram + 0x58E18) = 240;
+        *(u32 *)(rt_ram + 0x58ACC) = 0x80000000u + T_FACE + 0x4000;
+        memset(&start, 0, sizeof start);
+        start.r[28] = 0x80050274;
+        start.r[29] = 0x80000000u + SP_AT;
+        start.r[4] = 0x80000000u + T_FACE;
+        start.r[5] = start.r[4] + 64;
+        start.r[6] = 5 + rnd() % 4;
+        start.r[7] = 0x80000000u + S_WORK;
+        memcpy(d0, d, sizeof d0);
+        memcpy(k0, k, sizeof k0);
+        memcpy(m0, mem, S_SIZE);
+        memcpy(g0, rt_ram + G_AT, G_SIZE);
+        a = b = start;
+        memset(rt_ram + S_WORK, 0, 0x1000);
+        f->orig(&a);
+        memcpy(da, d, sizeof da);
+        memcpy(ka, k, sizeof ka);
+        memcpy(ma, mem, S_SIZE);
+        memcpy(ga, rt_ram + G_AT, G_SIZE);
+        memcpy(d, d0, sizeof d0);
+        memcpy(k, k0, sizeof k0);
+        memcpy(mem, m0, S_SIZE);
+        memcpy(rt_ram + G_AT, g0, G_SIZE);
+        memset(rt_ram + S_WORK, 0, 0x1000);
+        f->ours(&b);
+        u32 end = *(u32 *)(ga + 0x58ACC - G_AT) - 0x80000000u - T_FACE;
+        int why = memcmp(mem, ma, 0x4000) != 0;
+        why |= (memcmp(mem + 0x4000, ma + 0x4000, end - 0x4000) != 0) << 1;
+        why |= (memcmp(rt_ram + G_AT, ga, G_SIZE) != 0) << 2;
+        for (int r = 0; r < 32; r++)
+            if (k[r] != ka[r] || (d[r] != da[r] && r != 6 && r != 16 && (r < 20 || r > 22)))
+                why |= 8;
+        total += end - 0x4000;
+        if (why && bad++ < 3) {
+            printf("%s: round %d differs in%s%s%s%s; attribute %08X, %u faces, first %02X\n", f->name, n, why & 1 ? " table" : "",
+                   why & 2 ? " packets" : "", why & 4 ? " variables" : "", why & 8 ? " GTE" : "", w[0], left, mem[0x403]);
+            for (u32 x = 0x4000; x < end; x += 4)
+                if (*(u32 *)(ma + x) != *(u32 *)(mem + x)) {
+                    printf("  packets + %X: %08X ours %08X\n", x - 0x4000, *(u32 *)(ma + x), *(u32 *)(mem + x));
+                    break;
+                }
+            for (int r = 0; r < 32; r++)
+                if (d[r] != da[r] || k[r] != ka[r])
+                    printf("  reg %d: data %08X ours %08X, control %08X ours %08X\n", r, da[r], d[r], ka[r], k[r]);
+        }
+    }
+    printf("%-28s %s", f->name, bad ? "DIFFERENT" : "ok");
+    if (bad)
+        printf(" %d of %d", bad, rounds);
+    printf(" (%lld bytes drawn)\n", total);
+    return bad != 0;
+}
+
 /* A special argument of a libgs function, in the area behind the buffers. */
 static u32 special(int letter)
 {
@@ -430,6 +538,10 @@ int main(int argc, char **argv)
         const Test *f = &tests[t];
         if (f->sig[0] == 'U' || f->sig[0] == 'L') {
             failed += test_model(f, rounds);
+            continue;
+        }
+        if (f->sig[0] == 'S') {
+            failed += test_object(f, rounds);
             continue;
         }
         if (strchr("CDT", f->sig[0])) {

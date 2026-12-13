@@ -133,6 +133,7 @@ RCpolyFT3
 RCpolyGT3
 GsTMDdivTF3L
 func_80024A48
+func_80032908
 
 # libgs (port/libgs.c)
 GsSetLsMatrix

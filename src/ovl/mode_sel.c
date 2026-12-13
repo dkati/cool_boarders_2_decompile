@@ -1888,6 +1888,7 @@ INCLUDE_ASM(OVL_ASM_DIR, Title_DrawPressButton);
 
 #include "ovl/shared/Movie_Play.c"
 
+#ifndef PORT /* the PC's own player: port/movie.c */
 #include "ovl/shared/Movie_Init.c"
 
 #include "ovl/shared/Movie_StartStream.c"
@@ -1901,6 +1902,7 @@ INCLUDE_ASM(OVL_ASM_DIR, Title_DrawPressButton);
 #include "ovl/shared/Movie_NextFrame.c"
 
 #include "ovl/shared/Movie_WaitDecoded.c"
+#endif
 
 typedef struct {
     DRAWENV draw;
@@ -2346,6 +2348,7 @@ INCLUDE_ASM(OVL_ASM_DIR, HalfPipeRecords_DrawBrowse);
 
 #include "ovl/shared/MenuLink_OtherTag.c"
 
+#ifndef PORT /* the movie decoder */
 #include "ovl/shared/DecDCTReset.c"
 
 #include "ovl/shared/DecDCTGetEnv.c"
@@ -2385,3 +2388,4 @@ INCLUDE_ASM("asm/ovl/mode_sel/nonmatchings/mode_sel", s_mode_sel_8006F704);
 INCLUDE_ASM("asm/ovl/mode_sel/nonmatchings/mode_sel", DecDCTvlc);
 
 #include "ovl/shared/DecDCTvlcBuild.c"
+#endif

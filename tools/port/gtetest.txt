@@ -61,7 +61,7 @@ GsTMDfastF4L L
 GsTMDfastG4L L
 GsTMDfastTF4L L
 GsTMDfastTG4L L
-# near the camera: C clips a triangle (number of arguments), D subdivides one, T subdivides a model's
+# near the camera: C clips a triangle (number of arguments), D subdivides one, T subdivides a model's, S draws a whole object
 Clip3FP C4
 Clip3GP C7
 Clip3FTP C7
@@ -70,6 +70,7 @@ RCpolyFT3 D
 RCpolyGT3 D
 GsTMDdivTF3L T
 func_80024A48 T
+func_80032908 S
 # libgs (port/libgs.c). More letters: c a chain of coordinate systems, m a model (TMD), w small
 # words, v a camera, o an ordering table, x an object with packets (PMD), h 5-8, g (last) the library's variables count too
 GsSetLsMatrix p

@@ -628,26 +628,41 @@ void ovr_RotAverageNclipColorDpq3_1(CPU *c)
  * A face for the GPU: link, then colour, position and texture word of each corner; a flat face
  * has a colour only at its first corner. */
 #define GS_SEMI_TRANS 0x8005A7A8u /* libgs: draw see-through */
-enum { FLAT = 0, LIT = 1, SMOOTH = 2, TEX = 4 };
+enum { FLAT = 0, LIT = 1, SMOOTH = 2, TEX = 4, FOG = 8 };
 enum { NCCS = 0x108041B };
+
+/* where things are in a face of the model */
+typedef struct {
+    int color_at, index_at, first_vert, vert_step, size;
+} FaceLayout;
+
+static FaceLayout face_layout(int kind, int corners)
+{
+    int lit = kind & LIT, smooth = kind & SMOOTH, tex = kind & TEX;
+    int colors = lit ? !tex : smooth ? corners : 1;
+    int indices = lit ? smooth ? 2 * corners : corners + 1 : corners;
+    FaceLayout l;
+    l.color_at = tex ? 4 + 4 * corners : 4;
+    l.index_at = l.color_at + 4 * colors;
+    l.first_vert = l.index_at + (lit ? 2 : 0);
+    l.vert_step = lit && smooth ? 4 : 2;
+    l.size = l.index_at + ((indices + 1) & ~1) * 2;
+    return l;
+}
 
 static u32 tmd_faces(int kind, int corners, u32 face, u32 verts, u32 norms, u32 out, u32 n, int shift, u32 ot)
 {
     int lit = kind & LIT, smooth = kind & SMOOTH, tex = kind & TEX;
+    u32 light1 = kind & FOG ? NCDS : NCCS, light3 = kind & FOG ? NCDT : NCCT;
     u32 table = MEM_LW(ot + 4), z_start = MEM_LW(ot + 8), semi = MEM_LW(GS_SEMI_TRANS);
-    /* where things are in a face of the model */
-    int colors = lit ? !tex : smooth ? corners : 1;
-    int color_at = tex ? 4 + 4 * 4 : 4, index_at = color_at + 4 * colors;
-    int indices = lit ? smooth ? 2 * corners : corners + 1 : corners;
-    int face_size = index_at + ((indices + 1) & ~1) * 2;
-    int first_vert = index_at + (lit ? 2 : 0), vert_step = lit && smooth ? 4 : 2;
-    /* ... and in the packet */
+    FaceLayout l = face_layout(kind, corners);
+    /* where things are in the packet */
     int xy_step = 4 + (smooth ? 4 : 0) + (tex ? 4 : 0);
     int size = 8 + (corners - 1) * xy_step + 4 + (tex ? 4 : 0);
-#define VERT(i) (verts + 8 * (MEM_LH(face + first_vert + (i) * vert_step) & 0xFFFF))
-#define NORM(i) (norms + 8 * (MEM_LH(face + index_at + (i) * vert_step) & 0xFFFF))
+#define VERT(i) (verts + 8 * (MEM_LH(face + l.first_vert + (i) * l.vert_step) & 0xFFFF))
+#define NORM(i) (norms + 8 * (MEM_LH(face + l.index_at + (i) * l.vert_step) & 0xFFFF))
 
-    for (; n; n--, face += face_size) {
+    for (; n; n--, face += l.size) {
         u32 color, z, link;
         load_v3(VERT(0), VERT(1), VERT(2));
         cmd(RTPT);
@@ -676,27 +691,33 @@ static u32 tmd_faces(int kind, int corners, u32 face, u32 verts, u32 norms, u32 
         /* colour, with the GPU code in the last byte */
         if (tex) {
             u32 code = (MEM_LB(face + 3) & 0xFF) | semi << 1;
-            color = lit ? code << 24 | 0x808080 : (code & ~1) << 24 | (MEM_LW(face + color_at) & 0xFFFFFF);
+            color = lit ? code << 24 | 0x808080 : (code & ~1) << 24 | (MEM_LW(face + l.color_at) & 0xFFFFFF);
             for (int i = 0; i < corners; i++)
                 MEM_SW(out + 12 + i * xy_step, MEM_LW(face + 4 + 4 * i));
         } else
-            color = MEM_LW(face + color_at) | semi << 25;
+            color = MEM_LW(face + l.color_at) | semi << 25;
         if (lit) {
             put(RGBC, color);
-            load_v(0, NORM(smooth ? 3 : 0));
-            cmd(NCCS);
             if (smooth) {
-                store(out + 4 + 3 * xy_step, RGB2);
-                load_v(0, NORM(0));
-                cmd(NCCT);
+                if (corners == 4) {
+                    load_v(0, NORM(3));
+                    cmd(light1);
+                    store(out + 4 + 3 * xy_step, RGB2);
+                    load_v(0, NORM(0));
+                } else
+                    load_v3(NORM(0), NORM(1), NORM(2));
+                cmd(light3);
                 for (int i = 0; i < 3; i++)
                     store(out + 4 + i * xy_step, RGB0 + i);
-            } else
+            } else {
+                load_v(0, NORM(0));
+                cmd(light1);
                 store(out + 4, RGB2);
+            }
         } else {
             MEM_SW(out + 4, color);
             for (int i = 1; smooth && i < corners; i++)
-                MEM_SW(out + 4 + i * xy_step, MEM_LW(face + color_at + 4 * i));
+                MEM_SW(out + 4 + i * xy_step, MEM_LW(face + l.color_at + 4 * i));
         }
 
         link = table + 4 * (((z - z_start) >> (shift & 31)) & 0xFFFF);
@@ -906,31 +927,35 @@ void ovr_Clip3GP(CPU *c) { clip3(c, SMOOTH); }
 void ovr_Clip3FTP(CPU *c) { clip3(c, TEX); }
 void ovr_Clip3GTP(CPU *c) { clip3(c, TEX | SMOOTH); }
 
-/* ---- subdividing triangles near the camera -------------------------------
- * A large textured triangle looks bent on the PS1, so it is split into 4, 16 ... small ones.
- * The work area (DIVPOLYGON3) starts with the settings and the three corners; behind them each
- * level has its three midpoints and the pointers to the corners of its triangle. */
+/* ---- subdividing faces near the camera -----------------------------------
+ * A large textured face looks bent on the PS1, so it is split into 4, 16 ... small ones. The work
+ * area (DIVPOLYGON3 or 4) starts with the settings and the corners; behind them each level has
+ * its new corners (the middles of the sides and, for four corners, the middle of the face) and
+ * the pointers to the corners of the face it splits. */
 enum { DIV_LEVELS = 0, DIV_W = 4, DIV_H = 8, DIV_CLUT = 12, DIV_TPAGE = 14, DIV_RGB = 16, DIV_CODE = 19,
-       DIV_LINK = 20, DIV_CORNER = 24, DIV_WORK = 96,
-       DV_UV = 8, DV_RGB = 12, DV_SXY = 16, DV_Z = 20, DV_SIZE = 24, /* a corner */
-       LV_CORNERS = 3 * DV_SIZE, LV_SIZE = 88 };                     /* a level */
+       DIV_LINK = 20, DIV_CORNER = 24,
+       DV_UV = 8, DV_RGB = 12, DV_SXY = 16, DV_Z = 20, DV_SIZE = 24 }; /* a corner */
+/* for 3 and 4 corners: the first level, a level's pointers, its size */
+#define DIV_WORK(corners) (DIV_CORNER + (corners) * DV_SIZE)
+#define LV_CORNERS(corners) ((corners) == 4 ? 5 * DV_SIZE : 3 * DV_SIZE)
+#define LV_SIZE(corners) ((corners) == 4 ? 140 : 88)
 
-static u32 div_draw(int smooth, u32 out, u32 d, u32 a, u32 b, u32 e)
+static u32 div_draw(int kind, int corners, u32 out, u32 d, const u32 *corner)
 {
-    u32 corner[3] = { a, b, e };
-    int step = smooth ? 12 : 8, size = smooth ? 40 : 32;
-    u32 old, link = MEM_LW(d + DIV_LINK);
-    for (int i = 0; i < 3; i++) {
-        u32 uv = MEM_LH(corner[i] + DV_UV) & 0xFFFF;
-        if (i < 2)
-            uv |= MEM_LH(d + (i ? DIV_TPAGE : DIV_CLUT)) << 16;
-        MEM_SW(out + 12 + i * step, uv);
-    }
+    int smooth = kind & SMOOTH, tex = kind & TEX;
+    int step = 4 + (smooth ? 4 : 0) + (tex ? 4 : 0), size = 8 + (corners - 1) * step + (tex ? 8 : 4);
+    u32 link = MEM_LW(d + DIV_LINK), old;
     if (smooth)
-        MEM_SB(a + DV_RGB + 3, MEM_LB(d + DIV_CODE));
+        MEM_SB(corner[0] + DV_RGB + 3, MEM_LB(d + DIV_CODE));
     else
         MEM_SW(out + 4, MEM_LW(d + DIV_RGB));
-    for (int i = 0; i < 3; i++) {
+    for (int i = 0; i < corners; i++) {
+        if (tex) {
+            u32 uv = MEM_LH(corner[i] + DV_UV) & 0xFFFF;
+            if (i < 2)
+                uv |= MEM_LH(d + (i ? DIV_TPAGE : DIV_CLUT)) << 16;
+            MEM_SW(out + 12 + i * step, uv);
+        }
         MEM_SW(out + 8 + i * step, MEM_LW(corner[i] + DV_SXY));
         if (smooth)
             MEM_SW(out + 4 + i * step, MEM_LW(corner[i] + DV_RGB));
@@ -941,152 +966,276 @@ static u32 div_draw(int smooth, u32 out, u32 d, u32 a, u32 b, u32 e)
     return out + size;
 }
 
-static u32 div_triangle(int smooth, u32 out, u32 d, u32 depth, u32 lv)
+/* the numbers of a corner that are interpolated: position, texture position, colour */
+static int div_next(int kind, int j)
 {
-    u32 p[3], m[3], screen = (u32)((s32)getc_(C_H) >> 1);
-    int n;
-    for (int i = 0; i < 3; i++) {
-        p[i] = MEM_LW(lv + LV_CORNERS + 4 * i);
+    j++;
+    if (j == 3)
+        j = DV_UV;
+    if (j == DV_UV && !(kind & TEX))
+        j = DV_UV + 2;
+    if (j == DV_UV + 2)
+        j = DV_RGB;
+    return j < (kind & SMOOTH ? DV_RGB + 3 : DV_RGB) ? j : -1;
+}
+
+static s32 div_get(u32 corner, int j) { return j < 3 ? half(corner + 2 * j) : (s32)(MEM_LB(corner + j) & 0xFF); }
+static void div_put(u32 corner, int j, s32 v)
+{
+    if (j < 3)
+        MEM_SH(corner + 2 * j, v);
+    else
+        MEM_SB(corner + j, v);
+}
+
+static u32 div_face(int kind, int corners, u32 out, u32 d, u32 depth, u32 lv)
+{
+    /* the four parts: 0-3 are corners of the face, 4-8 the new ones. The first table is for
+     * drawing triangles, which begins at other corners than going deeper */
+    static const u8 draw3[4][3] = { { 1, 5, 4 }, { 4, 5, 6 }, { 0, 4, 6 }, { 2, 6, 5 } };
+    static const u8 deeper3[4][3] = { { 0, 4, 6 }, { 1, 5, 4 }, { 2, 6, 5 }, { 4, 5, 6 } };
+    static const u8 parts4[4][4] = { { 0, 4, 5, 8 }, { 1, 6, 4, 8 }, { 2, 5, 7, 8 }, { 3, 7, 6, 8 } };
+    u32 p[9], *m = p + 4, screen = (u32)((s32)getc_(C_H) >> 1);
+    int n, last = MEM_LW(d + DIV_LEVELS) == depth + 1;
+    for (int i = 0; i < corners; i++)
+        p[i] = MEM_LW(lv + LV_CORNERS(corners) + 4 * i);
+    for (int i = 0; i < 5; i++)
         m[i] = lv + i * DV_SIZE;
-    }
     /* nothing to draw when all corners are too near or beyond the same side of the screen */
-    for (n = 0; n < 3 && MEM_LW(p[n] + DV_Z) < screen; n++) {}
-    if (n == 3)
+    for (n = 0; n < corners && MEM_LW(p[n] + DV_Z) < screen; n++) {}
+    if (n == corners)
         return out;
     for (int axis = 0; axis < 2; axis++) {
         s32 middle = (s32)getc_(C_OFX + axis) >> 16, size = MEM_LW(d + DIV_W + 4 * axis) >> 1;
         int more = 0, less = 0;
-        for (int i = 0; i < 3; i++) {
+        for (int i = 0; i < corners; i++) {
             s32 v = half(p[i] + DV_SXY + 2 * axis);
             more += v > middle + size;
             less += v < middle - size;
         }
-        if (more == 3 || less == 3)
+        if (more == corners || less == corners)
             return out;
     }
-    for (int i = 0; i < 3; i++) {
-        u32 a = p[i], b = p[(i + 1) % 3];
-        for (int j = 0; j < 3; j++)
-            MEM_SH(m[i] + 2 * j, (half(a + 2 * j) + half(b + 2 * j)) >> 1);
-        for (int j = DV_UV; j < (smooth ? DV_RGB + 3 : DV_UV + 2); j++)
-            if (j < DV_UV + 2 || j >= DV_RGB)
-                MEM_SB(m[i] + j, (MEM_LB(a + j) + MEM_LB(b + j)) >> 1);
+    for (int j = 0; j >= 0; j = div_next(kind, j)) {
+        s32 v[4];
+        for (int i = 0; i < corners; i++)
+            v[i] = div_get(p[i], j);
+        div_put(m[0], j, (v[0] + v[1]) >> 1);
+        if (corners == 3) {
+            div_put(m[1], j, (v[1] + v[2]) >> 1);
+            div_put(m[2], j, (v[2] + v[0]) >> 1);
+        } else {
+            div_put(m[1], j, (v[0] + v[2]) >> 1);
+            div_put(m[2], j, (v[1] + v[3]) >> 1);
+            div_put(m[3], j, (v[2] + v[3]) >> 1);
+            if (kind & (SMOOTH | TEX))
+                div_put(m[4], j, (v[0] + v[1] + v[2] + v[3]) >> 2);
+            else
+                div_put(m[4], j, (div_get(m[0], j) + div_get(m[3], j)) >> 1);
+        }
     }
-    load_v3(m[0], m[1], m[2]);
+    load_v3(m[0], m[1], m[corners == 4 ? 4 : 2]);
     cmd(RTPT);
-    for (int i = 0; i < 3; i++)
-        store(m[i] + DV_SXY, SXY0 + i);
-    if (MEM_LW(d + DIV_LEVELS) == depth + 1) {
-        out = div_draw(smooth, out, d, p[1], m[1], m[0]);
-        out = div_draw(smooth, out, d, m[0], m[1], m[2]);
-        out = div_draw(smooth, out, d, p[0], m[0], m[2]);
-        return div_draw(smooth, out, d, p[2], m[2], m[1]);
+    for (int i = 0; i < 3; i++) {
+        u32 to = i == 2 && corners == 4 ? m[4] : m[i];
+        store(to + DV_SXY, SXY0 + i);
+        if (!last)
+            store(to + DV_Z, SZ3 - 2 + i);
     }
-    for (int i = 0; i < 3; i++)
-        store(m[i] + DV_Z, SZ3 - 2 + i);
+    if (corners == 4) {
+        load_v(0, m[2]);
+        load_v(1, m[3]);
+        cmd(RTPT);
+        for (int i = 0; i < 2; i++) {
+            store(m[2 + i] + DV_SXY, SXY0 + i);
+            if (!last)
+                store(m[2 + i] + DV_Z, SZ3 - 2 + i);
+        }
+    }
     for (int i = 0; i < 4; i++) {
-        u32 next[3] = { i < 3 ? p[i] : m[0], i < 3 ? m[i] : m[1], i < 3 ? m[(i + 2) % 3] : m[2] };
-        for (int j = 0; j < 3; j++)
-            MEM_SW(lv + LV_SIZE + LV_CORNERS + 4 * j, next[j]);
-        out = div_triangle(smooth, out, d, depth + 1, lv + LV_SIZE);
+        u32 part[4];
+        for (int j = 0; j < corners; j++)
+            part[j] = p[corners == 4 ? parts4[i][j] : last ? draw3[i][j] : deeper3[i][j]];
+        if (last)
+            out = div_draw(kind, corners, out, d, part);
+        else {
+            u32 next = lv + LV_SIZE(corners);
+            for (int j = 0; j < corners; j++)
+                MEM_SW(next + LV_CORNERS(corners) + 4 * j, part[j]);
+            out = div_face(kind, corners, out, d, depth + 1, next);
+        }
     }
     return out;
 }
 
-void ovr_RCpolyFT3(CPU *c) { RET(div_triangle(0, ARG(0), ARG(1), 0, ARG(1) + DIV_WORK)); }
-void ovr_RCpolyGT3(CPU *c) { RET(div_triangle(1, ARG(0), ARG(1), 0, ARG(1) + DIV_WORK)); }
+void ovr_RCpolyFT3(CPU *c) { RET(div_face(TEX, 3, ARG(0), ARG(1), 0, ARG(1) + DIV_WORK(3))); }
+void ovr_RCpolyGT3(CPU *c) { RET(div_face(TEX | SMOOTH, 3, ARG(0), ARG(1), 0, ARG(1) + DIV_WORK(3))); }
 
-/* the same for triangles with a normal at each corner */
-void ovr_func_80024A48(CPU *c)
+/* The corners of a face on the screen, their colours if it is lit, and its place in the ordering
+ * table (OTZ). Returns 0 when the camera sees its back. */
+static int div_project(int kind, int corners, int two_sided, u32 d, const u32 *v, const u32 *norm, u32 color)
 {
-    u32 face = ARG(0), verts = ARG(1), norms = ARG(2), out = ARG(3), n = ARG(4), d = ARG(7);
-    u32 semi = MEM_LW(GS_SEMI_TRANS), v[3];
-    static u32 rgb = 0x34808080, otz, flag, stack[15];
-    for (int i = 0; i < 3; i++) {
-        v[i] = d + DIV_CORNER + i * DV_SIZE;
-        MEM_SW(d + DIV_WORK + LV_CORNERS + 4 * i, v[i]);
-    }
-    for (; n; n--, face += 28) {
-        CPU t;
-        t.r[29] = (u32)(uintptr_t)stack;
+    int lit = kind & LIT, smooth = kind & SMOOTH, fog = kind & FOG;
+    u32 light1 = fog ? NCDS : NCCS, light3 = fog ? NCDT : NCCT;
+    if (lit && smooth && fog) { /* fog worked out for each corner */
+        u32 depth[3];
         for (int i = 0; i < 3; i++) {
-            u32 from = verts + 8 * (MEM_LH(face + 18 + 4 * i) & 0xFFFF);
-            MEM_SW(v[i], MEM_LW(from));
-            MEM_SW(v[i] + 4, MEM_LW(from + 4));
-            t.r[4 + i] = v[i];
-            stack[3 + i] = norms + 8 * (MEM_LH(face + 16 + 4 * i) & 0xFFFF);
-            stack[7 + i] = v[i] + DV_SXY;
-            stack[10 + i] = v[i] + DV_RGB;
+            load_v(0, v[i]);
+            cmd(RTPS);
+            depth[i] = get(IR0);
         }
-        t.r[7] = stack[3];
-        stack[6] = (u32)(uintptr_t)&rgb;
-        stack[13] = (u32)(uintptr_t)&otz;
-        stack[14] = (u32)(uintptr_t)&flag;
-        ovr_RotAverageNclipColorCol3(&t);
-        if ((s32)t.r[2] <= 0)
-            continue;
-        for (int i = 0; i < 3; i++)
-            store(v[i] + DV_Z, SZ3 - 2 + i);
-        MEM_SW(d + DIV_LINK, MEM_LW(ARG(6) + 4) + 4 * (((otz & 0xFFFF) - MEM_LW(ARG(6) + 8)) >> (ARG(5) & 31)));
-        MEM_SB(d + DIV_CODE, MEM_LB(face + 3) | semi << 1);
-        MEM_SH(d + DIV_CLUT, MEM_LH(face + 6));
-        MEM_SH(d + DIV_TPAGE, MEM_LH(face + 10));
-        for (int i = 0; i < 3; i++)
-            MEM_SW(v[i] + DV_UV, MEM_LW(face + 4 + 4 * i));
-        out = div_triangle(1, out, d, 0, d + DIV_WORK);
-    }
-    RET(out);
-}
-
-/* lit, textured, flat triangles of a model, subdivided:
- * faces, vertices, normals, packets, number, shift, ordering table, work area */
-void ovr_GsTMDdivTF3L(CPU *c)
-{
-    u32 face = ARG(0), verts = ARG(1), norms = ARG(2), out = ARG(3), n = ARG(4), d = ARG(7);
-    u32 semi = MEM_LW(GS_SEMI_TRANS), v[3];
-    for (int i = 0; i < 3; i++) {
-        v[i] = d + DIV_CORNER + i * DV_SIZE;
-        MEM_SW(d + DIV_WORK + LV_CORNERS + 4 * i, v[i]);
-    }
-    for (; n; n--, face += 24) {
-        u32 normal = norms + 8 * (MEM_LH(face + 16) & 0xFFFF), z;
-        int two_sided = MEM_LB(face + 2) & 2;
+        cmd(NCLIP);
+        if ((s32)get(MAC0) <= 0)
+            return 0;
         for (int i = 0; i < 3; i++) {
-            u32 from = verts + 8 * (MEM_LH(face + 18 + 2 * i) & 0xFFFF);
-            MEM_SW(v[i], MEM_LW(from));
-            MEM_SW(v[i] + 4, MEM_LW(from + 4));
-        }
-        load_v3(v[0], v[1], v[2]);
-        cmd(RTPT);
-        if (two_sided)
-            cmd(AVSZ3);
-        else {
-            cmd(NCLIP);
-            if ((s32)get(MAC0) <= 0) {
-                put(0, MEM_LW(normal));
-                continue;
-            }
-        }
-        for (int i = 0; i < 3; i++)
+            load_v(0, norm[i]);
+            put(RGBC, color);
+            put(IR0, depth[i]);
+            cmd(NCDS);
             store(v[i] + DV_SXY, SXY0 + i);
-        load_v3(normal, normal, normal);
-        put(RGBC, 0x24808080);
-        cmd(NCCT);
-        store(d + DIV_RGB, RGB0);
+            store(v[i] + DV_RGB, RGB2);
+        }
+        cmd(AVSZ3);
+        if (corners == 4) {
+            load_v(0, v[3]);
+            cmd(RTPS);
+            store(v[3] + DV_SXY, SXY2);
+            load_v(0, norm[3]);
+            cmd(NCDS);
+            store(v[3] + DV_RGB, RGB2);
+        }
+        return 1;
+    }
+    load_v3(v[0], v[1], v[2]);
+    cmd(RTPT);
+    if (!two_sided) {
+        cmd(NCLIP);
+        if ((s32)get(MAC0) <= 0) {
+            if (lit && corners == 3)
+                put(0, MEM_LW(norm[0])); /* the PS1 code has already begun to load the normals */
+            return 0;
+        }
+    }
+    for (int i = 0; i < 3; i++)
+        store(v[i] + DV_SXY, SXY0 + i);
+    if (corners == 4) {
+        load_v(0, v[3]);
+        cmd(RTPS);
+        store(v[3] + DV_SXY, SXY2);
+    }
+    if (corners == 4)
+        cmd(AVSZ4);
+    else if (!lit || two_sided)
+        cmd(AVSZ3);
+    if (!lit)
+        return 1;
+    put(RGBC, color);
+    if (smooth || corners == 3) {
+        load_v3(norm[0], norm[1], norm[2]);
+        cmd(light3);
+        store(smooth ? v[0] + DV_RGB : d + DIV_RGB, RGB0);
         store(v[1] + DV_RGB, RGB1);
         store(v[2] + DV_RGB, RGB2);
-        if (!two_sided)
-            cmd(AVSZ3);
-        z = get(OTZ) & 0xFFFF;
-        for (int i = 0; i < 3; i++)
-            store(v[i] + DV_Z, SZ3 - 2 + i);
-        MEM_SW(d + DIV_LINK, MEM_LW(ARG(6) + 4) + 4 * ((z - MEM_LW(ARG(6) + 8)) >> (ARG(5) & 31)));
-        MEM_SB(d + DIV_CODE, MEM_LB(face + 3) | semi << 1);
-        MEM_SH(d + DIV_CLUT, MEM_LH(face + 6));
-        MEM_SH(d + DIV_TPAGE, MEM_LH(face + 10));
-        for (int i = 0; i < 3; i++)
-            MEM_SW(v[i] + DV_UV, MEM_LW(face + 4 + 4 * i));
-        out = div_triangle(0, out, d, 0, d + DIV_WORK);
     }
-    RET(out);
+    if (corners == 3 && !two_sided)
+        cmd(AVSZ3);
+    if (corners == 4) {
+        load_v(0, norm[3]);
+        cmd(light1);
+        store(smooth ? v[3] + DV_RGB : d + DIV_RGB, RGB2);
+    }
+    return 1;
+}
+
+/* Like tmd_faces, with each face subdivided; d is the work area. */
+static u32 tmd_divided(int kind, int corners, u32 face, u32 verts, u32 norms, u32 out, u32 n, int shift, u32 ot, u32 d)
+{
+    int lit = kind & LIT, smooth = kind & SMOOTH, tex = kind & TEX;
+    u32 semi = MEM_LW(GS_SEMI_TRANS), v[4], norm[4] = { 0 };
+    FaceLayout l = face_layout(kind, corners);
+    for (int i = 0; i < corners; i++) {
+        v[i] = d + DIV_CORNER + i * DV_SIZE;
+        MEM_SW(d + DIV_WORK(corners) + LV_CORNERS(corners) + 4 * i, v[i]);
+    }
+    for (; n; n--, face += l.size) {
+        u32 code = MEM_LB(face + 3) | semi << 1;
+        for (int i = 0; i < corners; i++) {
+            u32 from = verts + 8 * (MEM_LH(face + l.first_vert + i * l.vert_step) & 0xFFFF);
+            MEM_SW(v[i], MEM_LW(from));
+            MEM_SW(v[i] + 4, MEM_LW(from + 4));
+            if (lit)
+                norm[i] = norms + 8 * (MEM_LH(face + l.index_at + (smooth ? i * l.vert_step : 0)) & 0xFFFF);
+        }
+        if (!div_project(kind, corners, corners == 3 && tex && !smooth && (MEM_LB(face + 2) & 2), d, v, norm,
+                         tex ? 0x20808080 | (corners == 4) << 27 | (smooth != 0) << 28 | 4 << 24 : MEM_LW(face + 4)))
+            continue;
+        for (int i = 0; i < corners; i++)
+            store(v[i] + DV_Z, SZ3 + 1 - corners + i);
+        MEM_SW(d + DIV_LINK, MEM_LW(ot + 4) + 4 * (((get(OTZ) & 0xFFFF) - MEM_LW(ot + 8)) >> (shift & 31)));
+        if (!lit && !smooth)
+            MEM_SW(d + DIV_RGB, MEM_LW(face + l.color_at));
+        for (int i = 0; i < corners && !lit && smooth; i++)
+            MEM_SW(v[i] + DV_RGB, MEM_LW(face + l.color_at + 4 * i));
+        MEM_SB(d + DIV_CODE, tex && !lit ? code & ~1 : code);
+        if (tex) {
+            MEM_SH(d + DIV_CLUT, MEM_LH(face + 6));
+            MEM_SH(d + DIV_TPAGE, MEM_LH(face + 10));
+            for (int i = 0; i < corners; i++)
+                MEM_SW(v[i] + DV_UV, MEM_LW(face + 4 + 4 * i));
+        }
+        out = div_face(kind, corners, out, d, 0, d + DIV_WORK(corners));
+    }
+    return out;
+}
+
+/* faces, vertices, normals, packets, number, shift, ordering table, work area */
+#define TMD_DIV(name, kind) void ovr_##name(CPU *c) \
+    { RET(tmd_divided((kind) | LIT, 3, ARG(0), ARG(1), ARG(2), ARG(3), ARG(4), ARG(5), ARG(6), ARG(7))); }
+TMD_DIV(GsTMDdivTF3L, TEX)
+TMD_DIV(func_80024A48, TEX | SMOOTH) /* GsTMDdivTG3L */
+
+/* GsSortObject4: draw a model. Object, ordering table, shift, work area. Kinds of faces that the
+ * game's models do not have (colours that change over a face without light) are not drawn. */
+enum { GS_OBJ_LIGHT = (int)0x80058AD4, GS_OBJ_MODE = (int)0x8005803C, GS_OBJ_OWN = (int)0x80058040,
+       GS_OBJ_DARK = (int)0x80058038, GS_OBJ_DIV = (int)0x8005AB58, GS_LIGHTS = (int)0x8005AB18,
+       GS_PACKETS = (int)0x80058ACC, GS_SIZE_X = (int)0x80058E10, GS_SIZE_Y = (int)0x80058E18 };
+void ovr_func_80032908(CPU *c)
+{
+    u32 object = ARG(0), ot = ARG(1), work = ARG(3), attr = MEM_LW(object), level = attr >> 9 & 7;
+    u32 tmd = MEM_LW(object + 8), face, left;
+    int shift = SARG(2), fog;
+    if ((s32)attr < 0)
+        return;
+    MEM_SW(GS_OBJ_LIGHT, attr & 7);
+    MEM_SW(GS_OBJ_MODE, attr >> 3 & 3);
+    MEM_SW(GS_OBJ_OWN, attr >> 5 & 1);
+    MEM_SW(GS_OBJ_DARK, attr >> 6 & 1);
+    MEM_SW(GS_OBJ_DIV, level);
+    MEM_SW(GS_SEMI_TRANS, attr >> 30 & 1);
+    if (level) {
+        MEM_SW(work + DIV_LEVELS, level);
+        MEM_SW(work + DIV_W, MEM_LW(GS_SIZE_X));
+        MEM_SW(work + DIV_H, MEM_LW(GS_SIZE_Y));
+    }
+    fog = (attr >> 5 & 1 ? attr >> 3 : MEM_LW(GS_LIGHTS)) & 1 ? FOG : 0;
+    face = MEM_LW(tmd + 16);
+    left = MEM_LW(tmd + 20);
+    while (left) {
+        u32 n = MEM_LH(face) & 0xFFFF, code = MEM_LB(face + 3) & 0xFF, out = MEM_LW(GS_PACKETS);
+        int corners = code & 8 ? 4 : 3;
+        int kind = (code & 1 ? 0 : LIT | fog) | (code & 0x10 ? SMOOTH : 0) | (code & 4 ? TEX : 0);
+        if ((code & 0xE0) != 0x20 || !n || n > left || (attr & 0x40 && kind & LIT) || ((MEM_LB(face + 2) & 4) && kind & LIT && !(kind & TEX))) {
+            static int told;
+            if (!told++)
+                printf("GsSortObject4: a kind of face that is not supported (%02X, %u)\n", code, n);
+            return;
+        }
+        if (level)
+            out = tmd_divided(kind, corners, face, MEM_LW(tmd), MEM_LW(tmd + 8), out, n, shift, ot, work);
+        else
+            out = tmd_faces(kind, corners, face, MEM_LW(tmd), MEM_LW(tmd + 8), out, n, shift, ot);
+        MEM_SW(GS_PACKETS, out);
+        left -= n;
+        face += n * face_layout(kind, corners).size;
+    }
 }
