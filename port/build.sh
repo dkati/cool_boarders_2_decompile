@@ -182,7 +182,7 @@ LDFLAGS="$LDFLAGS -Wl,-Ttext=$(printf '0x%X' $(((0x60201000 + 0x$size + 0xFFF) /
 echo "$LDFLAGS" > $O/ldflags.txt # for tools/port/statetest.sh
 objs="$O/obj/vars_s.o $objs" # first: the GPU's links reach 16 MB (link_ptr in runtime.h)
 # clang's own linker cannot put .game at a place, so GCC links that build too
-PATH="$BIN:$PATH" windres -I port port/cb2.rc $O/obj/icon.res -O coff
+sh tools/resource.sh port/cb2.ico "Cool Boarders 2" $O/obj/icon.res
 "$BIN/gcc.exe" $objs $O/obj/icon.res -o $O/cb2.exe $LDFLAGS -lgdi32 -luser32 -lwinmm -lhid -lsetupapi
 # The GPU's links have 24 bits: a variable above 16 MB that is drawn from would be looked for in the wrong
 # place (link_ptr in runtime.h). Large buffers of the PC side: big_buffer.h

@@ -34,7 +34,7 @@ help:
 	@echo "make            build the game and the workshop"
 	@echo "make game       only the game: cb2.exe"
 	@echo "make workshop   only the workshop: cb2workshop.exe"
-	@echo "make release    a clean folder for players, and the same as a zip: release/"
+	@echo "make release    a zip for players, in release/. Its version is in the file VERSION"
 	@echo "make test       test without playing (needs the discs in original_rom/)"
 	@echo "make clean      delete what was built; the next build makes all of it again"
 	@echo ""

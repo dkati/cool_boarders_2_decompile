@@ -1,5 +1,4 @@
-Cool Boarders 2 for Windows
-===========================
+Cool Boarders 2 for Windows, version VERSION
 
 There is no game data in here: you need your own copy of the game.
 

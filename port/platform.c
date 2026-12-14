@@ -263,7 +263,7 @@ void plat_init(void)
     wc.hInstance = GetModuleHandleA(NULL);
     wc.lpszClassName = "cb2";
     wc.hCursor = LoadCursorA(NULL, (LPCSTR)IDC_ARROW);
-    wc.hIcon = LoadIconA(wc.hInstance, MAKEINTRESOURCEA(1)); /* cb2.rc */
+    wc.hIcon = LoadIconA(wc.hInstance, MAKEINTRESOURCEA(1)); /* tools/resource.sh */
     RegisterClassA(&wc);
     RECT r = {0, 0, 960, 720};
     SetProcessDPIAware(); /* or Windows enlarges a small picture */

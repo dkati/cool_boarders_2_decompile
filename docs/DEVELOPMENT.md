@@ -22,6 +22,17 @@ To play, the game needs only your own disc image of the US version (`.cue`, or t
 the one in `original_rom/usa/`, or asks for it once and keeps the answer in `cb2.ini`. You can also drop
 the image on the exe. The settings in `cb2.ini` are explained in the workshop's Settings tab.
 
+### Making a release
+
+1. Change the number in the file `VERSION`.
+2. Run `make release`.
+3. Upload `release/cool_boarders_2_v….zip` to a new release on GitHub.
+
+The number goes into both programs (Properties, Details), the read-me and the names. The zip has the two programs and empty
+folders for the discs. Never put disc images into it: they are not ours to give away.
+
+### The generated code
+
 Part of the program is generated C, in `port/generated/`: the addresses of the PS1's functions and the sizes of its variables, no
 game data. You can change code without making it again, but not after adding or renaming a function or a variable
 in `src/`, or changing a structure with pointers. Then do the Setup below once and run `make ps1`, then `make`: with the PS1

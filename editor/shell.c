@@ -164,7 +164,7 @@ HWND workshop_open(const wchar_t *file)
     font = CreateFontIndirectW(&metrics.lfMessageFont);
     c.hInstance = GetModuleHandleW(NULL);
     c.hCursor = LoadCursorW(NULL, IDC_ARROW);
-    c.hIcon = LoadIconW(c.hInstance, MAKEINTRESOURCEW(1)); /* cb2workshop.rc */
+    c.hIcon = LoadIconW(c.hInstance, MAKEINTRESOURCEW(1)); /* tools/resource.sh */
     c.hbrBackground = (HBRUSH)(COLOR_BTNFACE + 1);
     RegisterClassW(&c);
 
