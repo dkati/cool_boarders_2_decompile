@@ -23,6 +23,7 @@ typedef struct {
 } Disc;
 extern Disc discs[DISC_COUNT];
 extern int discs_packed; /* discs_find has seen a .zip, .chd or the like in IMAGES_FOLDER */
+extern int discs_iso;    /* or an .iso with 2048 bytes a sector: without the music and a part of the movies */
 
 /* Look for all three, in IMAGES_FOLDER and beside the game. us: the image that the player has chosen, or NULL */
 void discs_find(const wchar_t *us);

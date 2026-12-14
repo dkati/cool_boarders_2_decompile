@@ -488,7 +488,7 @@ static void pick_disc(void)
     wchar_t path[PATH_LONG] = L"";
     OPENFILENAMEW o = {.lStructSize = sizeof o};
     o.hwndOwner = frame;
-    o.lpstrFilter = L"Disc image (*.cue, *.bin)\0*.cue;*.bin;*.img\0All files\0*.*\0";
+    o.lpstrFilter = L"Disc image (*.cue, *.bin)\0*.cue;*.bin;*.img;*.iso\0All files\0*.*\0";
     o.lpstrFile = path;
     o.nMaxFile = PATH_LONG;
     o.lpstrTitle = L"Choose your Cool Boarders 2 disc image";

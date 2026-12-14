@@ -32,7 +32,7 @@ static const char *look_at(const wchar_t *path)
          : kind == DISC_EUROPE ? "This is the European version. The game needs the US version of Cool Boarders 2 (SCUS-94358) too."
          : kind == DISC_US ? "The .bin file of the first track, which this .cue names, is not there."
          : "This is not a complete image of the US version of Cool Boarders 2 (SCUS-94358). It has to be a .cue with its "
-           ".bin files, or a .bin with all 2352 bytes of each sector.";
+           ".bin files, or one .bin. An .iso usually has no music and only a part of the videos, so it cannot be used.";
 }
 
 /* Use the image that discs.c has found */

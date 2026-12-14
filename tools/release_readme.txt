@@ -3,6 +3,7 @@ Cool Boarders 2 for Windows, version VERSION
 There is no game data in here: you need your own copy of the game.
 
 1. Put the disc image of the US version (the .cue and all .bin files, just as they are) into the folder original_rom.
+   Most .iso files do not work: that format has no room for the music. Use .cue and .bin.
 2. Start cb2.exe.
 
 cb2workshop.exe has the settings, the controls, a board editor and a guide to all tricks.

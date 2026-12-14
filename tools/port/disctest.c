@@ -217,6 +217,19 @@ int main(void)
             CloseHandle(h);
         }
     }
+    /* .iso: a whole copy with that name, and a real one */
+    empty("original_rom");
+    one_file("original_rom/whole.iso", "", "", DISC_US, NO_CUE);
+    discs_find(NULL);
+    CHECK(same(DISC_US) && !discs_iso);
+    empty("original_rom");
+    FILE *f = _wfopen(real[DISC_US].track[0].path, L"rb"), *o = fopen("original_rom/real.iso", "wb");
+    while (f && fread(piece, 1, DISC_SECTOR, f) == DISC_SECTOR)
+        fwrite(piece + 24, 1, 2048, o);
+    if (f) fclose(f);
+    fclose(o);
+    discs_find(NULL);
+    CHECK(f && !discs[DISC_US].tracks && discs_iso);
     empty("original_rom");
     static wchar_t path[1024];
     HANDLE t = CreateThread(NULL, 0, player, NULL, 0, NULL);

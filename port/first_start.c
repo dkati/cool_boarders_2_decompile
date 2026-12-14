@@ -26,7 +26,7 @@ static int ask(HWND w, wchar_t *path)
     OPENFILENAMEW o = {.lStructSize = sizeof o, .hwndOwner = w, .lpstrFile = path, .nMaxFile = PATH_LONG};
     BOOL(WINAPI *open)(OPENFILENAMEW *) = from_dll("comdlg32.dll", "GetOpenFileNameW");
     path[0] = 0;
-    o.lpstrFilter = L"Disc image (*.cue, *.bin)\0*.cue;*.bin;*.img\0All files\0*.*\0";
+    o.lpstrFilter = L"Disc image (*.cue, *.bin)\0*.cue;*.bin;*.img;*.iso\0All files\0*.*\0";
     o.lpstrTitle = L"Choose your Cool Boarders 2 disc image";
     o.Flags = OFN_FILEMUSTEXIST | OFN_HIDEREADONLY | OFN_NOCHANGEDIR;
     return open && open(&o);
@@ -57,6 +57,8 @@ static void look(HWND w)
         s = L"The .bin file of track 1 is still missing";
     else if (discs[DISC_JAPAN].tracks || discs[DISC_EUROPE].tracks)
         s = L"Another version was found. The game needs the US version too";
+    else if (discs_iso)
+        s = L"This .iso has no music and only a part of the videos. A .cue with .bin is needed";
     else if (discs_packed)
         s = L"There is a packed file (.zip, .7z, .chd...). Unpack it to .cue and .bin first";
     if (there && waits)

@@ -7,7 +7,7 @@
 #include "settings.h"
 
 Disc discs[DISC_COUNT];
-int discs_packed;
+int discs_packed, discs_iso;
 enum { GAP = 150 }; /* two silent seconds before a song */
 
 /* Those of the first tracks, which have the games' data, are the same as in Redump's list */
@@ -248,6 +248,16 @@ int disc_open(Disc *d, const wchar_t *path)
 }
 
 /* ---- the search ------------------------------------------------------------------ */
+static int is_iso(const wchar_t *path)
+{
+    char s[5] = "";
+    FILE *f = _wfopen(path, L"rb");
+    int is = f && !fseek(f, 16 * 2048 + 1, SEEK_SET) && fread(s, 1, 5, f) == 5 && !memcmp(s, "CD001", 5);
+    if (f)
+        fclose(f);
+    return is;
+}
+
 static int chosen; /* the American disc is the one that the player has chosen */
 
 static void take(const wchar_t *path) /* if it is one, and more complete than what there is */
@@ -281,8 +291,9 @@ static void search(const wchar_t *folder, int deep)
         if (f.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) {
             if (deep > 0 && !(f.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) && _wcsicmp(path, L".\\" IMAGES_FOLDER))
                 search(path, deep - 1);
-        } else if (ends(path, L".cue") || (ends(path, L".bin.img") && (f.nFileSizeHigh || f.nFileSizeLow > DATA_LEAST))) {
+        } else if (ends(path, L".cue") || (ends(path, L".bin.img.iso") && (f.nFileSizeHigh || f.nFileSizeLow > DATA_LEAST))) {
             take(path);
+            discs_iso |= !ends(path, L".cue") && is_iso(path);
         } else if (folder[0] != L'.' && ends(path, L".zip.7z.rar.chd.ecm.pbp")) {
             discs_packed = 1;
         }
@@ -295,7 +306,7 @@ void discs_find(const wchar_t *us)
     Disc d = {0};
     for (int i = 0; i < DISC_COUNT; i++)
         disc_forget(&discs[i]);
-    discs_packed = 0;
+    discs_packed = discs_iso = 0;
     chosen = us && disc_open(&d, us) == DISC_US && d.track[0].there;
     if (chosen)
         discs[DISC_US] = d;
