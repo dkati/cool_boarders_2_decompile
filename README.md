@@ -40,6 +40,7 @@ This repository contains **no game data**. You need your own copy of the game.
 - ✅ Three new jackets and three new pants for each of them
 - 🟡 [Killing Session](#killing-session), the Japanese edition: its 18 boards and 4 songs next to the game's own
 - 🟡 Its announcer and loading screens, and if you want its menus and videos
+- 🟡 [The European version](#killing-session)'s 12 songs, like The Siren and Two Point Five
 
 **Todo list, aka upcoming changes:** [here →](docs/TODO.md)
 
@@ -104,11 +105,13 @@ changing settings or music. Your boards are under CUSTOM in the game's board cho
 
 <a name="killing-session"></a>
 <details>
-<summary><b>Killing Session</b></summary>
+<summary><b>Killing Session and the European version</b></summary>
 
 Put your own disc image of Cool Boarders 2 - Killing Session (the `.cue` and all `.bin` files) into a folder
 `killing_session` next to the game. Its boards come after the game's own in each style, its songs are in the music
 choice of a race. What else to take from it is in the workshop, under **Settings**, **Extra content**.
+
+The disc image of the European version goes into a folder `europe_rom` in the same way, for its songs.
 
 </details>
 

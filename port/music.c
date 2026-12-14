@@ -28,7 +28,10 @@ static const struct { int track, on; const char *name; } disc_songs[] = {
     {8, 1, "Say a Cut Rank"}, {10, 1, "Mr. Rain"}, {9, 1, "Diatomic Power"}, {11, 1, "That U Scream"},
     {12, 1, "Tranzy"}, {13, 1, "Rambling Low"}, {14, 1, "Make a Cool Trick"}, {20, 1, "Go Teke Go"},
     {15, 1, "Trickee"}, {16, 0, "(replay)"}, {2, 0, "(main menu)"}, {3, 0, "(race menu)"},
-    /* those of the other disc, killing_session.c */
+    /* those of the other discs, killing_session.c */
+    {204, 1, "The Siren"}, {205, 1, "Two Point Five"}, {206, 1, "Infinity Suckers"}, {207, 1, "PowerDrive"},
+    {208, 1, "Windfall"}, {210, 1, "Poor Relations"}, {209, 1, "Soho 555"}, {211, 1, "AntBChrisC"},
+    {212, 1, "Red Tape"}, {214, 1, "Emmaism"}, {219, 1, "Go Teke Go (Europe)"}, {215, 1, "(replay, Europe)"},
     {115, 1, "Killing Session 3"}, {116, 1, "Killing Session 4 (replay)"},
     {102, 1, "Killing Session 1 (main menu)"}, {103, 1, "Killing Session 2 (race menu)"},
 };

@@ -147,8 +147,8 @@ typedef struct {
     u32 start, count; /* sectors */
 } Track;
 
-enum { TRACKS = 100 + KS_TRACK };
-static Track tracks[TRACKS]; /* track n is n - 1; from KS_TRACK on: killing_session.c */
+enum { TRACKS = 100 + EU_TRACK };
+static Track tracks[TRACKS]; /* track n is n - 1; from KS_TRACK on: the other discs, killing_session.c */
 static int music_on;
 static u32 music_lba, music_delay; /* next sector to read; samples until it starts */
 static s16 music_data[PER_SECTOR * 2];

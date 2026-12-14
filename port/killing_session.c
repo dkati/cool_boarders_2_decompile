@@ -1,4 +1,5 @@
-/* Cool Boarders 2 - Killing Session: the Japanese edition has four other songs, 18 other boards, phrases that
+/* The other editions of the game. The European one (folder europe_rom) has 12 other songs, and no more is taken
+ * from it. Cool Boarders 2 - Killing Session: the Japanese edition has four other songs, 18 other boards, phrases that
  * are silent on the US disc, and other pictures and movies. With its image in the folder killing_session
  * the game has them too. Nothing of it is needed: without it all is as on the US disc.
  *
@@ -18,19 +19,35 @@ int cd_read_file(const char *name, u8 *out, u32 max); /* cdrom.c: size, or -1 */
 enum { EXE_SIZE = 266240, EXE_BASE = 0x80010000u - 0x800, SOUND_FILES = 0x38154, SOUND_FILE_COUNT = 66 };
 #define EXE_HASH 0xDEE5054Bu /* FNV-1a of SLPS_009.67 */
 
-const u8 ks_songs[KS_SONGS] = {2, 3, 15, 16};
+/* The European disc's tracks 2 and 3 are the same songs as those of Killing Session, 13 and 20 are on the
+ * game's own disc, and 16 to 18 are short tunes */
+static const struct { u8 track, instead; } other_songs[OTHER_SONGS] = { /* instead: the game's tune at its place */
+    {KS_TRACK + 2, 2}, {KS_TRACK + 3, 3}, {KS_TRACK + 15, 15}, {KS_TRACK + 16, 16},
+    {EU_TRACK + 4, 4}, {EU_TRACK + 5, 5}, {EU_TRACK + 6, 6}, {EU_TRACK + 7, 7}, {EU_TRACK + 8, 8},
+    {EU_TRACK + 9, 9}, {EU_TRACK + 10, 10}, {EU_TRACK + 11, 11}, {EU_TRACK + 12, 12},
+    {EU_TRACK + 14, 15}, {EU_TRACK + 19, 20}, {EU_TRACK + 15, 16},
+};
 static int there;
 static u8 *exe;
 
 int ks_there(void) { return there; }
 
-/* ---- the disc ------------------------------------------------------------------ */
+/* ---- the discs ----------------------------------------------------------------- */
+static void add_songs(wchar_t *const *files, int first_track, u32 at)
+{
+    for (int i = 0; i < OTHER_SONGS; i++)
+        if (other_songs[i].track / 100 == first_track / 100)
+            at = sound_add_track(files[other_songs[i].track - first_track - 1], other_songs[i].track, at);
+}
+
 void ks_start(void)
 {
     static const u8 sync[12] = {0, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 0};
     u8 head[12];
     u32 hash = 0x811C9DC5u, at;
     FILE *f;
+    if (disc_find_europe())
+        add_songs(europe_files, EU_TRACK, EU_FIRST);
     int count = disc_find_second();
     if (!count)
         return;
@@ -55,9 +72,8 @@ void ks_start(void)
     there = 1;
     fseek(f, 0, SEEK_END);
     at = KS_FIRST + (u32)(ftell(f) / 2352);
-    for (int i = 0; i < KS_SONGS; i++)
-        if (ks_songs[i] <= count)
-            at = sound_add_track(second_files[ks_songs[i] - 1], KS_TRACK + ks_songs[i], at);
+    if (count > 16)
+        add_songs(second_files, KS_TRACK, at);
 }
 
 static int begins(const char *s, const char *with) { return !strncmp(s, with, strlen(with)); }
@@ -108,26 +124,33 @@ s32 port_sound_offsets(s32 n, s32 *offsets, s32 count)
     return 1;
 }
 
-/* Its songs are tunes 22 to 25. Returns their place on the disc and the end, 0 = there is no such */
+/* The place of song n of the other discs and its end; returns 0 = there is no such */
 void sound_track_place(int number, u32 *start, u32 *end); /* sound.c */
 
 s32 port_other_tune(s32 n, u32 *start, u32 *end)
 {
-    if (!there || n < 0 || n >= KS_SONGS)
+    if (n < 0 || n >= OTHER_SONGS)
         return 0;
-    sound_track_place(KS_TRACK + ks_songs[n], start, end);
+    sound_track_place(other_songs[n].track, start, end);
     return *end != 0;
 }
 
-/* What to play for this tune: the song that the other disc has in its place, or both in turns */
+/* What to play for this tune: a song that another disc has in its place, or all in turns */
 s32 port_tune(s32 tune)
 {
-    static u8 turn[KS_SONGS];
+    static u8 turn[OTHER_TUNE];
+    s32 choice[3];
+    int n = 0;
     u32 start, end;
-    for (int i = 0; i < KS_SONGS; i++)
-        if (tune == ks_songs[i] && opt_ks_music && port_other_tune(i, &start, &end))
-            return opt_ks_music == 1 || (turn[i] ^= 1) ? KS_TUNE + i : tune;
-    return tune;
+    if (tune <= 0 || tune >= OTHER_TUNE || !opt_ks_music)
+        return tune;
+    for (int i = 0; i < OTHER_SONGS; i++)
+        if (tune == other_songs[i].instead && port_other_tune(i, &start, &end))
+            choice[n++] = OTHER_TUNE + i;
+    if (!n || opt_ks_music == 2)
+        choice[n++] = tune;
+    turn[tune] = (u8)(turn[tune] % n);
+    return choice[turn[tune]++];
 }
 
 /* ---- the boards --------------------------------------------------------------------- */

@@ -130,30 +130,39 @@ int disc_find_files(const wchar_t *path)
     return disc_file_count;
 }
 
-/* The disc of Killing Session (killing_session.c): the .cue in its folder */
-wchar_t *second_files[100];
+/* The files of another edition's disc (killing_session.c): the .cue in its folder */
+wchar_t *second_files[100], *europe_files[100];
 
-int disc_find_second(void)
+static int find_in(const wchar_t *folder, wchar_t **files)
 {
     wchar_t *keep[100];
     WIN32_FIND_DATAW d;
     int kept = disc_file_count, count = 0;
-    HANDLE h = FindFirstFileW(L"killing_session\\*.cue", &d);
+    wchar_t path[MAX_PATH + 32];
+    _snwprintf(path, MAX_PATH + 32, L"%ls\\*.cue", folder);
+    HANDLE h = FindFirstFileW(path, &d);
     if (h == INVALID_HANDLE_VALUE)
         return 0;
     memcpy(keep, disc_files, sizeof keep);
     disc_file_count = 0;
     do {
-        wchar_t path[MAX_PATH + 32];
-        _snwprintf(path, MAX_PATH + 32, L"killing_session\\%ls", d.cFileName);
+        _snwprintf(path, MAX_PATH + 32, L"%ls\\%ls", folder, d.cFileName);
         path[MAX_PATH + 31] = 0;
         count = read_cue(path);
     } while (!count && FindNextFileW(h, &d));
     FindClose(h);
-    memcpy(second_files, disc_files, (size_t)count * sizeof second_files[0]);
+    memcpy(files, disc_files, (size_t)count * sizeof files[0]);
     memcpy(disc_files, keep, sizeof keep);
     disc_file_count = kept;
     return count;
+}
+
+int disc_find_second(void) { return find_in(L"killing_session", second_files); }
+
+int disc_find_europe(void)
+{
+    int count = find_in(L"europe_rom", europe_files);
+    return count == 20 ? count : 0; /* the other editions have 21 tracks */
 }
 
 /* cb2.ini has lines like name=value */

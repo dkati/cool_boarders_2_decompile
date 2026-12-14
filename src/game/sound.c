@@ -98,7 +98,7 @@ static void _reset_voices(u_long mask, s32 volume) {
     SpuSetVoiceAttr(&attr);
 }
 
-#ifdef PORT /* port/killing_session.c: the other disc's sounds and its songs, tunes 22 to 25 */
+#ifdef PORT /* port/killing_session.c: the other discs' sounds and songs, tunes 22 to 37 */
 s32 port_sound_offsets(s32 n, s32 *offsets, s32 count);
 s32 port_other_tune(s32 n, u32 *start, u32 *end);
 s32 port_tune(s32 tune);
@@ -551,6 +551,14 @@ INCLUDE_ASM("asm/nonmatchings/game", SoundQueue_Play);
 #ifdef NON_MATCHING
 extern char g_TunePath[];      /* "\\CDDA\\BGM?.DA;1" */
 extern CdlLOC g_TuneEnd[26];  /* where each tune ends */
+#ifdef PORT
+#define TUNES 38 /* the PS1's tables have 26 */
+static CdlLOC tune_start[TUNES], tune_end[TUNES];
+#define g_TuneStart tune_start
+#define g_TuneEnd tune_end
+#else
+#define TUNES 26
+#endif
 extern s32 g_TuneOrder[10];     /* tunes in a random order */
 extern u8 g_CdReport[8];       /* the drive's last report */
 extern CdlLOC g_CdPos;      /* place on the disc */
@@ -571,7 +579,7 @@ void Music_FindTunes(void) {
 
     *(s32 *)&g_CdPos = 0;
     *(s32 *)&g_TunePos = 0;
-    for (n = 1; n < 26; n++) {
+    for (n = 1; n < TUNES; n++) {
         g_TuneStart[n].track = 0xFF;
     }
     g_LastTune = 1;
@@ -587,14 +595,13 @@ void Music_FindTunes(void) {
         CdIntToPos(CdPosToInt(&file.pos) + ((u32)(file.size + 2047) >> 11), &g_TuneEnd[n]);
     }
 #ifdef PORT
-    for (n = 22; n < 26; n++) {
+    for (n = 22; n < TUNES; n++) {
         u32 start, end;
 
         if (port_other_tune(n - 22, &start, &end)) {
             CdIntToPos(start - 150, &g_TuneStart[n]); /* CdIntToPos counts from the end of the lead-in */
             g_TuneStart[n].track = n;
             CdIntToPos(end - 150, &g_TuneEnd[n]);
-            g_LastTune = n;
         }
     }
 #endif
@@ -623,11 +630,15 @@ void Music_Play(s32 tune, s32 how) {
     s32 i, a, b, t;
 
 #ifdef PORT
-    tune = port_tune(tune);
-#endif
+    tune = tune >= 100 ? tune - 100 : port_tune(tune); /* 100 and more: the player chose this one */
+    if (tune < 0 || tune >= TUNES || (tune != 0 && g_TuneStart[tune].track == 0xFF)) {
+        return;
+    }
+#else
     if (g_LastTune < tune) {
         return;
     }
+#endif
     CdReadyCallback((void (*)())Music_OnReport);
     mode = CdlModeRept;
     CdControl(CdlSetmode, &mode, 0);
@@ -635,7 +646,11 @@ void Music_Play(s32 tune, s32 how) {
     if (tune == 0) {
         how = 5;
         for (i = 0; i < 10; i++) {
+#ifdef PORT
+            g_TuneOrder[i] = port_tune(g_RandomTunes[i]);
+#else
             g_TuneOrder[i] = g_RandomTunes[i];
+#endif
         }
         for (i = 0; i < 100; i++) {
             a = rand() % 10;

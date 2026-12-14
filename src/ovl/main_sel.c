@@ -66,7 +66,7 @@ void port_own_board_load(s32 player, s32 cx, s32 cy, s32 x, s32 y);
 void port_own_board_word(s32 x, s32 y);
 s32 port_own_ring_show(s32 player, const u32 *over[3], s32 *style);
 void port_own_ring_hide(void);
-/* port/killing_session.c: the other disc's boards, 6 more of each style, and its songs. g_OtherBoard: the
+/* port/killing_session.c: the other disc's boards, 6 more of each style, and the other discs' songs. g_OtherBoard: the
    board being chosen is one of them */
 s32 port_other_boards(void);
 s32 port_other_menus(void);
@@ -88,20 +88,16 @@ static void OtherBoard_Show(s32 board, s32 i) {
     }
 }
 
-/* The other disc's songs are pieces 14 to 17 of the music choice, before RANDOM (10). step: 1 the next
-   piece, -1 the one before */
+/* The other discs' songs are pieces 14 to 29 of the music choice, between the game's own ten and RANDOM (10).
+   step: 1 the next piece, -1 the one before */
 static s32 Music_Step(s32 piece, s32 step) {
-    static const u8 order[15] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 14, 15, 16, 17, 10};
     u32 start, end;
-    s32 i = 0;
+    s32 i = piece == 10 ? 26 : piece >= 14 ? piece - 4 : piece; /* the place in the row */
 
-    while (i < 14 && order[i] != piece) {
-        i++;
-    }
     do {
         i += step;
-    } while (i >= 0 && i < 15 && order[i] >= 14 && !port_other_tune(order[i] - 14, &start, &end));
-    return i < 0 || i > 14 ? piece : order[i];
+    } while (i >= 10 && i < 26 && !port_other_tune(i - 10, &start, &end));
+    return i < 0 || i > 26 ? piece : i == 26 ? 10 : i >= 10 ? i + 4 : i;
 }
 
 /* port/rivals.c: the rivals 4 to 6 of the competition as riders to choose. In this menu they
@@ -4369,7 +4365,7 @@ void MusicSelect_Run(DrawTable *ot) {
             }
             heard = 1;
 #ifdef PORT
-            Music_Play(*piece >= 14 ? *piece + 8 : *piece + 4, 2);
+            Music_Play(100 + (*piece >= 14 ? *piece + 8 : *piece + 4), 2); /* 100: just this one */
         }
         if (g_Pad1Pressed & 0xA000) {
             s32 next = Music_Step(*piece, g_Pad1Pressed & 0x8000 ? -1 : 1);
@@ -4493,10 +4489,14 @@ void *MusicSelect_Draw(DrawTable *ot, void *p, s16 state) {
     name = g_MusicNames[g_Setup->music];
 #ifdef PORT
     if (g_Setup->music >= 14) {
-        static char other[2][13] = {"  KILLING   ", "  SESSION 1 "};
+        static char other[16][2][13] = { /* port/killing_session.c has them in this order */
+            {"  KILLING   ", "  SESSION 1 "}, {"  KILLING   ", "  SESSION 2 "}, {"  KILLING   ", "  SESSION 3 "},
+            {"  KILLING   ", "  SESSION 4 "}, {" The Siren  "}, {"Two Point   ", "        Five"},
+            {"Infinity    ", "     Suckers"}, {" PowerDrive "}, {"  Windfall  "}, {"  Soho 555  "},
+            {"Poor        ", "   relations"}, {" AntBChrisC "}, {"  Red Tape  "}, {"  Emmaism   "},
+            {" GO TEKE GO ", "   EUROPE   "}, {"   EUROPE   ", "   REPLAY   "}};
 
-        other[1][10] = '1' + g_Setup->music - 14;
-        name = other;
+        name = other[g_Setup->music - 14];
     }
 #endif
     if (name[1][0] == 0) {

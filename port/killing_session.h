@@ -5,10 +5,13 @@
 #include <wchar.h>
 
 /* Its sectors come after those of the game's own disc, for the game like one long disc: first its track of
- * data, then the songs that are not on the other. 449999 is the last place the PS1's format can say */
-enum { KS_FIRST = 310000, KS_LAST = 449999 };
-enum { KS_SONGS = 4, KS_TUNE = 22, KS_TRACK = 100 }; /* the game's tunes 22 to 25; tracks 102, 103, 115, 116 */
-extern const u8 ks_songs[KS_SONGS];                  /* their tracks on it */
+ * data, then the songs that are not on the other. 449999 (99 minutes) is the last place a PS1 can say; the
+ * European disc's songs come after it, which the port can say too: its minutes go up to 159 */
+enum { KS_FIRST = 310000, KS_LAST = 449999, EU_FIRST = 450000, EU_LAST = 719999 };
+/* Track n of Killing Session is 100 + n for sound.c and music.c, that of the European disc 200 + n */
+enum { KS_TRACK = 100, EU_TRACK = 200, EU_TRACKS = 20 };
+/* The songs of both are the game's tunes 22 to 37 */
+enum { OTHER_SONGS = 16, OTHER_TUNE = 22 };
 
 extern int opt_metres; /* cb2.ini */
 extern int opt_ks_music, opt_ks_voices, opt_ks_loading, opt_ks_menus, opt_ks_movies; /* cb2.ini */

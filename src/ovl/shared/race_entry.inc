@@ -103,9 +103,9 @@ s32 RACE_ENTRY(GameState *state) {
     case 3:
     case 4: /* chosen in the menu, 10 = none */
         g_SetupBlock.music = keep != 10 ? g_RandomTunes[keep] : 0;
-#ifdef PORT /* the other disc's songs: port/killing_session.c */
-        if (keep >= 14) {
-            g_SetupBlock.music = keep + 8;
+#ifdef PORT /* the other discs' songs: port/killing_session.c. 100: this song and not one in its place */
+        if (keep != 10) {
+            g_SetupBlock.music = 100 + (keep >= 14 ? keep + 8 : g_RandomTunes[keep]);
         }
 #endif
         break;

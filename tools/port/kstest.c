@@ -7,7 +7,7 @@
 int rt_verbose;
 u64 rt_cycles, rt_next_sector;
 static u16 vram[512][1024];
-static struct { int number; u32 start, count; } songs[10];
+static struct { int number; u32 start, count; } songs[20];
 static int song_count, wrong;
 
 void gpu_load(int x, int y, int w, int h, const u16 *p)
@@ -149,9 +149,10 @@ int main(void)
         fclose(f);
     }
     check("the game's disc ends before the other begins", us <= KS_FIRST);
-    check("four songs", song_count == 4);
-    check("all has a place the PS1 can say", songs[3].start + songs[3].count <= KS_LAST);
-    printf("%u, songs from %u to %u\n", us, songs[0].start, songs[3].start + songs[3].count);
+    check("16 songs", song_count == 16);
+    check("the European songs have a place", songs[0].start == EU_FIRST && songs[11].start + songs[11].count <= EU_LAST);
+    check("Killing Session has a place", songs[12].start > KS_FIRST && songs[15].start + songs[15].count <= KS_LAST);
+    printf("%u, songs from %u to %u\n", us, songs[0].start, songs[11].start + songs[11].count);
 
     /* every file that is taken from it: found, and its sectors say the right place */
     static const char *const names[] = {
@@ -185,7 +186,8 @@ int main(void)
         }
     }
     check("offsets of the sounds", size == EXE_SIZE && n == 42 && all);
-    check("tunes in turns", port_tune(2) == 22 && port_tune(2) == 2 && port_tune(2) == 22 && port_tune(5) == 5 && port_tune(16) == 25);
+    check("tunes in turns", port_tune(2) == 22 && port_tune(2) == 2 && port_tune(2) == 22 && port_tune(13) == 13 &&
+          port_tune(16) == 25 && port_tune(16) == 37 && port_tune(16) == 16 && port_tune(16) == 25 && port_tune(4) == 26 && port_tune(4) == 4 && port_tune(30) == 30);
 
     check("boards", port_other_boards());
     for (int i = 0; i < BOARDS; i++)
