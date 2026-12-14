@@ -204,7 +204,7 @@ int main(void)
 
     check("boards", port_other_boards());
     for (int i = 0; i < BOARDS; i++)
-        port_other_board_show(i, 1);
+        port_other_board_show(i, i, 1);
     for (int i = 0; i < BOARDS; i++) {
         char name[60];
         snprintf(name, sizeof name, "build/kstest/board%02d.ppm", i);

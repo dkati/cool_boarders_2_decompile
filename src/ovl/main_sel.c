@@ -74,21 +74,15 @@ s32 port_metres(void); /* port/units.c */
 void port_unit_labels(void);
 s32 port_other_board(s32 player);
 void port_other_board_set(s32 player, s32 on);
-void port_other_board_show(s32 n, s32 other);
+void port_other_board_show(s32 place, s32 n, s32 other);
 s32 port_other_tune(s32 n, u32 *start, u32 *end);
 s32 port_europe_music(void);
 extern s16 g_RandomTunes[]; /* the tune of each piece */
 static s32 g_OtherBoard;
 
-/* Board i of the ring, from the one in front, has the picture of the disc it is from. 12 boards go round on
-   the 6 places: 3 after and 2 before the one in front */
-static void OtherBoard_Show(s32 board, s32 i) {
-    s32 n = board % 6 + g_OtherBoard * 6 + (i < 4 ? i : i - 6);
-
-    if (port_other_boards()) {
-        port_other_board_show(board / 6 * 6 + (board + i) % 6, (n + 12) % 12 >= 6);
-    }
-}
+/* The ring with the boards of both discs, 12 of each style: the board he is at in front. Returns 0 = there is
+   only the game's own ring of 6 */
+static s32 OtherBoard_DrawRing(DrawTable *ot, s16 player, s32 board, s32 shade, s16 *spin, s16 *tilt);
 
 /* The other discs' songs are pieces 14 to 29 of the music choice, between the game's own ten and RANDOM (10).
    step: 1 the next piece, -1 the one before. With only European music there are its nine, at the places of the
@@ -208,8 +202,8 @@ static void OwnBoard_Turn(s32 player, s32 way) {
     OwnBoard_Use(player, first + (port_own_board_now(player) - first + way + n) % n);
 }
 
-/* Left -1, right 1, with more than one own board to choose from. Held down, every fifth picture */
-static s32 OwnBoard_Way(s32 player) {
+/* Left -1, right 1, with more than one board to choose from. Held down, every fifth picture */
+static s32 OwnBoard_Way(s32 boards) {
     static s32 wait;
     s32 keys = g_Pad1Pressed & 0xA000;
 
@@ -218,7 +212,7 @@ static s32 OwnBoard_Way(s32 player) {
     } else if ((g_Pad1Repeated & 0xA000) && ++wait % 5 == 0) {
         keys = g_Pad1Repeated & 0xA000;
     }
-    return keys == 0 || OwnBoard_Others(player) < 2 ? 0 : keys & 0x8000 ? -1 : 1;
+    return keys == 0 || boards < 2 ? 0 : keys & 0x8000 ? -1 : 1;
 }
 #else
 /* The modes in which the player may ride the board he has made */
@@ -259,7 +253,7 @@ s16 ovl_main_sel_entry(GameState *state) {
     Music_Play(3, 2);
     Menu_Init(ot);
 #ifdef PORT
-    port_other_board_show(-1, 0);
+    port_other_board_show(-1, 0, 0);
 #endif
     RiderSelect_Load(boarders);
     CourseSelect_Load(courses);
@@ -3079,7 +3073,7 @@ void *BoardSelect_DrawMenuPart(DrawTable *ot, void *p, s16 state) {
 #ifdef PORT
         if (sel[0].v[4] < 18) {
             g_OtherBoard = port_other_board(0);
-            OtherBoard_Show(sel[0].v[4], 0);
+            port_other_board_show(sel[0].v[4], sel[0].v[4], g_OtherBoard);
         }
 #endif
         BoardModel_Draw(ot, state == 3 ? 0x7F : state == 11 ? 0x32 : 0x4C, sel[0].v[4], 0, pos, g_MenuBoardTurn, tilt);
@@ -3332,16 +3326,16 @@ static void *_type_list(DrawTable *ot, void *p, s16 player, s32 x, s16 *value, s
     port_own_ring_hide();
 #endif
     p = _board_gauges(ot, p, value);
+#ifdef PORT
+    if ((k & 3) != 3 && OtherBoard_DrawRing(ot, player, board % 6 + style * 6, 0x32, spin, tilt)) {
+        return p;
+    }
+#endif
     for (i = 0; i < 6; i++) {
         pos[0] = g_BoardRingPlaces[i][0];
         pos[1] = g_BoardRingPlaces[i][1];
         pos[2] = g_BoardRingPlaces[i][2];
         n = own ? 23 : (k & 3) == 3 ? style + 18 : (board + i) % 6 + style * 6;
-#ifdef PORT
-        if (n < 18) {
-            OtherBoard_Show(board % 6 + style * 6, i);
-        }
-#endif
         BoardModel_Draw(ot, 0x32, n, player, pos, spin, tilt);
         if (n >= 18) {
             break; /* only one of these */
@@ -3570,6 +3564,9 @@ static void *_board_ring(DrawTable *ot, void *p, s16 player, s16 place[6][3], s3
         return p;
     }
     port_own_ring_hide();
+    if (board < 18 && OtherBoard_DrawRing(ot, player, board, shade, spin, tilt)) {
+        return p;
+    }
 #endif
     for (i = 0; i < 6; i++) {
         if (board >= 18) {
@@ -3579,9 +3576,6 @@ static void *_board_ring(DrawTable *ot, void *p, s16 player, s16 place[6][3], s3
             n = (board + i) % 6;
             at = place[n];
             n += style * 6;
-#ifdef PORT
-            OtherBoard_Show(board, i);
-#endif
         }
         pos[0] = at[0];
         pos[1] = at[1];
@@ -3686,17 +3680,11 @@ s16 BoardSelect_ChooseBoard(DrawTable *ot, s16 player) {
                 if (way == 1) {
                     if (++*board > style * 6 + 5) {
                         *board = style * 6;
-#ifdef PORT
-                        g_OtherBoard = !g_OtherBoard && port_other_boards();
-#endif
                     }
                     first = (first + 1) % 6;
                 } else {
                     if (--*board < style * 6) {
                         *board = style * 6 + 5;
-#ifdef PORT
-                        g_OtherBoard = !g_OtherBoard && port_other_boards();
-#endif
                     }
                     first = (first + 5) % 6;
                 }
@@ -3718,13 +3706,26 @@ s16 BoardSelect_ChooseBoard(DrawTable *ot, s16 player) {
         }
 #ifdef PORT
         if (*board == 23) {
-            s32 turn = OwnBoard_Way(player);
+            s32 turn = OwnBoard_Way(OwnBoard_Others(player));
 
             if (turn != 0) {
                 Sound_PlayEffect(3, 0x7F, 0);
                 OwnBoard_Turn(player, turn);
                 *kind = port_own_board_kind(player);
             }
+        } else if (*board < 18 && port_other_boards()) { /* all 12 go round, as the own ones do */
+            s32 turn = OwnBoard_Way(12);
+
+            if (turn != 0) {
+                s32 n = (*board % 6 + g_OtherBoard * 6 + turn + 12) % 12;
+
+                Sound_PlayEffect(3, 0x7F, 0);
+                g_OwnRingWay = turn;
+                g_OwnRingSteps = 8;
+                *board = *board / 6 * 6 + n % 6;
+                g_OtherBoard = n / 6;
+            }
+            continue;
         }
 #endif
         if (*board < 18 && (g_Pad1Pressed & 0xA000)) {
@@ -4109,6 +4110,35 @@ static void OwnRing_Place(s32 n, s32 i, s32 *pos) {
     pos[0] = rsin(angle) * 3100 / 4096;
     pos[1] = 320 + rcos(angle) * 320 / 4096;
     pos[2] = 13600 - rcos(angle) * 2720 / 4096; /* 10880 in front */
+}
+
+static s32 OtherBoard_DrawRing(DrawTable *ot, s16 player, s32 board, s32 shade, s16 *spin, s16 *tilt) {
+    s32 style = board / 6, at = board % 6 + g_OtherBoard * 6;
+    s32 who = g_Setup->sel[player].v[0];
+    s32 pos[3], before[3];
+    s32 i, k, n, place;
+
+    if (!port_other_boards() || who == 5 || who == 6) { /* these two have signs */
+        return 0;
+    }
+    for (i = 0; i < OWN_RING; i++) {
+        OwnRing_Place(OWN_RING, i, pos);
+        if (g_OwnRingSteps > 0) {
+            OwnRing_Place(OWN_RING, (i + g_OwnRingWay + OWN_RING) % OWN_RING, before);
+            for (k = 0; k < 3; k++) {
+                pos[k] += (before[k] - pos[k]) * g_OwnRingSteps / 8;
+            }
+        }
+        /* the other disc's six are at the places of the next style's boards, which are not on the screen */
+        n = (at + i) % OWN_RING;
+        place = (n < 6 ? style : (style + 1) % 3) * 6 + n % 6;
+        port_other_board_show(place, style * 6 + n % 6, n >= 6);
+        BoardModel_Draw(ot, i == 0 ? shade : 0x32, place, player, pos, spin, tilt);
+    }
+    if (g_OwnRingSteps > 0) {
+        g_OwnRingSteps--;
+    }
+    return 1;
 }
 
 /* The player's own boards of one style: the one he is at in front, the others behind it. shade: of the one in front */

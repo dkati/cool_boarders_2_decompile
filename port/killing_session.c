@@ -209,16 +209,18 @@ void port_other_board_load(s32 player, s32 n, s32 cx, s32 cy, s32 x, s32 y)
         load_tim(board_tim(1, n), cx, cy, x, y);
 }
 
-/* For the menu: the place of board n has the picture of this disc's board n. n = -1: the menu begins, the
-   places have the game's own */
-void port_other_board_show(s32 n, s32 other)
+/* For the menu: the place of the game's board `place` has the picture of this disc's board n. place = -1: the
+   menu begins, the places have the game's own */
+void port_other_board_show(s32 place, s32 n, s32 other)
 {
     static u8 shown[BOARDS];
-    if (n < 0) {
-        memset(shown, 0, sizeof shown);
-    } else if (n < BOARDS && shown[n] != other && port_other_boards()) {
-        load_tim(board_tim(other, n), -1, 0, 0, 0);
-        shown[n] = (u8)other;
+    if (place < 0) {
+        for (int i = 0; i < BOARDS; i++)
+            shown[i] = (u8)i;
+    } else if (place < BOARDS && n >= 0 && n < BOARDS && shown[place] != n + other * BOARDS && port_other_boards()) {
+        const u16 *at = board_tim(0, place) + 4, *points = at + *(const u32 *)(const void *)at / 2;
+        load_tim(board_tim(other, n), at[2], at[3], points[2], points[3]);
+        shown[place] = (u8)(n + other * BOARDS);
     }
 }
 
