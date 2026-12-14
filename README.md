@@ -100,9 +100,9 @@ controller. The window's title says who has what. Select puts the two views side
 <details>
 <summary><b>The workshop</b></summary>
 
-`cb2workshop.exe`, next to the game, has four tabs: **Boards**, **Settings**, **Music** and **Guide**, which
+`cb2workshop.exe`, next to the game, has three tabs: **Boards**, **Settings** and **Guide**, which
 explains all tricks and how to unlock riders and boards. Restart the game after
-changing settings or music. Your boards are under CUSTOM in the game's board choice, each in its own style.
+changing settings. Your own music goes into the playlist under **Settings**, **Music and voices**. Your boards are under CUSTOM in the game's board choice, each in its own style.
 
 </details>
 

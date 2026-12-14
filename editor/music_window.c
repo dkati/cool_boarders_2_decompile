@@ -1,4 +1,4 @@
-/* The page of the music in the workshop: tick the songs, put them in order, add music files, listen to them.
+/* The playlist in the workshop, below the settings of the music: tick the songs, put them in order, add music files, listen to them.
  * Every change is kept at once, but a running game keeps the list it has read at its start. */
 #define UNICODE /* the macros of commctrl.h */
 #include <windows.h>
@@ -67,7 +67,7 @@ static void show_row(int i)
             _snwprintf(from, MAX_PATH, L"%.*ls", end > begin ? end - begin : 0, s->path + (begin > 0 ? begin : 0));
     } else {
         _snwprintf(name, MAX_PATH, L"%hs", music_track_name(s->track));
-        wcscpy(from, s->track > 200 ? L"Cool Boarders 2, Europe" : s->track > 100 ? L"Killing Session" : L"Cool Boarders 2");
+        wcscpy(from, s->track > 200 ? L"Cool Boarders 2, Europe" : s->track > 100 ? L"Cool Boarders 2, Japan" : L"Cool Boarders 2");
     }
     name[MAX_PATH - 1] = from[MAX_PATH - 1] = 0;
     filling++;
@@ -249,15 +249,15 @@ static void arrange(void)
     RECT r;
     GetClientRect(win, &r);
     int gap = px(10), w = px(120), h = px(28), line = px(22);
-    int below = r.bottom - 4 * line - 2 * gap, x = r.right - gap - w, y = gap;
-    MoveWindow(list, gap, gap, x - 2 * gap, below - gap, TRUE);
+    int below = r.bottom - 2 * line - px(8), x = r.right - w, y = 0;
+    MoveWindow(list, 0, 0, x - gap, below, TRUE);
     ListView_SetColumnWidth(list, 1, LVSCW_AUTOSIZE_USEHEADER);
     for (int id = ADD; id <= PLAY; id++, y += h + px(6))
         MoveWindow(item(id), x, y, w, h, TRUE);
-    y = below + gap;
-    MoveWindow(item(HINT), gap, y, r.right - 2 * gap, line, TRUE);
-    for (int id = RACES; id <= SHUFFLE; id++)
-        MoveWindow(item(id), gap, y += line, x - 2 * gap, line, TRUE);
+    MoveWindow(item(HINT), 0, below + px(8), r.right, line, TRUE);
+    x = 0;
+    for (int id = RACES; id <= SHUFFLE; x += px(id == RACES ? 180 : 220), id++) /* beside each other */
+        MoveWindow(item(id), x, below + px(8) + line, px(id == RACES ? 170 : 210), line, TRUE);
 }
 
 static void set_option(int id, int *option)
@@ -266,6 +266,7 @@ static void set_option(int id, int *option)
     if (on == *option)
         return;
     *option = on;
+    InvalidateRect(GetParent(win), NULL, FALSE); /* says whether the playlist is on */
     setting_changed(option);
     changed = 1;
 }
@@ -340,9 +341,6 @@ static LRESULT handle(HWND h, UINT msg, WPARAM wp, LPARAM lp)
         return 0;
     case WM_SIZE:
         arrange();
-        return 0;
-    case WM_GETMINMAXINFO:
-        ((MINMAXINFO *)lp)->ptMinTrackSize = (POINT){px(460), px(380)};
         return 0;
     case WM_TIMER: {
         static int was;

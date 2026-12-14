@@ -66,10 +66,10 @@ static const struct { const char *name; int group; const wchar_t *text, *choices
     {"skip_sony_presents", START, L"Skip \"Sony Computer Entertainment presents\"", NULL, L"The first words on the screen when the game starts"},
     {"skip_uep_systems", START, L"Skip the UEP Systems logo", NULL, L"The logo of the team that made the game"},
 };
-/* these are on the page of the music */
+/* these are at the playlist, below the settings of the music */
 static const char *const elsewhere[] = {"playlist", "playlist_in_menus", "playlist_shuffle"};
 
-static HWND win;
+static HWND win, playlist; /* music_window.c */
 static HFONT font, bold, large;
 static int dpi = 96, now;
 static int group_of[MOST], second, europe; /* the other versions' discs are there */
@@ -189,9 +189,9 @@ static void paint(HDC to)
     if ((now == SOUND && !second && !europe) || (now == LOOKS && !second))
         about = L"Not available: this needs your disc image of another version. See Game discs";
     else if (now == SOUND && (opt_playlist || opt_playlist_menus))
-        about = opt_playlist && opt_playlist_menus ? L"Your playlist is on (Music tab), so it plays in races and menus instead of this music"
-                : opt_playlist ? L"Your playlist is on (Music tab), so it plays in races instead of this music"
-                               : L"Your playlist is on (Music tab), so it plays in the menus instead of this music";
+        about = opt_playlist && opt_playlist_menus ? L"Your playlist below is on, so it plays in races and menus instead of this music"
+                : opt_playlist ? L"Your playlist below is on, so it plays in races instead of this music"
+                               : L"Your playlist below is on, so it plays in the menus instead of this music";
     r = (RECT){card.left, px(48), card.right, px(70)};
     words(&c, about, r, font, quiet(), DT_SINGLELINE | DT_END_ELLIPSIS);
 
@@ -217,6 +217,10 @@ static void paint(HDC to)
             r.right -= px(16);
             words(&c, there ? L"Found" : L"Not found", r, bold, there ? RGB(16, 124, 16) : quiet(), DT_SINGLELINE | DT_VCENTER | DT_RIGHT);
         }
+    }
+    if (now == SOUND) {
+        r = (RECT){card.left, card.bottom + px(18), card.right, card.bottom + px(38)};
+        words(&c, L"Your playlist", r, bold, GetSysColor(COLOR_WINDOWTEXT), DT_SINGLELINE);
     }
     r = (RECT){card.left, all.bottom - px(38), card.right - px(170), all.bottom - px(12)};
     words(&c, L"Saved at once. The game uses changes the next time it starts", r, font, quiet(), DT_SINGLELINE | DT_VCENTER | DT_END_ELLIPSIS);
@@ -300,6 +304,7 @@ static void create(void)
                 fill(make(L"COMBOBOX", FIRST + i, L"", CBS_DROPDOWNLIST | WS_TABSTOP | WS_VSCROLL),
                      own < 0 ? NULL : texts[own].choices, settings[i].choices);
         }
+    playlist = music_page(win);
     make(L"BUTTON", DISC_PICK, L"&Choose...", WS_TABSTOP);
     make(L"BUTTON", STANDARD, L"&Reset all settings", WS_TABSTOP | WS_VISIBLE);
     SendMessageW(nav, LB_SETITEMHEIGHT, 0, px(38));
@@ -385,6 +390,8 @@ static void layout(void)
     for (int i = 0; i < setting_count && i < MOST; i++)
         if (group_of[i] >= 0)
             ShowWindow(item(FIRST + i), group_of[i] == now ? SW_SHOWNA : SW_HIDE);
+    MoveWindow(playlist, left, card.bottom + px(42), right - left, r.bottom - px(50) - card.bottom - px(42), TRUE);
+    ShowWindow(playlist, now == SOUND ? SW_SHOWNA : SW_HIDE);
     ShowWindow(item(DISC_PICK), now == DISCS ? SW_SHOWNA : SW_HIDE);
     InvalidateRect(win, NULL, FALSE);
 }
@@ -418,6 +425,7 @@ void settings_page_show(void)
         find_shots(); /* else when they are looked at */
     show_values();
     layout();
+    music_page_show(now == SOUND);
 }
 
 static void pick_disc(void)
@@ -511,6 +519,7 @@ static LRESULT CALLBACK proc(HWND w, UINT m, WPARAM wp, LPARAM lp)
             LRESULT n = SendMessageW(item(NAV), LB_GETCURSEL, 0, 0);
             now = n < 0 ? now : (int)SendMessageW(item(NAV), LB_GETITEMDATA, (WPARAM)n, 0);
             layout();
+            music_page_show(now == SOUND);
         }
         if (id == DISC_PICK)
             pick_disc();

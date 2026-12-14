@@ -1,5 +1,5 @@
 #!/bin/sh
-# Build the workshop (boards, settings, music, guide): sh editor/build.sh -> build/editor/cb2workshop.exe
+# Build the workshop (boards, settings, guide): sh editor/build.sh -> build/editor/cb2workshop.exe
 # (with the same GCC as the game: sh tools/port/get_gcc.sh)
 set -e
 cd "$(dirname "$0")/.."

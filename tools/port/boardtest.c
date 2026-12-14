@@ -178,11 +178,17 @@ static void choose(HWND page, int id, int n) /* as the player does in a list */
     SendMessageW(page, WM_COMMAND, MAKEWPARAM(id, CBN_SELCHANGE), (LPARAM)GetDlgItem(page, id));
 }
 
+static void group(HWND set, int n) /* of the settings */
+{
+    SendMessageW(GetDlgItem(set, 10), LB_SETCURSEL, (WPARAM)n, 0);
+    SendMessageW(set, WM_COMMAND, MAKEWPARAM(10, LBN_SELCHANGE), (LPARAM)GetDlgItem(set, 10));
+}
+
 /* The pictures of the menus change with their switch, and the loading picture that is not chosen is faded */
 static void check_shots(HWND all, HWND set)
 {
     static uint32_t shot[2][SHOT_W * SHOT_H];
-    HWND menus = GetDlgItem(set, setting_id("killing_session_menus")), nav = GetDlgItem(set, 10);
+    HWND menus = GetDlgItem(set, setting_id("killing_session_menus"));
     int second = disc_find_second() != 0, n = 0;
     for (int what = 0; what < SHOTS; what++) {
         CHECK(shot_make(shot[0], what, 0, 7) && shot_make(shot[1], what, 1, 7) == second);
@@ -190,10 +196,7 @@ static void check_shots(HWND all, HWND set)
     }
     for (int random = 0; random < 264; random++) /* none is out of the file */
         CHECK(random % 24 || (shot_make(shot[0], SHOT_LOADING, 0, random) && shot_make(shot[1], SHOT_LOADING, 1, random) == second));
-    for (int i = 0; i < 4; i++) { /* to "Menus and videos" */
-        SendMessageW(nav, LB_SETCURSEL, (WPARAM)i, 0);
-        SendMessageW(set, WM_COMMAND, MAKEWPARAM(10, LBN_SELCHANGE), (LPARAM)nav);
-    }
+    group(set, 3);
     pump(100);
     uint32_t *before = on_screen(set, &n), *after;
     window_picture(all, "shots0.bmp");
@@ -211,7 +214,7 @@ static void check_shots(HWND all, HWND set)
 
 static void pages(HWND all)
 {
-    HWND set = FindWindowExW(all, NULL, L"cb2_settings", NULL), music = FindWindowExW(all, NULL, L"cb2_music", NULL);
+    HWND set = FindWindowExW(all, NULL, L"cb2_settings", NULL), music = FindWindowExW(set, NULL, L"cb2_music", NULL);
     wchar_t text[300];
     FILE *f;
 
@@ -224,8 +227,7 @@ static void pages(HWND all)
     pump(200);
     for (int i = 0; i < (int)SendMessageW(GetDlgItem(set, 10), LB_GETCOUNT, 0, 0); i++) { /* the groups */
         char name[40];
-        SendMessageW(GetDlgItem(set, 10), LB_SETCURSEL, (WPARAM)i, 0);
-        SendMessageW(set, WM_COMMAND, MAKEWPARAM(10, LBN_SELCHANGE), (LPARAM)GetDlgItem(set, 10));
+        group(set, i);
         pump(100);
         snprintf(name, sizeof name, "settings%d.bmp", i);
         window_picture(all, name);
@@ -265,12 +267,12 @@ static void pages(HWND all)
     CHECK(in_file("cb2.ini", "fast_forward=6") == 1 && in_file("cb2.ini", "extra_clothes=true") == 1);
 
     /* the music */
-    workshop_page(MUSIC);
+    group(set, 2);
     pump(200);
     HWND list = GetDlgItem(music, 100);
     int european = disc_find_europe() != 0, all_songs = 16 + (disc_find_second() ? 4 : 0) + (european ? 14 : 0);
     int songs = (int)SendMessageW(list, LVM_GETITEMCOUNT, 0, 0);
-    CHECK(IsWindowVisible(music) && !IsWindowVisible(set) && songs == all_songs);
+    CHECK(IsWindowVisible(music) && IsWindowVisible(set) && songs == all_songs);
     CHECK(in_file("cb2.ini", "playlist=false") == 1);
     CHECK(GetFileAttributesW(L"playlist.m3u8") == INVALID_FILE_ATTRIBUTES); /* only looked at */
     static wchar_t here[MAX_PATH];
@@ -295,6 +297,12 @@ static void pages(HWND all)
     CHECK(in_file("cb2.ini", "playlist=true") == 1 && in_file("playlist.m3u8", european ? "disc:204" : "disc:4") == 1);
     pump(200);
     window_picture(all, "music.bmp");
+    RECT full;
+    GetWindowRect(all, &full);
+    SetWindowPos(all, NULL, 0, 0, 100, 100, SWP_NOMOVE | SWP_NOZORDER); /* as small as it can be */
+    pump(200);
+    window_picture(all, "small.bmp");
+    SetWindowPos(all, NULL, 0, 0, full.right - full.left, full.bottom - full.top, SWP_NOMOVE | SWP_NOZORDER);
     SendMessageW(GetDlgItem(music, 108), BM_CLICK, 0, 0); /* shuffle */
     CHECK(in_file("cb2.ini", "playlist_shuffle=true") == 1);
     /* the game runs (a window like its own) and the list is changed: it has to be started again */
@@ -313,7 +321,10 @@ static void pages(HWND all)
     CHECK(!wcsstr(text, L"Close it and start it again"));
     workshop_page(BOARDS);
     CHECK(GetMenu(all) && !IsWindowVisible(music));
-    workshop_page(MUSIC);
+    workshop_page(SETTINGS_PAGE);
+    CHECK(IsWindowVisible(music));
+    group(set, 0);
+    CHECK(!IsWindowVisible(music));
     CHECK(SendMessageW(list, LVM_GETITEMCOUNT, 0, 0) == all_songs + 1);
     CHECK(in_file("cb2.ini", "playlist=true") == 1 && in_file("cb2.ini", "playlist_shuffle=false") == 1);
 

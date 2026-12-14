@@ -7,7 +7,7 @@
 #include "editor.h"
 
 enum { TABS = 1 };
-static const wchar_t *const names[PAGES] = {L"Boards", L"Settings", L"Music", L"Guide"};
+static const wchar_t *const names[PAGES] = {L"Boards", L"Settings", L"Guide"};
 
 HWND frame;
 static HWND tabs, pages[PAGES], focus[PAGES];
@@ -48,10 +48,8 @@ static void layout(void)
 
 static void look_again(void) /* the game may have changed the files */
 {
-    if (now == SETTINGS_PAGE || now == MUSIC)
-        settings_page_show(); /* reads cb2.ini, also for the page of the music */
-    if (now == MUSIC)
-        music_page_show(1);
+    if (now == SETTINGS_PAGE)
+        settings_page_show();
 }
 
 void workshop_page(int n)
@@ -59,7 +57,7 @@ void workshop_page(int n)
     HWND f = GetFocus();
     if (f && IsChild(pages[now], f))
         focus[now] = f;
-    if (now == MUSIC && n != MUSIC)
+    if (n != SETTINGS_PAGE)
         music_page_show(0);
     now = n;
     TabCtrl_SetCurSel(tabs, n);
@@ -102,8 +100,7 @@ static LRESULT CALLBACK proc(HWND w, UINT m, WPARAM wp, LPARAM lp)
     case WM_MOUSEWHEEL:
         return 0;
     case WM_CLOSE:
-        if (now != BOARDS)
-            music_page_show(0);
+        music_page_show(0);
         if (board_may_go())
             DestroyWindow(w);
         return 0;
@@ -189,7 +186,6 @@ HWND workshop_open(const wchar_t *file)
     }
     pages[BOARDS] = board_page(frame);
     pages[SETTINGS_PAGE] = settings_page(frame);
-    pages[MUSIC] = music_page(frame);
     pages[GUIDE] = guide_page(frame);
     for (int i = 0; i < PAGES; i++)
         if (!pages[i])
