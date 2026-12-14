@@ -44,6 +44,53 @@ static int shown(const Board *b, int cx, int cy, int x, int y)
 static int wrong;
 #define CHECK(what) do { if (!(what)) { wrong++; printf("wrong: %s (line %d)\n", #what, __LINE__); } } while (0)
 
+static void pump(int ms);
+
+/* What a window shows now, without asking it to paint again */
+static uint32_t *on_screen(HWND w, int *n)
+{
+    RECT r;
+    GetClientRect(w, &r);
+    BITMAPINFO info = {{sizeof info.bmiHeader, r.right, -r.bottom, 1, 32, BI_RGB, 0, 0, 0, 0, 0}, {{0, 0, 0, 0}}};
+    HDC from = GetDC(w), dc = CreateCompatibleDC(from);
+    void *q = NULL;
+    HBITMAP map = CreateDIBSection(dc, &info, DIB_RGB_COLORS, &q, NULL, 0);
+    HGDIOBJ before = SelectObject(dc, map);
+    BitBlt(dc, 0, 0, r.right, r.bottom, from, 0, 0, SRCCOPY);
+    GdiFlush();
+    *n = r.right * r.bottom * 4;
+    uint32_t *out = malloc((size_t)*n);
+    memcpy(out, q, (size_t)*n);
+    SelectObject(dc, before);
+    DeleteObject(map);
+    DeleteDC(dc);
+    ReleaseDC(w, from);
+    return out;
+}
+
+/* After the window has another size the board and the colours are as if painted anew */
+static void check_resize(HWND all, HWND w)
+{
+    static const int ids[2] = {140, 141}, by[4][2] = {{120, 0}, {0, 90}, {-70, -50}, {-50, -40}};
+    for (int i = 0; i < 4; i++) {
+        RECT r;
+        GetWindowRect(all, &r);
+        SetWindowPos(all, NULL, 0, 0, r.right - r.left + by[i][0], r.bottom - r.top + by[i][1], SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
+        pump(100);
+        for (int k = 0; k < 2; k++) {
+            HWND one = GetDlgItem(w, ids[k]);
+            int n, m;
+            uint32_t *now = on_screen(one, &n), *anew;
+            InvalidateRect(one, NULL, FALSE);
+            UpdateWindow(one);
+            anew = on_screen(one, &m);
+            CHECK(n == m && n > 1000 && !memcmp(now, anew, (size_t)n));
+            free(now);
+            free(anew);
+        }
+    }
+}
+
 static void window_picture(HWND w, const char *path)
 {
     RECT r;
@@ -408,6 +455,8 @@ int main(void)
     SendMessageW(GetDlgItem(w, 156), BM_CLICK, 0, 0); /* put it there */
     pump(300);
     window_picture(all, "placed.bmp");
+    check_resize(all, w);
+    window_picture(all, "resized.bmp");
     pages(all);
     HWND guide = FindWindowExW(all, NULL, L"cb2_guide", NULL);
     workshop_page(GUIDE);

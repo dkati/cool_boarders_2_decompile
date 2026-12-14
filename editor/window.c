@@ -738,6 +738,7 @@ static void layout(void)
     MoveWindow(view3d, px(view), panel + px(8), w - px(view + 8), px(PANEL - 16), TRUE);
     MoveWindow(note, px(8), h - px(NOTE_H + STATUS_H) + px(2), w - px(16), px(NOTE_H - 4), TRUE);
     MoveWindow(status, px(8), h - px(STATUS_H) + px(2), w - px(16), px(STATUS_H - 4), TRUE);
+    InvalidateRect(note, NULL, TRUE); /* its lines may break elsewhere */
 }
 
 HMENU board_menu(void)
@@ -989,6 +990,7 @@ HWND board_page(HWND parent)
     for (size_t i = 0; i < sizeof kinds / sizeof kinds[0]; i++) {
         WNDCLASSEXW c = {0};
         c.cbSize = sizeof c;
+        c.style = CS_HREDRAW | CS_VREDRAW; /* all of it changes with the size, not only what is new */
         c.lpfnWndProc = kinds[i].proc;
         c.hInstance = GetModuleHandleW(NULL);
         c.hCursor = LoadCursorW(NULL, kinds[i].cursor);
