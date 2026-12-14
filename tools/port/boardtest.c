@@ -283,6 +283,44 @@ static void check_lines(HWND all, HWND guide)
     SendMessageW(guide, WM_COMMAND, MAKEWPARAM(10, LBN_SELCHANGE), (LPARAM)GetDlgItem(guide, 10));
 }
 
+/* Saves in the box that asks for a board's name */
+static int dialogs;
+static void CALLBACK say_yes(HWND w, UINT m, UINT_PTR id, DWORD t)
+{
+    HWND d = GetLastActivePopup(frame);
+    (void)w, (void)m, (void)t;
+    if (d == frame || !GetDlgItem(d, 400))
+        return;
+    KillTimer(NULL, id);
+    window_picture(d, "name.bmp");
+    dialogs++;
+    SendMessageW(d, WM_COMMAND, IDOK, 0);
+}
+
+static void check_save(HWND editor) /* always into the game's folder */
+{
+    wchar_t text[100];
+    workshop_page(BOARDS);
+    for (int id = 200; id < 217; id++) /* all are in the menu */
+        CHECK(GetMenuState(GetMenu(frame), (UINT)id, MF_BYCOMMAND) != (UINT)-1);
+    CreateDirectoryW(L"elsewhere", NULL);
+    CHECK(CopyFileW(L"boards\\a.board", L"elsewhere\\away.board", FALSE) && DeleteFileW(L"elsewhere\\away.board") &&
+          CopyFileW(L"boards\\a.board", L"elsewhere\\away.board", FALSE));
+    board_open(L"elsewhere\\away.board");
+    CHECK(GetFileAttributesW(L"boards\\away.board") == INVALID_FILE_ATTRIBUTES);
+    SetTimer(NULL, 0, 200, say_yes);
+    SendMessageW(editor, WM_COMMAND, 126, 0);
+    CHECK(dialogs == 1 && DeleteFileW(L"boards\\away.board"));
+    SendMessageW(editor, WM_COMMAND, 126, 0); /* it is there now: no question */
+    CHECK(dialogs == 1 && GetFileAttributesW(L"boards\\away.board") != INVALID_FILE_ATTRIBUTES);
+    DeleteFileW(L"boards\\away.board");
+    SendMessageW(editor, WM_COMMAND, 200, 0); /* a new one gets a name that is free */
+    SetTimer(NULL, 0, 200, say_yes);
+    SendMessageW(editor, WM_COMMAND, 126, 0);
+    GetWindowTextW(frame, text, 100);
+    CHECK(dialogs == 2 && !wcscmp(text, L"My board - Cool Boarders 2 workshop") && DeleteFileW(L"boards\\My board.board"));
+}
+
 static void press(int vk, LPARAM more) /* for the line that waits */
 {
     MSG m = {.message = WM_KEYDOWN, .wParam = (WPARAM)vk, .lParam = 1 | (LPARAM)MapVirtualKeyW((UINT)vk, MAPVK_VK_TO_VSC) << 16 | more};
@@ -674,6 +712,7 @@ int main(void)
     check_resize(all, w);
     window_picture(all, "resized.bmp");
     pages(all);
+    check_save(w);
     check_controls(all);
     HWND guide = FindWindowExW(all, NULL, L"cb2_guide", NULL);
     workshop_page(GUIDE);

@@ -140,7 +140,7 @@ controller. The window's title says who has what. Select puts the two views side
 
 `cb2workshop.exe`, next to the game, has four tabs: **Boards**, **Settings**, **Controls** and **Guide**, which
 explains all tricks and how to unlock riders and boards. Click a trick there to see a rider do it. Restart the game after
-changing settings. For your own music choose **My playlist** under **Settings**, **Music and voices**. Your boards are under CUSTOM in the game's board choice, each in its own style.
+changing settings. For your own music choose **My playlist** under **Settings**, **Music and voices**. Your boards are in the folder `boards` (**File**, **Open boards folder**) and under CUSTOM in the game's board choice, each in its own style.
 
 </details>
 

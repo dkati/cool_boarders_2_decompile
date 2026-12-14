@@ -14,7 +14,7 @@ enum { PEN = 100, LINE, BOX, FULL_BOX, RING, DISC, FILL, TOOLS_END,
        CANVAS = 140, COLOURS, TURNING, STATUS,
        WHERE = 150, FIT_COVER, FIT_WHOLE, FIT_STRETCH, QUARTER, DITHER, PUT, DROP_IT,
        NEW = 200, OPEN, SAVE_AS, EXPORT, QUIT, UNDO, REDO, MIRROR_TOP, MIRROR_BOTTOM, UPRIGHT_TOP, UPRIGHT_BOTTOM,
-       TO_BOTTOM, TO_TOP, SWAP, GRID, TURN, CARD_FIRST = 300 };
+       TO_BOTTOM, TO_TOP, SWAP, GRID, TURN, FOLDER, CARD_FIRST = 300 };
 
 enum { ALWAYS, DRAWING, PLACING };
 #define TOOL_STYLE (BS_AUTORADIOBUTTON | BS_PUSHLIKE)
@@ -223,16 +223,108 @@ static int ask_file(int to_save, wchar_t *file, const wchar_t *filter, const wch
     return to_save ? GetSaveFileNameW(&o) : GetOpenFileNameW(&o);
 }
 
-static int save(int as)
+/* ---- the name of a board, the only question when one is saved ---- */
+enum { NAME = 400, NAME_MOST = 60 };
+static wchar_t board_name[NAME_MOST + 1];
+
+static void name_file(wchar_t *out, const wchar_t *name) /* where this board is or will be */
 {
-    wchar_t file[MAX_PATH], folder[MAX_PATH], own[MAX_PATH];
+    wchar_t folder[MAX_PATH];
+    boards_folder(folder);
+    _snwprintf(out, MAX_PATH, L"%ls\\%ls" BOARD_EXT, folder, name);
+    out[MAX_PATH - 1] = 0;
+}
+
+static int name_good(HWND w) /* else it says why */
+{
+    wchar_t s[NAME_MOST + 1], file[MAX_PATH], *p = s;
+    GetDlgItemTextW(w, NAME, s, NAME_MOST + 1);
+    p += wcsspn(p, L" ");
+    for (size_t n = wcslen(p); n && (p[n - 1] == L' ' || p[n - 1] == L'.'); n--)
+        p[n - 1] = 0;
+    if (!p[0] || wcspbrk(p, L"\\/:*?\"<>|")) {
+        MessageBoxW(w, p[0] ? L"A name cannot have any of these in it:  \\ / : * ? \" < > |" : L"Give the board a name first.",
+                    L"Save", MB_OK | MB_ICONINFORMATION);
+        return 0;
+    }
+    name_file(file, p);
+    if (GetFileAttributesW(file) != INVALID_FILE_ATTRIBUTES &&
+        MessageBoxW(w, L"You already have a board with this name. Replace it?", L"Save", MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2) != IDYES)
+        return 0;
+    wcscpy(board_name, p);
+    return 1;
+}
+
+static INT_PTR CALLBACK name_proc(HWND w, UINT m, WPARAM wp, LPARAM lp)
+{
+    (void)lp;
+    if (m == WM_INITDIALOG) {
+        static const struct { const wchar_t *kind, *text; int id; DWORD style, edge; int x, y, w, h; } part[] = {
+            {L"STATIC", L"&Name of the board:", -1, 0, 0, 14, 12, 320, 18},
+            {L"EDIT", L"", NAME, WS_TABSTOP | ES_AUTOHSCROLL, WS_EX_CLIENTEDGE, 14, 34, 320, 24},
+            {L"BUTTON", L"Save", IDOK, WS_TABSTOP | BS_DEFPUSHBUTTON, 0, 144, 74, 90, 28},
+            {L"BUTTON", L"Cancel", IDCANCEL, WS_TABSTOP, 0, 244, 74, 90, 28}};
+        RECT r = {0, 0, px(348), px(114)}, own;
+        for (size_t i = 0; i < sizeof part / sizeof part[0]; i++)
+            SendMessageW(CreateWindowExW(part[i].edge, part[i].kind, part[i].text, WS_CHILD | WS_VISIBLE | part[i].style, px(part[i].x),
+                                         px(part[i].y), px(part[i].w), px(part[i].h), w, (HMENU)(INT_PTR)part[i].id, GetModuleHandleW(NULL), NULL),
+                         WM_SETFONT, (WPARAM)font, 0);
+        SetWindowTextW(w, L"Save");
+        AdjustWindowRect(&r, (DWORD)GetWindowLongW(w, GWL_STYLE), FALSE);
+        GetWindowRect(frame, &own);
+        SetWindowPos(w, NULL, (own.left + own.right - r.right + r.left) / 2, (own.top + own.bottom - r.bottom + r.top) / 2,
+                     r.right - r.left, r.bottom - r.top, SWP_NOZORDER);
+        SendDlgItemMessageW(w, NAME, EM_LIMITTEXT, NAME_MOST, 0);
+        SetDlgItemTextW(w, NAME, board_name);
+        SendDlgItemMessageW(w, NAME, EM_SETSEL, 0, -1);
+        SetFocus(GetDlgItem(w, NAME));
+        return FALSE;
+    }
+    if (m == WM_COMMAND && (LOWORD(wp) == IDCANCEL || (LOWORD(wp) == IDOK && name_good(w)))) {
+        EndDialog(w, LOWORD(wp) == IDOK);
+        return TRUE;
+    }
+    return FALSE;
+}
+
+static int ask_name(void)
+{
+    static const struct { DLGTEMPLATE t; WORD none[3]; } box = {{WS_POPUP | WS_CAPTION | WS_SYSMENU, 0, 0, 0, 0, 0, 0}, {0, 0, 0}};
+    wchar_t file[MAX_PATH];
+    if (path[0]) { /* the one that it has */
+        const wchar_t *name = wcsrchr(path, L'\\');
+        _snwprintf(board_name, NAME_MOST, L"%ls", name ? name + 1 : path);
+        wchar_t *dot = wcsrchr(board_name, L'.');
+        if (dot)
+            *dot = 0;
+    }
+    for (int n = 1; !path[0] && n < 1000; n++) { /* or one that is free */
+        _snwprintf(board_name, NAME_MOST, n > 1 ? L"My board %d" : L"My board", n);
+        name_file(file, board_name);
+        if (GetFileAttributesW(file) == INVALID_FILE_ATTRIBUTES)
+            break;
+    }
+    return DialogBoxIndirectParamW(GetModuleHandleW(NULL), &box.t, frame, name_proc, 0) == 1;
+}
+
+/* Always into the game's folder. It asks for a name if the board is not there yet, or for a copy */
+static int save(int new_name)
+{
+    wchar_t file[MAX_PATH], folder[MAX_PATH];
     int colours = count_colours(&pic);
+    size_t n;
     Picture left_over;
     Board b;
     boards_folder(folder);
-    wcscpy(file, path);
-    if ((as || !path[0]) && !ask_file(1, file, L"Board (*.board)\0*.board\0", L"board", path[0] ? NULL : folder))
-        return 0;
+    n = wcslen(folder);
+    if (!path[0] || !GetFullPathNameW(path, MAX_PATH, file, NULL) || _wcsnicmp(file, folder, n) || file[n] != L'\\' ||
+        wcschr(file + n + 1, L'\\'))
+        new_name = 1;
+    if (new_name) {
+        if (!ask_name())
+            return 0;
+        name_file(file, board_name);
+    }
     picture_to_board(&pic, &b);
     if (!board_write(&b, file)) {
         MessageBoxW(frame, L"The file cannot be written.", L"Save", MB_OK | MB_ICONERROR);
@@ -246,19 +338,8 @@ static int save(int as)
     keep();
     changed = 0;
     title();
-    wcscpy(own, file);
-    wchar_t *slash = wcsrchr(own, L'\\');
-    if (slash)
-        *slash = 0;
-    if (_wcsicmp(own, folder)) {
-        wchar_t s[MAX_PATH + 100];
-        _snwprintf(s, MAX_PATH + 100, L"Saved. The game only finds the boards in this folder:\n%ls", folder);
-        s[MAX_PATH + 99] = 0;
-        MessageBoxW(frame, s, L"Save", MB_OK | MB_ICONINFORMATION);
-    } else {
-        say(colours > 255 ? L"Saved, with the 255 colours that suit it best. It is in the game's board menu, under CUSTOM of its style."
-                          : L"Saved. It is in the game's board menu, under CUSTOM of its style.");
-    }
+    say(colours > 255 ? L"Saved, with the 255 colours that suit it best. It is in the game's board menu, under CUSTOM of its style."
+                      : L"Saved. It is in the game's board menu, under CUSTOM of its style.");
     return 1;
 }
 
@@ -745,9 +826,10 @@ static void layout(void)
 
 HMENU board_menu(void)
 {
-    static const struct { const wchar_t *name; struct { int id; const wchar_t *text; } row[9]; } menus[] = {
+    enum { MENU_ROWS = 10 };
+    static const struct { const wchar_t *name; struct { int id; const wchar_t *text; } row[MENU_ROWS]; } menus[] = {
         {L"&File", {{NEW, L"&New\tCtrl+N"}, {OPEN, L"&Open a board or memory card...\tCtrl+O"}, {SAVE, L"&Save\tCtrl+S"},
-                    {SAVE_AS, L"Save &as..."}, {0, NULL}, {IMPORT, L"&Import picture...\tCtrl+I"},
+                    {SAVE_AS, L"Save with a ne&w name..."}, {FOLDER, L"Open &boards folder"}, {0, NULL}, {IMPORT, L"&Import picture...\tCtrl+I"},
                     {EXPORT, L"&Export as a picture..."}, {0, NULL}, {QUIT, L"E&xit"}}},
         {L"&Edit", {{UNDO, L"&Undo\tCtrl+Z"}, {REDO, L"&Redo\tCtrl+Y"}, {0, NULL}, {TO_BOTTOM, L"Copy the top to the &bottom"},
                     {TO_TOP, L"Copy the bottom to the &top"}, {SWAP, L"&Swap top and bottom"}, {0, NULL}, {0, NULL}, {0, NULL}}},
@@ -760,10 +842,10 @@ HMENU board_menu(void)
     HMENU bar = CreateMenu();
     for (size_t i = 0; i < sizeof menus / sizeof menus[0]; i++) {
         HMENU m = CreatePopupMenu();
-        for (int k = 0; k < 9; k++) {
+        for (int k = 0; k < MENU_ROWS; k++) {
             if (menus[i].row[k].text)
                 AppendMenuW(m, MF_STRING, (UINT_PTR)menus[i].row[k].id, menus[i].row[k].text);
-            else if (k < 8 && menus[i].row[k + 1].text)
+            else if (k < MENU_ROWS - 1 && menus[i].row[k + 1].text)
                 AppendMenuW(m, MF_SEPARATOR, 0, NULL);
         }
         AppendMenuW(bar, MF_POPUP, (UINT_PTR)m, menus[i].name);
@@ -825,7 +907,7 @@ static void command(int id, int note)
         tool = id;
         return;
     }
-    if (placing && id >= SAVE_AS && id != QUIT && id != GRID && id != TURN)
+    if (placing && id >= SAVE_AS && id != QUIT && id != FOLDER && id != GRID && id != TURN)
         return; /* first the picture */
     switch (id) {
     case STYLE:
@@ -859,6 +941,10 @@ static void command(int id, int note)
             save(0);
         break;
     case SAVE_AS: save(1); break;
+    case FOLDER:
+        boards_folder(folder);
+        ShellExecuteW(frame, L"open", folder, NULL, NULL, SW_SHOWNORMAL);
+        break;
     case IMPORT:
         if (!placing && ask_file(0, file, L"Pictures\0*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.tif;*.tiff;*.webp\0All files\0*.*\0", NULL, NULL))
             import(file);
