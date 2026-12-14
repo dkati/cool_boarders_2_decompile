@@ -14,6 +14,7 @@
 #include "editor.h"
 #include "look.h"
 #include "../port/settings.h"
+#include "../port/discs.h"
 
 extern int opt_graphics, opt_playlist, opt_playlist_menus, opt_menu_music, opt_race_music, opt_ks_menus, opt_ks_loading, opt_title; /* port/settings.c */
 
@@ -89,7 +90,6 @@ static HWND win, playlist; /* music_window.c */
 static HFONT font, bold, large;
 static int dpi = 96, now;
 static int group_of[MOST], second, europe; /* the other versions' discs are there */
-static wchar_t disc_path[PATH_LONG];
 
 /* The lines of the group that is shown: a setting, or one of the three discs */
 typedef struct {
@@ -97,6 +97,7 @@ typedef struct {
     const wchar_t *text, *hint;
     RECT at;
     int high; /* without its pictures */
+    int path; /* the hint is one */
 } Row;
 static Row rows[MOST];
 static int row_count;
@@ -232,7 +233,7 @@ static void paint(HDC to)
         r.right -= px(240);
         words(&c, q->text, r, bold, on ? GetSysColor(COLOR_WINDOWTEXT) : GetSysColor(COLOR_GRAYTEXT), DT_SINGLELINE | DT_END_ELLIPSIS);
         r.top += px(20);
-        words(&c, q->hint, r, font, on ? quiet() : GetSysColor(COLOR_GRAYTEXT), q->disc == 1 ? DT_SINGLELINE | DT_PATH_ELLIPSIS : DT_WORDBREAK);
+        words(&c, q->hint, r, font, on ? quiet() : GetSysColor(COLOR_GRAYTEXT), q->path ? DT_SINGLELINE | DT_PATH_ELLIPSIS : DT_WORDBREAK);
         if (has_shots(q->setting) && shot_high)
             draw_shots(&c, q);
         if (q->disc) {
@@ -329,23 +330,30 @@ static void find_rows(void) /* of the group that is shown */
     static wchar_t names[MOST][64];
     row_count = 0;
     if (now == DISCS) {
-        rows[row_count++] = (Row){-1, 1, L"American version, which the game needs", disc_path, {0}, 0};
-        rows[row_count++] = (Row){-1, 2, L"Japanese version, for more boards, voices, pictures and videos",
-                                  second ? L"In the folder " JAPAN_FOLDER :
-                                  L"Put the .cue and all .bin files of \"Cool Boarders 2 - Killing Session\" into the folder " JAPAN_FOLDER L" next to the game", {0}, 0};
-        rows[row_count++] = (Row){-1, 3, L"European version, for its music and title screen",
-                                  europe ? L"In the folder " EUROPE_FOLDER :
-                                  L"Put the .cue and all .bin files into the folder " EUROPE_FOLDER L" next to the game", {0}, 0};
+        static const struct { const wchar_t *text, *hint; } lines[DISC_COUNT] = {
+            {L"American version, which the game needs",
+             L"Put its .cue and all .bin files into the folder " IMAGES_FOLDER L" next to the game, or choose the file"},
+            {L"Japanese version, for more boards, voices, pictures and videos",
+             L"Put the .cue and all .bin files of \"Cool Boarders 2 - Killing Session\" into the folder " IMAGES_FOLDER},
+            {L"European version, for its music and title screen", L"Put its .cue and all .bin files into the folder " IMAGES_FOLDER},
+        };
+        static wchar_t paths[DISC_COUNT][PATH_LONG]; /* discs[] changes when the discs are looked for again */
+        for (int i = 0; i < DISC_COUNT; i++) {
+            int found = discs[i].tracks > 0;
+            if (found)
+                _snwprintf(paths[i], PATH_LONG - 1, L"%ls", discs[i].track[0].path);
+            rows[row_count++] = (Row){-1, i + 1, lines[i].text, found ? paths[i] : lines[i].hint, {0}, 0, found};
+        }
         return;
     }
     for (size_t t = 0; t < sizeof texts / sizeof texts[0]; t++)
         for (int i = 0; i < setting_count && i < MOST; i++)
             if (group_of[i] == now && text_of(i) == (int)t)
-                rows[row_count++] = (Row){i, 0, texts[t].text, texts[t].hint, {0}, 0};
+                rows[row_count++] = (Row){i, 0, texts[t].text, texts[t].hint, {0}, 0, 0};
     for (int i = 0; i < setting_count && i < MOST && now == OTHER; i++)
         if (group_of[i] == OTHER) {
             _snwprintf(names[i], 63, L"%hs", settings[i].name);
-            rows[row_count++] = (Row){i, 0, names[i], L"", {0}, 0};
+            rows[row_count++] = (Row){i, 0, names[i], L"", {0}, 0, 0};
         }
 }
 
@@ -368,7 +376,7 @@ static void layout(void)
     int with_shots = 0, room = r.bottom - px(50) - y;
     for (int i = 0; i < row_count; i++) {
         RECT t = {0, 0, right - left - px(256), 0};
-        DrawTextW(dc, rows[i].hint, -1, &t, DT_CALCRECT | DT_NOPREFIX | (rows[i].disc == 1 ? DT_SINGLELINE : DT_WORDBREAK));
+        DrawTextW(dc, rows[i].hint, -1, &t, DT_CALCRECT | DT_NOPREFIX | (rows[i].path ? DT_SINGLELINE : DT_WORDBREAK));
         int high = px(11) + px(20) + t.bottom + px(13) + (rows[i].disc ? px(22) : 0); /* how the disc is */
         rows[i].high = high;
         with_shots += has_shots(rows[i].setting);
@@ -450,16 +458,12 @@ static void show_values(void)
 
 void settings_page_show(void)
 {
-    if (!settings_read(disc_path)) {
-        wcscpy(disc_path, GetFileAttributesW(DEFAULT_IMAGE) == INVALID_FILE_ATTRIBUTES
-                              ? L"None yet: choose the .cue or .bin file of your disc image" : DEFAULT_IMAGE);
-    }
-    settings_complete();
-    for (wchar_t *p = disc_path; *p; p++) /* only for the eye, and so that a long one can be shortened */
-        *p = *p == L'/' ? L'\\' : *p;
-    second = disc_find_second() != 0;
-    europe = disc_find_europe() != 0;
+    wchar_t path[PATH_LONG];
+    settings_read(path);
     disc_look();
+    settings_complete();
+    second = discs[DISC_JAPAN].tracks && discs[DISC_JAPAN].track[0].there;
+    europe = discs[DISC_EUROPE].tracks && discs[DISC_EUROPE].track[0].there;
     if (now == LOOKS)
         find_shots(); /* else when they are looked at */
     show_values();
@@ -468,10 +472,15 @@ void settings_page_show(void)
 
 static void disc_news(void) /* a check goes on, or has ended */
 {
-    EnableWindow(item(DISC_CHECK), !disc_checking());
-    EnableWindow(item(DISC_PICK), !disc_checking());
-    if (now == DISCS)
+    static int was;
+    int on = disc_checking();
+    EnableWindow(item(DISC_CHECK), !on);
+    EnableWindow(item(DISC_PICK), !on);
+    if (now == DISCS && on != was)
+        layout(); /* a disc may have come or gone */
+    else if (now == DISCS)
         InvalidateRect(win, NULL, FALSE);
+    was = on;
 }
 
 static void pick_disc(void)

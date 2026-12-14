@@ -1,7 +1,8 @@
 /* killing_session.c: what a second disc has, Cool Boarders 2 - Killing Session (the Japanese edition), when the
- * player has put its image into the folder original_rom/japan */
+ * player has its image too (discs.c) */
 #pragma once
 #include "runtime.h"
+#include "discs.h"
 #include <wchar.h>
 
 /* Its sectors come after those of the game's own disc, for the game like one long disc: first its track of
@@ -30,4 +31,4 @@ int cd_read_second(const char *name, u8 *out, u32 max); /* size, or -1 */
 void cd_set_europe(FILE *f);
 int cd_read_europe(const char *name, u8 *out, u32 max);
 /* sound.c: adds one, returns the sector after it */
-u32 sound_add_track(const wchar_t *path, int number, u32 start);
+u32 sound_add_track(const DiscTrack *t, int number, u32 start);

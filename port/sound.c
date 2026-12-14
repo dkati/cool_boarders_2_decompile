@@ -142,9 +142,9 @@ static s32 voice_sample(Voice *v)
 
 /* ---- music: the disc's audio tracks ---------------------------------------- */
 typedef struct {
-    wchar_t *path;
     FILE *file;
     u32 start, count; /* sectors */
+    DiscTrack in;     /* where it is in the file */
 } Track;
 
 enum { TRACKS = 100 + EU_TRACK };
@@ -155,17 +155,14 @@ static s16 music_data[PER_SECTOR * 2];
 static u32 music_pos = PER_SECTOR; /* in it */
 static s32 mix_left = 0x80, mix_right = 0x80; /* CdMix, 0x80 = full */
 
-u32 sound_add_track(const wchar_t *path, int number, u32 start)
+u32 sound_add_track(const DiscTrack *t, int number, u32 start) /* returns where the next one begins */
 {
-    FILE *f = _wfopen(path, L"rb");
-    if (!f) {
-        fprintf(stderr, "music: %ls cannot be opened\n", path);
-        return start;
-    }
-    _fseeki64(f, 0, SEEK_END);
-    u32 count = (u32)(_ftelli64(f) / RAW);
-    tracks[number - 1] = (Track){_wcsdup(path), f, start, count};
-    return start + count;
+    FILE *f = t->there ? _wfopen(t->path, L"rb") : NULL;
+    if (f)
+        tracks[number - 1] = (Track){f, start, t->count, *t};
+    else
+        fprintf(stderr, "music: %ls cannot be opened\n", t->path);
+    return start + t->count;
 }
 
 /* where the music of a track begins and ends, for the game; 0 = there is none */
@@ -176,24 +173,19 @@ void sound_track_place(int number, u32 *start, u32 *end)
     *end = t->count > 150 ? t->start + t->count : 0;
 }
 
-/* the files of the disc image in their order on the disc (disc.c) */
-void sound_set_tracks(wchar_t *const *paths, int count)
+/* those of the game's disc (disc.c) */
+void sound_set_tracks(const Disc *d)
 {
     u32 at = 150;
-    for (int i = 0; i < count && i < 100; i++) {
-        u32 after = sound_add_track(paths[i], i + 1, at);
-        if (after == at)
-            break;
-        at = after;
-    }
+    for (int i = 0; i < d->tracks; i++)
+        at = sound_add_track(&d->track[i], i + 1, at);
 }
 
 static int read_sector(u32 lba, void *out)
 {
     for (int i = 0; i < TRACKS; i++)
         if (lba >= tracks[i].start && lba - tracks[i].start < tracks[i].count)
-            return !_fseeki64(tracks[i].file, (s64)(lba - tracks[i].start) * RAW, SEEK_SET) &&
-                   fread(out, 1, RAW, tracks[i].file) == RAW;
+            return disc_read(tracks[i].file, &tracks[i].in, lba - tracks[i].start, out);
     return 0;
 }
 

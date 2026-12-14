@@ -2,6 +2,7 @@
  * designs of the PS1's board editor), and boards on a PS1 memory card */
 #include "editor.h"
 #include "../port/settings.h"
+#include "../port/discs.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -58,33 +59,23 @@ static uint8_t *disc_file(FILE *f, const char *folder, const char *name, unsigne
     return out;
 }
 
-/* The image that the game uses: the one named in cb2.ini, or the one in original_rom/usa */
-static FILE *open_disc(void)
+void find_discs(void)
 {
     wchar_t path[PATH_LONG];
-    if (!settings_read(path))
-        wcscpy(path, DEFAULT_IMAGE);
-    return disc_find_files(path) ? _wfopen(disc_files[0], L"rb") : NULL;
+    discs_find(settings_read(path) ? path : NULL);
 }
 
 int disc_good(const wchar_t *path)
 {
-    uint8_t s[USER];
-    FILE *f = disc_find_files(path) ? _wfopen(disc_files[0], L"rb") : NULL;
-    int good = f && sector(f, 16, s) && !memcmp(s + 1, "CD001", 5);
-    if (good) {
-        unsigned place = get4(s + 156 + 2), size = get4(s + 156 + 10);
-        good = find(f, &place, &size, "SCUS_943.58;1");
-    }
-    if (f)
-        fclose(f);
+    Disc d = {0};
+    int good = disc_open(&d, path) == DISC_US && d.track[0].there;
+    disc_forget(&d);
     return good;
 }
 
 uint8_t *game_file(int other, const char *folder, const char *name, unsigned size)
 {
-    FILE *f = !other ? open_disc() : other == 2 ? disc_find_europe() ? _wfopen(europe_files[0], L"rb") : NULL
-                             : disc_find_second() ? _wfopen(second_files[0], L"rb") : NULL;
+    FILE *f = disc_data(other);
     uint8_t *p = f ? disc_file(f, folder, name, size) : NULL;
     if (f)
         fclose(f);
@@ -97,7 +88,8 @@ void game_files(void)
        the outlines are 128 x 64 each, and 512 x 512 points of 8 bits: the designs */
     enum { EDIT = 98836, DESIGN = 278548, HEAD = 20, LINE = 384 };
     static const int at[STYLES][2] = {{0, 32}, {128, 32}, {0, 96}};
-    FILE *f = open_disc();
+    find_discs();
+    FILE *f = disc_data(DISC_US);
     uint8_t *q;
     if (!f)
         return;

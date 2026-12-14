@@ -2,8 +2,7 @@ Cool Boarders 2 for Windows, version VERSION
 
 There is no game data in here: you need your own copy of the game.
 
-1. Put the disc image of the US version (the .cue and all .bin files) into the folder original_rom\usa
-   (or choose it when the game asks).
+1. Put the disc image of the US version (the .cue and all .bin files, just as they are) into the folder original_rom.
 2. Start cb2.exe.
 
 cb2workshop.exe has the settings, the controls, a board editor and a guide to all tricks.
@@ -14,7 +13,7 @@ Keys:  arrows = steer    Z = Cross     X = Circle     A = Square     S = Triangl
 Controllers work too. The workshop changes all of it, under Controls.
 
 The discs of the Japanese (Killing Session) and the European version are not needed. With them the game has more
-boards, music, voices and pictures: each has its folder in original_rom.
+boards, music, voices and pictures: put them into original_rom too, and the game finds them.
 
 Is something missing or wrong? In cb2workshop.exe, under Settings, Game discs, "Check discs" tells if your disc images
 are complete and undamaged.

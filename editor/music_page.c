@@ -5,18 +5,17 @@
 #include <mmsystem.h>
 #include <stdio.h>
 #include "editor.h"
-#include "../port/settings.h"
+#include "../port/discs.h"
 
 enum { RATE = 44100, RAW = 2352, BUFFERS = 8, PART = 441 }; /* as in port/sound.c */
 
 static CRITICAL_SECTION lock;
-static wchar_t *tracks[300]; /* from 100 on: those of Killing Session, from 200 on: Europe (port/killing_session.c) */
-static int count, opened; /* tracks; which one is open */
+static DiscTrack tracks[300]; /* from 100 on: those of Killing Session, from 200 on: Europe (port/killing_session.c) */
+static int opened; /* which one is open */
 static FILE *file;
-static int other; /* the second disc has been looked for */
 
 const OverlayInfo *rt_current_overlay(void) { return NULL; }
-int sound_has_track(int track) { return track > 1 && track <= 300 && tracks[track - 1] && (track <= count || track > 100); }
+int sound_has_track(int track) { return track > 1 && track <= 300 && tracks[track - 1].there; }
 
 int sound_read_track(int track, u32 sector, void *out)
 {
@@ -26,10 +25,10 @@ int sound_read_track(int track, u32 sector, void *out)
         if (opened != track) {
             if (file)
                 fclose(file);
-            file = _wfopen(tracks[track - 1], L"rb");
+            file = _wfopen(tracks[track - 1].path, L"rb");
             opened = track;
         }
-        good = file && !_fseeki64(file, (long long)sector * RAW, SEEK_SET) && fread(out, 1, RAW, file) == RAW;
+        good = file && disc_read(file, &tracks[track - 1], sector, out);
     }
     LeaveCriticalSection(&lock);
     return good;
@@ -38,23 +37,18 @@ int sound_read_track(int track, u32 sector, void *out)
 void music_page_disc(void)
 {
     EnterCriticalSection(&lock);
-    while (count) {
-        free(tracks[--count]);
-        tracks[count] = NULL;
-    }
+    for (int i = 0; i < 300; i++)
+        free(tracks[i].path);
+    memset(tracks, 0, sizeof tracks);
     if (file)
         fclose(file);
     file = NULL;
     opened = 0;
-    for (; count < disc_file_count; count++)
-        tracks[count] = _wcsdup(disc_files[count]);
-    if (!other) {
-        other = 1;
-        for (int i = disc_find_second() - 1; i > 0; i--)
-            tracks[100 + i] = _wcsdup(second_files[i]);
-        for (int i = disc_find_europe() - 1; i > 0; i--)
-            tracks[200 + i] = _wcsdup(europe_files[i]);
-    }
+    for (int d = 0; d < DISC_COUNT; d++)
+        for (int i = 1; i < discs[d].tracks; i++) {
+            tracks[d * 100 + i] = discs[d].track[i];
+            tracks[d * 100 + i].path = _wcsdup(discs[d].track[i].path);
+        }
     LeaveCriticalSection(&lock);
 }
 

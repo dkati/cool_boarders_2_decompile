@@ -18,9 +18,9 @@ main folder. No Linux, no PS1 tools and no disc are needed for that. `make help`
 and a zip for players, `make clean` deletes what was built, `make test` runs the tests. None of them touches your discs, saves, boards or settings.
 Without `make`, the same is done by `sh tools/port/get_gcc.sh`, `sh port/build.sh` and `sh editor/build.sh`; the programs are then in `build/`.
 
-To play, the game needs only your own disc image of the US version (`.cue`, or the raw `.bin` of track 1): it takes
-the one in `original_rom/usa/`, or asks for it once and keeps the answer in `cb2.ini`. You can also drop
-the image on the exe. The settings in `cb2.ini` are explained in the workshop's Settings tab.
+To play, the game needs only your own disc image of the US version (`.cue` with `.bin` files of 2352 bytes a sector). `port/discs.c`
+finds the discs of all three versions by the program on them: anywhere in `original_rom/`, or beside the game and in the folders there. Without one,
+`port/first_start.c` asks for it. You can also drop the image on the exe; that one is kept in `cb2.ini`. The settings in `cb2.ini` are explained in the workshop's Settings tab.
 
 ### Making a release
 
@@ -62,7 +62,8 @@ generated files are compiled with warnings off. Things to know when a warning or
 - `sh tools/port/soundtest.sh` compares the mixed music with the disc's and counts how often the sound card runs out of
   data (it plays silence).
 - `sh tools/port/musictest.sh FILES...` plays music files through the playlist's code without the game
-- `sh tools/port/kstest.sh` tests what is taken from the other discs (`original_rom/japan/`, `original_rom/europe/`) without the game
+- `sh tools/port/disctest.sh` tests how the discs are found, with other names, in other places and as one big `.bin`
+- `sh tools/port/kstest.sh` tests what is taken from the other discs without the game
 - `sh editor/build.sh` builds the workshop (boards, settings with the playlist, guide: `build/editor/cb2workshop.exe`) with the same GCC. It
   shares `port/settings.c` (cb2.ini) and `port/music.c` with the game; a new setting goes in the
   table in `port/settings.c` and gets its text in `editor/settings_page.c`. `editor/editor.h` says
@@ -119,7 +120,7 @@ Static recompilation, with hand-written C replacing it over time:
    - the second disc, Killing Session: `port/killing_session.c`. Its sectors come after those of the game's disc, and
      `ks_name` says which files are read from it. Its menu pictures have their titles at other places: the tables for
      them are next to the game's own in `mode_sel.c` and `main_sel.c` (`port_other_menus`)
-   - the European disc (`original_rom/europe/`): its songs and its title screen, in `port/killing_session.c` too. They are the game's tunes 26 to 40
+   - the European disc: its songs and its title screen, in `port/killing_session.c` too. They are the game's tunes 26 to 40
    - the units (feet or metres): `port/units.c` changes the parts of the pictures that name them
    - the library functions listed in `port/native.txt` (`LoadImage`, `DrawOTag`, `CdRead`, `VSync`,
      `strlen`, ...): ordinary C functions that use the pieces above

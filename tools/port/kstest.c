@@ -20,12 +20,9 @@ void gpu_store(int x, int y, int w, int h, u16 *p)
     for (int i = 0; i < h; i++)
         memcpy(p + i * w, &vram[y + i][x], (size_t)w * 2);
 }
-u32 sound_add_track(const wchar_t *path, int number, u32 start)
+u32 sound_add_track(const DiscTrack *t, int number, u32 start)
 {
-    FILE *f = _wfopen(path, L"rb");
-    _fseeki64(f, 0, SEEK_END);
-    u32 count = (u32)(_ftelli64(f) / RAW);
-    fclose(f);
+    u32 count = t->count;
     songs[song_count].number = number;
     songs[song_count].start = start;
     songs[song_count++].count = count;
@@ -134,21 +131,13 @@ static void units(void)
 int main(void)
 {
     static u8 a[0x80000];
-    wchar_t ini[PATH_LONG];
-    (void)ini;
-    disc_find_files(DEFAULT_IMAGE);
-    cd_set_image(_wfopen(disc_files[0], L"rb"));
-    int files = disc_file_count;
+    discs_find(NULL);
+    cd_set_image(disc_data(DISC_US));
     ks_start();
     check("the disc is there", ks_there());
-    check("the game's own list of files is as before", disc_file_count == files && wcsstr(disc_files[0], L"original_rom\\usa") != NULL);
     u32 us = 150;
-    for (int i = 0; i < files; i++) {
-        FILE *f = _wfopen(disc_files[i], L"rb");
-        _fseeki64(f, 0, SEEK_END);
-        us += (u32)(_ftelli64(f) / RAW);
-        fclose(f);
-    }
+    for (int i = 0; i < discs[DISC_US].tracks; i++)
+        us += discs[DISC_US].track[i].count;
     check("the game's disc ends before the other begins", us <= KS_FIRST);
     static u8 title[2][77332];
     opt_title = TITLE_EUROPE;

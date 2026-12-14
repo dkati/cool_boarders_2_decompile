@@ -1,41 +1,21 @@
 /* disc_check.c: are the player's disc images complete and undamaged?
- * The files are compared with the sizes and checksums (CRC-32) of good copies. Those of the first tracks, which have the
- * games' data, are the same as in Redump's list. At first only the sizes are looked at; disc_check reads everything */
+ * The tracks are compared with the sizes and checksums of good copies (port/discs.c). At first only the sizes are looked at; disc_check reads everything */
 #include <windows.h>
 #include <stdio.h>
 #include <string.h>
 #include "editor.h"
-#include "../port/settings.h"
+#include "../port/discs.h"
 
-enum { TRACKS = 21, SECTOR = 2352, PIECE = SECTOR * 512 };
-static const struct { uint32_t sectors, crc; } good[DISC_COUNT][TRACKS] = {
-    /* American, Japanese, European */
-    {{65799, 0x467C37CD}, {17758, 0x12D9B323}, {9574, 0x12AE76CE}, {14990, 0xA89D4FB0}, {16884, 0xEE7E94D7},
-     {13263, 0x40F5DA0E}, {17608, 0x445EA0CA}, {15339, 0x180C6C05}, {15409, 0xB9F8F02D}, {15963, 0xA37D76ED},
-     {12099, 0x9A61D28F}, {18100, 0xE173A125}, {8917, 0xC6E9B1BE}, {5187, 0xC0D4371E}, {14133, 0x89116B8E},
-     {12676, 0x38B7FFA0}, {675, 0x6C4902C7}, {8444, 0x4EC25A9E}, {4673, 0x7F4BBA0F}, {19498, 0x64F09391},
-     {1280, 0x13A8D050}},
-    {{60649, 0xC2ADEEBF}, {17724, 0xB7A7A64F}, {15226, 0x3FA5EABC}, {14990, 0xA89D4FB0}, {16884, 0xEE7E94D7},
-     {13263, 0x40F5DA0E}, {17608, 0x445EA0CA}, {15339, 0x180C6C05}, {15409, 0xB9F8F02D}, {15963, 0xA37D76ED},
-     {12099, 0x9A61D28F}, {18100, 0xE173A125}, {8917, 0xC6E9B1BE}, {5187, 0xC0D4371E}, {9960, 0x36EC23BD},
-     {21220, 0x7A4200CC}, {675, 0x6C4902C7}, {8444, 0x4EC25A9E}, {4673, 0x7F4BBA0F}, {19498, 0x64F09391},
-     {1280, 0x13A8D050}},
-    {{65795, 0x50FC0BAC}, {17874, 0x457B7A09}, {15376, 0x665A0A7D}, {15233, 0x87D5A5C2}, {16532, 0x0F7A030C},
-     {17721, 0x12617C9C}, {18212, 0xB02FCCC1}, {16182, 0xCDA46C4E}, {15260, 0xB2DDFD8C}, {16819, 0x97C57E1C},
-     {16877, 0x8A095AF6}, {16649, 0xE0612488}, {5187, 0xC0D4371E}, {10577, 0x8AF29A83}, {21543, 0x18FE1856},
-     {812, 0xCAC6568D}, {5908, 0xD4B51752}, {4845, 0xA57FD5BB}, {18586, 0xCD6B751B}, {1280, 0x13A8D050}},
-};
-static const int track_count[DISC_COUNT] = {21, 21, 20};
+enum { TRACKS = DISC_TRACKS, PIECE = 512 };
 
 typedef struct {
-    wchar_t path[TRACKS][PATH_LONG];
-    int files;        /* that the .cue names; 0 = there is no disc */
+    Disc disc;        /* a copy of its own, for the thread */
     uint32_t stamp;   /* changes when a file does */
     int checked;      /* every byte was read */
     DiscState state;
     wchar_t text[160];
-} Disc;
-static Disc discs[DISC_COUNT];
+} Seen;
+static Seen seen[DISC_COUNT];
 static HWND tell;
 static volatile LONG running;
 
@@ -80,22 +60,30 @@ static int file_info(const wchar_t *path, uint64_t *size, uint32_t *stamp) /* 0 
     return 1;
 }
 
-static int file_good(const wchar_t *path, uint32_t crc)
+static int track_good(const DiscTrack *t, uint32_t crc)
 {
-    static uint8_t piece[PIECE];
-    uint32_t c = ~0u;
-    DWORD n = 0;
-    HANDLE f = CreateFileW(path, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, OPEN_EXISTING, FILE_FLAG_SEQUENTIAL_SCAN, NULL);
-    if (f == INVALID_HANDLE_VALUE)
+    static uint8_t piece[PIECE * DISC_SECTOR];
+    uint32_t c = ~0u, at = 0;
+    FILE *f = _wfopen(t->path, L"rb");
+    if (!f)
         return 0;
-    int ok;
-    while ((ok = ReadFile(f, piece, PIECE, &n, NULL)) && n)
-        c = crc32(c, piece, n);
-    CloseHandle(f);
+    for (; at < t->silent; at++) { /* in a good copy it is there */
+        disc_read(f, t, at, piece);
+        c = crc32(c, piece, DISC_SECTOR);
+    }
+    setvbuf(f, NULL, _IONBF, 0);
+    int ok = !_fseeki64(f, (long long)t->from * DISC_SECTOR, SEEK_SET);
+    while (ok && at < t->count) {
+        uint32_t n = t->count - at < PIECE ? t->count - at : PIECE;
+        ok = fread(piece, DISC_SECTOR, n, f) == n;
+        c = crc32(c, piece, (size_t)n * DISC_SECTOR);
+        at += n;
+    }
+    fclose(f);
     return ok && ~c == crc;
 }
 
-static void set_text(Disc *d, DiscState state, const wchar_t *text)
+static void set_text(Seen *d, DiscState state, const wchar_t *text)
 {
     d->state = state;
     _snwprintf(d->text, 159, L"%ls", text);
@@ -122,38 +110,35 @@ static int list_tracks(wchar_t *s, int room, const wchar_t *what, const uint8_t 
 static void say(int which, int track) /* to the page: something has changed */
 {
     if (track)
-        _snwprintf(discs[which].text, 159, L"Checking: track %d of %d", track, track_count[which]);
+        _snwprintf(seen[which].text, 159, L"Checking: track %d of %d", track, disc_known_tracks[which]);
     PostMessageW(tell, DISC_NEWS, 0, 0);
 }
 
 static void look(int which, int whole) /* whole = read the files too */
 {
     enum { FINE, MISSING, SIZE, DAMAGED };
-    Disc *d = &discs[which];
+    Seen *d = &seen[which];
+    const DiscTrack *t = d->disc.track;
     uint8_t bad[TRACKS] = {0};
     uint64_t size = 0;
-    uint32_t stamp = (uint32_t)d->files;
-    int wrong = 0, missing = 0, count = track_count[which];
-    if (!d->files) {
+    uint32_t stamp = (uint32_t)d->disc.tracks;
+    int wrong = 0, missing = 0, count = disc_known_tracks[which];
+    if (!d->disc.tracks) {
         d->checked = 0;
         set_text(d, DISC_NONE, L"Not found");
         return;
     }
-    if (d->files != count) {
+    if (d->disc.tracks != count) {
         d->checked = 0;
-        if (d->files == 1 && !file_info(d->path[0], &size, &stamp))
-            set_text(d, DISC_BAD, L"The .bin file is missing");
-        else if (d->files == 1 && size == (uint64_t)good[which][0].sectors * SECTOR)
-            set_text(d, DISC_BAD, L"Only track 1: there is no music without the .cue and the other .bin files");
-        else
-            set_text(d, DISC_BAD, L"Another version, or not one .bin file for each track: some or all music will not play");
+        set_text(d, DISC_BAD, d->disc.tracks == 1 ? L"Only the game's data: there is no music without the .cue and all .bin files"
+                                                  : L"An unknown copy: it has another number of tracks, so some music may be wrong");
         return;
     }
     for (int i = 0; i < count; i++) {
-        stamp = crc32(stamp, (const uint8_t *)d->path[i], wcslen(d->path[i]) * sizeof(wchar_t));
-        if (!file_info(d->path[i], &size, &stamp))
+        stamp = crc32(stamp, (const uint8_t *)t[i].path, wcslen(t[i].path) * sizeof(wchar_t));
+        if (!file_info(t[i].path, &size, &stamp))
             bad[i] = MISSING;
-        else if (size != (uint64_t)good[which][i].sectors * SECTOR)
+        else if (t[i].count != disc_known[which][i].sectors)
             bad[i] = SIZE;
     }
     if (!whole && d->checked && d->stamp == stamp)
@@ -163,7 +148,7 @@ static void look(int which, int whole) /* whole = read the files too */
     for (int i = 0; i < count; i++) {
         if (whole && !bad[i]) {
             say(which, i + 1);
-            if (!file_good(d->path[i], good[which][i].crc))
+            if (!track_good(&t[i], disc_known[which][i].crc))
                 bad[i] = DAMAGED;
         }
         missing += bad[i] == MISSING;
@@ -182,50 +167,27 @@ static void look(int which, int whole) /* whole = read the files too */
     }
 }
 
-static int has_cue(const wchar_t *folder)
-{
-    WIN32_FIND_DATAW f;
-    wchar_t path[MAX_PATH];
-    _snwprintf(path, MAX_PATH, L"%ls\\*.cue", folder);
-    HANDLE h = FindFirstFileW(path, &f);
-    if (h == INVALID_HANDLE_VALUE)
-        return 0;
-    FindClose(h);
-    return 1;
-}
-
-static void take(int which, wchar_t *const *files, int count)
-{
-    discs[which].files = count;
-    for (int i = 0; i < count && i < TRACKS; i++)
-        _snwprintf(discs[which].path[i], PATH_LONG - 1, L"%ls", files[i]);
-}
-
 void disc_look(void)
 {
-    wchar_t path[PATH_LONG];
     if (running)
         return;
     if (!table[0][1])
         make_table();
-    int named = settings_read(path);
-    if (!named)
-        wcscpy(path, DEFAULT_IMAGE);
-    int count = named || GetFileAttributesW(path) != INVALID_FILE_ATTRIBUTES ? disc_find_files(path) : 0;
-    take(DISC_US, disc_files, count);
-    take(DISC_JAPAN, second_files, disc_find_second());
-    take(DISC_EUROPE, europe_files, disc_find_europe());
-    for (int i = 0; i < DISC_COUNT; i++)
+    find_discs();
+    for (int i = 0; i < DISC_COUNT; i++) {
+        disc_forget(&seen[i].disc);
+        seen[i].disc = discs[i];
+        for (int k = 0; k < discs[i].tracks; k++)
+            seen[i].disc.track[k].path = _wcsdup(discs[i].track[k].path);
         look(i, 0);
-    if (!discs[DISC_EUROPE].files && has_cue(EUROPE_FOLDER)) /* settings.c takes only one with 20 tracks */
-        set_text(&discs[DISC_EUROPE], DISC_BAD, L"Not used: the .cue there is not that of the European version with its 20 tracks");
+    }
 }
 
 static DWORD WINAPI check(void *unused)
 {
     (void)unused;
     for (int i = 0; i < DISC_COUNT; i++)
-        if (discs[i].files)
+        if (seen[i].disc.tracks)
             look(i, 1);
     InterlockedExchange(&running, 0);
     say(0, 0);
@@ -249,6 +211,6 @@ int disc_checking(void) { return running; }
 
 const wchar_t *disc_state(int which, DiscState *state)
 {
-    *state = discs[which].state;
-    return discs[which].text;
+    *state = seen[which].state;
+    return seen[which].text;
 }

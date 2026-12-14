@@ -1,7 +1,7 @@
-/* The other editions of the game. The European one (folder original_rom/europe) has 12 other songs and another title
+/* The other editions of the game. The European one has 12 other songs and another title
  * screen, and no more is taken from it. Cool Boarders 2 - Killing Session: the Japanese edition has four other songs,
- * 18 other boards, phrases that are silent on the US disc, and other pictures and movies. With its image in the folder original_rom/japan
- * the game has them too. Nothing of it is needed: without it all is as on the US disc.
+ * 18 other boards, phrases that are silent on the US disc, and other pictures and movies. With its image
+ * (discs.c) the game has them too. Nothing of it is needed: without it all is as on the US disc.
  *
  * Its files have the same names and the same form (the boards' and the sounds' programs are alike too),
  * so most of it is only another place to read from: ks_name. */
@@ -41,19 +41,18 @@ void ks_start(void)
     u8 head[12];
     u32 hash = 0x811C9DC5u, at;
     FILE *f;
-    europe = disc_find_europe() != 0;
-    if (europe)
-        cd_set_europe(_wfopen(europe_files[0], L"rb"));
+    cd_set_europe(disc_data(DISC_EUROPE));
+    europe = discs[DISC_EUROPE].tracks == EU_TRACKS;
     at = EU_FIRST;
     for (int i = 2; europe && i < EU_TRACKS; i++)
         if (i != 13)
-            at = sound_add_track(europe_files[i - 1], EU_TRACK + i, at);
-    int count = disc_find_second();
-    if (!count)
+            at = sound_add_track(&discs[DISC_EUROPE].track[i - 1], EU_TRACK + i, at);
+    const Disc *d = &discs[DISC_JAPAN];
+    if (!d->tracks)
         return;
-    f = _wfopen(second_files[0], L"rb");
+    f = disc_data(DISC_JAPAN);
     if (!f || fread(head, 1, 12, f) != 12 || memcmp(head, sync, 12)) {
-        fprintf(stderr, "killing session: %ls cannot be used\n", second_files[0]);
+        fprintf(stderr, "killing session: %ls cannot be used\n", d->track[0].path);
         if (f)
             fclose(f);
         return;
@@ -70,10 +69,9 @@ void ks_start(void)
         return;
     }
     there = 1;
-    fseek(f, 0, SEEK_END);
-    at = KS_FIRST + (u32)(ftell(f) / 2352);
-    for (int i = 0; i < 4 && count > 16; i++)
-        at = sound_add_track(second_files[other_songs[i].track - KS_TRACK - 1], other_songs[i].track, at);
+    at = KS_FIRST + d->track[0].count;
+    for (int i = 0; i < 4 && d->tracks > 16; i++)
+        at = sound_add_track(&d->track[other_songs[i].track - KS_TRACK - 1], other_songs[i].track, at);
 }
 
 static int begins(const char *s, const char *with) { return !strncmp(s, with, strlen(with)); }

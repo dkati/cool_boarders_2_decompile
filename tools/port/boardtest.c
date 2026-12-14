@@ -10,6 +10,7 @@
 #include <string.h>
 #include "../../editor/editor.h"
 #include "../../port/settings.h"
+#include "../../port/discs.h"
 #include "../../port/controls.h"
 
 int sound_has_track(int track), sound_read_track(int track, unsigned sector, void *out);
@@ -229,7 +230,7 @@ static void check_discs(HWND all, HWND set)
     int n = (int)SendMessageW(GetDlgItem(set, 10), LB_GETCOUNT, 0, 0);
     for (int i = 0; i < n && !IsWindowVisible(GetDlgItem(set, 402)); i++)
         group(set, i);
-    if (!disc_find_second() || !disc_find_europe())
+    if (!discs[DISC_JAPAN].tracks || !discs[DISC_EUROPE].tracks)
         return;
     CHECK(IsWindowVisible(GetDlgItem(set, 402)));
     disc_says(all, set, good, good, good, "discs_good.bmp");
@@ -255,7 +256,7 @@ static void check_shots(HWND all, HWND set)
     static uint32_t shot[2][SHOT_W * SHOT_H];
     HWND menus = GetDlgItem(set, setting_id("killing_session_menus"));
     static uint32_t title[SHOT_W * SHOT_H];
-    int second = disc_find_second() != 0, europe = disc_find_europe() != 0, n = 0, id = setting_id("title_screen");
+    int second = discs[DISC_JAPAN].tracks != 0, europe = discs[DISC_EUROPE].tracks != 0, n = 0, id = setting_id("title_screen");
     CHECK(shot_make(title, SHOT_TITLE, 2, 7) == europe && !shot_make(shot[0], SHOT_MENU, 2, 7));
     CHECK(shot_make(shot[0], SHOT_TITLE, 0, 7) && memcmp(title, shot[0], sizeof title));
     CHECK(SendMessageW(GetDlgItem(set, id), CB_GETCOUNT, 0, 0) == 1 + second + europe);
@@ -529,7 +530,7 @@ static void pages(HWND all)
     CHECK(in_file("cb2.ini", "playlist_in_menus=false") == 1 && in_file("cb2.ini", "menu_music=cool_boarders_2") == 1);
     pump(200);
     HWND list = GetDlgItem(music, 100);
-    int european = disc_find_europe() != 0, all_songs = 16 + (disc_find_second() ? 4 : 0) + (european ? 14 : 0);
+    int european = discs[DISC_EUROPE].tracks != 0, all_songs = 16 + (discs[DISC_JAPAN].tracks ? 4 : 0) + (european ? 14 : 0);
     int songs = (int)SendMessageW(list, LVM_GETITEMCOUNT, 0, 0);
     CHECK(!IsWindowVisible(music) && IsWindowVisible(set) && songs == all_songs);
     CHECK(in_file("cb2.ini", "playlist=false") == 1);
@@ -596,7 +597,7 @@ static void pages(HWND all)
     CHECK(disc_good(disc));
     settings_disc(disc);
     game_files();
-    CHECK(disc_file_count == 21 && in_file("cb2.ini", "playlist_shuffle=false") == 1);
+    CHECK(discs[DISC_US].tracks == 21 && in_file("cb2.ini", "playlist_shuffle=false") == 1);
 }
 
 static double difference(const Picture *a, const Picture *b) /* mean, 0 to 255, on the board */

@@ -65,7 +65,8 @@ int picture_export(const Picture *p, const wchar_t *path); /* a PNG, 8 times as 
 
 /* files.c */
 typedef struct { uint16_t p[DESIGNS][BOARD_POINTS]; } Designs;
-void game_files(void);            /* the outlines and the 32 designs, from the player's disc image */
+void find_discs(void);            /* where the player's disc images are, port/discs.c */
+void game_files(void);            /* that, and the outlines and the 32 designs, from the player's disc image */
 /* a file of the game's disc, or (other 1) of the Japanese, (2) of the European one, if it is there and has this size.
  * The caller frees it */
 uint8_t *game_file(int other, const char *folder, const char *name, unsigned size);
@@ -122,7 +123,7 @@ int is_control(int setting);             /* is it on that page? */
 const wchar_t *control_key_text(int control), *control_pad_text(int control); /* what is chosen, in short */
 
 /* disc_check.c: are the disc images complete and undamaged? */
-enum { DISC_US, DISC_JAPAN, DISC_EUROPE, DISC_COUNT, DISC_NEWS = 0x8000 + 20 /* the message to the page, from WM_APP on */ };
+enum { DISC_NEWS = 0x8000 + 20 /* the message to the page, from WM_APP on */ };
 typedef enum { DISC_NONE, DISC_FOUND, DISC_GOOD, DISC_BAD } DiscState;
 void disc_look(void);             /* which files are there, and their sizes */
 void disc_check(HWND page);       /* read them all, beside the program's other work */
