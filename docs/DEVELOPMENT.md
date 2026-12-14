@@ -5,24 +5,35 @@ Run all commands from the repository's main folder.
 
 ## Native port (Windows)
 
-Needs the matching build's ELFs (`make`, see Setup), GCC 16.2.0 and a clang that targets Windows
-(llvm-mingw), which the tools that build the glue code use. Build with `sh port/build.sh`, then run `build/port/cb2.exe`.
-It needs only your own disc image of the US version (`.cue`, or the raw `.bin` of track 1): it takes
+You need Windows, [Git](https://git-scm.com/download/win) (for its shell) and `make` (`choco install make`). Then, in the
+repository's folder, in PowerShell or Git Bash:
+
+```
+make setup
+make
+```
+
+`make setup` gets the compiler, once. `make` builds the game and the workshop and puts `cb2.exe` and `cb2workshop.exe` into the
+main folder. No Linux, no PS1 tools and no disc are needed for that. `make help` lists the rest: `make release` makes a clean folder
+and a zip for players, `make clean` deletes what was built, `make test` runs the tests. None of them touches your discs, saves, boards or settings.
+Without `make`, the same is done by `sh tools/port/get_gcc.sh`, `sh port/build.sh` and `sh editor/build.sh`; the programs are then in `build/`.
+
+To play, the game needs only your own disc image of the US version (`.cue`, or the raw `.bin` of track 1): it takes
 the one in `original_rom/usa/`, or asks for it once and keeps the answer in `cb2.ini`. You can also drop
 the image on the exe. The settings in `cb2.ini` are explained in the workshop's Settings tab.
+
+Part of the program is generated C, in `port/generated/`: the addresses of the PS1's functions and the sizes of its variables, no
+game data. You can change code without making it again, but not after adding or renaming a function or a variable
+in `src/`, or changing a structure with pointers. Then do the Setup below once and run `make ps1`, then `make`: with the PS1
+files (`build/*.elf`), Python and a clang for Windows (llvm-mingw, `CLANG=path`) there, the build makes these files
+again. Commit them with your change. `make check` runs everything there is.
 
 The program is 64-bit, but it keeps all the game's memory below
 4 GB, because files, some of the game's data and the GPU's lists hold addresses in 4 bytes. Variables with pointers
 in them are larger than on the PS1 and get places of their own (`tools/port/ptrvars.py`, `gen_vars.py`,
 `port/vars.c`), so give arrays of pointers their length in the C declaration.
 
-Get GCC once with
-
-```
-sh tools/port/get_gcc.sh
-```
-
-It downloads the [WinLibs](https://winlibs.com/) build (112 MB, checked with its SHA256) and unpacks it to
+`make setup` downloads the [WinLibs](https://winlibs.com/) build (112 MB, checked with its SHA256) and unpacks it to
 `~/.local/share/winlibs-gcc-16.2.0` (about 1 GB; `CB2_GCC_DIR` = another place). It is not in this repository because
 GitHub takes no files over 100 MB. Nothing is installed in Windows: to remove it, delete the folder.
 `sh port/build.sh clang` makes the program with clang (`build/portclang/`), to see whether a problem comes from the compiler.
@@ -97,7 +108,7 @@ Static recompilation, with hand-written C replacing it over time:
    - the second disc, Killing Session: `port/killing_session.c`. Its sectors come after those of the game's disc, and
      `ks_name` says which files are read from it. Its menu pictures have their titles at other places: the tables for
      them are next to the game's own in `mode_sel.c` and `main_sel.c` (`port_other_menus`)
-   - the European disc (`original_rom/europe/`): only its songs, in `port/killing_session.c` too. They are the game's tunes 26 to 40
+   - the European disc (`original_rom/europe/`): its songs and its title screen, in `port/killing_session.c` too. They are the game's tunes 26 to 40
    - the units (feet or metres): `port/units.c` changes the parts of the pictures that name them
    - the library functions listed in `port/native.txt` (`LoadImage`, `DrawOTag`, `CdRead`, `VSync`,
      `strlen`, ...): ordinary C functions that use the pieces above
@@ -106,7 +117,9 @@ Static recompilation, with hand-written C replacing it over time:
    converted PS1 code is in the program; the recompiler still makes the tables of the functions.
    The PS1's board editor (`src/ovl/bdedit.c`) is only in the PS1 build: `editor/` replaces it.
 
-## Setup
+## Setup for the decompilation
+
+Only for work on the PS1 files; the PC game does not need it.
 
 Requirements: WSL Ubuntu (or Linux), `binutils-mips-linux-gnu`, `make`, Python 3.
 
@@ -132,11 +145,11 @@ Requirements: WSL Ubuntu (or Linux), `binutils-mips-linux-gnu`, `make`, Python 3
    ```
    python3 -m venv ~/.venvs/cb2
    ~/.venvs/cb2/bin/pip install -r requirements.txt
-   make split PYTHON=~/.venvs/cb2/bin/python
+   make -f ps1.mk split
    ```
-6. Build and verify (prints `OK` for the main exe and each overlay when they match):
+6. Build and verify (in Windows also `make ps1`; prints `OK` for the main exe and each overlay when they match):
    ```
-   make PYTHON=~/.venvs/cb2/bin/python
+   make -f ps1.mk
    ```
 
 ## Decompiling a function
@@ -147,7 +160,7 @@ Inside WSL, from the repo root (tools need `third_party/m2c` and `third_party/as
    (an overlay function: `OVL=init sh tools/m2c.sh func_XXXXXXXX`).
 2. Replace its `INCLUDE_ASM(...)` line in `src/game.c` (or `src/ovl/<name>.c`)
    with the cleaned-up C.
-3. `make`, then `python3 tools/check_funcs.py` (or `python3 tools/check_funcs.py ovl/init`)
+3. `make -f ps1.mk`, then `python3 tools/check_funcs.py` (or `python3 tools/check_funcs.py ovl/init`)
    lists any function that doesn't match; `python3 tools/diff_func.py [--ovl init] NAME`
    compares one function even when later code has moved.
 4. `~/.venvs/cb2/bin/python third_party/asm-differ/diff.py --format plain func_XXXXXXXX`
@@ -157,7 +170,7 @@ Inside WSL, from the repo root (tools need `third_party/m2c` and `third_party/as
 
 Names like `func_80015E18` or `D_80057FBA` are addresses. Write lines `OLD NEW` into a file and run
 `python3 tools/rename.py names.txt`; it changes the C code, the symbol lists and the assembly at once.
-Then run `make` before `port/build.sh`, because the PC build takes the addresses from the matching build.
+Then run `make ps1` before `make`, because the PC build takes the addresses from the matching build.
 Functions are named `Topic_Action`, variables `g_Name`. If it isn't clear what something does, it keeps
 its address name. Overlays are loaded over each other, so the same address is something else in each of
 them: a line `OLD NEW OVERLAY` (for example `func_8005B6C8 RaceMenu_Input main_sel`) changes the name

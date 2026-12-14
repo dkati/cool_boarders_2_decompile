@@ -61,7 +61,7 @@ main = None
 main = Unit("main", "build/scus_943.58.elf")
 wide = json.load(open(os.path.join(out, "ptrvars.json")))
 # port/ reads variables by their PS1 address: not those that have moved
-for name in os.listdir("port"):
+for name in (n for n in os.listdir("port") if n.endswith((".c", ".h"))):
     for a in re.findall(r"MAIN_VAR\(0x([0-9A-F]{8})u\)", open("port/" + name, encoding="utf-8").read()):
         for at, v in wide["main"].items():
             if int(at, 16) <= int(a, 16) < int(at, 16) + v[0]:

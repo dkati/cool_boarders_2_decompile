@@ -3,7 +3,7 @@
 #   sh tools/port/gtetest.sh [rounds]      as in the game (GCC, full optimization)
 #   sh tools/port/gtetest.sh [rounds] ps1  with pointers of 4 bytes as on the PS1 (clang): only so can the functions
 #                                          that take something with pointers in it be compared
-# Needs build/scus_943.58.elf (run `make` first).
+# Needs build/scus_943.58.elf (run `make ps1` first).
 set -e
 cd "$(dirname "$0")/../.."
 if [ "$2" = ps1 ]; then

@@ -11,7 +11,7 @@ and gives up on a whole family when two names clash. This goes further:
 New names go into ovl/<overlay>.symbols.txt (block "twin names", above the one
 of align_shared.py), the copies that are the same in every way into
 docs/shared_groups.txt, and the old func_/D_ names in src/ovl are replaced.
-Then re-split the overlays (make split).
+Then re-split the overlays (make -f ps1.mk split).
 
 Usage (repo root): python tools/name_twins.py [--dry]
 """

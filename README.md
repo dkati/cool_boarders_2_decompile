@@ -166,7 +166,16 @@ rider).
 
 ## Development
 
-Building and running the native port, setup and decompiling: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
+To build the game and the workshop in Windows you need [Git](https://git-scm.com/download/win) and `make`:
+
+```
+make setup
+make
+```
+
+The first command gets the compiler and is needed once. `make help` lists the others.
+
+More about building, and about decompiling: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 
 ## Third-party code
 

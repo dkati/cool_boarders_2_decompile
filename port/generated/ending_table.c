@@ -1,0 +1,51 @@
+/* generated - address -> function table */
+#include "ending_funcs.h"
+const FuncEntry ending_func_table[] = {
+    {0x8005AB6Cu, f_ending_8005AB6C, "ovl_ending_entry"},
+    {0x8005AEDCu, f_ending_8005AEDC, "End_FinishFrame"},
+    {0x8005B158u, f_ending_8005B158, "End_SetUp"},
+    {0x8005B398u, f_ending_8005B398, "Menu_ReadPads"},
+    {0x8005B49Cu, f_ending_8005B49C, "Menu_SetLights"},
+    {0x8005B550u, f_ending_8005B550, "Menu_LoadTim"},
+    {0x8005B644u, f_ending_8005B644, "End_SetClothes"},
+    {0x8005B780u, f_ending_8005B780, "End_ShowAwards"},
+    {0x8005C7BCu, f_ending_8005C7BC, "EndScene_Create"},
+    {0x8005CCA8u, f_ending_8005CCA8, "EndRider_Create"},
+    {0x8005CECCu, f_ending_8005CECC, "End_ShowPrize"},
+    {0x8005D390u, f_ending_8005D390, "EndScene_Draw"},
+    {0x8005D4C4u, f_ending_8005D4C4, "EndScene_DrawPiece"},
+    {0x8005D63Cu, f_ending_8005D63C, "EndRider_Draw"},
+    {0x8005D8D4u, f_ending_8005D8D4, "EndList_DrawTitle"},
+    {0x8005DB70u, f_ending_8005DB70, "EndList_Draw"},
+    {0x8005DDA8u, f_ending_8005DDA8, "EndList_DrawStage"},
+    {0x8005EA38u, f_ending_8005EA38, "EndList_DrawSum"},
+    {0x8005F0F4u, f_ending_8005F0F4, "EndList_DrawPlaceTitle"},
+    {0x8005F234u, f_ending_8005F234, "EndList_DrawPlace"},
+    {0x8005F7E0u, f_ending_8005F7E0, "End_SetLights"},
+    {0x8005F894u, f_ending_8005F894, "End_DrawFade"},
+    {0x8005FA7Cu, f_ending_8005FA7C, "SmallText_Draw"},
+    {0x8005FCF0u, f_ending_8005FCF0, "EndPrize_DrawButtons"},
+    {0x80060134u, f_ending_80060134, "Sky_Create"},
+    {0x80060360u, f_ending_80060360, "Sky_Draw"},
+    {0x80060F44u, f_ending_80060F44, "Sky_Free"},
+    {0x80060F6Cu, f_ending_80060F6C, "Parts_Find2"},
+    {0x80060FC4u, f_ending_80060FC4, "Parts_Take2"},
+    {0x800610B4u, f_ending_800610B4, "Parts_Release2"},
+    {0x80061154u, f_ending_80061154, "Parts_FindListed2"},
+    {0x8006119Cu, f_ending_8006119C, "Parts_Init2"},
+    {0x80061204u, f_ending_80061204, "Anim_SetLights"},
+    {0x800612ACu, f_ending_800612AC, "Anim_PlayFrame"},
+    {0x80061350u, f_ending_80061350, "Anim_DoKey"},
+    {0x80061958u, f_ending_80061958, "Movie_PlayNumber"},
+    {0x800619D8u, f_ending_800619D8, "Movie_Play"},
+};
+const int ending_func_count = 37;
+const OverlayInfo ending_overlay = {
+    "ending", 0x8005AB6Cu, 0x80062EB0u, ending_func_table, 37,
+    {0x8005AB6Cu, 0x8005ED0Cu, 0x80062E70u},
+    {
+        {176,202,189,39,60,53,177,175,33,136,128,0,41,0,5,36,72,53,191,175,68,53,179,175,64,53,178,175,56,53,176,175,28,0,36,142,32,0,38,142,82,86,0,12,42,0,7,36,28,0,36,142,222,124,0,12,33,128,0,0,32,0,36,142},
+        {143,255,64,20,12,0,164,172,102,102,3,60,104,0,169,151,103,102,99,52,0,20,9,0,3,188,2,0,24,0,227,2,195,23,2,0,16,72,0,0,131,24,9,0,35,136,98,0,0,20,17,0,3,132,2,0,107,0,0,18,33,144,160,2},
+        {37,16,67,0,33,24,72,0,219,255,105,20,4,0,5,36,255,135,6,52,8,0,132,36,0,0,130,148,248,255,131,148,1,0,165,36,38,16,67,0,0,0,130,164,42,16,197,0,249,255,64,16,2,0,132,36,8,0,224,3,0,0,0,0},
+    }
+};

@@ -27,7 +27,6 @@ void setting_changed(const int *value); /* settings.c: into cb2.ini */
 extern u16 rt_pad_buttons[2]; /* overrides.c */
 extern int rt_pad2;
 
-void (*rt_exit_hook)(void); /* set by tools/port/cover.c */
 static volatile unsigned frames;
 static int headless, fast;
 extern int opt_fast_forward;   /* settings.c: how many times faster, less 2 */
@@ -264,6 +263,7 @@ void plat_init(void)
     wc.hInstance = GetModuleHandleA(NULL);
     wc.lpszClassName = "cb2";
     wc.hCursor = LoadCursorA(NULL, (LPCSTR)IDC_ARROW);
+    wc.hIcon = LoadIconA(wc.hInstance, MAKEINTRESOURCEA(1)); /* cb2.rc */
     RegisterClassA(&wc);
     RECT r = {0, 0, 960, 720};
     SetProcessDPIAware(); /* or Windows enlarges a small picture */
@@ -526,8 +526,6 @@ void plat_frame(void)
             }
         }
         rt_dump_trace();
-        if (rt_exit_hook)
-            rt_exit_hook();
         ExitProcess(0);
     }
 }

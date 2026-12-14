@@ -18,7 +18,7 @@ import sys
 
 OUT = "build/numbers"
 SH = r'''cd "$(dirname "$0")/../.."
-FL=$(make -pn check 2>/dev/null | sed -n 's/^CPP_FLAGS := //p'); CC=$(make -pn check 2>/dev/null | sed -n 's/^CC1 := //p')
+FL=$(make -f ps1.mk -pn check 2>/dev/null | sed -n 's/^CPP_FLAGS := //p'); CC=$(make -f ps1.mk -pn check 2>/dev/null | sed -n 's/^CC1 := //p')
 for f in src/ovl/*.c src/*.c; do b=$(basename $f .c); ( cpp $FL -DNON_MATCHING $f 2>/dev/null |
   $CC -quiet -O2 -G0 -mcpu=3000 -mgas -msoft-float -fno-builtin -o build/numbers/$b.s 2> build/numbers/$b.err ) & done; wait
 '''

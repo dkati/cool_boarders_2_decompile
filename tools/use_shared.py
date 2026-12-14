@@ -10,7 +10,7 @@ once, in src/ovl/shared/NAME.c. This script:
     for every NAME that has a shared file.
 
 With --off it puts all INCLUDE_ASM lines back: splat only writes the assembly
-of functions it finds in such a line (make split does this before and after).
+of functions it finds in such a line (make -f ps1.mk split does this before and after).
 
 Usage (repo root): python3 tools/use_shared.py [--off]
 """

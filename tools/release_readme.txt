@@ -1,0 +1,21 @@
+Cool Boarders 2 for Windows
+===========================
+
+There is no game data in here: you need your own copy of the game.
+
+1. Put the disc image of the US version (the .cue and all .bin files) into the folder original_rom\usa
+   (or choose it when the game asks).
+2. Start cb2.exe.
+
+cb2workshop.exe has the settings, the controls, a board editor and a guide to all tricks.
+
+Keys:  arrows = steer    Z = Cross     X = Circle     A = Square     S = Triangle
+       Q, W = L1, R1     1, 2 = L2, R2     Enter = Start     Space = Select
+       Tab = fast forward     F11 = full screen     Alt+F4 = quit
+Controllers work too. The workshop changes all of it, under Controls.
+
+The discs of the Japanese (Killing Session) and the European version are not needed. With them the game has more
+boards, music, voices and pictures: each has its folder in original_rom.
+
+If the game crashes, it writes crash_log.txt in this folder. Please send it, and say what you were doing:
+https://github.com/dkati/cool_boarders_2_decompile/issues
