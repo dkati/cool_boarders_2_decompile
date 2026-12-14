@@ -82,15 +82,6 @@ US version (the `.cue` and all `.bin` files) into the folder `original_rom/usa` 
 
 Top: boots and legs no longer show through the board. Bottom: no more white lines between the rocks and the snow.
 
-<details>
-<summary><b>An old replay bug</b></summary>
-
-![The course is missing in a replay](images/replay_missing_course_bug.png)
-
-Replays left out the course around the rider, who then rode on empty sky. This is fixed.
-
-</details>
-
 ---
 
 <a name="keyboard"></a>
