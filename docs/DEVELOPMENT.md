@@ -91,7 +91,7 @@ Static recompilation, with hand-written C replacing it over time:
    - the second disc, Killing Session: `port/killing_session.c`. Its sectors come after those of the game's disc, and
      `ks_name` says which files are read from it. Its menu pictures have their titles at other places: the tables for
      them are next to the game's own in `mode_sel.c` and `main_sel.c` (`port_other_menus`)
-   - the European disc (`europe_rom/`): only its songs, in `port/killing_session.c` too. They are the game's tunes 26 to 37
+   - the European disc (`europe_rom/`): only its songs, in `port/killing_session.c` too. They are the game's tunes 26 to 40
    - the units (feet or metres): `port/units.c` changes the parts of the pictures that name them
    - the library functions listed in `port/native.txt` (`LoadImage`, `DrawOTag`, `CdRead`, `VSync`,
      `strlen`, ...): ordinary C functions that use the pieces above

@@ -76,6 +76,8 @@ s32 port_other_board(s32 player);
 void port_other_board_set(s32 player, s32 on);
 void port_other_board_show(s32 n, s32 other);
 s32 port_other_tune(s32 n, u32 *start, u32 *end);
+s32 port_europe_music(void);
+extern s16 g_RandomTunes[]; /* the tune of each piece */
 static s32 g_OtherBoard;
 
 /* Board i of the ring, from the one in front, has the picture of the disc it is from. 12 boards go round on
@@ -89,10 +91,17 @@ static void OtherBoard_Show(s32 board, s32 i) {
 }
 
 /* The other discs' songs are pieces 14 to 29 of the music choice, between the game's own ten and RANDOM (10).
-   step: 1 the next piece, -1 the one before */
+   step: 1 the next piece, -1 the one before. With only European music there are its nine, at the places of the
+   game's own, and RANDOM */
 static s32 Music_Step(s32 piece, s32 step) {
     u32 start, end;
-    s32 i = piece == 10 ? 26 : piece >= 14 ? piece - 4 : piece; /* the place in the row */
+    s32 i;
+
+    if (port_europe_music()) {
+        i = (piece > 9 ? 9 : piece) + step;
+        return i < 0 || i > 9 ? piece : i == 9 ? 10 : i;
+    }
+    i = piece == 10 ? 26 : piece >= 14 ? piece - 4 : piece; /* the place in the row */
 
     do {
         i += step;
@@ -4365,7 +4374,7 @@ void MusicSelect_Run(DrawTable *ot) {
             }
             heard = 1;
 #ifdef PORT
-            Music_Play(100 + (*piece >= 14 ? *piece + 8 : *piece + 4), 2); /* 100: just this one */
+            Music_Play(100 + (*piece >= 14 ? *piece + 8 : g_RandomTunes[*piece]), 2); /* 100: just this one */
         }
         if (g_Pad1Pressed & 0xA000) {
             s32 next = Music_Step(*piece, g_Pad1Pressed & 0x8000 ? -1 : 1);
@@ -4488,7 +4497,8 @@ void *MusicSelect_Draw(DrawTable *ot, void *p, s16 state) {
     p = _menu_add(ot, q, on ? 0x1FFB : 0x1FFC);
     name = g_MusicNames[g_Setup->music];
 #ifdef PORT
-    if (g_Setup->music >= 14) {
+    if (g_Setup->music >= 14 || (port_europe_music() && (g_Setup->music < 10 || g_Setup->music == 13))) {
+        s32 piece = g_Setup->music;
         static char other[16][2][13] = { /* port/killing_session.c has them in this order */
             {" MAIN MENU  ", "   EUROPE   "}, {" RACE MENU  ", "   EUROPE   "}, {"  KILLING   ", "  SESSION 3 "},
             {"  KILLING   ", "  SESSION 4 "}, {" The Siren  "}, {"Two Point   ", "        Five"},
@@ -4496,7 +4506,10 @@ void *MusicSelect_Draw(DrawTable *ot, void *p, s16 state) {
             {"Poor        ", "   relations"}, {" AntBChrisC "}, {"  Red Tape  "}, {"  Emmaism   "},
             {" GO TEKE GO ", "   EUROPE   "}, {"   EUROPE   ", "   REPLAY   "}};
 
-        name = other[g_Setup->music - 14];
+        name = piece == 9   ? g_MusicNames[10]
+               : piece < 9  ? other[g_RandomTunes[piece]]
+               : piece < 14 ? other[13]
+                            : other[piece - 14];
     }
 #endif
     if (name[1][0] == 0) {

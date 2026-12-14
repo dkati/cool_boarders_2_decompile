@@ -29,6 +29,7 @@ static const struct { int track, on; const char *name; } disc_songs[] = {
     {12, 1, "Tranzy"}, {13, 1, "Rambling Low"}, {14, 1, "Make a Cool Trick"}, {20, 1, "Go Teke Go"},
     {15, 1, "Trickee"}, {16, 0, "(replay)"}, {2, 0, "(main menu)"}, {3, 0, "(race menu)"},
     /* those of the other discs, killing_session.c */
+    {202, 1, "(main menu, Europe)"}, {203, 1, "(race menu, Europe)"},
     {204, 1, "The Siren"}, {205, 1, "Two Point Five"}, {206, 1, "Infinity Suckers"}, {207, 1, "PowerDrive"},
     {208, 1, "Windfall"}, {210, 1, "Poor Relations"}, {209, 1, "Soho 555"}, {211, 1, "AntBChrisC"},
     {212, 1, "Red Tape"}, {214, 1, "Emmaism"}, {219, 1, "Go Teke Go (Europe)"}, {215, 1, "(replay, Europe)"},
@@ -107,12 +108,12 @@ static void read_list(void)
     }
     if (f)
         fclose(f);
-    for (int i = 0; i < DISC_SONGS; i++) { /* the disc's are always in the list */
+    for (int i = 0; i < DISC_SONGS; i++) { /* the disc's are always in the list; with the European disc only its songs are ticked at first */
         int there = disc_songs[i].track > 100 && !sound_has_track(disc_songs[i].track);
         for (int k = 0; k < count; k++)
             there |= !songs[k].path && songs[k].track == disc_songs[i].track;
         if (!there)
-            add(NULL, disc_songs[i].track, disc_songs[i].on);
+            add(NULL, disc_songs[i].track, sound_has_track(204) ? disc_songs[i].track > 200 : disc_songs[i].on);
     }
 }
 

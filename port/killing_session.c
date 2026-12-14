@@ -20,12 +20,13 @@ enum { EXE_SIZE = 266240, EXE_BASE = 0x80010000u - 0x800, SOUND_FILES = 0x38154,
 #define EXE_HASH 0xDEE5054Bu /* FNV-1a of SLPS_009.67 */
 
 /* The European disc's tracks 2 and 3 (the music of the menus) are the same songs as those of Killing Session and
- * are used in their place when that disc is there. Its tracks 13 and 20 are on the game's own disc, and 16 to 18 are short tunes */
+ * are used in their place when that disc is there. Its tracks 13 and 20 are on the game's own disc */
 static const struct { u8 track, instead; } other_songs[OTHER_SONGS] = { /* instead: the game's tune at its place */
     {KS_TRACK + 2, 2}, {KS_TRACK + 3, 3}, {KS_TRACK + 15, 15}, {KS_TRACK + 16, 16},
     {EU_TRACK + 4, 4}, {EU_TRACK + 5, 5}, {EU_TRACK + 6, 6}, {EU_TRACK + 7, 7}, {EU_TRACK + 8, 8},
     {EU_TRACK + 9, 9}, {EU_TRACK + 10, 10}, {EU_TRACK + 11, 11}, {EU_TRACK + 12, 12},
     {EU_TRACK + 14, 15}, {EU_TRACK + 19, 20}, {EU_TRACK + 15, 16},
+    {EU_TRACK + 16, 17}, {EU_TRACK + 17, 18}, {EU_TRACK + 18, 19}, /* a finish, the records, the ending */
 };
 static int there;
 static u8 *exe;
@@ -35,15 +36,6 @@ int ks_there(void) { return there; }
 /* ---- the discs ----------------------------------------------------------------- */
 static int europe;
 
-static void add_songs(wchar_t *const *files, int first_track, u32 at)
-{
-    for (int i = 2; i <= 3 && first_track == EU_TRACK; i++)
-        at = sound_add_track(files[i - 1], EU_TRACK + i, at);
-    for (int i = 0; i < OTHER_SONGS; i++)
-        if (other_songs[i].track / 100 == first_track / 100)
-            at = sound_add_track(files[other_songs[i].track - first_track - 1], other_songs[i].track, at);
-}
-
 void ks_start(void)
 {
     static const u8 sync[12] = {0, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 0};
@@ -51,8 +43,10 @@ void ks_start(void)
     u32 hash = 0x811C9DC5u, at;
     FILE *f;
     europe = disc_find_europe() != 0;
-    if (europe)
-        add_songs(europe_files, EU_TRACK, EU_FIRST);
+    at = EU_FIRST;
+    for (int i = 2; europe && i < EU_TRACKS; i++)
+        if (i != 13)
+            at = sound_add_track(europe_files[i - 1], EU_TRACK + i, at);
     int count = disc_find_second();
     if (!count)
         return;
@@ -77,8 +71,8 @@ void ks_start(void)
     there = 1;
     fseek(f, 0, SEEK_END);
     at = KS_FIRST + (u32)(ftell(f) / 2352);
-    if (count > 16)
-        add_songs(second_files, KS_TRACK, at);
+    for (int i = 0; i < 4 && count > 16; i++)
+        at = sound_add_track(second_files[other_songs[i].track - KS_TRACK - 1], other_songs[i].track, at);
 }
 
 static int begins(const char *s, const char *with) { return !strncmp(s, with, strlen(with)); }
@@ -140,19 +134,29 @@ s32 port_other_tune(s32 n, u32 *start, u32 *end)
     return *end != 0;
 }
 
-/* What to play for this tune: a song that another disc has in its place, or all in turns */
+/* For the menus: is all the music that of the European version? */
+s32 port_europe_music(void) { return europe && opt_race_music == MUSIC_EUROPE; }
+
+/* What to play for this tune: a song that another disc has in its place, or all in turns. 0 = random songs:
+ * the European version has nine songs for the races, and at the tenth course it plays them in a random order */
 s32 port_tune(s32 tune)
 {
     static u8 turn[OTHER_TUNE];
     s32 choice[3];
-    int n = 0, which = tune == 2 || tune == 3 ? opt_menu_music : opt_ks_music;
+    int n = 0, which = tune == 2 || tune == 3 ? opt_menu_music : opt_race_music;
     u32 start, end;
     if (tune <= 0 || tune >= OTHER_TUNE || !which)
         return tune;
-    for (int i = 0; i < OTHER_SONGS; i++)
+    if (tune > 3 && port_europe_music()) {
+        for (int i = 4; i < OTHER_SONGS; i++)
+            if (tune == other_songs[i].instead)
+                return OTHER_TUNE + i;
+        return tune == 13 ? 0 : tune;
+    }
+    for (int i = 0; i < CHOICES; i++)
         if (tune == other_songs[i].instead && port_other_tune(i, &start, &end))
             choice[n++] = OTHER_TUNE + i;
-    if (!n || which == 2)
+    if (!n || which != MUSIC_NEW)
         choice[n++] = tune;
     turn[tune] = (u8)(turn[tune] % n);
     return choice[turn[tune]++];

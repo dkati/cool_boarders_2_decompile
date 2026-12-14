@@ -40,7 +40,7 @@ This repository contains **no game data**. You need your own copy of the game.
 - ✅ Three new jackets and three new pants for each of them
 - 🟡 [Killing Session](#killing-session), the Japanese edition: its 18 boards and 4 songs next to the game's own
 - 🟡 Its announcer and loading screens, and if you want its menus and videos
-- 🟡 [The European version](#killing-session)'s 12 songs, like The Siren and Two Point Five
+- 🟡 [The European version](#killing-session)'s music in place of the game's own
 
 **Todo list, aka upcoming changes:** [here →](docs/TODO.md)
 

@@ -98,7 +98,8 @@ static void _reset_voices(u_long mask, s32 volume) {
     SpuSetVoiceAttr(&attr);
 }
 
-#ifdef PORT /* port/killing_session.c: the other discs' sounds and songs, tunes 22 to 37 */
+#ifdef PORT /* port/killing_session.c: the other discs' sounds and songs, tunes 22 to 40 */
+s32 port_europe_music(void);
 s32 port_sound_offsets(s32 n, s32 *offsets, s32 count);
 s32 port_other_tune(s32 n, u32 *start, u32 *end);
 s32 port_tune(s32 tune);
@@ -552,7 +553,7 @@ INCLUDE_ASM("asm/nonmatchings/game", SoundQueue_Play);
 extern char g_TunePath[];      /* "\\CDDA\\BGM?.DA;1" */
 extern CdlLOC g_TuneEnd[26];  /* where each tune ends */
 #ifdef PORT
-#define TUNES 38 /* the PS1's tables have 26 */
+#define TUNES 41 /* the PS1's tables have 26 */
 static CdlLOC tune_start[TUNES], tune_end[TUNES];
 #define g_TuneStart tune_start
 #define g_TuneEnd tune_end
@@ -630,7 +631,11 @@ void Music_Play(s32 tune, s32 how) {
     s32 i, a, b, t;
 
 #ifdef PORT
-    tune = tune >= 100 ? tune - 100 : port_tune(tune); /* 100 and more: the player chose this one */
+    if (tune < 100 || port_europe_music()) {
+        tune = port_tune(tune % 100);
+    } else {
+        tune -= 100; /* the player chose this one */
+    }
     if (tune < 0 || tune >= TUNES || (tune != 0 && g_TuneStart[tune].track == 0xFF)) {
         return;
     }
@@ -647,7 +652,8 @@ void Music_Play(s32 tune, s32 how) {
         how = 5;
         for (i = 0; i < 10; i++) {
 #ifdef PORT
-            g_TuneOrder[i] = port_tune(g_RandomTunes[i]);
+            t = port_tune(g_RandomTunes[i]);
+            g_TuneOrder[i] = t != 0 ? t : port_tune(g_RandomTunes[rand() % 9]);
 #else
             g_TuneOrder[i] = g_RandomTunes[i];
 #endif

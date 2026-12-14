@@ -7,7 +7,7 @@
 int rt_verbose;
 u64 rt_cycles, rt_next_sector;
 static u16 vram[512][1024];
-static struct { int number; u32 start, count; } songs[20];
+static struct { int number; u32 start, count; } songs[25];
 static int song_count, wrong;
 
 void gpu_load(int x, int y, int w, int h, const u16 *p)
@@ -149,10 +149,10 @@ int main(void)
         fclose(f);
     }
     check("the game's disc ends before the other begins", us <= KS_FIRST);
-    check("18 songs", song_count == 18);
-    check("the European songs have a place", songs[0].start == EU_FIRST && songs[13].start + songs[13].count <= EU_LAST);
-    check("Killing Session has a place", songs[14].start > KS_FIRST && songs[17].start + songs[17].count <= KS_LAST);
-    printf("%u, songs from %u to %u\n", us, songs[0].start, songs[13].start + songs[13].count);
+    check("21 songs", song_count == 21);
+    check("the European songs have a place", songs[0].start == EU_FIRST && songs[16].start + songs[16].count <= EU_LAST);
+    check("Killing Session has a place", songs[17].start > KS_FIRST && songs[20].start + songs[20].count <= KS_LAST);
+    printf("%u, songs from %u to %u\n", us, songs[0].start, songs[16].start + songs[16].count);
 
     /* every file that is taken from it: found, and its sectors say the right place */
     static const char *const names[] = {
@@ -186,6 +186,19 @@ int main(void)
         }
     }
     check("offsets of the sounds", size == EXE_SIZE && n == 42 && all);
+    static const u8 want[] = {22, 23, 26, 27, 28, 29, 30, 31, 32, 33, 34, 0, 14, 35, 37, 38, 39, 40, 36};
+    static const s16 tracks[] = {2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 0, 0, 14, 15, 16, 17, 18, 19};
+    int right = 1;
+    for (int i = 0; i < 19; i++) { /* tunes 2 to 20, each with the track that it should play */
+        u32 from = 0, to, want_from = 0, want_to;
+        right &= port_tune(i + 2) == want[i];
+        if (tracks[i]) {
+            sound_track_place(200 + tracks[i], &want_from, &want_to);
+            right &= port_other_tune(want[i] - 22, &from, &to) && from == want_from;
+        }
+    }
+    check("only European music", port_europe_music() && right);
+    opt_race_music = MUSIC_ALL;
     check("tunes in turns", port_tune(2) == 22 && port_tune(2) == 22 && port_tune(3) == 23 && port_tune(13) == 13 &&
           port_tune(16) == 25 && port_tune(16) == 37 && port_tune(16) == 16 && port_tune(16) == 25 && port_tune(4) == 26 && port_tune(4) == 4 && port_tune(30) == 30);
 

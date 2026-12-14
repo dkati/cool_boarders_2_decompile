@@ -10,11 +10,12 @@
 enum { KS_FIRST = 310000, KS_LAST = 449999, EU_FIRST = 450000, EU_LAST = 719999 };
 /* Track n of Killing Session is 100 + n for sound.c and music.c, that of the European disc 200 + n */
 enum { KS_TRACK = 100, EU_TRACK = 200, EU_TRACKS = 20 };
-/* The songs of both are the game's tunes 22 to 37 */
-enum { OTHER_SONGS = 16, OTHER_TUNE = 22 };
+/* The songs of both are the game's tunes 22 to 37; 38 to 40 are the European disc's short tunes */
+enum { OTHER_SONGS = 19, CHOICES = 16, OTHER_TUNE = 22 };
+enum { MUSIC_NEW = 1, MUSIC_ALL, MUSIC_EUROPE }; /* opt_race_music, 0 = the game's own */
 
 extern int opt_metres; /* cb2.ini */
-extern int opt_menu_music, opt_ks_music, opt_ks_voices, opt_ks_loading, opt_ks_menus, opt_ks_movies; /* cb2.ini */
+extern int opt_menu_music, opt_race_music, opt_ks_voices, opt_ks_loading, opt_ks_menus, opt_ks_movies; /* cb2.ini */
 
 void ks_start(void);              /* disc.c: look for the disc */
 int ks_there(void);
