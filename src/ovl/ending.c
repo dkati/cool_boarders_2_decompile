@@ -98,7 +98,7 @@ u32 *port_guest_award(void); /* port/rival_guests.h */
 void port_boss_award(s32 jacket);
 void port_guest_award_place(s16 (*m)[3], s32 *t);
 static EndRider *g_EndGuest;
-void port_own_clothes_show(s32 who, s32 jacket, s32 trousers, s32 x, s32 cy); /* port/own_clothes.c */
+void port_own_clothes_award(s32 rider, s32 jacket, s32 trousers); /* port/own_clothes.c */
 s32 port_suit_ending(s32 who, s32 n, u32 *tmd, u32 **upper, u32 **lower); /* port/suits.c */
 #endif
 void End_ShowAwards(DrawTable *ot, CoursePiece *scene, EndRider *rider);
@@ -133,6 +133,9 @@ s32 ovl_ending_entry(GameState *state) {
     CoursePiece *scene;
     u32 *pictures;
     s32 i, j;
+#ifdef PORT
+    s32 jacket = g_Setup->sel[0].v[2], trousers = g_Setup->sel[0].v[3];
+#endif
 
     Sound_LoadFromMemory(FROM32(void *, state->files[4]), 0x29, FROM32(void *, state->files[5]), 0x2A);
     Heap_Free(FROM32(void *, state->files[4]));
@@ -149,30 +152,14 @@ s32 ovl_ending_entry(GameState *state) {
         g_Setup->sel[0].v[2] = 0;
         g_Setup->sel[0].v[3] = 0;
     }
-    {
-        static const s16 x[4] = {0x200, 0x240, 0x180, 0x1C0};
-        s32 jacket = g_Setup->sel[0].v[2], trousers = g_Setup->sel[0].v[3], who = g_Setup->sel[0].v[0];
-
-        if (who < 4 && (jacket >= 6 || (trousers >= 6 && jacket < 3))) { /* clothes of the player's own */
-            if (jacket >= 6) {
-                g_Setup->sel[0].v[2] = 0;
-            }
-            if (trousers >= 6) {
-                g_Setup->sel[0].v[3] = 0;
-            }
-            Menu_LoadTim(_file_part(pictures, 1 + g_Setup->sel[0].v[2] * 2));
-            Menu_LoadTim(_file_part(pictures, 2 + g_Setup->sel[0].v[3] * 2));
-            End_SetClothes();
-            port_own_clothes_show(who, jacket, trousers, x[who], 0x1DC + who * 2);
-            g_Setup->sel[0].v[2] = jacket;
-            g_Setup->sel[0].v[3] = trousers;
-            i = -2;
-        } else {
-            i = jacket - 3;
-        }
+    if (g_Setup->sel[0].v[2] >= 6) { /* clothes of the player's own go over the first ones */
+        g_Setup->sel[0].v[2] = 0;
     }
-    if (i == -2) {
-    } else if (i >= 0) { /* an extra suit */
+    if (g_Setup->sel[0].v[3] >= 6) {
+        g_Setup->sel[0].v[3] = 0;
+    }
+    i = g_Setup->sel[0].v[2] - 3;
+    if (i >= 0) { /* an extra suit */
         u32 *upper, *lower;
 
         if (port_suit_ending(g_Setup->sel[0].v[0], i, g_Setup->place < 3 ? rider[g_Setup->place].tmd : NULL, &upper, &lower)) {
@@ -196,6 +183,13 @@ s32 ovl_ending_entry(GameState *state) {
             g_EndGuest = &rider[g_Setup->place];
             EndRider_Create(g_EndGuest, file);
         }
+    }
+    if (port_rival(0) != 0 || jacket < 3 || jacket >= 6) { /* a suit has its trousers */
+        port_own_clothes_award(g_Setup->sel[0].v[0], jacket, trousers);
+    }
+    if (port_rival(0) == 0) {
+        g_Setup->sel[0].v[2] = jacket;
+        g_Setup->sel[0].v[3] = trousers;
     }
 #endif
     if (g_Setup->place < 3) {

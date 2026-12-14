@@ -34,7 +34,10 @@ float cloth_fold(int part, int x, int y);
 
 /* ---- one's own ------------------------------------------------------------------------- */
 enum { JACKET, PANTS, KINDS };
-enum { OWN_RIDERS = 4, OWN_COLOURS = 6, OWN_NAME = 64, ORIGINALS = 3 };
+/* the riders, numbered as in the game's menu */
+enum { R_YAGGI, R_JIN, R_CINDY, R_IRIN, R_BOSS, R_GRAY, R_SNOW, R_JICCHI, R_NICK, R_KELLY, OWN_RIDERS };
+enum { OWN_COLOURS = 6, OWN_NAME = 64, ORIGINALS = 3 /* of the first four */ };
+int clothes_originals(int rider, int kind); /* how many the game has */
 enum { PLAIN, HOOPS, STRIPES, DIAGONAL, CHECKS, CHESS, ZIGZAG, DOTS, STARS, FLAKES, CAMOUFLAGE, FLAMES, FADE, PATTERNS };
 enum { SMALL, NORMAL, LARGE, SIZES };
 
@@ -52,13 +55,14 @@ const wchar_t *clothes_ext(int kind);
 int clothes_read(Clothes *c, const wchar_t *path, int kind); /* 1 = good */
 int clothes_write(const Clothes *c, const wchar_t *path);
 
-/* A rider's picture on the disc (DATA/CHR/FR): a header, 2 x 256 colours, then 128 x 256 points of 4 bits */
+/* A picture of riders 0 to 6 on the disc (clothes_folder in DATA/CHR/FR): a header, 2 x 256 colours, then 128 x 256 points of 4 bits */
 enum { WEAR_HEAD = 20, WEAR_W = 32, WEAR_H = 256, WEAR_COLOURS = 512, WEAR_SIZE = WEAR_HEAD + 2 * (WEAR_COLOURS + WEAR_W * WEAR_H) };
+const char *clothes_folder(int rider);
 void clothes_sheet(char *name, int rider, int jacket, int trousers); /* its name, 16 letters at most */
 
 /* Paint them over a rider's picture, which has the original jacket `worn`. NULL = the original stays. After cloth_folds */
 void clothes_dress(int rider, int worn, const Clothes *jacket, const Clothes *trousers, uint16_t *points, uint16_t *colours);
 
-/* From there into the picture of the menu and the awards: 128 x 256 points of 8 bits, the upper 144 lines with the first
-   256 colours, the others with the second */
-void clothes_to_menu(const uint16_t *points, const uint16_t *colours, int jacket, int trousers, uint8_t *menu, uint16_t *menu_colours);
+/* From there into the picture of the menu and the awards: 128 x 256 points of 8 bits. Those of the first four have
+   their first 256 colours for the upper 144 lines and the second for the others, the rest have only 256 */
+void clothes_to_menu(int rider, const uint16_t *points, const uint16_t *colours, int jacket, int trousers, uint8_t *menu, uint16_t *menu_colours);

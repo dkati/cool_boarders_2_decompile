@@ -28,35 +28,38 @@ static void boss_wear(int jacket, int x, int cy)
     gpu_load(x, 0, SKIN_W, SKIN_H, clothes + 10 + 0x200);
 }
 
-/* The same for the model of the menu and the awards, to column x there */
-static void boss_dress(int jacket, int x)
+/* The same for the model of the menu and the awards: n 0 and 1 the clothes of Boss, 2 Gray, 3 Snowman. x: the column */
+static void guest_dress(int n, int x)
 {
-    enum { SHEET = 0x2C0, SHEET_X = 0x140, FILE_SIZE = 0x14 + SHEET * 512 * 2, W = 64, LINE = 0x1E4 };
-    static u16 (*kept[2])[W]; /* 256 lines, then the colours in four */
-    if (!kept[jacket]) {
-        static const char *const files[2] = {"\\TITLE\\MAIN_SEL.FBD;1", "\\ENDING\\ENDING.FBD;1"};
+    enum { SHEET = 0x2C0, SHEET_X = 0x140, FILE_SIZE = 0x14 + SHEET * 512 * 2, W = 64 };
+    static const struct { const char *file; s16 x, y, line; } from_of[4] = {
+        {"\\TITLE\\MAIN_SEL.FBD;1", 0x280, 256, 0x1E4}, {"\\ENDING\\ENDING.FBD;1", 0x2C0, 256, 0x1E4},
+        {"\\TITLE\\MAIN_SEL.FBD;1", 0x2C0, 256, 0x1E5}, {"\\TITLE\\MAIN_SEL.FBD;1", 0x1C0, 0, 0x1DA}};
+    static u16 (*kept[4])[W]; /* 256 lines, then the colours in four */
+    if (!kept[n]) {
         u16 *sheet = malloc(FILE_SIZE), *from = sheet + 10;
-        if (!sheet || cd_read_file(files[jacket], (u8 *)sheet, FILE_SIZE) < FILE_SIZE) {
+        if (!sheet || cd_read_file(from_of[n].file, (u8 *)sheet, FILE_SIZE) < FILE_SIZE) {
             free(sheet);
             return;
         }
-        kept[jacket] = big_buffer(260 * sizeof *kept[jacket]);
+        kept[n] = big_buffer(260 * sizeof *kept[n]);
         for (int y = 0; y < 256; y++)
-            memcpy(kept[jacket][y], from + (256 + y) * SHEET + (jacket ? 0x2C0 : 0x280) - SHEET_X, W * 2);
-        memcpy(kept[jacket][256], from + LINE * SHEET + 0x300 - SHEET_X, 256 * 2);
+            memcpy(kept[n][y], from + (from_of[n].y + y) * SHEET + from_of[n].x - SHEET_X, W * 2);
+        memcpy(kept[n][256], from + from_of[n].line * SHEET + 0x300 - SHEET_X, 256 * 2);
         free(sheet);
     }
-    gpu_load(x, 256, W, 256, kept[jacket][0]);
-    gpu_load(0x300, LINE, 256, 1, kept[jacket][256]);
+    gpu_load(x, from_of[n].y, W, 256, kept[n][0]);
+    gpu_load(0x300, from_of[n].line, 256, 1, kept[n][256]);
 }
 
-void port_boss_dress(s32 jacket) { boss_dress(jacket == 1, 0x280); }
+/* who: 4 Boss, 5 Gray, 6 Snowman */
+void port_guest_dress(s32 who, s32 jacket) { guest_dress(who == 4 ? jacket == 1 : who - 3, who == 4 ? 0x280 : who == 5 ? 0x2C0 : 0x1C0); }
 
 /* The awards, if the player is Boss */
 void port_boss_award(s32 jacket)
 {
     if (chosen[0] == BOSS)
-        boss_dress(jacket == 1, 0x2C0);
+        guest_dress(jacket == 1, 0x2C0);
 }
 
 /* The abilities of free ride (g_RiderSkills of src/ovl/free.c) */

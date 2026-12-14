@@ -39,7 +39,7 @@ game shows a window that opens this folder, and begins when the disc is there. [
 - ✅ Customizable UI (Europe/USA titles or Japanese graffiti)
 - ✅ No loading times (optional)
 - ✅ Your own boards, up to 12 on screen for each style. Boards are sharable with other players!
-- 🟡 Your own jackets and pants for Yaggi, Jin, Cindy and Irin. They are sharable too
+- 🟡 Your own jackets and pants for ALL RIDERS. They are sharable too
 - ✅ Your own music, next to the game's songs
 - ✅ [The workshop](#the-workshop): one program for boards, music and settings
 - 🟡 Check of your disc images in the workshop: complete, missing or damaged files

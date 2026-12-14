@@ -6,16 +6,18 @@
 #include "editor.h"
 #include "../port/clothes.h"
 #include <math.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
-enum { MODEL = 37624, CLOTHES = 17428, BOARDS_FILE = 227980, MOVES = 376620 };
+enum { MODEL = 37624, CLOTHES = 17428, BOARDS_FILE = 227980, MOVES = 376620, SNOW_MOVES = 82452 };
 enum { LANDS = 2, CROUCHES = 4, JUMPS = 5, IN_AIR = 6, SPINS_LEFT = 0x10, SPINS_RIGHT, FLIPS, FLIPS_BACK, TURNS_LEFT, TURNS_RIGHT,
-       RIDES = 0x24, ON_RAIL_BACK = 0x56, ON_RAIL };
+       RIDES = 0x24, SNOW_RIDES = 1, ON_RAIL_BACK = 0x56, ON_RAIL };
 enum { JOINTS = 32, ROOT = 17, ROOT_HEIGHT = 198, FIRST_PART = 5, PARTS_OF_MODEL = 12 };
 enum { MEMORY_W = 1024, MEMORY_H = 512 };
 
-static uint8_t *model, *moves;
+static const uint8_t *model, *moves;
+static int snowman; /* his body is put together in another way, by movements of his own */
 static uint16_t *memory; /* the PS1's video memory, where the model looks for its pictures */
 
 static int get2(const uint8_t *p) { return (int16_t)(p[0] | p[1] << 8); }
@@ -109,7 +111,8 @@ static void play(int n, int count, int first) /* its first pictures */
         for (q += 8; keys-- > 0; q += (get4(q) >> 24) * 4)
             key(q, first);
     }
-    joints[ROOT].place[1] = ROOT_HEIGHT; /* as Figure_Play: the movements do not raise the rider */
+    if (!snowman)
+        joints[ROOT].place[1] = ROOT_HEIGHT; /* as Figure_Play: the movements do not raise the rider */
 }
 
 static Matrix turned(const int *turn) /* as the PS1's RotMatrix */
@@ -198,7 +201,7 @@ static void draw_model(const Screen *s, const Matrix *view, const Camera *camera
 {
     static const uint8_t bytes[8] = {32, 40, 40, 52, 20, 24, 28, 36}, step[8] = {8, 8, 12, 12, 4, 4, 8, 8};
     const uint8_t *list = model + 16;
-    for (int part = 0; part < PARTS_OF_MODEL; part++) {
+    for (int part = 0; part < PARTS_OF_MODEL && part < (int)get4(model + 12); part++) {
         Matrix m = place_of(FIRST_PART + part);
         m = times(view, &m);
         int groups = (int)get4(list);
@@ -633,12 +636,15 @@ void rider_draw(uint32_t *out, int w, int h, const Trick *trick, int n)
     smaller(out, w, h, &s);
 }
 
-/* ---- one of the first four riders in clothes of one's own ------------------------------------ */
+/* ---- a rider in clothes of one's own ----------------------------------------------------------- */
 int rider_clothes(int rider, int jacket, int trousers, uint16_t *points, uint16_t *colours)
 {
     char name[20];
     clothes_sheet(name, rider, jacket, trousers);
-    uint8_t *f = game_file(0, rider < 2 ? "DATA/CHR/FR/FBD" : "DATA/CHR/FR/FBD2", name, WEAR_SIZE);
+    char folder[30];
+    snprintf(folder, sizeof folder, "DATA/CHR/FR/%s", clothes_folder(rider));
+    int rival = rider >= R_JICCHI, there = rival && rival_clothes(rider - R_JICCHI, jacket, trousers, points, colours);
+    uint8_t *f = rival ? NULL : game_file(0, folder, name, WEAR_SIZE);
     for (int i = 0; f && i < WEAR_COLOURS; i++)
         colours[i] = (uint16_t)get2(f + WEAR_HEAD + 2 * i);
     for (int i = 0; f && i < WEAR_W * WEAR_H; i++)
@@ -648,18 +654,25 @@ int rider_clothes(int rider, int jacket, int trousers, uint16_t *points, uint16_
     int folds = cloth_folds(a, b);
     free(a);
     free(b);
-    return f && folds;
+    return (f || there) && folds;
 }
 
 /* Standing on the board, turned so far (4096 = once round), before a plain colour. 0 = no disc */
 int rider_dressed(uint32_t *out, int w, int h, int rider, const uint16_t *points, const uint16_t *colours, int turn, uint32_t behind)
 {
-    static const struct { const char *name; unsigned size; } files[OWN_RIDERS] = {
-        {"FRM1.PMD;1", MODEL}, {"FRM2.PMD;1", 38168}, {"FRFM1.PMD;1", 39984}, {"FRFM2.PMD;1", 41664}};
-    static uint8_t *bodies[OWN_RIDERS];
+    static const struct { const char *name; unsigned size; } files[R_JICCHI] = {
+        {"FRM1.PMD;1", MODEL}, {"FRM2.PMD;1", 38168}, {"FRFM1.PMD;1", 39984}, {"FRFM2.PMD;1", 41664},
+        {"BOSS.PMD;1", 38168}, {"GRAY.PMD;1", 33648}, {"SNOW.PMD;1", 32228}};
+    static const uint8_t *bodies[OWN_RIDERS], *snow_moves;
     enum { PLACE = 0x1ED * MEMORY_W + 0x300, WIDE = 0x240 };
     static uint16_t before[WEAR_COLOURS / 2][2], old_points[WEAR_W * WEAR_H];
-    if (!rider_load() || (!bodies[rider] && !(bodies[rider] = game_file(0, "DATA/CHR/FR/1P", files[rider].name, files[rider].size))))
+    if (!rider_load())
+        return 0;
+    if (!bodies[rider])
+        bodies[rider] = rider >= R_JICCHI ? rival_body(rider - R_JICCHI, model) : game_file(0, "DATA/CHR/FR/1P", files[rider].name, files[rider].size);
+    if (rider == R_SNOW && !snow_moves)
+        snow_moves = game_file(0, "DATA/CHR", "TOD_SM.DAT;1", SNOW_MOVES);
+    if (!bodies[rider] || (rider == R_SNOW && !snow_moves))
         return 0;
     Screen s = {malloc(sizeof(uint32_t) * (size_t)(w * h * TWICE * TWICE)), malloc(sizeof(float) * (size_t)(w * h * TWICE * TWICE)),
                 w * TWICE, h * TWICE};
@@ -672,7 +685,7 @@ int rider_dressed(uint32_t *out, int w, int h, int rider, const uint16_t *points
         s.out[i] = behind;
         s.depth[i] = 1e9f;
     }
-    uint8_t *own = model; /* the guide's rider comes back after this */
+    const uint8_t *own = model, *own_moves = moves; /* the guide's rider comes back after this */
     for (int i = 0; i < WEAR_COLOURS; i++) {
         uint16_t *q = &memory[PLACE + i / 256 * MEMORY_W + i % 256];
         before[i / 2][i % 2] = *q;
@@ -684,15 +697,20 @@ int rider_dressed(uint32_t *out, int w, int h, int rider, const uint16_t *points
         *q = points[i];
     }
     model = bodies[rider];
+    snowman = rider == R_SNOW;
+    if (snowman)
+        moves = snow_moves;
     memset(joints, 0, sizeof joints);
     play(1, length(1), 1);
-    play(RIDES, 1, 0);
+    play(snowman ? SNOW_RIDES : RIDES, 1, 0);
     Matrix view = turned((int[3]){0, turn, 0}), tilt = turned((int[3]){90, 0, 0});
     view = times(&tilt, &view);
     view.t[2] = 250;
     Camera c = {fmin(s.h * 2.0, s.w * 2.6), s.h * 0.52, 150};
     draw_model(&s, &view, &c);
     model = own;
+    moves = own_moves;
+    snowman = 0;
     for (int i = 0; i < WEAR_COLOURS; i++)
         memory[PLACE + i / 256 * MEMORY_W + i % 256] = before[i / 2][i % 2];
     for (int i = 0; i < WEAR_W * WEAR_H; i++)

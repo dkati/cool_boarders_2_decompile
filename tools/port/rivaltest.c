@@ -38,6 +38,7 @@ void rt_io_write(u32 a, u32 v, int size) { (void)a, (void)v, (void)size; abort()
 /* in place of own_clothes.c */
 void port_own_clothes_race(s32 player, s32 x, s32 cy) { (void)player, (void)x, (void)cy; }
 void port_own_clothes_racer(void) {}
+void port_own_clothes_rival(s32 rival, s32 jacket, s32 trousers, s32 x, s32 cy) { (void)rival, (void)jacket, (void)trousers, (void)x, (void)cy; }
 
 /* in place of movie.c: the drawings' picture is grey, then there is none */
 static int movies = 1;
@@ -336,7 +337,7 @@ static void check_boss(void)
         memset(vram, 0, sizeof vram);
         port_boss_award(jacket); /* chosen[0] is Boss */
         CHECK((looks(0x2C0, 256, 0x1E4) > 1000) == (jacket == 1) && vram[0x1E4][0x300 + 1] != 0);
-        port_boss_dress(jacket);
+        port_guest_dress(4, jacket);
         CHECK((looks(0x280, 256, 0x1E4) > 1000) == (jacket == 1));
         CHECK(!memcmp(&vram[300][0x280], &vram[300][0x2C0], 128));
         port_rival_set(0, 0);

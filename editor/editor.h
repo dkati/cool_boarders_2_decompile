@@ -94,8 +94,12 @@ typedef struct {
 int rider_load(void); /* 0 = no disc */
 void rider_draw(uint32_t *out, int w, int h, const Trick *trick, int n); /* picture n of 30 a second */
 
-/* For the page of the clothes: rider 0 to 3 in the game's own jacket and trousers 0 to 2, as clothes_dress of
+/* For the page of the clothes: a rider of port/clothes.h in the game's own jacket and trousers (from 0), as clothes_dress of
  * port/clothes.h wants the picture; and the rider in such a picture. 0 = no disc */
+/* rivals.c: the last three of them, n from 0 */
+int rival_clothes(int n, int jacket, int trousers, uint16_t *points, uint16_t *colours);
+const uint8_t *rival_body(int n, const uint8_t *board); /* with the board of that model */
+
 int rider_clothes(int rider, int jacket, int trousers, uint16_t *points, uint16_t *colours);
 int rider_dressed(uint32_t *out, int w, int h, int rider, const uint16_t *points, const uint16_t *colours, int turn, uint32_t behind);
 

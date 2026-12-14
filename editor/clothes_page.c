@@ -1,4 +1,4 @@
-/* The page of the clothes: choose one of the first four riders, and make jackets and pants for that one. Every piece is a
+/* The page of the clothes: choose a rider, and make jackets and pants for that one. Every piece is a
  * file in the folder clothes next to the game (port/clothes.h), written at each change; the game has them in its menu after
  * the original ones. At the left the rider wears what is chosen, as the game paints it. */
 #define UNICODE
@@ -17,7 +17,8 @@ enum { RIDER = 10, VIEW = 20, OF_KIND = 100, /* and for each kind from there on:
        PIECE = 0, NEW_ONE, COPY_ONE, DELETE_ONE, NAME, WHICH_PATTERN, HOW_LARGE, COLOUR = 10, HAS = 20 };
 enum { MOST = 300, PANEL = 418 };
 
-static const wchar_t *const riders[OWN_RIDERS] = {L"Yaggi", L"Jin", L"Cindy", L"Irin"};
+static const wchar_t *const riders[OWN_RIDERS] = {L"Yaggi", L"Jin", L"Cindy", L"Irin", L"Boss", L"Gray", L"Snowman", L"Jicchi", L"Nick", L"Kelly"};
+static const uint8_t in_order[OWN_RIDERS] = {R_YAGGI, R_JIN, R_CINDY, R_IRIN, R_JICCHI, R_NICK, R_KELLY, R_BOSS, R_GRAY, R_SNOW}; /* on the page */
 static const wchar_t *const kinds[KINDS] = {L"Jacket", L"Pants"};
 static const wchar_t *const patterns[PATTERNS] = {L"Plain", L"Stripes across", L"Stripes down", L"Diagonal stripes", L"Checks", L"Chessboard",
                                                   L"Zigzag", L"Dots", L"Stars", L"Snowflakes", L"Camouflage", L"Flames", L"One colour into another"};
@@ -31,15 +32,16 @@ static HFONT font, bold, large;
 static int dpi = 96, rider, left, right, top, panel_at[KINDS], panel_high, view_right;
 static Piece *pieces[KINDS];             /* of this rider, by name */
 static int count[KINDS];
-static int chosen[OWN_RIDERS][KINDS];    /* 0 to 2 the originals, then the pieces */
+static int chosen[OWN_RIDERS][KINDS];    /* first the originals, then the pieces */
 static Clothes now[KINDS];               /* what is chosen, if it is a piece */
 static int turn = 700, filling, disc;    /* turn: 4096 = once round; filling: the page itself changes its boxes */
 static uint16_t points[WEAR_W * WEAR_H], colours[WEAR_COLOURS];
 
 static int px(int n) { return MulDiv(n, dpi, 96); }
 static HWND item(int kind, int id) { return GetDlgItem(win, OF_KIND * (kind + 1) + id); }
-static int own(int kind) { return chosen[rider][kind] >= ORIGINALS; }
-static wchar_t *name_of(int kind) { return own(kind) ? pieces[kind][chosen[rider][kind] - ORIGINALS].name : NULL; }
+static int first(int kind) { return clothes_originals(rider, kind); } /* of the pieces */
+static int own(int kind) { return chosen[rider][kind] >= first(kind); }
+static wchar_t *name_of(int kind) { return own(kind) ? pieces[kind][chosen[rider][kind] - first(kind)].name : NULL; }
 
 static void path_of(wchar_t *path, int kind, const wchar_t *name)
 {
@@ -57,7 +59,7 @@ static void find_pieces(int kind, const wchar_t *choose) /* NULL: what was chose
     WIN32_FIND_DATAW d;
     wchar_t path[MAX_PATH], keep[OWN_NAME] = L"";
     Clothes c;
-    if (choose || (count[kind] && own(kind) && chosen[rider][kind] - ORIGINALS < count[kind]))
+    if (choose || (count[kind] && own(kind) && chosen[rider][kind] - first(kind) < count[kind]))
         wcscpy(keep, choose ? choose : name_of(kind));
     if (!pieces[kind] && !(pieces[kind] = calloc(MOST, sizeof(Piece))))
         return;
@@ -81,7 +83,7 @@ static void find_pieces(int kind, const wchar_t *choose) /* NULL: what was chose
         chosen[rider][kind] = 0;
         for (int i = 0; i < count[kind]; i++)
             if (!_wcsicmp(pieces[kind][i].name, keep))
-                chosen[rider][kind] = ORIGINALS + i;
+                chosen[rider][kind] = first(kind) + i;
     }
     if (own(kind)) {
         path_of(path, kind, name_of(kind));
@@ -159,9 +161,9 @@ static void show(void)
         int is_own = own(k);
         const Clothes *c = &now[k];
         SendMessageW(list, CB_RESETCONTENT, 0, 0);
-        for (int i = 0; i < ORIGINALS; i++) {
+        for (int i = 0; i < first(k); i++) {
             wchar_t s[40];
-            _snwprintf(s, 40, L"The game's own, number %d", i + 1);
+            _snwprintf(s, 40, first(k) > 1 ? L"The game's own, number %d" : L"The game's own", i + 1);
             SendMessageW(list, CB_ADDSTRING, 0, (LPARAM)s);
         }
         for (int i = 0; i < count[k]; i++)
@@ -205,7 +207,7 @@ static void choose_rider(int n)
     for (int k = 0; k < KINDS; k++) {
         int was = chosen[rider][k];
         find_pieces(k, NULL);
-        chosen[rider][k] = was < ORIGINALS + count[k] ? was : 0;
+        chosen[rider][k] = was < first(k) + count[k] ? was : 0;
         if (own(k)) {
             wchar_t path[MAX_PATH];
             path_of(path, k, name_of(k));
@@ -389,10 +391,10 @@ static void layout(void)
     if (right > left + px(1200))
         right = left + px(1200);
     view_right = right - px(PANEL) - px(16);
-    int wide = (view_right - left - 3 * px(6)) / OWN_RIDERS, bottom = r.bottom - px(40);
+    int in_row = OWN_RIDERS / 2, wide = (view_right - left - (in_row - 1) * px(6)) / in_row, bottom = r.bottom - px(40);
     for (int i = 0; i < OWN_RIDERS; i++)
-        MoveWindow(GetDlgItem(win, RIDER + i), left + i * (wide + px(6)), top, wide, px(30), TRUE);
-    MoveWindow(view, left, top + px(38), view_right - left, bottom - top - px(38), TRUE);
+        MoveWindow(GetDlgItem(win, RIDER + in_order[i]), left + i % in_row * (wide + px(6)), top + i / in_row * px(36), wide, px(30), TRUE);
+    MoveWindow(view, left, top + px(74), view_right - left, bottom - top - px(74), TRUE);
     panel_high = (bottom - top - px(12)) / KINDS;
     for (int k = 0; k < KINDS; k++) {
         panel_at[k] = top + k * (panel_high + px(12));
@@ -427,7 +429,7 @@ static void create(void)
     c.hCursor = LoadCursorW(NULL, IDC_SIZEWE);
     RegisterClassW(&c);
     for (int i = 0; i < OWN_RIDERS; i++)
-        make(L"BUTTON", RIDER + i, riders[i], BS_AUTORADIOBUTTON | BS_PUSHLIKE | (i ? 0 : WS_GROUP));
+        make(L"BUTTON", RIDER + in_order[i], riders[in_order[i]], BS_AUTORADIOBUTTON | BS_PUSHLIKE | (i ? 0 : WS_GROUP));
     view = CreateWindowExW(0, c.lpszClassName, L"", WS_CHILD | WS_VISIBLE, 0, 0, 10, 10, win, (HMENU)VIEW, c.hInstance, NULL);
     for (int k = 0; k < KINDS; k++) {
         int at = OF_KIND * (k + 1);
@@ -465,7 +467,7 @@ static void command(int id, int what)
         rename_piece(kind);
     } else if (what == CBN_SELCHANGE) {
         int to = (int)SendMessageW(item(kind, n), CB_GETCURSEL, 0, 0);
-        if (n == PIECE && to >= 0 && to < ORIGINALS + count[kind]) {
+        if (n == PIECE && to >= 0 && to < first(kind) + count[kind]) {
             chosen[rider][kind] = to;
             find_pieces(kind, NULL);
         } else if (own(kind) && n == WHICH_PATTERN && to >= 0) {

@@ -16,6 +16,7 @@ void gpu_load(int x, int y, int w, int h, const u16 *p); /* gpu.c */
 void gpu_store(int x, int y, int w, int h, u16 *p);
 void port_own_clothes_race(s32 player, s32 x, s32 cy); /* own_clothes.c */
 void port_own_clothes_racer(void);
+void port_own_clothes_rival(s32 rival, s32 jacket, s32 trousers, s32 x, s32 cy);
 
 enum {
     FIRST = 4, LAST = 6,
@@ -29,6 +30,7 @@ enum {
 };
 
 static int chosen[2];
+static s32 menu_own[2]; /* what the menu shows, with the numbers of the player's own clothes */
 static u8 worn[2][2], menu_worn[2]; /* jacket and trousers of each player's rival, and of the one the menu shows */
 static int is_boss[2]; /* the player is Boss, not in the competition */
 static u8 *enemy1, *enemy2;  /* the pictures of riders 0 to 3, 6, 7 and of 4, 5 */
@@ -131,15 +133,24 @@ static const float pi = 3.14159265f;
 
 #include "rival_clothes.h"
 
+/* Rival k in jacket and trousers 0 to 3, as the pictures on the disc are. 0: a file is missing */
+int port_rival_sheet(int k, int jacket, int trousers, u16 *p, u16 *colours)
+{
+    const u8 wear[2] = {(u8)jacket, (u8)trousers};
+    if (!pictures())
+        return 0;
+    for (int i = 0; i < SKIN_W * SKIN_H; i++)
+        p[i] = skin_word(k, i % SKIN_W, i / SKIN_W);
+    memcpy(colours, skin_palette(k), 0x400);
+    dress(k, wear, p, colours);
+    return 1;
+}
+
 static void load_skin(int k, const u8 *wear, int cx, int cy, int x, int y)
 {
     static u16 p[SKIN_W * SKIN_H], colours[0x200];
-    if (!pictures())
+    if (!port_rival_sheet(k, wear[0], wear[1], p, colours))
         return;
-    for (int i = 0; i < SKIN_W * SKIN_H; i++)
-        p[i] = skin_word(k, i % SKIN_W, i / SKIN_W);
-    memcpy(colours, skin_palette(k), sizeof colours);
-    dress(k, wear, p, colours);
     gpu_load(x, y, SKIN_W, SKIN_H, p);
     gpu_load(cx, cy, 256, 2, colours);
 }
@@ -154,13 +165,21 @@ s32 port_rival_wear(s32 player, s32 rider, s32 jacket, s32 trousers)
     return chosen[player] != 0;
 }
 
+static void menu_skin(int rival)
+{
+    load_skin(rival, menu_worn, 0x300, 0x1DC, 0x200, 0);
+    port_own_clothes_rival(rival, menu_own[0], menu_own[1], 0x200, 0x1DC);
+}
+
 /* The same for the rider in the menu */
 void port_rival_dress(s32 rival, s32 jacket, s32 trousers)
 {
     menu_worn[0] = (u8)(jacket >= 0 && jacket < CLOTHES ? jacket : 0);
     menu_worn[1] = (u8)(trousers >= 0 && trousers < CLOTHES ? trousers : 0);
+    menu_own[0] = jacket;
+    menu_own[1] = trousers;
     if (rival >= FIRST && rival <= LAST)
-        load_skin(rival, menu_worn, 0x300, 0x1DC, 0x200, 0);
+        menu_skin(rival);
 }
 
 /* ---- models -------------------------------------------------------------- */
@@ -779,11 +798,10 @@ static void build_round(u8 *out, int rival, const u8 *rough, const u8 *board)
 
 static u32 room[2][FINE_SIZE / 4], room_copy[2][FINE_SIZE / 4], room_base[MODEL_SIZE / 4], room_rough[MODEL_SIZE / 4];
 
-/* For the race: the clothes over those loaded for the player, and the model in place of the loaded one */
-u8 *port_rival_model(s32 player, u8 *loaded)
+static const u16 at[2][2] = {{0x240, 0x1ED}, {0x260, 0x1F4}}; /* the players' clothes and colours */
+
+static u8 *player_model(s32 player, u8 *loaded)
 {
-    static const u16 at[2][2] = {{0x240, 0x1ED}, {0x260, 0x1F4}};
-    port_own_clothes_race(player, at[player][0], at[player][1]);
     if (is_guest(chosen[player])) {
         u8 *guest = guest_model(chosen[player], at[player][0], at[player][1], 0x200, player ? 0x1F6 : 0x1EF);
         draw_plates();
@@ -800,6 +818,14 @@ u8 *port_rival_model(s32 player, u8 *loaded)
     return (u8 *)room[player];
 }
 
+/* For the race: the clothes over those loaded for the player, and the model in place of the loaded one */
+u8 *port_rival_model(s32 player, u8 *loaded)
+{
+    u8 *m = player_model(player, loaded);
+    port_own_clothes_race(player, at[player][0], at[player][1]);
+    return m;
+}
+
 /* The same for the other half of a split screen, in place of the game's copy of it, which has less room */
 u8 *port_rival_copy(s32 player, u8 *copy)
 {
@@ -807,32 +833,42 @@ u8 *port_rival_copy(s32 player, u8 *copy)
 }
 
 /* The race of the competition has all eight riders, models[1] to [8]: the player's and the rival change
-   places. The clothes of all eight are there (ENEMY1.FBD, ENEMY2.FBD) */
-void port_rival_racers(s32 *models)
+   places. The clothes of all eight are there (ENEMY1.FBD, ENEMY2.FBD). Returns whose place the player's clothes
+   have, -1 that of the rider */
+static int racers(s32 *models)
 {
     int r = chosen[0], me = port_rival_base(r);
     const u8 *other;
-    port_own_clothes_racer();
     if (is_guest(r)) {
-        int at = r == BOSS ? BOSS : me; /* whose clothes' place */
-        u8 *guest = guest_model(r, skin_x[at], skin_colours[at], 0x140, 0x1FD);
+        int place = r == BOSS ? BOSS : me; /* whose clothes' place */
+        u8 *guest = guest_model(r, skin_x[place], skin_colours[place], 0x140, 0x1FD);
         draw_plates();
         if (!guest)
-            return;
+            return place;
         if (r == BOSS && (other = model(me))) {
             memcpy(room_base, other, MODEL_SIZE);
             models[BOSS + 1] = (s32)(uptr)room_base;
         }
         models[me + 1] = (s32)(uptr)guest;
-        return;
+        return place;
     }
     if (!r || !(other = model(me)) || !build((u8 *)room_rough, r, NULL, skin_x[r], skin_colours[r]))
-        return;
+        return -1;
     build_round((u8 *)room[0], r, (u8 *)room_rough, rt_ptr((u32)models[me + 1], 4));
     memcpy(room_base, other, MODEL_SIZE);
     models[me + 1] = (s32)(uptr)room[0];
     models[r + 1] = (s32)(uptr)room_base;
     load_skin(r, worn[0], 0x300, skin_colours[r], skin_x[r], 0);
+    return r;
+}
+
+void port_rival_racers(s32 *models)
+{
+    int place = racers(models);
+    if (place < 0)
+        port_own_clothes_racer();
+    else
+        port_own_clothes_race(0, skin_x[place], skin_colours[place]);
 }
 
 /* ---- the menu ------------------------------------------------------------ */
@@ -1233,7 +1269,7 @@ u8 *port_rival_show(s32 rival)
         }
         used += n;
     }
-    load_skin(rival, menu_worn, 0x300, 0x1DC, 0x200, 0);
+    menu_skin(rival);
     return out;
 }
 

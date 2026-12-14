@@ -50,12 +50,10 @@ void port_own_clothes_wear(s32 player, s32 rider, s32 *jacket, s32 *trousers); /
    matter (port/rivals.c). Jackets 3 to 5 are the extra suits of riders 2 and 3,
    which the PS1 has in place of the others after a code */
 static s32 Clothes_File(s32 player, s32 rider, s32 jacket, s32 trousers) {
-    s32 rival = port_rival_wear(player, rider, jacket, trousers);
-
-    if (rival) {
+    port_own_clothes_wear(player, rider, &jacket, &trousers);
+    if (port_rival_wear(player, rider, jacket, trousers)) {
         jacket = trousers = 0;
     }
-    port_own_clothes_wear(player, rival ? -1 : rider, &jacket, &trousers);
     if (jacket >= 3) {
         return rider == 2 || rider == 3 ? 0xDE + (rider - 2) * 3 + jacket - 3 : 0xB4 + rider * 9;
     }

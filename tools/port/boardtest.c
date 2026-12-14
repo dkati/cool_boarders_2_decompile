@@ -21,7 +21,7 @@ int port_own_board_use(int player, int n), port_own_boards_of(int style), port_o
 int port_own_board_style(int player, int style);
 void port_own_clothes_find(int16_t *sel), port_own_clothes_wear(int player, int rider, int *jacket, int *trousers);
 int port_own_clothes_of(int who, int kind);
-void port_own_clothes_race(int player, int x, int cy), port_own_clothes_show(int who, int jacket, int trousers, int x, int cy);
+void port_own_clothes_race(int player, int x, int cy);
 void port_own_board_load(int player, int cx, int cy, int x, int y), port_own_board_word(int x, int y);
 
 /* in place of gpu.c: the video memory */
@@ -592,6 +592,35 @@ static void check_clothes(HWND all)
     CHECK(DeleteFileW(L"clothes/Yaggi jacket 1.jacket"));
     port_own_clothes_find(sel);
     CHECK(sel[2] == 0 && sel[3] == 6);
+
+    static const struct { const char *name, *file; int jackets, pants; } others[6] = { /* the six after the first four */
+        {"Boss", "boss", 2, 1}, {"Gray", "gray", 1, 1}, {"Snowman", "snowman", 1, 1}, {"Jicchi", "jicchi", 4, 4}, {"Nick", "nick", 4, 4}, {"Kelly", "kelly", 4, 4}};
+    for (int i = 0; i < 6; i++) {
+        char path[80], line[40];
+        PRESS(14 + i);
+        CHECK(SendMessageW(GetDlgItem(page, 100), CB_GETCOUNT, 0, 0) == others[i].jackets && SendMessageW(GetDlgItem(page, 200), CB_GETCOUNT, 0, 0) == others[i].pants);
+        PRESS(101);
+        choose(page, 105, 7);
+        PRESS(201);
+        choose(page, 205, 1);
+        snprintf(line, sizeof line, "rider = %s", others[i].file);
+        snprintf(path, sizeof path, "clothes/%s jacket 1.jacket", others[i].name);
+        CHECK(in_file(path, line) == 1);
+        snprintf(path, sizeof path, "clothes/%s pants 1.pants", others[i].name);
+        CHECK(in_file(path, line) == 1);
+        CHECK(IsWindowEnabled(GetDlgItem(page, 120)) == (i != 2) && IsWindowEnabled(GetDlgItem(page, 222)) == (i != 2)); /* Snowman's sleeves and knees */
+        pump(100);
+        snprintf(path, sizeof path, "clothes_%s.bmp", others[i].file);
+        window_picture(all, path);
+    }
+    int16_t guests[10] = {4, 0, 6, 6, 0, 6, 0, 6, 7, 0};
+    port_own_clothes_find((int16_t[10]){0}); /* a player cannot wear what the game does not know yet */
+    port_own_clothes_find(guests);
+    for (int i = 4; i < 10; i++)
+        CHECK(port_own_clothes_of(i, 0) == 1 && port_own_clothes_of(i, 1) == 1);
+    CHECK(guests[2] == 6 && guests[3] == 6 && guests[7] == 6 && guests[8] == 0);
+    PRESS(10);
+
     clothes_page_show(); /* and the workshop without them */
     CHECK(SendMessageW(GetDlgItem(page, 100), CB_GETCURSEL, 0, 0) == 0 && SendMessageW(GetDlgItem(page, 100), CB_GETCOUNT, 0, 0) == 3);
 }
