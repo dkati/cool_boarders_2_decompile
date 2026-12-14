@@ -14,3 +14,5 @@
 - [ ] online play
 - [ ] more boards, tricks and riders
 - [ ] course builder (maybe)
+- [ ] why do i need all roms ? cant be standalone exe?
+- [ ] minimizing exe sometimes freezes. also music keeps playing. 
