@@ -50,14 +50,14 @@ extern int rsin(int a);
 #define PY r->last.pos[1]
 #define PZ r->last.pos[2]
 /* the camera, seen from the rider: the eye and the point looked at */
-#define EX *(s32 *)((u8 *)cam + 0xC)
-#define EY *(s32 *)((u8 *)cam + 0x10)
-#define EZ *(s32 *)((u8 *)cam + 0x14)
+#define EX cam->from[0]
+#define EY cam->from[1]
+#define EZ cam->from[2]
 #define EYE(x, y, z) (EX = (x), EY = (y), EZ = (z))
-#define LOOK(x, y, z) (*(s32 *)((u8 *)cam + 0x18) = (x), *(s32 *)((u8 *)cam + 0x1C) = (y), *(s32 *)((u8 *)cam + 0x20) = (z))
-#define ROLL *(s32 *)((u8 *)cam + 0x24)
+#define LOOK(x, y, z) (cam->at[0] = (x), cam->at[1] = (y), cam->at[2] = (z))
+#define ROLL cam->roll
 #define AT(x, y, z) EYE((x) - PX, (y) - PY, (z) - PZ)   /* a fixed place */
-#define PIECE(n) (*(s32 *)((u8 *)cam + 0x120) = *(s32 *)((u8 *)cam + 0x1A4) = (n))
+#define PIECE(n) (cam->savedPiece = cam->piece = (n))
 #define SAVE() (SAVED_X = EX + PX, SAVED_Y = EY + PY, SAVED_Z = EZ + PZ)
 #define STAY() AT(SAVED_X, SAVED_Y, SAVED_Z)
 /* n steps of 1 / div on the way from a place to the rider */
