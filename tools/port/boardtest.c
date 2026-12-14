@@ -68,6 +68,30 @@ static uint32_t *on_screen(HWND w, int *n)
     return out;
 }
 
+/* The 3D view: the side that looks at us has the picture of that side, all the way round */
+static void check_preview(void)
+{
+    enum { W = 416, H = 166 };
+    static uint32_t out[W * H];
+    static Picture p;
+    for (int i = 0; i < BOARD_POINTS; i++)
+        p.p[i] = i / BOARD_W < SIDE_H ? colour_of(255, 0, 0) : colour_of(0, 0, 255);
+    for (int step = 0; step < 24; step++) {
+        double turn = 0.1 + step * 6.283185307 / 24;
+        int side = preview_draw(&p, out, W, H, turn, -0.12, 0), count[2] = {0, 0};
+        for (int i = 0; i < W * H; i++) {
+            int r = (int)(out[i] >> 16 & 255), b = (int)(out[i] & 255);
+            count[0] += r > 2 * b;
+            count[1] += b > 2 * r;
+        }
+        CHECK(side == (cos(turn) < 0) || fabs(cos(turn)) < 0.15);
+        if (fabs(cos(turn)) > 0.4)
+            CHECK(count[side] > 3000 && count[!side] == 0);
+        for (int y = 0; y < H; y++) /* not cut off */
+            CHECK(!out[y * W] && !out[y * W + W - 1]);
+    }
+}
+
 /* After the window has another size the board and the colours are as if painted anew */
 static void check_resize(HWND all, HWND w)
 {
@@ -455,6 +479,7 @@ int main(void)
     SendMessageW(GetDlgItem(w, 156), BM_CLICK, 0, 0); /* put it there */
     pump(300);
     window_picture(all, "placed.bmp");
+    check_preview();
     check_resize(all, w);
     window_picture(all, "resized.bmp");
     pages(all);

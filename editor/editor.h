@@ -69,8 +69,8 @@ int disc_good(const wchar_t *path); /* is this image the US version of the game?
 extern Designs *designs;          /* NULL: no disc image was found */
 int card_boards(const wchar_t *path, Board *out, int max); /* the boards on a PS1 memory card; -1 = no card */
 
-/* preview.c: the board in 3D; turn and tilt in radians */
-void preview_draw(const Picture *p, uint32_t *out, int w, int h, double turn, double tilt, uint32_t behind);
+/* preview.c: the board in 3D; turn and tilt in radians. Returns the side that is seen */
+int preview_draw(const Picture *p, uint32_t *out, int w, int h, double turn, double tilt, uint32_t behind);
 
 #ifdef _WINDEF_
 /* shell.c */

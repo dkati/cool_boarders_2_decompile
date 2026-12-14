@@ -686,7 +686,9 @@ static LRESULT CALLBACK view3d_proc(HWND w, UINT m, WPARAM wp, LPARAM lp)
         Sheet s;
         if (!sheet_open(&s, w))
             return 0;
-        preview_draw(&shown, s.q, s.w, s.h, turn, tilt, 0x2B3440);
+        int seen = preview_draw(&shown, s.q, s.w, s.h, turn, tilt, 0x2B3440);
+        SetTextColor(s.dc, RGB(215, 220, 228));
+        TextOutW(s.dc, px(8), px(6), seen ? L"Bottom" : L"Top", seen ? 6 : 3);
         sheet_close(&s);
         return 0;
     }
