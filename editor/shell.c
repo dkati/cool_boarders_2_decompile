@@ -7,7 +7,7 @@
 #include "editor.h"
 
 enum { TABS = 1 };
-static const wchar_t *const names[PAGES] = {L"Boards", L"Settings", L"Music"};
+static const wchar_t *const names[PAGES] = {L"Boards", L"Settings", L"Music", L"Guide"};
 
 HWND frame;
 static HWND tabs, pages[PAGES], focus[PAGES];
@@ -79,7 +79,7 @@ static LRESULT CALLBACK proc(HWND w, UINT m, WPARAM wp, LPARAM lp)
             layout();
         return 0;
     case WM_GETMINMAXINFO:
-        ((MINMAXINFO *)lp)->ptMinTrackSize = (POINT){px(880), px(684)};
+        ((MINMAXINFO *)lp)->ptMinTrackSize = (POINT){px(880), px(720)};
         return 0;
     case WM_ACTIVATE:
         if (LOWORD(wp) == WA_INACTIVE) {
@@ -167,7 +167,7 @@ HWND workshop_open(const wchar_t *file)
     c.hbrBackground = (HBRUSH)(COLOR_BTNFACE + 1);
     RegisterClassW(&c);
 
-    RECT r = {0, 0, px(1032), px(799)}, desk;
+    RECT r = {0, 0, px(1032), px(821)}, desk;
     AdjustWindowRect(&r, WS_OVERLAPPEDWINDOW, TRUE);
     SystemParametersInfoW(SPI_GETWORKAREA, 0, &desk, 0);
     int w = r.right - r.left, h = r.bottom - r.top, desk_w = desk.right - desk.left, desk_h = desk.bottom - desk.top;
@@ -190,6 +190,7 @@ HWND workshop_open(const wchar_t *file)
     pages[BOARDS] = board_page(frame);
     pages[SETTINGS_PAGE] = settings_page(frame);
     pages[MUSIC] = music_page(frame);
+    pages[GUIDE] = guide_page(frame);
     for (int i = 0; i < PAGES; i++)
         if (!pages[i])
             return NULL;

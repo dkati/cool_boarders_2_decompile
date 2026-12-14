@@ -74,7 +74,7 @@ void preview_draw(const Picture *p, uint32_t *out, int w, int h, double turn, do
 
 #ifdef _WINDEF_
 /* shell.c */
-enum { BOARDS, SETTINGS_PAGE, MUSIC, PAGES };
+enum { BOARDS, SETTINGS_PAGE, MUSIC, GUIDE, PAGES };
 extern HWND frame;
 HWND workshop_open(const wchar_t *file); /* a board to begin with, or NULL */
 int workshop_message(MSG *m);            /* 1 = it was a key of the window */
@@ -91,6 +91,9 @@ int board_may_go(void);                  /* asks about a board that is not saved
 /* settings_page.c */
 HWND settings_page(HWND parent);
 void settings_page_show(void);           /* with what is in cb2.ini now */
+
+/* guide_page.c */
+HWND guide_page(HWND parent);
 
 /* music_window.c and, for its sound, music_page.c */
 HWND music_page(HWND parent);

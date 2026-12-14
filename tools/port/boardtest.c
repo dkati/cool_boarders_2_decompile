@@ -409,6 +409,26 @@ int main(void)
     pump(300);
     window_picture(all, "placed.bmp");
     pages(all);
+    HWND guide = FindWindowExW(all, NULL, L"cb2_guide", NULL);
+    workshop_page(GUIDE);
+    CHECK(IsWindowVisible(guide) && SendMessageW(GetDlgItem(guide, 10), LB_GETCOUNT, 0, 0) == 6);
+    for (int i = 0; i < 6; i++) {
+        char name[40];
+        SendMessageW(GetDlgItem(guide, 10), LB_SETCURSEL, (WPARAM)i, 0);
+        SendMessageW(guide, WM_COMMAND, MAKEWPARAM(10, LBN_SELCHANGE), (LPARAM)GetDlgItem(guide, 10));
+        pump(100);
+        snprintf(name, sizeof name, "guide%d.bmp", i);
+        window_picture(all, name);
+    }
+    SetWindowPos(all, NULL, 0, 0, 1, 1, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE); /* as small as it can be */
+    for (int i = 0; i < 6; i++) {
+        char name[40];
+        SendMessageW(GetDlgItem(guide, 10), LB_SETCURSEL, (WPARAM)i, 0);
+        SendMessageW(guide, WM_COMMAND, MAKEWPARAM(10, LBN_SELCHANGE), (LPARAM)GetDlgItem(guide, 10));
+        pump(100);
+        snprintf(name, sizeof name, "small%d.bmp", i);
+        window_picture(all, name);
+    }
     printf("%d wrong\n", wrong);
     return wrong != 0;
 }

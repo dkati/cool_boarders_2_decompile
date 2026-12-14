@@ -46,12 +46,12 @@ static const struct { int id; const wchar_t *kind, *text; DWORD style; int when,
     {PUT, L"BUTTON", L"&Put it on the board", BS_DEFPUSHBUTTON | WS_TABSTOP, PLACING, 112, 138, 150, 28},
     {DROP_IT, L"BUTTON", L"Cancel", WS_TABSTOP, PLACING, 270, 138, 92, 28},
 };
-enum { ITEMS = sizeof items / sizeof items[0], PANEL = 182, STATUS_H = 24, PALETTE_W = 480 };
+enum { ITEMS = sizeof items / sizeof items[0], PANEL = 182, STATUS_H = 24, NOTE_H = 22, PALETTE_W = 480 };
 
 static const int sizes[] = {1, 2, 3, 4, 6, 8};
 
 static HMENU menu;
-static HWND win, canvas, palette, view3d, status;
+static HWND win, canvas, palette, view3d, status, note;
 static HFONT font;
 static int dpi = 96;
 
@@ -728,7 +728,7 @@ static void layout(void)
 {
     RECT r;
     GetClientRect(win, &r);
-    int w = r.right, h = r.bottom, panel = h - px(PANEL + STATUS_H), view = 112 + PALETTE_W + 16;
+    int w = r.right, h = r.bottom, panel = h - px(PANEL + NOTE_H + STATUS_H), view = 112 + PALETTE_W + 16;
     for (int i = 0; i < ITEMS; i++) {
         int below = items[i].id == MORE || items[i].when == PLACING;
         MoveWindow(item(items[i].id), px(items[i].x), px(items[i].y) + (below ? panel : 0), px(items[i].w), px(items[i].h), TRUE);
@@ -736,6 +736,7 @@ static void layout(void)
     MoveWindow(canvas, px(112), px(42), w - px(120), panel - px(44), TRUE);
     MoveWindow(palette, px(112), panel + px(8), px(PALETTE_W), px(128), TRUE);
     MoveWindow(view3d, px(view), panel + px(8), w - px(view + 8), px(PANEL - 16), TRUE);
+    MoveWindow(note, px(8), h - px(NOTE_H + STATUS_H) + px(2), w - px(16), px(NOTE_H - 4), TRUE);
     MoveWindow(status, px(8), h - px(STATUS_H) + px(2), w - px(16), px(STATUS_H - 4), TRUE);
 }
 
@@ -792,6 +793,10 @@ static void make_items(void)
     view3d = child(L"cb2_view3d", TURNING, 0);
     status = child(L"STATIC", STATUS, SS_LEFT | SS_NOPREFIX | SS_ENDELLIPSIS);
     SendMessageW(status, WM_SETFONT, (WPARAM)font, 0);
+    note = child(L"STATIC", 0, SS_LEFT | SS_NOPREFIX | SS_ENDELLIPSIS);
+    SendMessageW(note, WM_SETFONT, (WPARAM)font, 0);
+    SetWindowTextW(note, L"The game's ring shows up to 12 of your boards in each style. If you have more, the others are not lost: "
+                         L"keep pressing Left or Right under CUSTOM.");
     for (int i = 0; i < 3; i++) {
         ComboBox_AddString(item(STYLE), styles[i]);
         ComboBox_AddString(item(TYPE), types[i]);
