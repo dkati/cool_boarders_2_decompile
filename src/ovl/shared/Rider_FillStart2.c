@@ -19,6 +19,14 @@ extern s16 *g_PathLengths[10]; /* per course: length of each route */
 
 #ifdef PORT
 u8 *port_rival_skills(s32 player); /* port/rivals.c */
+s32 port_guest_speeds(void);       /* port/rival_guests.h */
+#endif
+#if defined(PORT) && defined(OVL_SBC1)
+#define OWN_MOVES(player) -((player) && g_Animations2nd != NULL)
+#elif defined(PORT) && defined(OVL_SBC2)
+#define OWN_MOVES(player) -((player) && g_RacerAnimations2nd != NULL)
+#else
+#define OWN_MOVES(player) 0
 #endif
 
 #ifdef NON_MATCHING
@@ -70,6 +78,10 @@ void Rider_FillStart2(RiderStart *rec, s32 a1, s32 kind, s32 slot, s32 fixed, vo
     if (k == 6) {
         slot = 0xD;
     }
+#elif defined(PORT) /* the boards of Gray and Snowman */
+    if (neg == 0 && port_guest_speeds() >= 0) {
+        slot = port_guest_speeds();
+    }
 #endif
     ln->board = slot;
     ln->turnHeld = 0;
@@ -91,9 +103,9 @@ void Rider_FillStart2(RiderStart *rec, s32 a1, s32 kind, s32 slot, s32 fixed, vo
     w->data = a6;
     w->params = a7;
 #if defined(OVL_SBC1)
-    Figure_Init(w, 0, neg != 0, 0);
+    Figure_Init(w, 0, neg != 0, OWN_MOVES(neg == 0));
 #elif defined(OVL_SBC2)
-    Figure_Init(w, 0, k + 1, 0);
+    Figure_Init(w, 0, k + 1, OWN_MOVES(neg == 0));
 #elif defined(OVL_FREE)
     Figure_Init(w, 0, a1 >= 2 && a1 < 4 ? a1 : neg != 0, -(k == 6));
 #else

@@ -209,8 +209,107 @@ static void check_clothes(int r)
     port_rival_wear(1, 0, 0);
 }
 
+/* Boss, Gray and Snowman in the competition: the model with its pictures at the places of that race, the movements,
+ * the names for the results and the awards */
+static void check_guest_model(const u8 *m, int r, int x, int cy, int board, int board_cy)
+{
+    const u8 *t = m + 16;
+    int worn_faces = 0, board_faces = 0, edges = 0;
+    CHECK(word(m) == 0x42 && word(m + 12) == (r == SNOWMAN ? 7u : 12u));
+    for (u32 part = 0; part < word(m + 12); part++, t += 4 + 4 * word(t))
+        for (u32 g = 0; g < word(t); g++) {
+            const u8 *p = m + word(t + 4 + 4 * g) + 4;
+            u32 head = word(p - 4);
+            const Face *f = &faces[head >> 16 & 7];
+            int size = 2 * f->size + (head >> 16 & 8 ? 4 : 8) * f->corners;
+            CHECK(p + (int)(head & 0xFFFF) * size <= m + GUEST_MODEL);
+            for (int j = 0; j < 2 * (int)(head & 0xFFFF); j++) {
+                const u8 *q = p + j / 2 * size + j % 2 * f->size;
+                int page = half(q + 14 + f->step) & 31, line = half(q + 14) >> 6;
+                if (page == x / 64 && (line == cy || line == cy + 1)) {
+                    worn_faces++;
+                    for (int k = 0; k < f->corners; k++)
+                        CHECK(q[12 + k * f->step] >= x % 64 * 4 && q[12 + k * f->step] < x % 64 * 4 + 128);
+                } else if (page == board / 64 && line == board_cy) {
+                    board_faces++;
+                } else {
+                    edges++;
+                    CHECK(line == 0x1F0 && page == board / 64);
+                }
+            }
+        }
+    CHECK(worn_faces > 500);
+    CHECK(board_faces == (r == BOSS ? 24 : 0) && edges == board_faces);
+}
+
+static void check_guests(void)
+{
+    static u8 own[80];
+    static const int base[GUESTS] = {1, 0, 0};
+    for (int r = BOSS; r <= SNOWMAN; r++) {
+        port_rival_set(0, r);
+        CHECK(port_rival(0) == r && port_rival_base(r) == base[r - BOSS] && port_rival_skills(0) == (u8 *)guest_skills[r - BOSS]);
+        CHECK(port_rival_look(1) == (r == BOSS ? 7 : 1) && port_rival_look(7) == (r == BOSS ? 1 : 7) && port_rival_look(0) == 0);
+        CHECK(port_rival_wear(0, 2, 1) == 1 && port_rival_copy(0, own) == own);
+        CHECK((port_guest_board() >= 0) == (r != BOSS) && (port_guest_speeds() >= 0) == (r != BOSS));
+        check_guest_model(port_rival_model(0, file), r, 0x240, 0x1ED, 0x200, 0x1EF);
+        CHECK(half((u8 *)&vram[0x1ED][0x301]) != 0);
+
+        s32 list[9] = {0};
+        port_rival_racers(list);
+        for (int i = 1; i < 9; i++)
+            CHECK((list[i] != 0) == (i == base[r - BOSS] + 1 || (r == BOSS && i == 8)));
+        int at = r == BOSS ? 7 : 0;
+        check_guest_model(rt_ptr((u32)list[base[r - BOSS] + 1], 4), r, skin_x[at], skin_colours[at], 0x140, 0x1FD);
+
+        u8 *moves = port_guest_moves();
+        CHECK((moves != NULL) == (r == SNOWMAN));
+        for (int i = 1; moves && i <= 100; i++)
+            CHECK(port_guest_order()[i] <= moves[3]);
+
+        const u8 *plate = port_rival_plate(base[r - BOSS], own);
+        CHECK((plate == own + 70) == (r == BOSS) && port_rival_plate(3, own) == own + 30);
+        u32 *award = port_guest_award();
+        CHECK((award != NULL) == (r != BOSS));
+        if (!award)
+            continue;
+        CHECK(half(plate + 2) <= 56 && plate[0] + half(plate + 2) <= PLATES_W && plate[1] == 128);
+        u32 tmd = (u32)(uptr)(award + award[1] + 1);
+        CHECK(award[award[1]] == 0x41 && MEM_LW(tmd + 4) == (r == SNOWMAN ? 5u : 11u));
+        for (int i = 2; i < 6; i++)
+            CHECK(award[award[i]] == 0x50 && award[award[i] + 1] == (i == 2 ? 1u : 31u) && award[award[i] + 3] == 0);
+        for (u32 i = 0; i < MEM_LW(tmd + 4); i++) {
+            u32 o = object(tmd, (int)i), face = tmd + 8 + MEM_LW(o + 16);
+            for (u32 n = MEM_LW(o + 20); n > 0; n--, face += face_length(face))
+                if (MEM_LW(face) >> 24 & 4)
+                    CHECK(MEM_LH(face + 10) == 0x88 && MEM_LH(face + 6) == (0x1DC << 6 | 0x30));
+        }
+        s16 m[3][3] = {{4096, 0, 0}, {0, 4096, 0}, {0, 0, 4096}};
+        s32 t[3] = {0, 0, 0};
+        port_guest_award_place(m, t);
+        CHECK(m[0][0] == -614 && m[1][1] == 614 && m[2][2] == -614 && m[0][1] == 0 && t[1] < -400);
+        char name[40];
+        snprintf(name, sizeof name, "build/rivaltest/guest%d.bin", r);
+        FILE *f = fopen(name, "wb"); /* to look at: the picture of the awards and the names */
+        if (f) {
+            fwrite(vram, 1, sizeof vram, f);
+            fclose(f);
+        }
+    }
+    port_rival_set(0, 0);
+}
+
 int main(void)
 {
+    static u8 picture[0x20000]; /* the results' pictures, for the names */
+    static const char *const effects[2] = {"\\DATA\\EFFECT\\EFCT_SBC.FBD;1", "\\DATA\\EFFECT\\EFCT_S1.FBD;1"};
+    for (int i = 0; i < 2; i++) {
+        CHECK(cd_read_file(effects[i], picture, sizeof picture) > 0);
+        const u16 *h = (const u16 *)(void *)picture + 2;
+        gpu_load(h[0], h[1], h[2], h[3], h + 8);
+        gpu_load(h[4], h[5], h[6], h[7], h + 8 + h[2] * h[3]);
+    }
+    check_guests();
     check_suits();
     check_awards();
     static const struct { const char *path; int player, boards; } models[] = {
@@ -266,7 +365,7 @@ int main(void)
         check_model(rt_ptr((u32)list[me + 1], 4), FINE_SIZE, skin_x[r] / 64, skin_colours[r], 24);
         CHECK(word(rt_ptr((u32)list[r + 1], 4)) == 0x42);
     }
-    port_rival_set(0, 7);
+    port_rival_set(0, 10);
     u8 none[2] = {'R', 5};
     port_rival_mark(none);
     CHECK(none[0] == 0 && none[1] == 0);

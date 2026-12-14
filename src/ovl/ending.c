@@ -94,6 +94,9 @@ void End_SetUp(DrawTable *ot);
 void End_SetClothes(void);
 #ifdef PORT
 s32 port_rival(s32 player);
+u32 *port_guest_award(void); /* port/rival_guests.h */
+void port_guest_award_place(s16 (*m)[3], s32 *t);
+static EndRider *g_EndGuest;
 s32 port_suit_ending(s32 who, s32 n, u32 *tmd, u32 **upper, u32 **lower); /* port/suits.c */
 #endif
 void End_ShowAwards(DrawTable *ot, CoursePiece *scene, EndRider *rider);
@@ -159,6 +162,17 @@ s32 ovl_ending_entry(GameState *state) {
         Menu_LoadTim(_file_part(pictures, 2 + g_Setup->sel[0].v[3] * 2));
         End_SetClothes();
     }
+#ifdef PORT /* Gray and Snowman, with the models of the menu */
+    g_EndGuest = NULL;
+    if (g_Setup->place < 3) {
+        u32 *file = port_guest_award();
+
+        if (file != NULL) {
+            g_EndGuest = &rider[g_Setup->place];
+            EndRider_Create(g_EndGuest, file);
+        }
+    }
+#endif
     if (g_Setup->place < 3) {
         End_ShowAwards(ot, scene, rider);
     }
@@ -750,12 +764,22 @@ s32 EndRider_Draw(DrawTable *ot, EndRider *r, s32 move) {
     MATRIX m, lw;
     s32 i;
 
+#ifdef PORT /* Gray stays as he is after he has waved: his movement does not end where it starts */
+    if (r == g_EndGuest && r->no >= 2 && port_rival(0) == 8) {
+        move = 0;
+    }
+#endif
     if (move) {
         r->cur = Anim_PlayFrame(r->time, r->cur, &r->list, g_EndPartNumbers, r->tmd, 2);
     }
     m = g_IdentityMatrix;
     RotMatrix(&r->rot, &m);
     TransMatrix(&m, &r->pos);
+#ifdef PORT
+    if (r == g_EndGuest) {
+        port_guest_award_place(m.m, m.t);
+    }
+#endif
     r->coord.coord = m;
     r->coord.flag = 0;
     for (i = 0; i < 32; i++) {

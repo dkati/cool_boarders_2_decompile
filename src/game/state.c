@@ -92,6 +92,7 @@ s32 State_GoRaceMenu(GameState *state, s16 arg1) {
 /* Init game mode 13: load its files, picked by g_SetupBlock[0] and the 3 choices */
 #ifdef PORT
 #define RIDER_LOOK(who) port_rival_look(who)
+extern s32 port_guest_board(void); /* port/rival_guests.h */
 #else
 #define RIDER_LOOK(who) (who)
 #endif
@@ -199,6 +200,11 @@ s32 State_SetUpRace(GameState *state, s32 arg1) {
             rec = g_SetupBlock.rec;
             for (i = 0; i < 8; i++, rec++) {
                 rec->board = g->sel[0].v[1];
+#ifdef PORT /* Gray and Snowman have their own boards */
+                if (port_guest_board() >= 0) {
+                    rec->board = port_guest_board();
+                }
+#endif
                 for (k = 0; k < 2; k++) {
                     rec->score[k] = -1;
                     rec->trickName[k][0][0] = 0;

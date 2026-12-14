@@ -1979,7 +1979,7 @@ extern RECT g_ResultsTimeDigits;
 #ifdef PORT
 s32 port_rival(s32 player);
 s32 port_other_board(s32 player); /* port/killing_session.c */
-s32 port_rival_look(s32 who);
+u8 *port_rival_plate(s32 who, void *own);
 #endif
 extern RECT g_ResultsBoardFont;       /* the font of the boards' names */
 extern void *Champ_DrawTime();
@@ -2010,9 +2010,14 @@ void *Champ_DrawRow(u32 *ot, void *p, s32 x, s32 y, s32 place, s32 rank, s32 who
         p = _res_cell(ot, p, x + 0x1C, y, &g_ResultsRetired, shade);
     }
 #ifdef PORT /* port/rivals.c: a rival has the place of the player's rider */
-    who = port_rival_look(who);
-#endif
+    {
+        TexCell *name = (TexCell *)port_rival_plate(who, g_ResultsNames);
+
+        p = _res_cell(ot, p, x - (name->w / 2 - 0x48), y, name, shade);
+    }
+#else
     p = _res_cell(ot, p, x - (g_ResultsNames[who].w / 2 - 0x48), y, &g_ResultsNames[who], shade);
+#endif
 
     total = 0;
     for (i = 0; i <= race; i++) {

@@ -22,7 +22,7 @@ typedef struct { char *s[4]; } BoardNumberTexts;
 typedef struct { u8 b[8]; } RowColourBytes;
 
 #ifdef PORT
-s32 port_rival_look(s32 who);
+u8 *port_rival_plate(s32 who, void *own);
 #endif
 
 #ifdef NON_MATCHING
@@ -45,9 +45,10 @@ void *Contest_DrawRow(u_long *ot, void *p, s32 x, s32 y, s32 rank, s16 *e, s32 w
     *(BoardNumberTexts *)nums = *(BoardNumberTexts *)g_ContestBoardNumbers;
     *(RowColourBytes *)rgb = *(RowColourBytes *)g_ContestRowColours;
 #ifdef PORT /* port/rivals.c: a rival has the place of the player's rider */
-    who = port_rival_look(who);
-#endif
+    nm = port_rival_plate(who, names);
+#else
     nm = names + who * 10;
+#endif
     p = Number_Draw(ot, p, g_ContestDigits, 0x733E, x + 0x1C, y, rank + 1, rgb + 4);
     p = Draw_Sprite(ot, p, x - (*(s16 *)(nm + 2) / 2 - 0x48), y, nm, 0x80);
     p = Draw_TexturePage(ot, p, *(u16 *)(nm + 8));

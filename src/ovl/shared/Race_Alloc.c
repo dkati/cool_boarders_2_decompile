@@ -61,6 +61,15 @@ extern void *Heap_Alloc();
 extern void *SnowSpray_Create();
 extern void SnowSpray_Clear();
 extern void Figure_Init();
+#if defined(PORT) && defined(OVL_SBC1)
+extern u8 *g_Animations2nd;
+#define SNOWMAN_MOVES(i) -((i) == 0 && g_Animations2nd != NULL)
+#elif defined(PORT) && defined(OVL_SBC2)
+static s32 *g_RacerAnimations2nd; /* Course_Load2__sbc2.c */
+#define SNOWMAN_MOVES(i) -((i) == 0 && g_RacerAnimations2nd != NULL)
+#else
+#define SNOWMAN_MOVES(i) 0
+#endif
 
 #ifdef NON_MATCHING
 /* Allocate the race: the rider and its blocks and buffers, its list, the
@@ -86,9 +95,9 @@ s32 Race_Alloc(void) {
         g_Riders[i]->figure.params = RA_STARTS[i].params;
         r = g_Riders[i];
 #if defined(OVL_SBC2)
-        Figure_Init(&r->figure, &r->boardCoord, i == 0 ? mode + 1 : i == 1 ? 8 : 7, 0);
+        Figure_Init(&r->figure, &r->boardCoord, i == 0 ? mode + 1 : i == 1 ? 8 : 7, SNOWMAN_MOVES(i));
 #elif defined(OVL_SBC1)
-        Figure_Init(&r->figure, &r->boardCoord, i != 0, 0);
+        Figure_Init(&r->figure, &r->boardCoord, i != 0, SNOWMAN_MOVES(i));
 #else
         Figure_Init(&r->figure, &r->boardCoord, i != 0,
                         -((i == 0 ? mode : *(s16 *)((u8 *)g_Race + 0xA)) == 6));
@@ -138,3 +147,4 @@ INCLUDE_ASM(OVL_ASM_DIR, Race_Alloc);
 #undef RA_SKY_TURN
 #undef RA_COURSE
 #undef RA_LIST
+#undef SNOWMAN_MOVES

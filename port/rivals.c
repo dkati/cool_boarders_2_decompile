@@ -22,23 +22,31 @@ enum {
     SKIN_W = 32, SKIN_H = 256, /* a rider's clothes: 128 points of 4 bits, with two lines of colours */
     ENEMY1_SIZE = 0x1A014, ENEMY2_SIZE = 0x8014, PLAYER_SIZE = 0x40000,
     MENU_SIZE = 0xA0000,
+    BOSS = 7, GRAY_RIDER, SNOWMAN, GUESTS = 3, /* rival_guests.h: chosen like a rival, but only in the competition */
 };
 
 static int chosen[2];
 static u8 worn[2][2], menu_worn[2]; /* jacket and trousers of each player's rival, and of the one the menu shows */
 static u8 *enemy1, *enemy2;  /* the pictures of riders 0 to 3, 6, 7 and of 4, 5 */
 static u8 *player_files[2]; /* models: PLAYER0.DAT, PLAYER1.DAT */
+static u8 *menu_models;
+
+static int is_rival(int r) { return r >= FIRST && r <= LAST; }
+static int is_guest(int r) { return r >= BOSS && r <= SNOWMAN; }
+static u32 guest_skills[GUESTS][4];
+static u8 *guest_model(int r, int x, int cy, int board, int board_cy);
+static void draw_plates(void);
 
 /* ---- who is who ---------------------------------------------------------- */
 s32 port_rival(s32 player) { return chosen[player]; } /* 0 = one of the game's own riders */
-void port_rival_set(s32 player, s32 rival) { chosen[player] = rival >= FIRST && rival <= LAST ? rival : 0; }
-s32 port_rival_base(s32 rival) { return rival - FIRST; } /* Yaggi, Jin, Cindy */
+void port_rival_set(s32 player, s32 rival) { chosen[player] = is_rival(rival) || is_guest(rival) ? rival : 0; }
+s32 port_rival_base(s32 rival) { return rival == BOSS ? 1 : is_guest(rival) ? 0 : rival - FIRST; } /* Yaggi, Jin, Cindy */
 
 /* In the competition the player's rider and the rival change places: whom to show for rider who */
 s32 port_rival_look(s32 who)
 {
     int r = chosen[0];
-    return !r ? who : who == port_rival_base(r) ? r : who == r ? port_rival_base(r) : who;
+    return !r || r > BOSS ? who : who == port_rival_base(r) ? r : who == r ? port_rival_base(r) : who;
 }
 
 /* Their lines in the competition's table of abilities (g_RiderSkills2 of src/ovl/sbc2.c) */
@@ -49,7 +57,8 @@ u8 *port_rival_skills(s32 player)
         {0x0800, 0x0C00, 0x00110038, 0x006D000C},
         {0x1000, 0x1400, 0x001DFFD3, 0x00690009},
     };
-    return chosen[player] ? (u8 *)skills[chosen[player] - FIRST] : NULL;
+    int r = chosen[player];
+    return is_guest(r) ? (u8 *)guest_skills[r - BOSS] : r ? (u8 *)skills[r - FIRST] : NULL;
 }
 
 /* ---- the game's files ---------------------------------------------------- */
@@ -753,6 +762,11 @@ static u32 room[2][FINE_SIZE / 4], room_copy[2][FINE_SIZE / 4], room_base[MODEL_
 u8 *port_rival_model(s32 player, u8 *loaded)
 {
     static const u16 at[2][2] = {{0x240, 0x1ED}, {0x260, 0x1F4}};
+    if (is_guest(chosen[player])) {
+        u8 *guest = guest_model(chosen[player], at[player][0], at[player][1], 0x200, player ? 0x1F6 : 0x1EF);
+        draw_plates();
+        return guest ? guest : loaded;
+    }
     u8 *m = chosen[player] ? build((u8 *)room_rough, chosen[player], NULL, at[player][0], at[player][1]) : NULL;
     if (!m)
         return loaded;
@@ -765,7 +779,7 @@ u8 *port_rival_model(s32 player, u8 *loaded)
 /* The same for the other half of a split screen, in place of the game's copy of it, which has less room */
 u8 *port_rival_copy(s32 player, u8 *copy)
 {
-    return chosen[player] && pictures() && model(chosen[player]) ? (u8 *)room_copy[player] : copy;
+    return is_rival(chosen[player]) && pictures() && model(chosen[player]) ? (u8 *)room_copy[player] : copy;
 }
 
 /* The race of the competition has all eight riders, models[1] to [8]: the player's and the rival change
@@ -774,6 +788,19 @@ void port_rival_racers(s32 *models)
 {
     int r = chosen[0], me = port_rival_base(r);
     const u8 *other;
+    if (is_guest(r)) {
+        int at = r == BOSS ? BOSS : me; /* whose clothes' place */
+        u8 *guest = guest_model(r, skin_x[at], skin_colours[at], 0x140, 0x1FD);
+        draw_plates();
+        if (!guest)
+            return;
+        if (r == BOSS && (other = model(me))) {
+            memcpy(room_base, other, MODEL_SIZE);
+            models[BOSS + 1] = (s32)(uptr)room_base;
+        }
+        models[me + 1] = (s32)(uptr)guest;
+        return;
+    }
     if (!r || !(other = model(me)) || !build((u8 *)room_rough, r, NULL, skin_x[r], skin_colours[r]))
         return;
     build_round((u8 *)room[0], r, (u8 *)room_rough, rt_ptr((u32)models[me + 1], 4));
@@ -958,7 +985,7 @@ static void make_face(int k, u16 *points, u16 *colours)
    mark: who made it, for the new record of the player */
 void port_rival_mark(u8 *unused)
 {
-    unused[0] = chosen[0] ? 'R' : 0;
+    unused[0] = is_rival(chosen[0]) ? 'R' : 0;
     unused[1] = (u8)chosen[0];
 }
 
@@ -1091,7 +1118,6 @@ u8 *port_rival_show(s32 rival)
 {
     /* the size is that of the base rider in the ordinary clothes: with the extra ones Cindy has other boots */
     static const u8 line_of[3] = {9, 18, 27}; /* words of the file: where the models of Yaggi, Jin, Cindy are */
-    static u8 *menu_models;
     static u32 tmd[(12 + TMD_PARTS * 28 + TMD_FACES * (3 * 16 + 28)) / 4];
     static Triangle *all, *old;
     static float (*corners)[3];
@@ -1203,3 +1229,5 @@ s32 port_rival_names(s32 x, s32 y, s32 cx, s32 cy)
     draw_names(x, y, cx, cy);
     return 1;
 }
+
+#include "rival_guests.h"

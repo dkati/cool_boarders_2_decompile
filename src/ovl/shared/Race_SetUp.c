@@ -90,6 +90,10 @@ extern void DrawTable_Init();
     (p)->w = g_ScreenWidth;           \
     (p)->h = g_ScreenHeight;
 
+#ifdef PORT
+s32 port_guest_board(void); /* port/rival_guests.h */
+#endif
+
 #ifdef NON_MATCHING
 /* Set up a race on course `mode`: drawing tables, the records the riders
    are drawn from (rec), their cameras, the announcer's lines, the fade and
@@ -121,6 +125,11 @@ void Race_SetUp(s32 mode, s32 back, s16 trickNames, s32 snow, s32 play) {
 #ifdef OVL_SBC1
     for (i = 0; i < 8; i++) {
         g_Contest->e[i].board = i == me ? g_Race->board : g_OtherBoards[i];
+#ifdef PORT /* Gray and Snowman have their own boards (port/rival_guests.h) */
+        if (i == me && port_guest_board() >= 0) {
+            g_Contest->e[i].board = port_guest_board();
+        }
+#endif
     }
 #endif
     for (i = 0; i < RS_RECS; i++) {

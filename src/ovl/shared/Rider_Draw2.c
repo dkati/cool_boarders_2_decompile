@@ -1,6 +1,12 @@
 /* for: bp hp omt sbc1 sbc2 tm */
 #if !defined(OVL_SBC1) && !defined(OVL_SBC2)
 #define VIEW_SCALED /* SBC1 and SBC2 draw one size only */
+#define VIEW_SCALE(r, size) g_RiderSizes2[size]
+#elif defined(PORT) /* but Gray is smaller: port/rival_guests.h */
+#define VIEW_SCALED
+#define VIEW_SCALE(r, size) ((r) == g_Riders[0] ? port_guest_size() : 0x1000)
+s32 port_guest_size(void);
+extern Rider *g_Riders[RIDERS];
 #endif
 extern s32 g_DepthShift;      /* ordering-table shift */
 extern s32 g_RiderSizes2[];        /* model scale per size */
@@ -33,9 +39,9 @@ void Rider_Draw2(DrawTable *ot, Rider *r, s32 size) {
 #ifdef VIEW_SCALED
     save = r->coord.coord;
     memset(&s, 0, sizeof(s));
-    s.vx = g_RiderSizes2[size];
-    s.vy = g_RiderSizes2[size];
-    s.vz = g_RiderSizes2[size];
+    s.vx = VIEW_SCALE(r, size);
+    s.vy = VIEW_SCALE(r, size);
+    s.vz = VIEW_SCALE(r, size);
     s2 = s;
     ScaleMatrix(&r->coord.coord, &s2);
 #endif
@@ -65,3 +71,4 @@ void Rider_Draw2(DrawTable *ot, Rider *r, s32 size) {
 INCLUDE_ASM(OVL_ASM_DIR, Rider_Draw2);
 #endif
 #undef VIEW_SCALED
+#undef VIEW_SCALE

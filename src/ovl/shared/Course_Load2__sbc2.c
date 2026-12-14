@@ -27,8 +27,10 @@ extern u8 *g_RacerAnimationsFile, *g_RacerArrowModel, *g_RacerArrowPlace, *g_Cou
 #ifdef PORT
 void port_own_board_load(s32 player, s32 cx, s32 cy, s32 x, s32 y);
 void port_other_board_load(s32 player, s32 n, s32 cx, s32 cy, s32 x, s32 y); /* port/killing_session.c */
-s32 port_rival(s32 player);
+s32 port_rival_look(s32 who);
 void port_rival_racers(s32 *models);
+u8 *port_guest_moves(void); /* port/rival_guests.h */
+static s32 *g_RacerAnimations2nd; /* Snowman's, when the player is Snowman */
 #endif
 
 #ifdef NON_MATCHING
@@ -65,8 +67,8 @@ s32 Course_Load2(u8 *f, s16 *pl) {
         }
     }
 #ifdef PORT /* the rider whose place a rival has rides among the others */
-    if (port_rival(0) != 0) {
-        Racer_LoadBoard(pl[0], *(s16 *)((u8 *)g_Contest + port_rival(0) * 0xA8 + 0xC), t, alt1);
+    if (port_rival_look(pl[0]) != pl[0]) {
+        Racer_LoadBoard(pl[0], *(s16 *)((u8 *)g_Contest + port_rival_look(pl[0]) * 0xA8 + 0xC), t, alt1);
     }
 #endif
     Heap_Free(FROM32(void *, *(s32 *)(f + 0x20)));
@@ -108,6 +110,15 @@ s32 Course_Load2(u8 *f, s16 *pl) {
             Anim_Relocate(FROM32(void *, g_RacerAnimations[i]));
         }
     }
+#ifdef PORT
+    g_RacerAnimations2nd = (s32 *)port_guest_moves();
+    if (g_RacerAnimations2nd != NULL) {
+        Pack_Open((u8 *)g_RacerAnimations2nd);
+        for (i = 1; i <= ((u8 *)g_RacerAnimations2nd)[3]; i++) {
+            Anim_Relocate(FROM32(void *, g_RacerAnimations2nd[i]));
+        }
+    }
+#endif
     g_CourseFile = FROM32(u8 *, *(s32 *)(f + 0xC));
     Pack_Open(g_CourseFile);
     h = g_CourseFile;

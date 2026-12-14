@@ -38,6 +38,9 @@ This repository contains **no game data**. You need your own copy of the game.
 - 🟡 Those clothes in the competition too
 - ✅ Feet and miles, or metres and kilometres, for courses and speed
 - 🟡 Jicchi, Nick and Kelly as riders: win the competition in hard mode to unlock them
+- 🟡 Boss, Gray and Snowman in the competition
+- 🟡 The special boards in the competition
+- 🟡 A switch that unlocks all boards
 - ✅ Three new jackets and three new pants for each of them
 - ✅ Boards, music and sounds of the American, Japanese and European versions, all combined in one build
 

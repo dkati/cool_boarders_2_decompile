@@ -51,6 +51,7 @@ static void _area(RECT *r, s32 x, s32 y, s32 w, s32 h) {
 #define OTHER_BOARD 0
 #define RIDER_BASE(who) (who)
 #define RIDER_CHOSEN(player) g_Setup->sel[player].v[0]
+#define OWN_BOARD(player) (g_Setup->sel[player].v[0] >= 5) /* Gray and Snowman */
 #endif
 #ifdef PORT
 /* port/own_boards.c: the boards of the board editor (editor/), files in the folder boards */
@@ -137,12 +138,19 @@ static s32 Rival_Base(s32 who) {
 static s32 Rival_Chosen(s32 player) {
     s32 rival = port_rival(player);
 
+    if (rival >= 7) { /* Boss, Gray and Snowman in the competition: port/rival_guests.h */
+        return rival - 3;
+    }
     return rival != 0 && g_RivalsThere ? rival + 3 : g_Setup->sel[player].v[0];
 }
 
 static void Rival_Choose(s32 player, s32 who) {
     port_rival_set(player, who < 7 ? 0 : who - 3);
     g_Setup->sel[player].v[0] = Rival_Base(who);
+    if (g_Setup->mode == 0 && who >= 4 && who < 7) {
+        port_rival_set(player, who + 3);
+        g_Setup->sel[player].v[0] = port_rival_base(who + 3);
+    }
 }
 
 /* Ordinary clothes for a player whose rider has no suits here. A rival has four jackets and trousers */
@@ -163,6 +171,7 @@ static void Suit_Check(s32 player) {
 #define OTHER_BOARD g_OtherBoard
 #define RIDER_BASE(who) Rival_Base(who)
 #define RIDER_CHOSEN(player) Rival_Chosen(player)
+#define OWN_BOARD(player) (Rival_Chosen(player) == 5 || Rival_Chosen(player) == 6)
 
 extern u16 g_Pad1Pressed, g_Pad1Repeated;
 static u32 *g_OwnBoardCourses; /* the menu's file: words 5 to 7 are the model's pictures */
@@ -368,6 +377,12 @@ s16 ovl_main_sel_entry(GameState *state) {
             }
             switch (item) {
             case 0:
+#ifdef PORT /* during a competition only the clothes can change, and these three have none */
+                if (g_Setup->mode == 0 && g_Setup->course != 0 && RIDER_CHOSEN(0) >= 4 && RIDER_CHOSEN(0) < 7) {
+                    Sound_PlayEffect(6, 0x7F, 0);
+                    break;
+                }
+#endif
                 Sound_PlayEffect(4, 0x7F, 0);
                 RiderSelect_Run(ot, g_MenuPlayer);
                 break;
@@ -388,7 +403,7 @@ s16 ovl_main_sel_entry(GameState *state) {
                 }
                 break;
             case 3:
-                if (g_Setup->sel[g_MenuPlayer].v[0] >= 5) {
+                if (OWN_BOARD(g_MenuPlayer)) {
                     Sound_PlayEffect(6, 0x7F, 0);
                 } else {
                     Sound_PlayEffect(4, 0x7F, 0);
@@ -1952,7 +1967,7 @@ INCLUDE_ASM(OVL_ASM_DIR, RiderSelect_DrawLabels);
 s16 RiderSelect_Next(s16 who, s16 way) {
     s16 list[10];
     s32 mode = g_Setup->mode;
-    s32 all = (mode >= 2 && mode <= 5) || mode == 8;
+    s32 all = (mode >= 2 && mode <= 5) || mode == 8 || mode == 0; /* 0: the competition has only four on the PS1 */
     s32 open = g_Setup->ridersOpen | (port_unlock_players() ? 0xF0 : 0); /* not into the save */
     s32 n = 0;
     s32 i;
@@ -2979,7 +2994,7 @@ static void _quick_board(s16 player, s32 press) {
     s32 k = v[1];
     s32 style;
 
-    if (v[0] >= 5) {
+    if (OWN_BOARD(player)) {
         return; /* he has his own */
     }
 #ifdef PORT /* the own boards come after the last of the game's */
@@ -3839,7 +3854,7 @@ extern void GsSetLsMatrix();
    hold up a sign instead. shade in percent of 0x7F (0x7F itself: 0x75) */
 void BoardModel_Draw(DrawTable *ot, s16 shade, s16 n, s16 player, s32 *pos, s16 *spin, s16 *tilt) {
     s32 buf = GsGetActiveBuff();
-    s32 who = g_Setup->sel[player].v[0];
+    s32 who = RIDER_CHOSEN(player);
     s32 light = (shade == 0x7F ? 0x75 : shade) * 0x7F / 100;
     s32 zero[3] = {0, 0, 0};
     MATRIX turn, place;
@@ -3903,7 +3918,7 @@ void *BoardSelect_DrawMenuStyle(DrawTable *ot, void *p, s16 player, s32 x, s32 y
     POLY_FT4 *q;
     s32 u, v;
 
-    if (g_Setup->sel[player].v[0] >= 5) {
+    if (OWN_BOARD(player)) {
         kind = 3;
     }
 #ifdef PORT /* CUSTOM, as wide as the TYPEs here */
@@ -3930,10 +3945,10 @@ void *BoardSelect_DrawMenuType(DrawTable *ot, void *p, s16 player, s32 x, s32 y,
     POLY_FT4 *q;
     s32 u, v;
 
-    if (g_Setup->sel[player].v[0] == 5) {
+    if (RIDER_CHOSEN(player) == 5) {
         type = 3;
     }
-    if (g_Setup->sel[player].v[0] == 6) {
+    if (RIDER_CHOSEN(player) == 6) {
         type = 4;
     }
     u = uv[type][0];
@@ -4126,11 +4141,10 @@ static void OwnRing_Place(s32 n, s32 i, s32 *pos) {
 
 static s32 OtherBoard_DrawRing(DrawTable *ot, s16 player, s32 board, s32 shade, s16 *spin, s16 *tilt) {
     s32 style = board / 6, at = board % 6 + g_OtherBoard * 6;
-    s32 who = g_Setup->sel[player].v[0];
     s32 pos[3], before[3];
     s32 i, k, n, place;
 
-    if (!port_other_boards() || who == 5 || who == 6) { /* these two have signs */
+    if (!port_other_boards() || OWN_BOARD(player)) { /* these two have signs */
         return 0;
     }
     for (i = 0; i < OWN_RING; i++) {

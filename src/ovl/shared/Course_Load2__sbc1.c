@@ -28,6 +28,7 @@ extern u8 *g_ArrowPlaceUsed;
 void port_own_board_load(s32 player, s32 cx, s32 cy, s32 x, s32 y);
 void port_other_board_load(s32 player, s32 n, s32 cx, s32 cy, s32 x, s32 y); /* port/killing_session.c */
 u8 *port_rival_model(s32 player, u8 *loaded);
+u8 *port_guest_moves(void); /* port/rival_guests.h */
 #endif
 
 #ifdef NON_MATCHING
@@ -97,7 +98,17 @@ s32 Course_Load2(u8 *f, s16 *pl) {
 #endif
     g_AnimationsFile2 = FROM32(u8 *, *(s32 *)(f + 0x14));
     Pack_Open(g_AnimationsFile2);
+#ifdef PORT /* Snowman has movements of his own */
+    g_Animations2nd = port_guest_moves();
+    if (g_Animations2nd != NULL) {
+        Pack_Open(g_Animations2nd);
+        for (i = 1; i <= g_Animations2nd[3]; i++) {
+            Anim_Relocate(FROM32(void *, ((s32 *)g_Animations2nd)[i]));
+        }
+    }
+#else
     g_Animations2nd = NULL;
+#endif
     g_Animations = g_AnimationsFile2;
     if (g_AnimationsFile2 != NULL) {
         n = g_AnimationsFile2[3];

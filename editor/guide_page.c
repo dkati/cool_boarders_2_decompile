@@ -71,8 +71,9 @@ static const Part parts[] = {
          L"R1 + X"},
         {L"To open hard mode", L"Finish the competition in mirror mode in the first three. Then hold L1 while you choose a new competition with X",
          L"L1 + X"},
-        {L"Where they can ride", L"Boss, Gray and Snowman are not in the competition and the big air contest, and Snowman is not in the half pipe", NULL}}},
-    {L"Unlock boards", L"Every style has one special board. You win it with first places in the records of the courses", {
+        {L"Where they can ride", L"Boss, Gray and Snowman are not in the big air contest, and Snowman is not in the half pipe. "
+                                    L"All of them can ride in the competition, which they cannot on the PS1", NULL}}},
+    {L"Unlock boards", L"To have all of them at once, switch on \"Unlock all boards\" in Settings, under Gameplay", {
         {L"Special free style board", L"Be first in the list of the best tricks on five courses", NULL},
         {L"Special all-around board", L"Be first in the list of the best totals on five courses", NULL},
         {L"Special alpine board", L"Be first in the list of the best times on five courses", NULL},
