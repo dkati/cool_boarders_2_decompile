@@ -114,6 +114,7 @@ void *HalfPipeRecords_DrawBrowse(u_long *ot, void *p, s32 hit, s32 *st, s32 x, s
 
 #ifdef PORT
 s32 port_other_menus(void); /* port/killing_session.c */
+void port_title_picture(u8 *image, s32 link);
 #endif
 
 #ifdef NON_MATCHING
@@ -231,6 +232,9 @@ s16 ovl_mode_sel_entry(GameState *state) {
         Sound_PlayPhraseOn(0x20000, 0);
         g_LinkMyTitleState = 0;
         g_LinkOtherTitleState = 0;
+#ifdef PORT
+        port_title_picture(FROM32(u8 *, state->files[0]), 0);
+#endif
         Image_Load(FROM32(u16 *, state->files[0]));
         area.x = 0;
         area.y = 0;
@@ -247,12 +251,18 @@ s16 ovl_mode_sel_entry(GameState *state) {
             if (_linked()) {
                 if (!link_picture) {
                     link_picture = 1;
+#ifdef PORT
+                    port_title_picture(FROM32(u8 *, state->files[1]), 1);
+#endif
                     Image_Load(FROM32(u16 *, state->files[1]));
                     DrawSync(0);
                     VsCounts_Clear();
                 }
             } else if (link_picture) {
                 link_picture = 0;
+#ifdef PORT
+                port_title_picture(FROM32(u8 *, state->files[0]), 0);
+#endif
                 Image_Load(FROM32(u16 *, state->files[0]));
                 DrawSync(0);
             }

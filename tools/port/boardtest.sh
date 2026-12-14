@@ -16,7 +16,7 @@ echo "disc=$(pwd -W)/original_rom/usa/Cool Boarders 2 (Track 01).bin" > $D/cb2.i
 for d in original_rom/japan original_rom/europe; do # only looked for, not read
     ls $d/*.cue > /dev/null 2>&1 && mkdir -p $D/$d && cp $d/*.cue $D/$d/
 done
-for f in original_rom/japan/*"(Track 01).bin"; do # this one is read, for the pictures in the settings
+for f in original_rom/japan/*"(Track 01).bin" original_rom/europe/*"(Track 01).bin"; do # these are read, for the pictures in the settings
     [ -f "$f" ] && ln "$f" "$D/$f"
 done
 cd $D

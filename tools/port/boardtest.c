@@ -190,7 +190,11 @@ static void check_shots(HWND all, HWND set)
 {
     static uint32_t shot[2][SHOT_W * SHOT_H];
     HWND menus = GetDlgItem(set, setting_id("killing_session_menus"));
-    int second = disc_find_second() != 0, n = 0;
+    static uint32_t title[SHOT_W * SHOT_H];
+    int second = disc_find_second() != 0, europe = disc_find_europe() != 0, n = 0, id = setting_id("title_screen");
+    CHECK(shot_make(title, SHOT_TITLE, 2, 7) == europe && !shot_make(shot[0], SHOT_MENU, 2, 7));
+    CHECK(shot_make(shot[0], SHOT_TITLE, 0, 7) && memcmp(title, shot[0], sizeof title));
+    CHECK(SendMessageW(GetDlgItem(set, id), CB_GETCOUNT, 0, 0) == 1 + second + europe);
     for (int what = 0; what < SHOTS; what++) {
         CHECK(shot_make(shot[0], what, 0, 7) && shot_make(shot[1], what, 1, 7) == second);
         CHECK(memcmp(shot[0], shot[1], sizeof shot[0]));
@@ -211,6 +215,12 @@ static void check_shots(HWND all, HWND set)
     free(after);
     SendMessageW(menus, BM_CLICK, 0, 0);
     choose(set, setting_id("killing_session_loading"), 2);
+    choose(set, id, second + europe);
+    CHECK(!europe || in_file("cb2.ini", "title_screen=europe") == 1);
+    pump(200);
+    window_picture(all, "title.bmp");
+    choose(set, id, 0);
+    CHECK(in_file("cb2.ini", "title_screen=cool_boarders_2") == 1);
 }
 
 /* the rider of the guide: every trick, and that the rider moves in the window */

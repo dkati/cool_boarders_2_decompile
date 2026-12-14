@@ -66,14 +66,15 @@ int picture_export(const Picture *p, const wchar_t *path); /* a PNG, 8 times as 
 /* files.c */
 typedef struct { uint16_t p[DESIGNS][BOARD_POINTS]; } Designs;
 void game_files(void);            /* the outlines and the 32 designs, from the player's disc image */
-/* a file of the game's disc, or (other) of the Japanese one, if it is there and has this size. The caller frees it */
+/* a file of the game's disc, or (other 1) of the Japanese, (2) of the European one, if it is there and has this size.
+ * The caller frees it */
 uint8_t *game_file(int other, const char *folder, const char *name, unsigned size);
 int disc_good(const wchar_t *path); /* is this image the US version of the game? */
 extern Designs *designs;          /* NULL: no disc image was found */
 int card_boards(const wchar_t *path, Board *out, int max); /* the boards on a PS1 memory card; -1 = no card */
 
-/* shots.c: the title screen, the main menu or a loading picture of the American or (other) the Japanese version,
- * 4 bytes a point: blue, green, red, nothing. 0 = that disc is not there */
+/* shots.c: the title screen, the main menu or a loading picture of the American or (other 1) the Japanese version,
+ * or (2) the title screen of the European one, 4 bytes a point: blue, green, red, nothing. 0 = that disc is not there */
 enum { SHOT_TITLE, SHOT_MENU, SHOT_LOADING, SHOTS, SHOT_W = 320, SHOT_H = 240 };
 int shot_make(uint32_t *out, int what, int other, int random);
 

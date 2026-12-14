@@ -150,6 +150,26 @@ int main(void)
         fclose(f);
     }
     check("the game's disc ends before the other begins", us <= KS_FIRST);
+    static u8 title[2][77332];
+    opt_title = TITLE_EUROPE;
+    for (int i = 0; i < 2; i++) {
+        const char *us_name = i ? "\\ETC\\CB2T2A.FBD;1" : "\\ETC\\CB2T1A.FBD;1";
+        check("the game's title is read", cd_read_file(us_name, title[i], sizeof title[i]) == sizeof title[i] && !ks_name(us_name));
+        memcpy(a, title[i], sizeof title[i]);
+        port_title_picture(title[i], i);
+        check("the European title takes its place", !memcmp(a, title[i], 20) && memcmp(a, title[i], sizeof title[i]));
+        const u16 *h = (const u16 *)(const void *)(title[i] + 4);
+        gpu_load(h[0], h[1], h[2], h[3], h + 8);
+        gpu_load(h[4], h[5], h[6], h[7], h + 8 + h[2] * h[3]);
+        save(i ? "build/kstest/title_europe_link.ppm" : "build/kstest/title_europe.ppm", h[4], h[5], 320, 240, h[0], h[1]);
+        memcpy(a, title[i], sizeof title[i]);
+        opt_title = TITLE_OWN;
+        port_title_picture(title[i], i);
+        check("and the game's own stays", !memcmp(a, title[i], sizeof title[i]));
+        opt_title = TITLE_EUROPE;
+    }
+    opt_title = TITLE_JAPAN;
+    memset(vram, 0, sizeof vram);
     check("21 songs", song_count == 21);
     check("the European songs have a place", songs[0].start == EU_FIRST && songs[16].start + songs[16].count <= EU_LAST);
     check("Killing Session has a place", songs[17].start > KS_FIRST && songs[20].start + songs[20].count <= KS_LAST);

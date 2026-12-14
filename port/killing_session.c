@@ -1,6 +1,6 @@
-/* The other editions of the game. The European one (folder original_rom/europe) has 12 other songs, and no more is taken
- * from it. Cool Boarders 2 - Killing Session: the Japanese edition has four other songs, 18 other boards, phrases that
- * are silent on the US disc, and other pictures and movies. With its image in the folder original_rom/japan
+/* The other editions of the game. The European one (folder original_rom/europe) has 12 other songs and another title
+ * screen, and no more is taken from it. Cool Boarders 2 - Killing Session: the Japanese edition has four other songs,
+ * 18 other boards, phrases that are silent on the US disc, and other pictures and movies. With its image in the folder original_rom/japan
  * the game has them too. Nothing of it is needed: without it all is as on the US disc.
  *
  * Its files have the same names and the same form (the boards' and the sounds' programs are alike too),
@@ -42,6 +42,8 @@ void ks_start(void)
     u32 hash = 0x811C9DC5u, at;
     FILE *f;
     europe = disc_find_europe() != 0;
+    if (europe)
+        cd_set_europe(_wfopen(europe_files[0], L"rb"));
     at = EU_FIRST;
     for (int i = 2; europe && i < EU_TRACKS; i++)
         if (i != 13)
@@ -78,24 +80,39 @@ static int begins(const char *s, const char *with) { return !strncmp(s, with, st
 
 const char *ks_name(const char *name)
 {
+    static int title;
     static const struct {
         const char *name, *other; /* other: NULL = the same, and all that begin so */
         const int *on;
     } files[] = {
         {"\\SOUND\\FR\\", NULL, &opt_ks_voices},          {"\\SOUND\\SBC\\SBC1ST", NULL, &opt_ks_voices},
         {"\\SOUND\\SBC\\SBC2ND", NULL, &opt_ks_voices},   {"\\SOUND\\CS\\HP", NULL, &opt_ks_voices},
-        {"\\SOUND\\CS\\TM", NULL, &opt_ks_voices},        {"\\ETC\\CB2T1A.FBD", "\\ETC\\CB2T1.FBD;1", &opt_ks_menus},
-        {"\\ETC\\CB2T2A.FBD", "\\ETC\\CB2T2.FBD;1", &opt_ks_menus},
+        {"\\SOUND\\CS\\TM", NULL, &opt_ks_voices},        {"\\ETC\\CB2T1A.FBD", "\\ETC\\CB2T1.FBD;1", &title},
+        {"\\ETC\\CB2T2A.FBD", "\\ETC\\CB2T2.FBD;1", &title},
         {"\\TITLE\\MODE_SEL.FBD", NULL, &opt_ks_menus},     {"\\TITLE\\MAIN_SEL.FBD", NULL, &opt_ks_menus},
         {"\\SOUND\\ETC\\SEL_VO", NULL, &opt_ks_menus},
         {"\\MOVIE\\OPMOVIEA.STR", "\\MOVIE\\OPMOVIE.STR;1", &opt_ks_movies},
         {"\\MOVIE\\SBCMOVA.STR", "\\MOVIE\\SBCMOV.STR;1", &opt_ks_movies},
         {"\\MOVIE\\STAFFA.STR", "\\MOVIE\\STAFF.STR;1", &opt_ks_movies},
     };
+    title = opt_title == TITLE_JAPAN;
     for (unsigned i = 0; there && i < sizeof files / sizeof files[0]; i++)
         if (*files[i].on && begins(name, files[i].name))
             return files[i].other ? files[i].other : name;
     return NULL;
+}
+
+/* For the title screen, just before this picture of it is shown: the European one in its place. image: the game's file,
+ * 20 bytes of where it goes, the colours, then 320 x 240 points. The European one is 256 high, for the televisions
+ * there; the game keeps other things below the 240, so 8 empty lines at the top and as many at the bottom go */
+void port_title_picture(u8 *image, s32 link)
+{
+    enum { COLOURS = 20 + 512, WIDE = 320, HIGH = 240, SIZE = COLOURS + WIDE * 256 };
+    static u8 file[SIZE];
+    if (opt_title != TITLE_EUROPE || cd_read_europe(link ? "\\ETC\\CB2T2E.FBD;1" : "\\ETC\\CB2T1E.FBD;1", file, SIZE) != SIZE)
+        return;
+    memcpy(image + 20, file + 20, 512);
+    memcpy(image + COLOURS, file + COLOURS + 8 * WIDE, WIDE * HIGH);
 }
 
 /* For the menus: their pictures are those of the other disc, with titles of another form */

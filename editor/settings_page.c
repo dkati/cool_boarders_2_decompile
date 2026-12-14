@@ -15,7 +15,7 @@
 #include "look.h"
 #include "../port/settings.h"
 
-extern int opt_graphics, opt_playlist, opt_playlist_menus, opt_menu_music, opt_race_music, opt_ks_menus, opt_ks_loading; /* port/settings.c */
+extern int opt_graphics, opt_playlist, opt_playlist_menus, opt_menu_music, opt_race_music, opt_ks_menus, opt_ks_loading, opt_title; /* port/settings.c */
 
 enum { NAV = 10, FIRST = 100, DISC_PICK = 400, STANDARD, MOST = 40 };
 enum { PICTURE, GAME, SOUND, LOOKS, START, DISCS, OTHER, GROUPS };
@@ -23,7 +23,7 @@ static const struct { const wchar_t *name, *about; } groups[GROUPS] = {
     {L"Picture", L"How the game looks on your screen. The keys change it while you play"},
     {L"Gameplay", L"Riders, clothes and how the game plays"},
     {L"Music and voices", L"Choose \"My playlist\" to hear your own songs"},
-    {L"Menus and videos", L"Pictures and videos that only the Japanese version has"},
+    {L"Menus and videos", L"Pictures and videos of the other versions"},
     {L"Starting up", L"What to skip, so that you ride sooner"},
     {L"Game discs", L"Your own disc images, which the game reads everything from"},
     {L"Other", L""},
@@ -54,8 +54,8 @@ static const struct { const char *name; int group; const wchar_t *text, *choices
     {"race_music", SOUND, L"Music in races", NULL, L"What plays while you ride"},
     {"killing_session_voices", SOUND, L"Announcer calls more tricks", NULL,
      L"Names tricks at which the American version is silent, with the Japanese version's lines"},
-    {"killing_session_menus", LOOKS, L"Japanese menu pictures", NULL,
-     L"The title screen and the menus get the graffiti pictures of the Japanese version"},
+    {"title_screen", LOOKS, L"Title screen", NULL, L"The first picture of the game, with its name"},
+    {"killing_session_menus", LOOKS, L"Japanese menu pictures", NULL, L"The menus get the graffiti pictures of the Japanese version"},
     {"killing_session_loading", LOOKS, L"Loading pictures", L"American|Japanese|Both, at random",
      L"What you see while a race loads. The Japanese ones show a rider and how to do a trick"},
     {"killing_session_movies", LOOKS, L"Japanese videos", NULL,
@@ -65,10 +65,13 @@ static const struct { const char *name; int group; const wchar_t *text, *choices
     {"skip_sony_presents", START, L"Skip \"Sony Computer Entertainment presents\"", NULL, L"The first words on the screen when the game starts"},
     {"skip_uep_systems", START, L"Skip the UEP Systems logo", NULL, L"The logo of the team that made the game"},
 };
-/* What plays in the menus and in races: for the player the playlist is one of the choices, in cb2.ini it is a setting
+/* These depend on which discs are there. What plays in the menus and in races: for the player the playlist is one of the choices, in cb2.ini it is a setting
  * of its own that goes before the other */
-enum { LIST_PLAYS = -1, ANY_DISC = 1, EUROPE };
-static const struct { int *setting, value, needs; const wchar_t *text; } music_choices[] = {
+enum { LIST_PLAYS = -1, ANY_DISC = 1, EUROPE, JAPAN };
+static const struct { int *setting, value, needs; const wchar_t *text; } disc_choices[] = {
+    {&opt_title, 0, 0, L"American"},
+    {&opt_title, 1, JAPAN, L"Japanese (Killing Session)"},
+    {&opt_title, 2, EUROPE, L"European"},
     {&opt_menu_music, 0, 0, L"American version"},
     {&opt_menu_music, 1, ANY_DISC, L"European version"},
     {&opt_menu_music, 2, ANY_DISC, L"Both, in turns"},
@@ -98,7 +101,7 @@ typedef struct {
 static Row rows[MOST];
 static int row_count;
 static RECT card;
-static uint32_t *shots[2][SHOTS]; /* of the American and of the Japanese version; NULL = not there */
+static uint32_t *shots[3][SHOTS]; /* of the American, the Japanese and the European version; NULL = not there */
 static int shot_high;             /* on the page */
 
 static int px(int n) { return MulDiv(n, dpi, 96); }
@@ -109,6 +112,8 @@ static int *list_switch(int i) /* for a setting of the music: does the playlist 
 {
     return settings[i].value == &opt_menu_music ? &opt_playlist_menus : settings[i].value == &opt_race_music ? &opt_playlist : NULL;
 }
+
+static int by_disc(int i) { return list_switch(i) || settings[i].value == &opt_title; } /* is it one of disc_choices */
 
 static int playlist_shown(void) { return now == SOUND && (opt_playlist || opt_playlist_menus); }
 
@@ -125,6 +130,8 @@ static int usable(int i) /* can this setting do anything now? */
     const char *name = settings[i].name;
     if (!strncmp(name, "killing_session", 15))
         return second;
+    if (!strcmp(name, "title_screen"))
+        return second || europe;
     if (!strcmp(name, "resolution") || !strcmp(name, "smooth_textures") || !strcmp(name, "widescreen"))
         return !opt_graphics;
     return 1;
@@ -141,7 +148,7 @@ static void find_shots(void) /* each time other loading pictures */
 {
     LARGE_INTEGER t;
     QueryPerformanceCounter(&t);
-    for (int i = 0; i < 2 * SHOTS; i++) {
+    for (int i = 0; i < 3 * SHOTS; i++) {
         uint32_t **to = &shots[i / SHOTS][i % SHOTS];
         if (!*to)
             *to = malloc(sizeof **to * SHOT_W * SHOT_H);
@@ -177,10 +184,11 @@ static void draw_shots(Canvas *c, const Row *q)
     int x = q->at.left + px(16), y = q->at.top + q->high, step = shot_high * SHOT_W / SHOT_H + px(16);
     if (settings[q->setting].value == &opt_ks_menus) {
         int other = opt_ks_menus && second && shots[1][0];
+        const uint32_t *from[2] = {shots[opt_title][SHOT_TITLE] ? shots[opt_title][SHOT_TITLE] : shots[0][SHOT_TITLE], shots[other][SHOT_MENU]};
         static const wchar_t *const names[2] = {L"Title screen", L"Main menu"};
         for (int i = 0; i < 2; i++)
-            if (shots[other][i])
-                draw_shot(c, shots[other][i], x + i * step, y, names[i], 0);
+            if (from[i])
+                draw_shot(c, from[i], x + i * step, y, names[i], 0);
         return;
     }
     static const wchar_t *const names[2][2] = {{L"American", L"Japanese"}, {L"American, not shown", L"Japanese, not shown"}};
@@ -204,9 +212,9 @@ static void paint(HDC to)
     FillRect(c.dc, &all, GetSysColorBrush(COLOR_BTNFACE));
     r = (RECT){card.left, px(18), card.right, px(48)};
     words(&c, groups[now].name, r, large, GetSysColor(COLOR_WINDOWTEXT), DT_SINGLELINE);
-    if (now == LOOKS && !second)
+    if (now == LOOKS && !second && !europe)
         about = L"Not available: this needs your disc image of another version. See Game discs";
-    else if (now == SOUND && (!second || !europe))
+    else if ((now == SOUND || now == LOOKS) && (!second || !europe))
         about = L"There is more to choose with your disc images of the other versions. See Game discs";
     r = (RECT){card.left, px(48), card.right, px(70)};
     words(&c, about, r, font, quiet(), DT_SINGLELINE | DT_END_ELLIPSIS);
@@ -293,8 +301,8 @@ static void create(void)
             name[63] = 0;
             if (is_switch(i))
                 make(L"BUTTON", FIRST + i, own < 0 ? name : texts[own].text, BS_AUTOCHECKBOX | WS_TABSTOP);
-            else if (list_switch(i))
-                make(L"COMBOBOX", FIRST + i, L"", CBS_DROPDOWNLIST | WS_TABSTOP | WS_VSCROLL); /* show_music fills it */
+            else if (by_disc(i))
+                make(L"COMBOBOX", FIRST + i, L"", CBS_DROPDOWNLIST | WS_TABSTOP | WS_VSCROLL); /* show_choices fills it */
             else
                 fill(make(L"COMBOBOX", FIRST + i, L"", CBS_DROPDOWNLIST | WS_TABSTOP | WS_VSCROLL),
                      own < 0 ? NULL : texts[own].choices, settings[i].choices);
@@ -318,7 +326,7 @@ static void find_rows(void) /* of the group that is shown */
         rows[row_count++] = (Row){-1, 2, L"Japanese version, for more boards, voices, pictures and videos",
                                   second ? L"In the folder " JAPAN_FOLDER :
                                   L"Put the .cue and all .bin files of \"Cool Boarders 2 - Killing Session\" into the folder " JAPAN_FOLDER L" next to the game", {0}, 0};
-        rows[row_count++] = (Row){-1, 3, L"European version, for its music",
+        rows[row_count++] = (Row){-1, 3, L"European version, for its music and title screen",
                                   europe ? L"In the folder " EUROPE_FOLDER :
                                   L"Put the .cue and all .bin files into the folder " EUROPE_FOLDER L" next to the game", {0}, 0};
         return;
@@ -392,22 +400,25 @@ static void layout(void)
     InvalidateRect(win, NULL, FALSE);
 }
 
-static void show_music(int i) /* only what the discs that are there have */
+static void show_choices(int i) /* only what the discs that are there have */
 {
     HWND to = item(FIRST + i);
-    int value = *list_switch(i) ? LIST_PLAYS : *settings[i].value;
-    if (value == 3 && !europe) /* as the game does it (port_tune) */
+    int value = list_switch(i) && *list_switch(i) ? LIST_PLAYS : *settings[i].value;
+    if (settings[i].value == &opt_title)
+        value = (value == 1 && !second) || (value == 2 && !europe) ? 0 : value;
+    else if (value == 3 && !europe) /* as the game does it (port_tune) */
         value = 2;
     if (value > 0 && !second && !europe)
         value = 0;
     ComboBox_ResetContent(to);
-    for (size_t k = 0; k < sizeof music_choices / sizeof music_choices[0]; k++) {
-        if (music_choices[k].setting != settings[i].value || (music_choices[k].needs == EUROPE && !europe) ||
-            (music_choices[k].needs == ANY_DISC && !second && !europe))
+    for (size_t k = 0; k < sizeof disc_choices / sizeof disc_choices[0]; k++) {
+        if (disc_choices[k].setting != settings[i].value || (disc_choices[k].needs == EUROPE && !europe) ||
+            (disc_choices[k].needs == JAPAN && !second) ||
+            (disc_choices[k].needs == ANY_DISC && !second && !europe))
             continue;
-        int at = ComboBox_AddString(to, music_choices[k].text);
-        ComboBox_SetItemData(to, at, music_choices[k].value);
-        if (music_choices[k].value == value)
+        int at = ComboBox_AddString(to, disc_choices[k].text);
+        ComboBox_SetItemData(to, at, disc_choices[k].value);
+        if (disc_choices[k].value == value)
             ComboBox_SetCurSel(to, at);
     }
 }
@@ -419,8 +430,8 @@ static void show_values(void)
             continue;
         if (is_switch(i))
             Button_SetCheck(item(FIRST + i), *settings[i].value ? BST_CHECKED : BST_UNCHECKED);
-        else if (list_switch(i))
-            show_music(i);
+        else if (by_disc(i))
+            show_choices(i);
         else
             ComboBox_SetCurSel(item(FIRST + i), *settings[i].value);
         EnableWindow(item(FIRST + i), usable(i));
@@ -558,9 +569,9 @@ static LRESULT CALLBACK proc(HWND w, UINT m, WPARAM wp, LPARAM lp)
                 return 0;
             new_value = ComboBox_GetCurSel(item(id));
             int *plays = list_switch(i);
-            if (plays && new_value >= 0) {
+            if (by_disc(i) && new_value >= 0) {
                 new_value = (int)ComboBox_GetItemData(item(id), new_value);
-                if (*plays != (new_value == LIST_PLAYS)) {
+                if (plays && *plays != (new_value == LIST_PLAYS)) {
                     *plays = new_value == LIST_PLAYS;
                     setting_changed(plays);
                     layout(); /* the playlist comes or goes */
@@ -572,7 +583,7 @@ static LRESULT CALLBACK proc(HWND w, UINT m, WPARAM wp, LPARAM lp)
             setting_changed(settings[i].value);
             if (settings[i].value == &opt_graphics)
                 show_values(); /* some are only for modern graphics */
-            if (has_shots(i))
+            if (has_shots(i) || settings[i].value == &opt_title)
                 InvalidateRect(win, NULL, FALSE);
         }
         return 0;

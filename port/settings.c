@@ -186,6 +186,7 @@ int opt_graphics, opt_resolution, opt_smooth = 1, opt_effect, opt_fullscreen, op
 int opt_fast_forward = 4;                                   /* platform.c: how many times faster, less 2 */
 int opt_playlist, opt_playlist_menus, opt_playlist_mix;     /* music.c */
 int opt_menu_music = 1, opt_race_music = 3, opt_ks_voices = 1, opt_ks_loading = 2, opt_ks_menus, opt_ks_movies; /* killing_session.c */
+int opt_title;                                              /* the same: the disc that the title screen is from */
 int opt_metres = 1;                                         /* units.c */
 int skip_loading = 1;                                       /* cdrom.c: 1 = do not wait for the drive */
 static int skip_intro = 1, skip_uep_systems = 1, skip_sony_presents = 1, unlock_players, unlock_boards, extra_clothes = 1;
@@ -227,6 +228,7 @@ Setting settings[] = {
     {"race_music", &opt_race_music, "cool_boarders_2,new,all,europe", 0, 0},
     {"killing_session_voices", &opt_ks_voices, yes_no, 0, 0},
     {"killing_session_loading", &opt_ks_loading, WHICH_DISC, 0, 0},
+    {"title_screen", &opt_title, "cool_boarders_2,killing_session,europe", 0, 0},
     {"killing_session_menus", &opt_ks_menus, yes_no, 0, 0},
     {"killing_session_movies", &opt_ks_movies, yes_no, 0, 0},
     {"skip_loading", &skip_loading, yes_no, 0, 0},
@@ -353,6 +355,9 @@ int settings_read(wchar_t *path)
     }
     if (f)
         fclose(f);
+    for (int i = 0; i < SETTINGS; i++) /* a file from when that setting was for the title screen too */
+        if (settings[i].value == &opt_title && !settings[i].in_ini)
+            opt_title = opt_ks_menus;
     return found;
 }
 

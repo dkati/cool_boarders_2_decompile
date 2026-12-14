@@ -152,8 +152,9 @@ Put your own disc image of Cool Boarders 2 - Killing Session (the `.cue` and all
 `original_rom/japan` next to the game. Its boards come after the game's own in each style. What else to take from
 it is in the workshop, in the tab **Settings**.
 
-The disc image of the European version goes into the folder `original_rom/europe` in the same way, for its music. It then plays in
-place of the game's own; **Music and voices** in the same tab changes that.
+The disc image of the European version goes into the folder `original_rom/europe` in the same way, for its music and
+its title screen. The music then plays in place of the game's own; **Music and voices** in the same tab changes that. The title
+screen of each version is under **Menus and videos**.
 
 </details>
 

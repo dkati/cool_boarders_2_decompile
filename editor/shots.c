@@ -1,12 +1,12 @@
 /* Pictures of the game for the page of the settings, made from the player's own discs: the title screen, the main
- * menu and the pictures while a race loads, each as the American and as the Japanese version has it.
+ * menu and the pictures while a race loads, each as the American and as the Japanese version has it, and the European title screen.
  *
  * All are the PS1's: 16 bits per colour, and a colour of 0 is a hole. */
 #include "editor.h"
 #include <stdlib.h>
 #include <string.h>
 
-enum { HEAD = 20, SECTOR = 2048, COLOURS = 512, MENU = 524308, MENU_FILE = 699356, TITLE = 77332 };
+enum { HEAD = 20, SECTOR = 2048, COLOURS = 512, MENU = 524308, MENU_FILE = 699356, TITLE = 77332, TITLE_EUROPE = TITLE + 16 * SHOT_W };
 static int get2(const uint8_t *p) { return p[0] | p[1] << 8; }
 static size_t get4(const uint8_t *p) { return (size_t)get2(p) | (size_t)get2(p + 2) << 16; }
 
@@ -155,9 +155,14 @@ int shot_make(uint32_t *out, int what, int other, int random)
     uint8_t *p;
     memset(out, 0, sizeof *out * SHOT_W * SHOT_H);
     if (what == SHOT_TITLE) {
-        if (!(p = game_file(other, "ETC", other ? "CB2T1.FBD;1" : "CB2T1A.FBD;1", TITLE)))
+        static const char *const name[] = {"CB2T1A.FBD;1", "CB2T1.FBD;1", "CB2T1E.FBD;1"};
+        if (!(p = game_file(other, "ETC", name[other], other == 2 ? TITLE_EUROPE : TITLE)))
             return 0;
+        if (other == 2) /* 256 high: without 8 lines at both ends, as the game shows it */
+            memmove(p + HEAD + COLOURS, p + HEAD + COLOURS + 8 * SHOT_W, SHOT_W * SHOT_H);
         whole(out, 0, p, SHOT_W);
+    } else if (other == 2) {
+        return 0;
     } else if (what == SHOT_MENU) {
         if (!(p = game_file(other, "TITLE", "MODE_SEL.FBD;1", MENU)))
             return 0;

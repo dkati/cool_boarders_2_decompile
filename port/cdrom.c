@@ -13,7 +13,7 @@ extern int rt_verbose;
 #define RAW 2352
 #define CD_RESULT_ADDR 0x80000E00u /* small result buffer in unused kernel RAM */
 
-static FILE *disc, *second; /* the game's, and that of Killing Session */
+static FILE *disc, *second, *europe_disc; /* the game's, that of Killing Session, the European one */
 extern u64 rt_cycles;
 extern u64 rt_next_sector;
 extern int skip_loading;
@@ -66,9 +66,12 @@ void cd_set_image(FILE *f) /* disc.c has opened and checked it */
 }
 
 void cd_set_second(FILE *f) { second = f; }
+void cd_set_europe(FILE *f) { europe_disc = f; }
 
 int cd_read_raw(u32 lba, u8 *out)
 {
+    if (lba >= EU_DATA)
+        return europe_disc && !fseek(europe_disc, (long)(lba - EU_DATA) * RAW, SEEK_SET) && fread(out, 1, RAW, europe_disc) == RAW;
     if (second && lba >= KS_FIRST) {
         if (fseek(second, (long)(lba - KS_FIRST) * RAW, SEEK_SET) || fread(out, 1, RAW, second) != RAW)
             return 0;
@@ -165,6 +168,7 @@ static int read_file(u32 first, const char *name, u8 *out, u32 max) /* the size,
 
 int cd_read_file(const char *name, u8 *out, u32 max) { return read_file(150, name, out, max); }
 int cd_read_second(const char *name, u8 *out, u32 max) { return second ? read_file(KS_FIRST, name, out, max) : -1; }
+int cd_read_europe(const char *name, u8 *out, u32 max) { return europe_disc ? read_file(EU_DATA, name, out, max) : -1; }
 
 /* ---- libcd ---------------------------------------------------------------- */
 
