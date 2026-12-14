@@ -29,22 +29,22 @@ static const Part parts[] = {
         {L"Nose Grab", L"130 points", L"Up Up R1"},
         {L"Tail Grab", L"125 points", L"Down Down R2"}}},
     {L"Spins and flips", L"You prepare them on the snow, before the jump. They only work when you ride fast enough", {
-        {L"Jump", L"Hold it to crouch, let go to jump", L"Cross"},
-        {L"Spin", L"Hold both, then let go of Cross. The longer you hold them, the more you turn. 50 points for every 180 degrees",
-         L"Cross + Left/Right"},
-        {L"Flip", L"The same with Up: you turn over forwards. 200 points for each", L"Cross + Up"},
-        {L"BackFlip", L"The same with Down: you turn over backwards. 200 points for each", L"Cross + Down"},
+        {L"Jump", L"Hold it to crouch, let go to jump", L"X"},
+        {L"Spin", L"Hold both, then let go of X. The longer you hold them, the more you turn. 50 points for every 180 degrees",
+         L"X + Left/Right"},
+        {L"Flip", L"The same with Up: you turn over forwards. 200 points for each", L"X + Up"},
+        {L"BackFlip", L"The same with Down: you turn over backwards. 200 points for each", L"X + Down"},
         {L"Misty", L"A flip and a spin in one jump: hold Up or Down together with Left or Right. 50 points extra",
-         L"Cross + Up/Down + Left/Right"},
-        {L"Wind up", L"Turns you half as much again. Hold Cross and one side, tap the other side, press the first side again and "
-                     L"let go of Cross at once. Here for a spin to the right", L"Cross + Right Left Right"},
+         L"X + Up/Down + Left/Right"},
+        {L"Wind up", L"Turns you half as much again. Hold X and one side, tap the other side, press the first side again and "
+                     L"let go of X at once. Here for a spin to the right", L"X + Right Left Right"},
         {L"Corkscrew", L"A Misty with a wind up. 100 points extra instead of 50", NULL}}},
     {L"More tricks", L"These can go together with the grabs, spins and flips", {
         {L"Two grabs in one jump", L"Do a second grab while you still hold the first. The second one gives half as many points again. "
                                    L"The name is then for example \"Mute Grab to Method\"", NULL},
         {L"Fakie", L"Turns you round on the snow, so that you ride with the other foot in front. A trick from there gives 40 points more",
          L"L1 / R1"},
-        {L"BackSide", L"A spin to the right, or to the left when you ride fakie. 30 points extra", L"Cross + Right"},
+        {L"BackSide", L"A spin to the right, or to the left when you ride fakie. 30 points extra", L"X + Right"},
         {L"Rail slide", L"Press one of them as you ride or jump onto a rail. Left and Right keep your balance, and L1 or R1 takes you off again",
          L"L1 / R1"},
         {L"A good landing", L"Your board must point where you are going, and you must not be upside down. "
@@ -52,12 +52,12 @@ static const Part parts[] = {
         {L"More points", L"Ride fast, jump far and hold your grab for long. All of that counts too", NULL}}},
     {L"Half pipe", L"The grabs are the same. The judges call flips by other names, and they give more points for turning", {
         {L"Spin", L"The first 180 degrees give nothing, as you need them to ride back. 100 points for each 180 after them, "
-                  L"a little less after 900", L"Cross + Left/Right"},
-        {L"JohanFlip", L"A flip forwards. 400 points", L"Cross + Up"},
-        {L"BackFlip", L"A flip backwards. 400 points", L"Cross + Down"},
-        {L"McTwist", L"A flip backwards with a spin to the right", L"Cross + Down + Right"},
-        {L"Crippler", L"A flip backwards with a spin to the left", L"Cross + Down + Left"},
-        {L"JohanTwist", L"A flip forwards with a spin to either side", L"Cross + Up + Left/Right"},
+                  L"a little less after 900", L"X + Left/Right"},
+        {L"JohanFlip", L"A flip forwards. 400 points", L"X + Up"},
+        {L"BackFlip", L"A flip backwards. 400 points", L"X + Down"},
+        {L"McTwist", L"A flip backwards with a spin to the right", L"X + Down + Right"},
+        {L"Crippler", L"A flip backwards with a spin to the left", L"X + Down + Left"},
+        {L"JohanTwist", L"A flip forwards with a spin to either side", L"X + Up + Left/Right"},
         {L"Alley_Oop", L"A spin of 360 degrees or more to the uphill side: left on one wall, right on the other. 30 points extra", NULL},
         {L"Freshfish", L"A Stalefish that is done backside", L"Down R2"},
         {L"Change your grabs", L"The same grab as in the jump before gives only 80 percent of the points", NULL}}},
@@ -67,10 +67,10 @@ static const Part parts[] = {
         {L"Snowman", L"Finish first in the competition after you have opened hard mode. Or be first in all three records, best time, "
                      L"best trick and best total, on all ten courses", NULL},
         {L"Jicchi, Nick and Kelly", L"Finish first in the competition in hard mode. They are not riders to choose on the PS1", NULL},
-        {L"To open mirror mode", L"Finish the competition in the first three. Then hold R1 while you choose a new competition or free style with Cross",
-         L"R1 + Cross"},
-        {L"To open hard mode", L"Finish the competition in mirror mode in the first three. Then hold L1 while you choose a new competition with Cross",
-         L"L1 + Cross"},
+        {L"To open mirror mode", L"Finish the competition in the first three. Then hold R1 while you choose a new competition or free style with X",
+         L"R1 + X"},
+        {L"To open hard mode", L"Finish the competition in mirror mode in the first three. Then hold L1 while you choose a new competition with X",
+         L"L1 + X"},
         {L"Where they can ride", L"Boss, Gray and Snowman are not in the competition and the big air contest, and Snowman is not in the half pipe", NULL}}},
     {L"Unlock boards", L"Every style has one special board. You win it with first places in the records of the courses", {
         {L"Special free style board", L"Be first in the list of the best tricks on five courses", NULL},
@@ -88,7 +88,7 @@ enum { PARTS = sizeof parts / sizeof parts[0], MOST = sizeof parts[0].line / siz
 static const struct { const wchar_t *button, *show, *key; } buttons[] = {
     {L"Up", L"\x2191", L"\x2191"}, {L"Down", L"\x2193", L"\x2193"}, {L"Left", L"\x2190", L"\x2190"}, {L"Right", L"\x2192", L"\x2192"},
     {L"Left/Right", L"\x2190 \x2192", L"\x2190 \x2192"}, {L"Up/Down", L"\x2191 \x2193", L"\x2191 \x2193"},
-    {L"L1", L"L1", L"Q"}, {L"R1", L"R1", L"W"}, {L"L2", L"L2", L"1"}, {L"R2", L"R2", L"2"}, {L"Cross", L"Cross", L"Z"},
+    {L"L1", L"L1", L"Q"}, {L"R1", L"R1", L"W"}, {L"L2", L"L2", L"1"}, {L"R2", L"R2", L"2"}, {L"X", L"X", L"Z"},
 };
 
 static HWND win, nav;
