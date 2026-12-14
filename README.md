@@ -35,11 +35,11 @@ This repository contains **no game data**. You need your own copy of the game.
 - ✅ Your own music, next to the game's songs
 - ✅ [The workshop](#the-workshop): one program for boards, music and settings
 - ✅ Cindy's and Irin's extra clothes, without a cheat code
-- 🟡 Feet and miles, or metres and kilometres, for courses and speed
+- ✅ Feet and miles, or metres and kilometres, for courses and speed
 - 🟡 Jicchi, Nick and Kelly as riders: win the competition in hard mode to unlock them
 - ✅ Three new jackets and three new pants for each of them
 - ✅ [Killing Session](#killing-session), the Japanese edition: its 18 boards next to the game's own, 12 on screen for each style
-- 🟡 Its announcer and loading screens, and if you want its songs, menus and videos
+- ✅ Its announcer and loading screens, and if you want its songs, menus and videos
 - ✅ [The European version](#killing-session)'s music in place of the game's own
 
 **Todo list, aka upcoming changes:** [here →](docs/TODO.md)
