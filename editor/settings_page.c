@@ -15,14 +15,14 @@
 #include "look.h"
 #include "../port/settings.h"
 
-extern int opt_graphics, opt_playlist, opt_playlist_menus, opt_ks_menus, opt_ks_loading; /* port/settings.c */
+extern int opt_graphics, opt_playlist, opt_playlist_menus, opt_menu_music, opt_race_music, opt_ks_menus, opt_ks_loading; /* port/settings.c */
 
 enum { NAV = 10, FIRST = 100, DISC_PICK = 400, STANDARD, MOST = 40 };
 enum { PICTURE, GAME, SOUND, LOOKS, START, DISCS, OTHER, GROUPS };
 static const struct { const wchar_t *name, *about; } groups[GROUPS] = {
     {L"Picture", L"How the game looks on your screen. The keys change it while you play"},
     {L"Gameplay", L"Riders, clothes and how the game plays"},
-    {L"Music and voices", L"What you hear from the American, Japanese and European versions"},
+    {L"Music and voices", L"The songs of the game's versions or your own, and the announcer"},
     {L"Menus and videos", L"Pictures and videos that only the Japanese version has"},
     {L"Starting up", L"What to skip, so that you ride sooner"},
     {L"Game discs", L"Your own disc images, which the game reads everything from"},
@@ -50,9 +50,8 @@ static const struct { const char *name; int group; const wchar_t *text, *choices
      L"The special board of each style, without winning it in the game first"},
     {"extra_clothes", GAME, L"More clothes for Cindy and Irin", NULL,
      L"Three more suits for each of them, which needed a cheat code on the PS1"},
-    {"menu_music", SOUND, L"Music in the menus", L"American|European|Both, in turns", L"What plays in the main menu and the race menu"},
-    {"race_music", SOUND, L"Music in races", L"American|Japanese and European|All, in turns|European only",
-     L"Which version's songs play while you ride"},
+    {"menu_music", SOUND, L"Music in the menus", NULL, L"What plays in the main menu and the race menu"},
+    {"race_music", SOUND, L"Music in races", NULL, L"What plays while you ride"},
     {"killing_session_voices", SOUND, L"Announcer calls more tricks", NULL,
      L"Names tricks at which the American version is silent, with the Japanese version's lines"},
     {"killing_session_menus", LOOKS, L"Japanese menu pictures", NULL,
@@ -65,6 +64,20 @@ static const struct { const char *name; int group; const wchar_t *text, *choices
     {"skip_intro", START, L"Skip the opening video", NULL, L"The snowboard video before the title screen"},
     {"skip_sony_presents", START, L"Skip \"Sony Computer Entertainment presents\"", NULL, L"The first words on the screen when the game starts"},
     {"skip_uep_systems", START, L"Skip the UEP Systems logo", NULL, L"The logo of the team that made the game"},
+};
+/* What plays in the menus and in races: for the player the playlist is one of the choices, in cb2.ini it is a setting
+ * of its own that goes before the other */
+enum { LIST_PLAYS = -1, ANY_DISC = 1, EUROPE };
+static const struct { int *setting, value, needs; const wchar_t *text; } music_choices[] = {
+    {&opt_menu_music, 0, 0, L"American version"},
+    {&opt_menu_music, 1, ANY_DISC, L"European version"},
+    {&opt_menu_music, 2, ANY_DISC, L"Both, in turns"},
+    {&opt_menu_music, LIST_PLAYS, 0, L"My playlist"},
+    {&opt_race_music, 0, 0, L"American version"},
+    {&opt_race_music, 3, EUROPE, L"European version"},
+    {&opt_race_music, 1, ANY_DISC, L"Japanese and European"},
+    {&opt_race_music, 2, ANY_DISC, L"All versions, in turns"},
+    {&opt_race_music, LIST_PLAYS, 0, L"My playlist"},
 };
 /* these are at the playlist, below the settings of the music */
 static const char *const elsewhere[] = {"playlist", "playlist_in_menus", "playlist_shuffle"};
@@ -92,6 +105,11 @@ static int px(int n) { return MulDiv(n, dpi, 96); }
 static HWND item(int id) { return GetDlgItem(win, id); }
 static int is_switch(int i) { return settings[i].choices == yes_no; }
 
+static int *list_switch(int i) /* for a setting of the music: does the playlist play there; else NULL */
+{
+    return settings[i].value == &opt_menu_music ? &opt_playlist_menus : settings[i].value == &opt_race_music ? &opt_playlist : NULL;
+}
+
 static int text_of(int setting) /* -1 = none */
 {
     for (size_t i = 0; i < sizeof texts / sizeof texts[0]; i++)
@@ -103,8 +121,6 @@ static int text_of(int setting) /* -1 = none */
 static int usable(int i) /* can this setting do anything now? */
 {
     const char *name = settings[i].name;
-    if (strstr(name, "_music"))
-        return second || europe;
     if (!strncmp(name, "killing_session", 15))
         return second;
     if (!strcmp(name, "resolution") || !strcmp(name, "smooth_textures") || !strcmp(name, "widescreen"))
@@ -186,12 +202,10 @@ static void paint(HDC to)
     FillRect(c.dc, &all, GetSysColorBrush(COLOR_BTNFACE));
     r = (RECT){card.left, px(18), card.right, px(48)};
     words(&c, groups[now].name, r, large, GetSysColor(COLOR_WINDOWTEXT), DT_SINGLELINE);
-    if ((now == SOUND && !second && !europe) || (now == LOOKS && !second))
+    if (now == LOOKS && !second)
         about = L"Not available: this needs your disc image of another version. See Game discs";
-    else if (now == SOUND && (opt_playlist || opt_playlist_menus))
-        about = opt_playlist && opt_playlist_menus ? L"Your playlist below is on, so it plays in races and menus instead of this music"
-                : opt_playlist ? L"Your playlist below is on, so it plays in races instead of this music"
-                               : L"Your playlist below is on, so it plays in the menus instead of this music";
+    else if (now == SOUND && (!second || !europe))
+        about = L"There is more to choose with your disc images of the other versions. See Game discs";
     r = (RECT){card.left, px(48), card.right, px(70)};
     words(&c, about, r, font, quiet(), DT_SINGLELINE | DT_END_ELLIPSIS);
 
@@ -220,7 +234,11 @@ static void paint(HDC to)
     }
     if (now == SOUND) {
         r = (RECT){card.left, card.bottom + px(18), card.right, card.bottom + px(38)};
-        words(&c, L"Your playlist", r, bold, GetSysColor(COLOR_WINDOWTEXT), DT_SINGLELINE);
+        words(&c, L"My playlist", r, bold, GetSysColor(COLOR_WINDOWTEXT), DT_SINGLELINE);
+        r.left += px(90);
+        words(&c, opt_playlist && opt_playlist_menus ? L"Plays in races and in the menus" : opt_playlist ? L"Plays in races"
+                  : opt_playlist_menus ? L"Plays in the menus" : L"Not in use. Choose \"My playlist\" above to hear it",
+              r, font, quiet(), DT_SINGLELINE);
     }
     r = (RECT){card.left, all.bottom - px(38), card.right - px(170), all.bottom - px(12)};
     words(&c, L"Saved at once. The game uses changes the next time it starts", r, font, quiet(), DT_SINGLELINE | DT_VCENTER | DT_END_ELLIPSIS);
@@ -300,6 +318,8 @@ static void create(void)
             name[63] = 0;
             if (is_switch(i))
                 make(L"BUTTON", FIRST + i, own < 0 ? name : texts[own].text, BS_AUTOCHECKBOX | WS_TABSTOP);
+            else if (list_switch(i))
+                make(L"COMBOBOX", FIRST + i, L"", CBS_DROPDOWNLIST | WS_TABSTOP | WS_VSCROLL); /* show_music fills it */
             else
                 fill(make(L"COMBOBOX", FIRST + i, L"", CBS_DROPDOWNLIST | WS_TABSTOP | WS_VSCROLL),
                      own < 0 ? NULL : texts[own].choices, settings[i].choices);
@@ -396,6 +416,26 @@ static void layout(void)
     InvalidateRect(win, NULL, FALSE);
 }
 
+static void show_music(int i) /* only what the discs that are there have */
+{
+    HWND to = item(FIRST + i);
+    int value = *list_switch(i) ? LIST_PLAYS : *settings[i].value;
+    if (value == 3 && !europe) /* as the game does it (port_tune) */
+        value = 2;
+    if (value > 0 && !second && !europe)
+        value = 0;
+    ComboBox_ResetContent(to);
+    for (size_t k = 0; k < sizeof music_choices / sizeof music_choices[0]; k++) {
+        if (music_choices[k].setting != settings[i].value || (music_choices[k].needs == EUROPE && !europe) ||
+            (music_choices[k].needs == ANY_DISC && !second && !europe))
+            continue;
+        int at = ComboBox_AddString(to, music_choices[k].text);
+        ComboBox_SetItemData(to, at, music_choices[k].value);
+        if (music_choices[k].value == value)
+            ComboBox_SetCurSel(to, at);
+    }
+}
+
 static void show_values(void)
 {
     for (int i = 0; i < setting_count && i < MOST; i++) {
@@ -403,11 +443,22 @@ static void show_values(void)
             continue;
         if (is_switch(i))
             Button_SetCheck(item(FIRST + i), *settings[i].value ? BST_CHECKED : BST_UNCHECKED);
+        else if (list_switch(i))
+            show_music(i);
         else
             ComboBox_SetCurSel(item(FIRST + i), *settings[i].value);
         EnableWindow(item(FIRST + i), usable(i));
     }
     InvalidateRect(win, NULL, FALSE);
+}
+
+void settings_page_playlist(void) /* songs were added: who does that wants to hear them */
+{
+    if (!opt_playlist) {
+        opt_playlist = 1;
+        setting_changed(&opt_playlist);
+        show_values();
+    }
 }
 
 void settings_page_show(void)
@@ -452,13 +503,18 @@ static void pick_disc(void)
 
 static void standard(void)
 {
-    if (MessageBoxW(frame, L"Put all settings, in every group, back to the standard ones? Your disc image and your music stay.",
+    if (MessageBoxW(frame, L"Put all settings, in every group, back to the standard ones? Your disc image and the songs in your playlist stay.",
                     L"Reset all settings", MB_OKCANCEL | MB_ICONQUESTION) != IDOK)
         return;
     for (int i = 0; i < setting_count && i < MOST; i++)
         if (group_of[i] >= 0 && *settings[i].value != settings[i].standard) {
             *settings[i].value = settings[i].standard;
             setting_changed(settings[i].value);
+        }
+    for (int i = 0; i < setting_count; i++)
+        if (list_switch(i) && *list_switch(i)) {
+            *list_switch(i) = 0;
+            setting_changed(list_switch(i));
         }
     show_values();
 }
@@ -535,6 +591,15 @@ static LRESULT CALLBACK proc(HWND w, UINT m, WPARAM wp, LPARAM lp)
             if (HIWORD(wp) != CBN_SELCHANGE)
                 return 0;
             new_value = ComboBox_GetCurSel(item(id));
+            int *plays = list_switch(i);
+            if (plays && new_value >= 0) {
+                new_value = (int)ComboBox_GetItemData(item(id), new_value);
+                if (*plays != (new_value == LIST_PLAYS)) {
+                    *plays = new_value == LIST_PLAYS;
+                    setting_changed(plays);
+                    InvalidateRect(win, NULL, FALSE);
+                }
+            }
         }
         if (new_value >= 0 && new_value != *settings[i].value) {
             *settings[i].value = new_value;

@@ -266,8 +266,16 @@ static void pages(HWND all)
     workshop_page(SETTINGS_PAGE);
     CHECK(in_file("cb2.ini", "fast_forward=6") == 1 && in_file("cb2.ini", "extra_clothes=true") == 1);
 
-    /* the music */
+    /* the music: the playlist is the last choice in both lists */
     group(set, 2);
+    pump(100);
+    window_picture(all, "unused.bmp");
+    HWND menus = GetDlgItem(set, setting_id("menu_music")), races = GetDlgItem(set, setting_id("race_music"));
+    int last = (int)SendMessageW(menus, CB_GETCOUNT, 0, 0) - 1;
+    choose(set, setting_id("menu_music"), last);
+    CHECK(in_file("cb2.ini", "playlist_in_menus=true") == 1 && in_file("cb2.ini", "menu_music=europe") == 1);
+    choose(set, setting_id("menu_music"), 0);
+    CHECK(in_file("cb2.ini", "playlist_in_menus=false") == 1 && in_file("cb2.ini", "menu_music=cool_boarders_2") == 1);
     pump(200);
     HWND list = GetDlgItem(music, 100);
     int european = disc_find_europe() != 0, all_songs = 16 + (disc_find_second() ? 4 : 0) + (european ? 14 : 0);
@@ -294,6 +302,8 @@ static void pages(HWND all)
     GlobalUnlock(drop);
     SendMessageW(music, WM_DROPFILES, (WPARAM)drop, 0);
     CHECK(SendMessageW(list, LVM_GETITEMCOUNT, 0, 0) == all_songs + 1);
+    last = (int)SendMessageW(races, CB_GETCOUNT, 0, 0) - 1;
+    CHECK(SendMessageW(races, CB_GETCURSEL, 0, 0) == last); /* new songs are to be heard */
     CHECK(in_file("cb2.ini", "playlist=true") == 1 && in_file("playlist.m3u8", european ? "disc:204" : "disc:4") == 1);
     pump(200);
     window_picture(all, "music.bmp");
@@ -303,21 +313,21 @@ static void pages(HWND all)
     pump(200);
     window_picture(all, "small.bmp");
     SetWindowPos(all, NULL, 0, 0, full.right - full.left, full.bottom - full.top, SWP_NOMOVE | SWP_NOZORDER);
-    SendMessageW(GetDlgItem(music, 108), BM_CLICK, 0, 0); /* shuffle */
+    SendMessageW(GetDlgItem(music, 106), BM_CLICK, 0, 0); /* shuffle */
     CHECK(in_file("cb2.ini", "playlist_shuffle=true") == 1);
     /* the game runs (a window like its own) and the list is changed: it has to be started again */
     WNDCLASSA like = {.lpfnWndProc = DefWindowProcA, .lpszClassName = "cb2"};
     RegisterClassA(&like);
     HWND game = CreateWindowA("cb2", "", WS_POPUP, 0, 0, 10, 10, NULL, NULL, NULL, NULL);
-    GetWindowTextW(GetDlgItem(music, 109), text, 300);
+    GetWindowTextW(GetDlgItem(music, 107), text, 300);
     CHECK(!wcsstr(text, L"Close it and start it again"));
-    SendMessageW(GetDlgItem(music, 108), BM_CLICK, 0, 0);
-    GetWindowTextW(GetDlgItem(music, 109), text, 300);
+    SendMessageW(GetDlgItem(music, 106), BM_CLICK, 0, 0);
+    GetWindowTextW(GetDlgItem(music, 107), text, 300);
     CHECK(wcsstr(text, L"Close it and start it again") != NULL);
     window_picture(all, "restart.bmp");
     DestroyWindow(game);
     pump(500);
-    GetWindowTextW(GetDlgItem(music, 109), text, 300);
+    GetWindowTextW(GetDlgItem(music, 107), text, 300);
     CHECK(!wcsstr(text, L"Close it and start it again"));
     workshop_page(BOARDS);
     CHECK(GetMenu(all) && !IsWindowVisible(music));

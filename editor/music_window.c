@@ -12,7 +12,7 @@
 
 void setting_changed(const int *value); /* settings.c */
 
-enum { LIST = 100, ADD, REMOVE, UP, DOWN, PLAY, RACES, MENUS, SHUFFLE, HINT, CHECK_PLAY = 1 };
+enum { LIST = 100, ADD, REMOVE, UP, DOWN, PLAY, SHUFFLE, HINT, CHECK_PLAY = 1 };
 enum { PATHS = 65536 }; /* room for what is picked at once */
 
 static const struct { int id; const wchar_t *kind, *text; DWORD style; } items[] = {
@@ -22,9 +22,7 @@ static const struct { int id; const wchar_t *kind, *text; DWORD style; } items[]
     {UP, L"BUTTON", L"Move &up", WS_TABSTOP},
     {DOWN, L"BUTTON", L"Move &down", WS_TABSTOP},
     {PLAY, L"BUTTON", L"&Listen", WS_TABSTOP},
-    {RACES, L"BUTTON", L"Play this list in ra&ces", WS_TABSTOP | BS_AUTOCHECKBOX},
-    {MENUS, L"BUTTON", L"Play it in the main &menus too", WS_TABSTOP | BS_AUTOCHECKBOX},
-    {SHUFFLE, L"BUTTON", L"&Shuffle", WS_TABSTOP | BS_AUTOCHECKBOX},
+    {SHUFFLE, L"BUTTON", L"&Shuffle: play the songs in a random order", WS_TABSTOP | BS_AUTOCHECKBOX},
     {HINT, L"STATIC", L"", SS_LEFT},
 };
 enum { ITEMS = sizeof items / sizeof items[0] };
@@ -135,7 +133,7 @@ static void songs_added(int n)
 {
     if (!n)
         return;
-    SendMessageW(item(RACES), BM_SETCHECK, BST_CHECKED, 0); /* who adds songs wants to hear them */
+    settings_page_playlist();
     for (int i = 0; i < count; i++)
         select_row(i, i >= count - n);
     ListView_EnsureVisible(list, count - 1, FALSE);
@@ -255,27 +253,17 @@ static void arrange(void)
     for (int id = ADD; id <= PLAY; id++, y += h + px(6))
         MoveWindow(item(id), x, y, w, h, TRUE);
     MoveWindow(item(HINT), 0, below + px(8), r.right, line, TRUE);
-    x = 0;
-    for (int id = RACES; id <= SHUFFLE; x += px(id == RACES ? 180 : 220), id++) /* beside each other */
-        MoveWindow(item(id), x, below + px(8) + line, px(id == RACES ? 170 : 210), line, TRUE);
-}
-
-static void set_option(int id, int *option)
-{
-    int on = SendMessageW(item(id), BM_GETCHECK, 0, 0) == BST_CHECKED;
-    if (on == *option)
-        return;
-    *option = on;
-    InvalidateRect(GetParent(win), NULL, FALSE); /* says whether the playlist is on */
-    setting_changed(option);
-    changed = 1;
+    MoveWindow(item(SHUFFLE), 0, below + px(8) + line, px(300), line, TRUE);
 }
 
 static void keep(void)
 {
-    set_option(RACES, &opt_playlist);
-    set_option(MENUS, &opt_playlist_menus);
-    set_option(SHUFFLE, &opt_playlist_mix);
+    int on = SendMessageW(item(SHUFFLE), BM_GETCHECK, 0, 0) == BST_CHECKED;
+    if (on != opt_playlist_mix) {
+        opt_playlist_mix = on;
+        setting_changed(&opt_playlist_mix);
+        changed = 1;
+    }
     if (changed)
         music_set_list(songs, count);
 }
@@ -292,8 +280,6 @@ static void hint(void)
 
 static void show_options(void)
 {
-    SendMessageW(item(RACES), BM_SETCHECK, (WPARAM)opt_playlist, 0);
-    SendMessageW(item(MENUS), BM_SETCHECK, (WPARAM)opt_playlist_menus, 0);
     SendMessageW(item(SHUFFLE), BM_SETCHECK, (WPARAM)opt_playlist_mix, 0);
 }
 
