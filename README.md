@@ -26,7 +26,7 @@ US version (the `.cue` and all `.bin` files) into the folder `original_rom/usa` 
 - ✅ Smooth textures and old television effects
 - ✅ The original PS1 look, one key away
 - ✅ Fix white lines spamming across sprites 
-- ✅ Fix wrong blending of boots and board when you see the board from the bottom (see attachment)
+- ✅ Fix wrong blending of boots and board when you see the board from the bottom ([see the picture](#pictures))
 
 **Features**
 
@@ -49,6 +49,47 @@ US version (the `.cue` and all `.bin` files) into the folder `original_rom/usa` 
 **Todo list, aka upcoming changes:** [here →](docs/TODO.md)
 
 ✅ done, 🟡 implemented but not tested
+
+## Pictures
+
+**In the game**
+
+| Kelly as a rider | More boards |
+| --- | --- |
+| ![Kelly as a rider](images/rider_select_kelly.png) | ![More boards](images/board_select.png) |
+| One of the three riders that you could not choose on the PS1 | Boards of the American and Japanese versions in one ring, and your own under CUSTOM |
+
+| Gray wins | The ceremony |
+| --- | --- |
+| ![Gray wins](images/podium_gray_wins.png) | ![The ceremony](images/podium_riders_waiting.png) |
+| Secret riders can ride in the competition too, here with Boss in the skeleton suit | The first three of the competition, about to step up |
+
+**The workshop**
+
+| Draw a board | Its other side |
+| --- | --- |
+| ![Draw a board](images/workshop_board_top.png) | ![Its other side](images/workshop_board_bottom.png) |
+| Import a picture or draw it yourself. The board turns in 3D at the bottom right | Top and bottom each have their own drawing |
+
+| Gameplay | Starting up |
+| --- | --- |
+| ![Gameplay](images/workshop_settings_gameplay.png) | ![Starting up](images/workshop_settings_starting_up.png) |
+| Units, fast forward, riders and clothes | Skip the loading times, logos and videos |
+
+**Fixed graphics**
+
+![Before and after](images/graphics_fixes_before_after.png)
+
+Top: boots and legs no longer show through the board. Bottom: no more white lines between the rocks and the snow.
+
+<details>
+<summary><b>An old replay bug</b></summary>
+
+![The course is missing in a replay](images/replay_missing_course_bug.png)
+
+Replays left out the course around the rider, who then rode on empty sky. This is fixed.
+
+</details>
 
 ---
 
