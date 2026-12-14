@@ -19,6 +19,9 @@ extern u16 g_Pad1Held, g_Pad2Held;   /* held, ports 1 and 2 */
 extern u16 g_Pad1Repeated, g_Pad2Repeated;   /* repeating */
 extern u16 g_Pad1Pressed, g_Pad2Pressed;   /* new presses */
 extern void *Heap_Alloc();
+#if defined(PORT) && !defined(OVL_MODE_SEL)
+void *port_menu_packets(s32 n); /* port/rivals.c */
+#endif
 extern void Screen_SetSize();
 extern void GsSetProjection();
 extern void GsSetWorkBase();
@@ -52,8 +55,13 @@ void Menu_Init(DrawTable *ot) {
     }
     buf = GsGetActiveBuff();
     GsClearOt(0, 0, &ot[buf]);
+#if defined(PORT) && !defined(OVL_MODE_SEL)
+    g_MenuPackets[0] = port_menu_packets(0);
+    g_MenuPackets[1] = port_menu_packets(1);
+#else
     g_MenuPackets[0] = Heap_Alloc(MENU_PACKETS);
     g_MenuPackets[1] = Heap_Alloc(MENU_PACKETS);
+#endif
     GsSetWorkBase(g_MenuPackets[buf]);
     g_MenuVSyncs = 2;
     g_MenuShowDebugText = 0;

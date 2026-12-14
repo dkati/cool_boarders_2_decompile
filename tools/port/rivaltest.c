@@ -29,6 +29,15 @@ int cd_read_file(const char *name, u8 *out, u32 max)
     return more ? -1 : n;
 }
 
+/* in place of movie.c: the drawings' picture is grey, then there is none */
+static int movies = 1;
+const u8 *movie_still(const char *name, u32 n)
+{
+    static u8 grey[240][320][3];
+    memset(grey, 0x80, sizeof grey);
+    return movies && name && n ? grey[0][0] : NULL;
+}
+
 static int wrong;
 #define CHECK(what) do { if (!(what)) { wrong++; printf("wrong: %s (line %d)\n", #what, __LINE__); } } while (0)
 
@@ -37,10 +46,10 @@ static int read(const char *name) { return cd_read_file(name, file, sizeof file)
 
 /* Every packet of a model: lengths, codes, and pictures only at the rider's place; those of the board are
  * boards triangles */
-static void check_model(const u8 *m, int page, int line, int boards)
+static void check_model(const u8 *m, int room_for, int page, int line, int boards)
 {
     const u8 *t = m + 16;
-    int total = 0, others = 0;
+    int total = 0, others = 0, top = 0;
     CHECK(word(m) == 0x42 && word(m + 12) == 12);
     for (int i = 0; i < 12; i++) {
         CHECK(word(t) >= 1 && word(t) <= 16);
@@ -48,7 +57,8 @@ static void check_model(const u8 *m, int page, int line, int boards)
             const u8 *p = m + word(t + 4 + 4 * g) + 4;
             const Face *f = &faces[word(p - 4) >> 16 & 7];
             int n = (int)(word(p - 4) & 0xFFFF), size = 2 * f->size + 8 * f->corners;
-            CHECK(n > 0 && p + n * size <= m + MODEL_SIZE);
+            CHECK(n > 0 && p + n * size <= m + room_for);
+            top = (int)(p + n * size - m) > top ? (int)(p + n * size - m) : top;
             for (int j = 0; j < 2 * n; j++) {
                 const u8 *q = p + j / 2 * size + j % 2 * f->size;
                 int at = half(q + 14 + f->step) & 31, cy = half(q + 14) >> 6;
@@ -64,6 +74,7 @@ static void check_model(const u8 *m, int page, int line, int boards)
     }
     CHECK(total > 400);
     CHECK(others == 2 * boards);
+    CHECK(top + 0x400 < room_for); /* nothing was left out */
 }
 
 static void check_menu(const u8 *m)
@@ -76,7 +87,8 @@ static void check_menu(const u8 *m)
         CHECK(in[5] >= 12 && in[0] % 4 == 0 && in[2] % 4 == 0 && in[4] % 4 == 0);
         for (u32 j = 0; j < in[5]; j++) {
             const u8 *p = (const u8 *)(uptr)in[4] + 28 * j;
-            CHECK(word(p) == 0x34000609 && (half(p + 10) & 0x1FF) == 8);
+            int page = half(p + 10) & 0x1FF; /* the clothes have 16 colours, the head its own picture of 256 */
+            CHECK(word(p) == 0x34000609 && (page == 8 || (i == 0 && page == (0x80 | LOOK_X / 64) && half(p + 6) >> 6 == LOOK_COLOURS)));
             for (int k = 0; k < 3; k++)
                 CHECK(half(p + 16 + 4 * k) < in[3] && half(p + 18 + 4 * k) < in[1]);
         }
@@ -134,6 +146,7 @@ int main(void)
         CHECK(m != NULL);
         if (m)
             check_menu(m);
+        movies = r != LAST;
         port_rival_portrait(r);
 
         u8 mark[2] = {9, 9}, uv[4];
@@ -151,7 +164,7 @@ int main(void)
             CHECK(read(models[i].path) > 0);
             m = port_rival_model(models[i].player, file);
             CHECK(m != file);
-            check_model(m, 9, models[i].player ? 0x1F4 : 0x1ED, models[i].boards);
+            check_model(m, FINE_SIZE, 9, models[i].player ? 0x1F4 : 0x1ED, models[i].boards);
         }
 
         char pack[] = "\\DATA\\CHR\\PLAYER0.DAT;1";
@@ -163,7 +176,7 @@ int main(void)
         was = list[8];
         port_rival_racers(list);
         CHECK(list[8] == was);
-        check_model(rt_ptr((u32)list[me + 1], 4), skin_x[r] / 64, skin_colours[r], 24);
+        check_model(rt_ptr((u32)list[me + 1], 4), FINE_SIZE, skin_x[r] / 64, skin_colours[r], 24);
         CHECK(word(rt_ptr((u32)list[r + 1], 4)) == 0x42);
     }
     port_rival_set(0, 7);

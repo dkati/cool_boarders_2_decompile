@@ -129,6 +129,8 @@ static int iso_find(const char *path, u32 *lba, u32 *size)
     return 1;
 }
 
+int cd_find_file(const char *name, u32 *lba, u32 *size) { return disc && iso_find(name, lba, size); }
+
 int cd_read_file(const char *name, u8 *out, u32 max) /* the size, or -1 */
 {
     u32 lba, size;

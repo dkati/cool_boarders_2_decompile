@@ -2109,6 +2109,16 @@ extern void GsSetLightMatrix();
 extern void GsSortObject4();
 
 #ifdef NON_MATCHING
+#ifdef PORT
+/* A rival's parts end inside each other: how much further away this one counts as, so that the jacket is
+   drawn over the trousers, a leg over its boot */
+static s32 _rival_depth(SceneObject *part) {
+    static const u8 depth[13] = {0, 0, 20, 0, 20, 0, 20, 40, 60, 80, 40, 60, 80};
+
+    return depth[(FROM32(u8 *, part->model) - g_RivalModel - 12) / 28];
+}
+#endif
+
 /* Draw the boarder who at pos, turned by rot, and go on in movement k unless
    still. Returns 0 when it is over */
 s16 RiderModel_Draw(DrawTable *ot, s16 who, s16 k, s16 still, s32 *pos, s16 *rot) {
@@ -2132,9 +2142,15 @@ s16 RiderModel_Draw(DrawTable *ot, s16 who, s16 k, s16 still, s32 *pos, s16 *rot
             GsGetLs(FROM32(Coord2 *, part->coord), &m);
             GsSetLsMatrix(&m);
             GsSetLightMatrix(&m);
+#ifdef PORT
+            ot[GsGetActiveBuff()].offset = who < 7 ? 0 : -_rival_depth(part);
+#endif
             GsSortObject4(part, &ot[GsGetActiveBuff()], 1, 0x1F800000);
         }
     }
+#ifdef PORT
+    ot[GsGetActiveBuff()].offset = 0;
+#endif
     if (still) {
         return 0;
     }

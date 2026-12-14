@@ -9,6 +9,7 @@
 #include <stdio.h>
 
 int cd_read_raw(u32 lba, u8 *out); /* cdrom.c */
+int cd_find_file(const char *name, u32 *lba, u32 *size);
 u32 cd_loc_to_lba(u32 addr);
 void sound_movie(u32 lba, u32 end); /* sound.c */
 
@@ -224,4 +225,18 @@ const void *port_movie_picture(s32 n)
     if (!decode(size < 0x20000 ? size : 0x20000))
         fprintf(stderr, "movie: picture %d is damaged\n", n);
     return picture;
+}
+
+/* One picture of a movie, 320 x 240 x 3, while none plays; NULL = it cannot be read. rivals.c */
+const u8 *movie_still(const char *name, u32 n)
+{
+    u32 lba, size, before = n < 10 ? 0 : (n - 10) * 5; /* a picture takes 5 sectors */
+    const u8 *found;
+    if (!cd_find_file(name, &lba, &size))
+        return NULL;
+    next_lba = lba + before;
+    end_lba = lba + (size + 2047) / 2048;
+    found = port_movie_picture((s32)n);
+    next_lba = end_lba = 0;
+    return found;
 }

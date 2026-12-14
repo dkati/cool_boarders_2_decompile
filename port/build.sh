@@ -139,7 +139,7 @@ for f in $(ls build/recomp/*.c | grep -v '/bdedit_') port/*.c $game_srcs; do
         *) o=$O/obj/$(basename "${f%.c}").o; u="" ;;
     esac
     objs="$objs $o"
-    if [ ! -f "$o" ] || [ "$f" -nt "$o" ] || [ port/runtime.h -nt "$o" ] || [ port/lib.h -nt "$o" ] || [ port/native.h -nt "$o" ] || [ port/vars.h -nt "$o" ] || [ port/video.h -nt "$o" ] || [ port/video_shaders.h -nt "$o" ] || [ port/controller.h -nt "$o" ] || [ port/music.h -nt "$o" ] || [ port/board_file.h -nt "$o" ] \
+    if [ ! -f "$o" ] || [ "$f" -nt "$o" ] || [ port/runtime.h -nt "$o" ] || [ port/lib.h -nt "$o" ] || [ port/native.h -nt "$o" ] || [ port/vars.h -nt "$o" ] || [ port/video.h -nt "$o" ] || [ port/video_shaders.h -nt "$o" ] || [ port/controller.h -nt "$o" ] || [ port/music.h -nt "$o" ] || [ port/board_file.h -nt "$o" ] || [ port/rival_heads.h -nt "$o" ] || [ port/rival_names.h -nt "$o" ] || [ port/rival_pictures.h -nt "$o" ] \
        || { [ -n "$u" ] && [ $G/${u}_rename.h -nt "$o" ]; }; then
         case $f in
             src/game.c|src/ovl/*) flags="$GAMEFLAGS $GAMEWARN -include $G/${u}_rename.h" ;;
