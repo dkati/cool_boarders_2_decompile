@@ -16,6 +16,9 @@ extern void GsGetLws();
 extern void GsGetLs();
 extern void GsSetLsMatrix();
 extern void GsSortObject3();
+#ifdef PORT
+extern void port_sort_rider(void *part, void *ot, s32 shift, s32 n); /* port/libgs.c */
+#endif
 extern MATRIX *ScaleMatrix();
 
 #ifdef NON_MATCHING
@@ -34,6 +37,10 @@ void Rider_Draw2(DrawTable *ot, Rider *r, s32 size) {
     s32 shift;
     s32 i;
     FigurePart *o;
+#ifdef PORT
+    FigurePart *board = NULL;
+    MATRIX board_ls;
+#endif
 
     shift = g_DepthShift + 3;
 #ifdef VIEW_SCALED
@@ -46,6 +53,9 @@ void Rider_Draw2(DrawTable *ot, Rider *r, s32 size) {
     ScaleMatrix(&r->coord.coord, &s2);
 #endif
     Rider_RefreshParts2(r);
+#ifdef PORT
+    port_sort_rider(NULL, ot, shift, -1);
+#endif
     for (i = 0; i < n; i++) {
         o = &parts[i];
         if (fwd == 0) {
@@ -55,9 +65,23 @@ void Rider_Draw2(DrawTable *ot, Rider *r, s32 size) {
             o->attribute = 0;
             GsGetLws(FROM32(Coord2 *, o->coord), &lw, &ls);
             GsSetLsMatrix(&ls);
+#ifdef PORT
+            port_sort_rider(o, ot, shift, o - parts);
+            if (o - parts == 3) {
+                board = o;
+                board_ls = ls;
+            }
+#else
             GsSortObject3(o, ot, shift);
+#endif
         }
     }
+#ifdef PORT
+    if (board != NULL) { /* after all others, to have its place among them */
+        GsSetLsMatrix(&board_ls);
+        port_sort_rider(board, ot, shift, -2);
+    }
+#endif
     GsGetLs(&r->coord, &ls);
     GsSetLsMatrix(&ls);
     ot->org += 4;

@@ -17,6 +17,7 @@
 #include <windows.h>
 #include <d3d11.h>
 #include <d3dcompiler.h>
+#include <math.h>
 #include <stddef.h>
 #include <stdio.h>
 #include "video.h"
@@ -409,6 +410,42 @@ s32 port_view_shift(s32 x, s32 w)
     return view_shift;
 }
 
+/* The PS1 puts corners on whole pixels, and splits a near triangle but not always the one beside it: the new corner is
+   then up to a pixel off the neighbour's side, and the sky shines through. So each side goes GROW further out. The
+   pictures on the screen (right angles along its sides) stay as they are. */
+#define GROW 0.5f
+static void grow(Vtx *t)
+{
+    float nx[3], ny[3], to[3][2], area = (t[1].x - t[0].x) * (t[2].y - t[0].y) - (t[2].x - t[0].x) * (t[1].y - t[0].y);
+    int flat = 0, upright = 0;
+    for (int i = 0; i < 3; i++) { /* the side from corner i to the next: the direction out */
+        const Vtx *a = &t[i], *b = &t[(i + 1) % 3];
+        float x = b->x - a->x, y = b->y - a->y, len = sqrtf(x * x + y * y);
+        flat |= y == 0;
+        upright |= x == 0;
+        if (len == 0)
+            return;
+        len = area > 0 ? len : -len;
+        nx[i] = y / len;
+        ny[i] = -x / len;
+    }
+    if (area == 0 || (flat && upright))
+        return;
+    for (int i = 0; i < 3; i++) {
+        int j = (i + 2) % 3;
+        float x = nx[i] + nx[j], y = ny[i] + ny[j], k = GROW / (1 + nx[i] * nx[j] + ny[i] * ny[j]);
+        float len = sqrtf(x * x + y * y) * k;
+        if (!(len < 3 * GROW)) /* a sharp corner would go very far */
+            k *= 3 * GROW / len;
+        if (!(k < 1e6f))
+            return;
+        to[i][0] = x * k;
+        to[i][1] = y * k;
+    }
+    for (int i = 0; i < 3; i++)
+        t[i].x += to[i][0], t[i].y += to[i][1];
+}
+
 static void corners(const VideoVtx *v, int n, const VideoPrim *p)
 {
     RECT area = {p->x0, p->y0, p->x1 + 1, p->y1 + 1};
@@ -480,6 +517,8 @@ static void corners(const VideoVtx *v, int n, const VideoPrim *p)
         *o = (Vtx){v[i].x, v[i].y, v[i].w, v[i].rgb, v[i].u + add_u, v[i].v + add_v, p->texpage, p->clut, p->window, flags, {0}};
         memcpy(o->edge, edge, sizeof edge);
     }
+    if (p->grow && n == 3 && wide_now && !p->semi && scale > 1)
+        grow(o - 3);
 }
 
 void video_triangle(const VideoVtx *v, const VideoPrim *p)

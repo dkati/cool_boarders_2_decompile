@@ -555,6 +555,15 @@ void pc_GsLinkObject4(u32 tmd, u32 handler, u32 number)
 /* ---- ready-made packets (PMD) -------------------------------------------- */
 /* A face has its GPU packet twice (one for each picture), then its corners, or with "shared" where
  * they are in the object's list. Only the places on the screen are filled in. */
+/* For riders (port_sort_rider): where the faces of the body went in the ordering table, and what to do with the board's.
+ * The PS1 sorts faces by their middle, so a boot could be drawn over the long board although it was behind it. */
+enum { BOARD_PART = 3, BOARD_TOP = 905 }; /* of the 12 parts, the one with the board and the boots; the boots end above */
+static struct {
+    int what; /* 0 any model, 1 a part of the body, 2 the board's part: only the boots, 3: only the board */
+    int under; /* the camera sees the underside of the board */
+    u32 nearest, farthest; /* of the whole body, of the boots */
+} rider;
+
 static void sort_faces(u32 group, u32 corners, u32 ot, u32 shift, int second, int both_sides)
 {
     static const u8 bytes[8] = { 32, 40, 40, 52, 20, 24, 28, 36 }; /* FT3 FT4 GT3 GT4 F3 F4 G3 G4 */
@@ -568,6 +577,13 @@ static void sort_faces(u32 group, u32 corners, u32 ot, u32 shift, int second, in
         for (u32 i = 0; i < n; i++)
             at[i] = shared ? corners + MEM_LW(face + 2 * size + 4 * i) : face + 2 * size + 8 * i;
         face += 2 * size + (shared ? 4 : 8) * n;
+        if (rider.what >= 2) {
+            int board = 1;
+            for (u32 i = 0; i < n; i++)
+                board &= (s16)MEM_LH(at[i] + 2) >= BOARD_TOP;
+            if (board != (rider.what == 3))
+                continue;
+        }
         for (int i = 0; i < 6; i++)
             gte_write_data((CPU *)0, i, MEM_LW(at[i / 2] + 4 * (i & 1)));
         gte_command((CPU *)0, 0x0280030); /* RTPT */
@@ -588,7 +604,18 @@ static void sort_faces(u32 group, u32 corners, u32 ot, u32 shift, int second, in
             MEM_SW(packet + 8 + step[kind] * 3, gte_read_data((CPU *)0, 14));
         }
         gte_command((CPU *)0, n == 4 ? 0x168002E : 0x158002D); /* average depth */
-        place = ot + ((u32)((s32)gte_read_data((CPU *)0, 7) >> (shift & 31)) << 2);
+        place = (u32)((s32)gte_read_data((CPU *)0, 7) >> (shift & 31));
+        if (rider.what == 3 && rider.nearest != ~0u) {
+            if (rider.under) /* over everything else of him */
+                place = rider.nearest > 1 && place >= rider.nearest ? rider.nearest - 1 : place;
+            else if (place < rider.farthest) /* what is added last to a place is drawn first */
+                place = rider.farthest;
+        } else if (rider.what) {
+            rider.nearest = place < rider.nearest ? place : rider.nearest;
+            if (rider.what == 2)
+                rider.farthest = place > rider.farthest ? place : rider.farthest;
+        }
+        place = ot + (place << 2);
         MEM_SW(packet, MEM_LW(place) | (size / 4 - 1) << 24);
         MEM_SW(place, packet & 0xFFFFFF);
     } while (--count > 0);
@@ -605,6 +632,36 @@ void pc_GsSortObject3(u32 object, u32 ot, u32 shift) /* object handler, ordering
         sort_faces(group, MEM_LW(object + 16), MEM_LW(ot + OT_ORG), shift, (MEM_LH(GS_ACTIVE) & 0xFFFF) != 0,
                    (MEM_LH(group + 2) & 0x20) || (attributes & 0x100));
     }
+}
+
+/* Is the camera below the board? Its place in the part's own space is where rotation * place + move = 0, but the
+ * rotation may have other scales for x and y; three corners of the underside tell by their order, without rounding. */
+static int under_board(void)
+{
+    static const float at[3][3] = {{-184, 977, 0}, {220, 977, 0}, {-184, 977, 300}};
+    float r[9], p[3][3];
+    for (int i = 0; i < 9; i++)
+        r[i] = (float)(s16)(gte_read_ctrl((CPU *)0, i / 2) >> (i & 1) * 16) / 4096;
+    for (int i = 0; i < 9; i++)
+        p[i / 3][i % 3] = r[i % 3 * 3] * at[i / 3][0] + r[i % 3 * 3 + 1] * at[i / 3][1] + r[i % 3 * 3 + 2] * at[i / 3][2] +
+                          (float)(s32)gte_read_ctrl((CPU *)0, 5 + i % 3);
+    return p[0][0] * (p[1][1] * p[2][2] - p[1][2] * p[2][1]) - p[0][1] * (p[1][0] * p[2][2] - p[1][2] * p[2][0]) +
+               p[0][2] * (p[1][0] * p[2][1] - p[1][1] * p[2][0]) > 0;
+}
+
+/* Draw part n of a rider; n = -1: now come his parts. The board's part is called again with n = -2 after all others,
+ * with its matrix: then the board itself is drawn. */
+void port_sort_rider(void *part, void *ot, s32 shift, s32 n)
+{
+    if (n == -1) {
+        rider.nearest = ~0u;
+        rider.farthest = 0;
+        return;
+    }
+    rider.what = n == -2 ? 3 : n == BOARD_PART ? 2 : 1;
+    rider.under = n == -2 && under_board();
+    pc_GsSortObject3((u32)(uptr)part, (u32)(uptr)ot, (u32)shift);
+    rider.what = 0;
 }
 
 void pc_GsSetProjection(s32 h) { pc_SetGeomScreen(h); }

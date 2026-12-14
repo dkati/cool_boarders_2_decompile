@@ -10,6 +10,7 @@
 extern int rt_verbose;
 
 u16 gpu_vram[512][1024];
+int gpu_race_list; /* what is drawn now was made by a race for this frame: the course, not the riders' models */
 
 /* ---- state ------------------------------------------------------------- */
 static struct {
@@ -135,7 +136,7 @@ static VideoPrim video_prim(int textured, int raw, int semi, u32 tpage, int clut
 {
     u32 window = (u32)g.tw_mask_x | (u32)g.tw_mask_y << 5 | (u32)g.tw_off_x << 10 | (u32)g.tw_off_y << 15;
     return (VideoPrim){g.area_x0, g.area_y0, g.area_x1, g.area_y1, textured != 0, raw != 0, semi != 0, tpage,
-                       (u32)(clut_x / 16) | (u32)clut_y << 6, window};
+                       (u32)(clut_x / 16) | (u32)clut_y << 6, window, 0};
 }
 
 /* Drawn between these corners, as far as the drawing area goes */
@@ -185,6 +186,7 @@ static void triangle(const Vtx *a, const Vtx *b, const Vtx *c, int textured, int
                               0xFF000000u | (u32)s->r | (u32)s->g << 8 | (u32)s->b << 16,
                               (float)from[i]->u, (float)from[i]->v};
         }
+        p.grow = gpu_race_list;
         video_triangle(t, &p);
     }
     if (area < 0) { /* make it counter-clockwise */

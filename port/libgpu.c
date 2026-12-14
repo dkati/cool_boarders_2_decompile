@@ -9,6 +9,7 @@
 
 /* gpu.c */
 void gpu_gp0(u32 w);
+extern int gpu_race_list; /* gpu.c */
 void gpu_reset(void);
 void gpu_show(int on);
 void gpu_set_display(int x, int y, int mode);
@@ -132,12 +133,14 @@ static void draw_list(u32 a)
     for (u32 guard = 0; guard < 0x100000; guard++) {
         const u32 *p = link_ptr(a);
         u32 n = p[0] >> 24;
+        gpu_race_list = (const u8 *)p >= game_packets && (const u8 *)p < game_packets + GAME_PACKETS;
         for (u32 i = 1; i <= n; i++)
             gpu_gp0(p[i]);
         if ((p[0] & 0xFFFFFF) == 0xFFFFFF)
             break;
         a = p[0];
     }
+    gpu_race_list = 0;
 }
 
 void pc_DrawOTag(u32 ot)

@@ -14,6 +14,7 @@ typedef struct {                /* how a primitive is drawn */
     int x0, y0, x1, y1;         /* drawing area, inclusive */
     int textured, raw, semi;    /* semi: half transparent, with texpage's kind */
     u32 texpage, clut, window;  /* as in the GPU's commands */
+    int grow;                   /* a triangle of a course: close the gaps to its neighbours */
 } VideoPrim;
 
 extern int video_renders; /* the primitives are wanted */
