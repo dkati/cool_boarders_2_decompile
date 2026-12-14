@@ -182,10 +182,10 @@ static const char *ini_value(char *line, const char *name)
 
 /* The settings' values: these are the standard ones */
 int opt_graphics, opt_resolution, opt_smooth = 1, opt_effect, opt_fullscreen, opt_wide = 1; /* video.c */
-int opt_fast_forward = 1;                                   /* platform.c: how many times faster, less 2 */
+int opt_fast_forward = 4;                                   /* platform.c: how many times faster, less 2 */
 int opt_playlist, opt_playlist_menus, opt_playlist_mix;     /* music.c */
 int opt_menu_music = 1, opt_race_music = 3, opt_ks_voices = 1, opt_ks_loading = 2, opt_ks_menus, opt_ks_movies; /* killing_session.c */
-int opt_metres;                                             /* units.c */
+int opt_metres = 1;                                         /* units.c */
 int skip_loading = 1;                                       /* cdrom.c: 1 = do not wait for the drive */
 static int skip_intro = 1, skip_uep_systems = 1, skip_sony_presents = 1, unlock_players, extra_clothes = 1;
 int port_extra_clothes(void) { return extra_clothes; }       /* for src/ovl/init.c and mode_sel.c */
