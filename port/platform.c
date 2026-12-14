@@ -98,16 +98,19 @@ static void next_choice(int *option, int choices)
     video_options();
 }
 
-/* A few words on the picture (state.c) */
-void plat_message(const char *text)
+static int text_height(void)
 {
-    RECT r, all = {0, 0, 640, 80};
-    u32 *bits = NULL;
-    fprintf(stderr, "%s\n", text);
-    if (!direct3d)
-        return;
+    RECT r;
     GetClientRect(wnd, &r);
-    int high = r.bottom / 28 < 14 ? 14 : r.bottom / 28 > 36 ? 36 : r.bottom / 28;
+    return r.bottom / 28 < 14 ? 14 : r.bottom / 28 > 36 ? 36 : r.bottom / 28;
+}
+
+/* Words for the picture: a message for a moment, or the sign of fast forward */
+static void show_text(int place, const WCHAR *text)
+{
+    RECT all = {0, 0, 640, 80};
+    u32 *bits = NULL;
+    int high = text_height();
     BITMAPINFO bi = {.bmiHeader = {.biSize = sizeof bi.bmiHeader, .biWidth = all.right, .biHeight = -all.bottom,
                                    .biPlanes = 1, .biBitCount = 32, .biCompression = BI_RGB}};
     HDC dc = CreateCompatibleDC(NULL);
@@ -118,20 +121,46 @@ void plat_message(const char *text)
         SIZE size;
         SetTextColor(dc, RGB(255, 255, 255));
         SetBkColor(dc, RGB(0, 0, 0));
-        GetTextExtentPoint32A(dc, text, (int)strlen(text), &size);
+        GetTextExtentPoint32W(dc, text, (int)wcslen(text), &size);
         size.cx += high;
         size.cy += high / 2;
-        ExtTextOutA(dc, high / 2, high / 4, ETO_OPAQUE, &all, text, (UINT)strlen(text), NULL);
+        ExtTextOutW(dc, high / 2, high / 4, ETO_OPAQUE, &all, text, (UINT)wcslen(text), NULL);
         GdiFlush();
         for (int y = 0; y < size.cy && y < all.bottom; y++) /* the lines without a gap */
             memmove(bits + y * (size.cx < 640 ? size.cx : 640), bits + y * 640, (size_t)(size.cx < 640 ? size.cx : 640) * 4);
-        video_message(bits, size.cx < 640 ? size.cx : 640, size.cy < all.bottom ? size.cy : all.bottom);
+        video_words(place, bits, size.cx < 640 ? size.cx : 640, size.cy < all.bottom ? size.cy : all.bottom);
         SelectObject(dc, old_map);
         SelectObject(dc, old_font);
     }
     DeleteObject(font);
     DeleteObject(map);
     DeleteDC(dc);
+}
+
+/* A few words on the picture (state.c) */
+void plat_message(const char *text)
+{
+    WCHAR wide[100];
+    fprintf(stderr, "%s\n", text);
+    if (direct3d && MultiByteToWideChar(CP_UTF8, 0, text, -1, wide, 100))
+        show_text(WORDS_MESSAGE, wide);
+}
+
+/* While the game runs faster: two arrows and how many times */
+static void fast_forward_sign(void)
+{
+    static int speed = 1, high;
+    if (game_speed == speed && (speed == 1 || high == text_height()))
+        return;
+    speed = game_speed;
+    high = text_height();
+    if (speed == 1) {
+        video_words(WORDS_FAST, NULL, 0, 0);
+        return;
+    }
+    WCHAR text[] = L"\x25BA\x25BA 0x";
+    text[3] = (WCHAR)(L'0' + speed);
+    show_text(WORDS_FAST, text);
 }
 
 static LRESULT CALLBACK wndproc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
@@ -441,8 +470,10 @@ void plat_frame(void)
             RECT rc;
             GetClientRect(wnd, &rc);
             video_resize(rc.right, rc.bottom);
-            if (!skipping && !pass)
+            if (!skipping && !pass) {
+                fast_forward_sign();
                 gpu_present(pixels, pic_w, pic_h);
+            }
         } else if (!skipping && !pass) {
             InvalidateRect(wnd, NULL, FALSE);
             UpdateWindow(wnd);

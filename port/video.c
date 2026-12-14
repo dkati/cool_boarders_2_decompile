@@ -658,33 +658,45 @@ int video_start(void *window, int warp)
 static int show_x, show_y, show_w, show_h, show_room;
 static const u32 *show_pixels;
 
-/* A few words over the picture, at the lower left, for a second and a half */
-static u32 *words;
-static int words_w, words_h, words_left;
+/* Words over the picture, at the lower left: a message for a second and a half, above it the sign of fast forward */
+static struct {
+    u32 *pixels;
+    int w, h, left; /* left: pictures, or -1 = until it is taken away */
+} words[2];
 
-void video_message(const u32 *pixels, int w, int h)
+void video_words(int place, const u32 *pixels, int w, int h)
 {
-    if (!words)
-        words = big_buffer(PLAIN_W * PLAIN_H * sizeof *words);
-    words_w = w < PLAIN_W ? w : PLAIN_W;
-    words_h = h < PLAIN_H ? h : PLAIN_H;
-    for (int y = 0; y < words_h; y++)
-        memcpy(words + y * words_w, pixels + y * w, (size_t)words_w * 4);
-    words_left = 90;
+    if (!pixels) {
+        words[place].left = 0;
+        return;
+    }
+    if (!words[place].pixels)
+        words[place].pixels = big_buffer(PLAIN_W * PLAIN_H * sizeof(u32));
+    int to_w = words[place].w = w < PLAIN_W ? w : PLAIN_W;
+    words[place].h = h < PLAIN_H ? h : PLAIN_H;
+    for (int y = 0; y < words[place].h; y++)
+        memcpy(words[place].pixels + y * to_w, pixels + y * w, (size_t)to_w * 4);
+    words[place].left = place == WORDS_FAST ? -1 : 90;
 }
 
 static void show_words(void)
 {
-    float w = (float)words_w, h = (float)words_h, edge = (float)(int)(h / 2);
-    D3D11_BOX b = {0, 0, 0, (UINT)words_w, (UINT)words_h, 1};
-    D3D11_VIEWPORT vp = {edge, (float)win_h - h - edge, w, h, 0, 1};
-    Consts c = {.from = {0, 0, w / PLAIN_W, h / PLAIN_H}, .look = {0, 0, 240}, .texels = {PLAIN_W, PLAIN_H, w, h}};
-    words_left--;
-    ID3D11DeviceContext_UpdateSubresource(ctx, (ID3D11Resource *)plain, 0, &b, words, (UINT)words_w * 4, 0);
-    set_consts(&c);
-    ID3D11DeviceContext_RSSetViewports(ctx, 1, &vp);
-    ID3D11DeviceContext_PSSetShaderResources(ctx, 1, 1, &plain_view);
-    ID3D11DeviceContext_Draw(ctx, 4, 0);
+    float low = (float)win_h;
+    for (int i = 0; i < 2; i++) {
+        if (!words[i].left)
+            continue;
+        if (words[i].left > 0)
+            words[i].left--;
+        float w = (float)words[i].w, h = (float)words[i].h, edge = (float)(int)(h / 2);
+        D3D11_BOX b = {0, 0, 0, (UINT)words[i].w, (UINT)words[i].h, 1};
+        D3D11_VIEWPORT vp = {edge, low -= h + edge, w, h, 0, 1};
+        Consts c = {.from = {0, 0, w / PLAIN_W, h / PLAIN_H}, .look = {0, 0, 240}, .texels = {PLAIN_W, PLAIN_H, w, h}};
+        ID3D11DeviceContext_UpdateSubresource(ctx, (ID3D11Resource *)plain, 0, &b, words[i].pixels, (UINT)words[i].w * 4, 0);
+        set_consts(&c);
+        ID3D11DeviceContext_RSSetViewports(ctx, 1, &vp);
+        ID3D11DeviceContext_PSSetShaderResources(ctx, 1, 1, &plain_view);
+        ID3D11DeviceContext_Draw(ctx, 4, 0);
+    }
 }
 
 static void show_job(void)
@@ -728,8 +740,7 @@ static void show_job(void)
     ID3D11DeviceContext_PSSetShaderResources(ctx, 1, 1, show_pixels ? &plain_view : &screen_view);
     ID3D11DeviceContext_PSSetSamplers(ctx, 0, 1, &sampler);
     ID3D11DeviceContext_Draw(ctx, 4, 0);
-    if (words_left)
-        show_words();
+    show_words();
     IDXGISwapChain_Present(chain, 0, 0);
 }
 
