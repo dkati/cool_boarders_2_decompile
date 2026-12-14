@@ -18,6 +18,8 @@ enum { MEMORY_W = 1024, MEMORY_H = 512 };
 
 static const uint8_t *model, *moves;
 static int snowman; /* his body is put together in another way, by movements of his own */
+static const uint8_t *sharp; /* own clothes over the picture at 0x240, 0 (clothes_sharp), so many times as fine */
+static int sharp_per;
 static uint16_t *memory; /* the PS1's video memory, where the model looks for its pictures */
 
 static int get2(const uint8_t *p) { return (int16_t)(p[0] | p[1] << 8); }
@@ -188,9 +190,15 @@ static void triangle(const Screen *s, const Corner *a, const Corner *b, const Co
                 int q = memory[(colours >> 6 & 511) * MEMORY_W + (((colours & 63) * 16 + n) & (MEMORY_W - 1))];
                 if (!q)
                     continue;
-                light[0] *= red(q) / 128.0;
-                light[1] *= green(q) / 128.0;
-                light[2] *= blue(q) / 128.0;
+                double paint[3] = {red(q), green(q), blue(q)};
+                if (sharp && !deep && (page & 31) == 0x240 / 64 && u < CLOTHES_W) {
+                    double over_u = (i * a->u + j * b->u + k * c->u) - u, over_v = (i * a->v + j * b->v + k * c->v) - v;
+                    const uint8_t *p = sharp + ((v * sharp_per + (int)(over_v * sharp_per)) * CLOTHES_W * sharp_per + u * sharp_per + (int)(over_u * sharp_per)) * 4;
+                    for (int n = 0; n < 3 && p[3]; n++)
+                        paint[n] = p[n];
+                }
+                for (int n = 0; n < 3; n++)
+                    light[n] *= paint[n] / 128.0;
             }
             s->depth[y * s->w + x] = (float)z;
             s->out[y * s->w + x] = (uint32_t)fmin(light[0], 255) << 16 | (uint32_t)fmin(light[1], 255) << 8 | (uint32_t)fmin(light[2], 255);
@@ -658,7 +666,7 @@ int rider_clothes(int rider, int jacket, int trousers, uint16_t *points, uint16_
 }
 
 /* Standing on the board, turned so far (4096 = once round), before a plain colour. 0 = no disc */
-int rider_dressed(uint32_t *out, int w, int h, int rider, const uint16_t *points, const uint16_t *colours, int turn, uint32_t behind)
+int rider_dressed(uint32_t *out, int w, int h, int rider, const uint16_t *points, const uint16_t *colours, const uint8_t *fine, int per, int turn, uint32_t behind)
 {
     static const struct { const char *name; unsigned size; } files[R_JICCHI] = {
         {"FRM1.PMD;1", MODEL}, {"FRM2.PMD;1", 38168}, {"FRFM1.PMD;1", 39984}, {"FRFM2.PMD;1", 41664},
@@ -707,7 +715,10 @@ int rider_dressed(uint32_t *out, int w, int h, int rider, const uint16_t *points
     view = times(&tilt, &view);
     view.t[2] = 250;
     Camera c = {fmin(s.h * 2.0, s.w * 2.6), s.h * 0.52, 150};
+    sharp = fine;
+    sharp_per = per;
     draw_model(&s, &view, &c);
+    sharp = NULL;
     model = own;
     moves = own_moves;
     snowman = 0;

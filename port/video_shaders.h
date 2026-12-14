@@ -10,6 +10,8 @@ LINE(cbuffer C : register(b0) {
     float4 texels;   /* size of the shown texture, size of the place on the screen */
 };)
 LINE(Texture2D<uint> vram : register(t0);)
+LINE(Texture2D clothes : register(t2);)      /* the player's own, 128 x 256 points as vram has them, but finer */
+LINE(SamplerState sharp : register(s1);)
 LINE(struct V {
     float3 pos : POSITION; float4 col : COLOR; float2 uv : TEXCOORD0;
     uint4 page : TEXCOORD1;  /* texpage, clut, window, flags */
@@ -27,7 +29,7 @@ LINE(P draw_vs(V v) {
     return o;
 })
 LINE(uint fetch(int2 c, P p) {
-    c = clamp(c, int2(p.edge.xy), int2(p.edge.zw));
+    c = clamp(c, int2(p.edge.xy & 0xFFFF), int2(p.edge.zw));
     if (p.page.w & 32) return vram.Load(int3(c, 0));
     uint2 mask = uint2(p.page.z, p.page.z >> 5) & 31;
     uint2 off = uint2(p.page.z >> 10, p.page.z >> 15) & 31;
@@ -48,6 +50,8 @@ LINE(O draw_ps(P p) {
     uint flags = p.page.w;
     float3 c = p.col.rgb;
     bool semi = (flags & 4) != 0;
+    float2 dx = ddx(p.uv);
+    float2 dy = ddy(p.uv);
     if (flags & 1) {
         uint t = fetch(int2(floor(p.uv + 1.0 / 512)), p);
         float3 q;
@@ -68,6 +72,15 @@ LINE(O draw_ps(P p) {
         } else {
             if (t == 0 && !(flags & 32)) discard;
             q = rgb(t);
+        }
+        if (flags & 64) {
+            /* not further than to the middle of the last point, however large the points are from this far */
+            float side = 0.0625 * clamp(8 * sqrt(max(dot(dx, dx), dot(dy, dy))), 1, 8);
+            float2 a = clamp(p.uv, float2(p.edge.xy & 0xFFFF) + side, float2(p.edge.zw) + 1 - side);
+            a.x += float(p.edge.x >> 16) - 1024;
+            float2 all = float2(128, 256);
+            float4 f = clothes.SampleGrad(sharp, a / all, dx / all, dy / all);
+            q = f.rgb + q * (1 - f.a);
         }
         c = flags & 2 ? q : min(q * c * (255.0 / 128), 1);
         semi = semi && (t & 0x8000);

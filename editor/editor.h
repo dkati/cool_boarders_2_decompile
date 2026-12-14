@@ -101,7 +101,7 @@ int rival_clothes(int n, int jacket, int trousers, uint16_t *points, uint16_t *c
 const uint8_t *rival_body(int n, const uint8_t *board); /* with the board of that model */
 
 int rider_clothes(int rider, int jacket, int trousers, uint16_t *points, uint16_t *colours);
-int rider_dressed(uint32_t *out, int w, int h, int rider, const uint16_t *points, const uint16_t *colours, int turn, uint32_t behind);
+int rider_dressed(uint32_t *out, int w, int h, int rider, const uint16_t *points, const uint16_t *colours, const uint8_t *fine, int per, int turn, uint32_t behind); /* fine: as clothes_sharp, or NULL */
 
 /* preview.c: the board in 3D; turn and tilt in radians. Returns the side that is seen */
 int preview_draw(const Picture *p, uint32_t *out, int w, int h, double turn, double tilt, uint32_t behind);

@@ -171,6 +171,14 @@ int cd_read_file(const char *name, uint8_t *out, unsigned max)
     return (int)max;
 }
 
+int video_has_clothes(void) { return 1; } /* port/video.c */
+static int sharp_clothes; /* 1 = own clothes came in full colours: on the chest, not on the face */
+void video_clothes(int x, int y, int deep, const uint8_t *rgba)
+{
+    const uint8_t *chest = rgba + (20 * 8 * 128 * 8 + 12 * 8) * 4, *face = rgba + (20 * 8 * 128 * 8 + 110 * 8) * 4;
+    sharp_clothes = x == 0x240 && y == 0 && !deep && chest[3] == 255 && face[3] == 0;
+}
+
 /* Does the game paint Yaggi's first own jacket and pants as the workshop does? */
 static int clothes_paint(int trousers)
 {
@@ -194,7 +202,7 @@ static int clothes_paint(int trousers)
     gpu_store(0x240, 0, WEAR_W, WEAR_H, got);
     gpu_store(0x300, 0x1ED, 256, 2, got_colours);
     clothes_dress(0, 0, &c, NULL, points, colours);
-    return !jacket && worn == trousers && memcmp(old, got, sizeof old) && !memcmp(points, got, sizeof got) && !memcmp(colours, got_colours, sizeof colours);
+    return sharp_clothes && !jacket && worn == trousers && memcmp(old, got, sizeof old) && !memcmp(points, got, sizeof got) && !memcmp(colours, got_colours, sizeof colours);
 }
 
 static int in_file(const char *name, const char *line) /* how often the file has this line */

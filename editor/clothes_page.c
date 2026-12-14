@@ -167,6 +167,9 @@ static void logo(int kind, int place)
     logo_open(&now[kind], place, title, font, logo_changed);
 }
 
+enum { PER = 4 };
+static uint8_t fine[CLOTHES_W * PER * WEAR_H * PER * 4];
+
 /* ---- showing it ----------------------------------------------------------------------- */
 static void dress(void)
 {
@@ -174,8 +177,11 @@ static void dress(void)
     for (int k = 0; k < KINDS; k++)
         worn[k] = own(k) ? 0 : chosen[rider][k];
     disc = rider_clothes(rider, worn[JACKET], worn[PANTS], points, colours);
-    if (disc)
-        clothes_dress(rider, worn[JACKET], own(JACKET) ? &now[JACKET] : NULL, own(PANTS) ? &now[PANTS] : NULL, points, colours);
+    if (disc) {
+        const Clothes *j = own(JACKET) ? &now[JACKET] : NULL, *t = own(PANTS) ? &now[PANTS] : NULL;
+        clothes_dress(rider, worn[JACKET], j, t, points, colours);
+        clothes_sharp(rider, worn[JACKET], j, t, 0, PER, fine);
+    }
     InvalidateRect(view, NULL, FALSE);
 }
 
@@ -319,7 +325,7 @@ static void paint_view(HDC to)
         return;
     FillRect(c.dc, &r, GetSysColorBrush(COLOR_WINDOW));
     GdiFlush();
-    if (!disc || !rider_dressed(c.p, c.w, c.h, rider, points, colours, turn,
+    if (!disc || !rider_dressed(c.p, c.w, c.h, rider, points, colours, fine, PER, turn,
                                 (uint32_t)(GetRValue(b) << 16 | GetGValue(b) << 8 | GetBValue(b)))) {
         r.top = r.bottom / 2 - px(30);
         words(&c, L"The rider is shown here when the game's disc is there.\nChoose it in Settings, Game discs.", r, font, quiet(), DT_CENTER);

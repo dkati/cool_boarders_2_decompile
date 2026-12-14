@@ -49,6 +49,33 @@ static void cut_out(ClothPicture *m)
     free(seen);
 }
 
+/* At half the size, where each point has the colour of what is solid in it */
+static ClothPicture *halved(const ClothPicture *m)
+{
+    int w = m->w / 2, h = m->h / 2;
+    ClothPicture *to = w < 4 || h < 4 ? NULL : malloc(sizeof *to + (size_t)(w * h) * 5);
+    if (!to)
+        return NULL;
+    *to = (ClothPicture){w, h, (uint8_t *)(to + 1), (uint8_t *)(to + 1) + w * h * 4, NULL, NULL};
+    for (int i = 0; i < w * h; i++) {
+        int sum[3] = {0}, all = 0, solid = 0, cut = 0;
+        for (int k = 0; k < 4; k++) {
+            int from = (i / w * 2 + k / 2) * m->w + i % w * 2 + k % 2, much = m->bgra[from * 4 + 3] * (m->cut[from] + 8) + 1;
+            for (int q = 0; q < 3; q++)
+                sum[q] += m->bgra[from * 4 + q] * much;
+            all += much;
+            solid += m->bgra[from * 4 + 3];
+            cut += m->cut[from];
+        }
+        for (int q = 0; q < 3; q++)
+            to->bgra[i * 4 + q] = (uint8_t)(sum[q] / all);
+        to->bgra[i * 4 + 3] = (uint8_t)(solid / 4);
+        to->cut[i] = (uint8_t)(cut / 4);
+    }
+    to->half = halved(to);
+    return to;
+}
+
 const ClothPicture *cloth_picture(const uint8_t *bgra, int w, int h)
 {
     static ClothPicture *all; /* each is kept once and for good: the same clothes are read again and again */
@@ -60,9 +87,10 @@ const ClothPicture *cloth_picture(const uint8_t *bgra, int w, int h)
     ClothPicture *m = malloc(sizeof *m + (size_t)(w * h) * 5);
     if (!m)
         return NULL;
-    *m = (ClothPicture){w, h, (uint8_t *)(m + 1), (uint8_t *)(m + 1) + w * h * 4, all};
+    *m = (ClothPicture){w, h, (uint8_t *)(m + 1), (uint8_t *)(m + 1) + w * h * 4, all, NULL};
     memcpy(m->bgra, bgra, (size_t)(w * h) * 4);
     cut_out(m);
+    m->half = halved(m);
     return all = m;
 }
 
@@ -106,11 +134,11 @@ void cloth_picture_line(ClothPictureRead *r, const char *line, Logo *logos)
     uint32_t bits = 0;
     if (r->place < 0)
         return;
-    for (int n = 0; *line && r->n < all; line++) {
-        const char *at = strchr(letters, *line);
-        if (!at)
-            break;
-        bits = bits << 6 | (uint32_t)(at - letters);
+    static uint8_t value[256]; /* of a letter, from 1 */
+    for (int i = 0; i < 64; i++)
+        value[(uint8_t)letters[i]] = (uint8_t)(i + 1);
+    for (int n = 0; value[(uint8_t)*line] && r->n < all; line++) {
+        bits = bits << 6 | (uint32_t)(value[(uint8_t)*line] - 1);
         if (++n % 4)
             continue;
         for (int i = 16; i >= 0 && r->n < all; i -= 8)
@@ -148,9 +176,11 @@ void cloth_picture_write(FILE *f, int place, const Logo *l)
 }
 
 /* ---- on the cloth ---- */
-static void sample(const Logo *l, float u, float v, float *c) /* 0 to 1 in the picture */
+static void sample(const Logo *l, float u, float v, float points, float *c) /* 0 to 1 in the picture; points: so many for its width */
 {
     const ClothPicture *m = l->picture;
+    while (m->half && (float)m->w > points * 1.5f)
+        m = m->half;
     float x = u * (float)m->w - 0.5f, y = v * (float)m->h - 0.5f, sum[4] = {0};
     int x0 = (int)floorf(x), y0 = (int)floorf(y);
     for (int i = 0; i < 4; i++) {
@@ -168,7 +198,7 @@ static void sample(const Logo *l, float u, float v, float *c) /* 0 to 1 in the p
         c[q] = c[q] * (1 - sum[3]) + sum[q];
 }
 
-void cloth_logo(const Logo *l, float x, float y, float *c)
+void cloth_logo(const Logo *l, float x, float y, float per, float *c)
 {
     if (!l->picture)
         return;
@@ -176,10 +206,10 @@ void cloth_logo(const Logo *l, float x, float y, float *c)
     float wide = (float)l->size * (m->w >= m->h ? 1 : (float)m->w / (float)m->h), high = wide * (float)m->h / (float)m->w;
     float u = (x - (float)l->x) / wide + 0.5f, v = (y - (float)l->y) / high + 0.5f;
     if (u >= 0 && u < 1 && v >= 0 && v < 1)
-        sample(l, u, v, c);
+        sample(l, u, v, wide * per, c);
 }
 
-void cloth_logo_all(const Logo *l, float x, float y, float around, float *c)
+void cloth_logo_all(const Logo *l, float x, float y, float around, float per, float *c)
 {
     if (!l->picture)
         return;
@@ -187,5 +217,5 @@ void cloth_logo_all(const Logo *l, float x, float y, float around, float *c)
     float times = floorf(around / ((float)l->size * (m->w >= m->h ? 1 : (float)m->w / (float)m->h)) + 0.5f);
     float wide = around / (times < 1 ? 1 : times), high = wide * (float)m->h / (float)m->w; /* fits all around */
     float u = (x - (float)l->x) / wide + 0.5f, v = (y - (float)l->y) / high + 0.5f;
-    sample(l, u - floorf(u), v - floorf(v), c);
+    sample(l, u - floorf(u), v - floorf(v), wide * per, c);
 }

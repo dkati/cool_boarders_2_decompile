@@ -35,6 +35,12 @@ void video_touch(int x, int y, int w, int h);           /* this part of VRAM has
 void video_loaded(int x, int y, int w, int h);          /* a picture came from the game into VRAM */
 void video_copied(int sx, int sy, int x, int y, int w, int h);
 
+/* Clothes of the player's own in full colours and SHARP times as fine (clothes_sharp) over a rider's picture that is now at
+   x, y of VRAM, 128 x 256 points of 4 bits or 8 (deep). They are seen for as long as it stays there */
+enum { SHARP = 8 };
+int video_has_clothes(void); /* can they be shown? */
+void video_clothes(int x, int y, int deep, const u8 *rgba);
+
 void video_wide(int y);
 void video_frame_done(void);
 int port_side_room(void);

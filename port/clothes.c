@@ -353,7 +353,7 @@ static void pattern(const Clothes *d, const Cloth *p, float low, float *c)
 static void all_over(const Clothes *d, const Cloth *p, float *c)
 {
     float middle = p->kind == BALL ? p->size / 2 : p->size / 4; /* of the front */
-    cloth_logo_all(&d->logo[LOGO_ALL], p->round - middle, p->y - 20, p->size, c);
+    cloth_logo_all(&d->logo[LOGO_ALL], p->round - middle, p->y - 20, p->size, p->per, c);
 }
 
 /* Those in one place. middle: its row */
@@ -362,7 +362,7 @@ static void on_body(const Clothes *d, const Cloth *p, float middle, float *c)
     int back = p->kind == BALL ? fabsf(p->x) > 16 : p->back;
     float x = p->kind == BALL && back ? p->x - (p->x < 0 ? -32.0f : 32.0f) : p->x;
     x *= p->kind == BALL ? 1.4f : back ? 1 : 0.8f; /* a point is not as wide as it is high everywhere */
-    cloth_logo(&d->logo[back ? LOGO_BACK : LOGO_FRONT], x, p->y - middle, c);
+    cloth_logo(&d->logo[back ? LOGO_BACK : LOGO_FRONT], x, p->y - middle, p->per, c);
 }
 
 static void own_jacket(const Clothes *d, const Cloth *p, int rider, float *c)
@@ -380,7 +380,7 @@ static void own_jacket(const Clothes *d, const Cloth *p, int rider, float *c)
     if (body)
         on_body(d, p, p->kind == BALL ? 24 : 20, c);
     else if (!p->back) /* the outer side */
-        cloth_logo(&d->logo[LOGO_SLEEVES], p->x * 1.25f, p->y - 14, c);
+        cloth_logo(&d->logo[LOGO_SLEEVES], p->x * 1.25f, p->y - 14, p->per, c);
     if (body && p->y > end - 1.2f) /* the shadow below it */
         c[0] *= 0.55f, c[1] *= 0.55f, c[2] *= 0.55f;
 }
@@ -399,16 +399,34 @@ static void own_trousers(const Clothes *d, const Cloth *p, int rider, float *c)
     if (p->kind == BALL)
         on_body(d, p, 47, c);
     else if (legs)
-        cloth_logo(&d->logo[LOGO_FRONT], p->back ? p->out : -p->out, p->y - 27, c);
+        cloth_logo(&d->logo[LOGO_FRONT], p->back ? p->out : -p->out, p->y - 27, p->per, c);
     else if (p->back)
-        cloth_logo(&d->logo[LOGO_BACK], p->x, p->y - (float)(hems[rider] + 32) / 2, c);
+        cloth_logo(&d->logo[LOGO_BACK], p->x, p->y - (float)(hems[rider] + 32) / 2, p->per, c);
 }
+
+/* The cloth at fx, fy of a part: 0 = there is none of one's own. edge: the row of the hips where the trousers begin.
+   from: the row that has its folds, as Nick's jacket ends elsewhere */
+static int cloth_point(int rider, const ClothPart *at, int edge, const Clothes *jacket, const Clothes *trousers, float fx, float fy, float per, float *from, float *c)
+{
+    int w = at->w, kind = at->kind, y = (int)fy, lower = kind == LEGS || (kind >= HIPS && y >= edge);
+    const Clothes *d = lower ? trousers : jacket;
+    if (!d || (kind == SLEEVES && y >= sleeve_end[rider]) || (kind == LEGS && y >= leg_end[rider]))
+        return 0;
+    Cloth q = {fx - (float)w / 2, fy, 0, fx + (float)(at->back ? w : 0), (float)(kind == BALL ? w : 2 * w), kind, at->back, per};
+    q.out = kind == BALL ? fabsf(fabsf(q.x) - 16) : kind != LEGS ? (float)w / 2 - fabsf(q.x) : at->back ? fx : (float)w - fx;
+    q.y += !lower && kind == HIPS ? HIPS_AT : kind == LEGS ? 9 : 0; /* the legs begin 9 rows below the hips */
+    lower ? own_trousers(d, &q, rider, c) : own_jacket(d, &q, rider, c);
+    *from = kind != HIPS ? fy : lower ? NICK_HEM + (fy - (float)edge) * (float)(32 - NICK_HEM) / (float)(32 - edge) : fy * NICK_HEM / (float)edge;
+    return 1 + lower;
+}
+
+static int hem_of(int rider, int worn, const Clothes *jacket) { return !jacket && rider == R_YAGGI ? yaggis[worn % ORIGINALS] : hems[rider]; }
 
 void clothes_dress(int rider, int worn, const Clothes *jacket, const Clothes *trousers, uint16_t *points, uint16_t *colours)
 {
     static float (*p)[3];
     static int *which;
-    int edge = !jacket && rider == R_YAGGI ? yaggis[worn % ORIGINALS] : hems[rider];
+    int edge = hem_of(rider, worn, jacket);
     if (!made || (!p && !(p = malloc(64 * 64 * sizeof *p))) || (!which && !(which = malloc(64 * 64 * sizeof *which))))
         return;
     for (int part = 0; part < parts_of(rider); part++) {
@@ -417,29 +435,24 @@ void clothes_dress(int rider, int worn, const Clothes *jacket, const Clothes *tr
         uint16_t *own = colours + at->colours * 16;
         float c[16][3];
         for (int i = 0; i < w * h; i++) {
-            int x = i % w, y = i / w, lower = kind == LEGS || (kind >= HIPS && y >= edge), from = y;
-            const Clothes *d = lower ? trousers : jacket;
-            if (!d || (kind == SLEEVES && y >= sleeve_end[rider]) || (kind == LEGS && y >= leg_end[rider])) {
+            int x = i % w, y = i / w, there = 1;
+            float from = 0, one[3], sum[3] = {0};
+            for (int j = 0; j < 9 && there; j++) { /* soft edges */
+                there = cloth_point(rider, at, edge, jacket, trousers, (float)x + ((float)(j % 3) + 0.5f) / 3, (float)y + ((float)(j / 3) + 0.5f) / 3, 3, &from, one);
+                for (int k = 0; k < 3 && there; k++)
+                    sum[k] += one[k] / 9;
+                if (j == 0) /* (of the whole row) */
+                    cloth_point(rider, at, edge, jacket, trousers, (float)x, (float)y, 3, &from, one);
+            }
+            if (!there) {
                 int old = own[points[(at->y + y) * WEAR_W + (at->x + x) / 4] >> x % 4 * 4 & 15];
                 for (int q = 0; q < 3; q++)
                     p[i][q] = (float)(old >> 5 * q & 31);
                 continue;
             }
             painted = 1;
-            memset(p[i], 0, sizeof p[i]);
-            for (int j = 0; j < 9; j++) { /* soft edges */
-                float fx = (float)x + ((float)(j % 3) + 0.5f) / 3, fy = (float)y + ((float)(j / 3) + 0.5f) / 3, one[3];
-                Cloth q = {fx - (float)w / 2, fy, 0, fx + (float)(at->back ? w : 0), (float)(kind == BALL ? w : 2 * w), kind, at->back};
-                q.out = kind == BALL ? fabsf(fabsf(q.x) - 16) : kind != LEGS ? (float)w / 2 - fabsf(q.x) : at->back ? fx : (float)w - fx;
-                q.y += !lower && kind == HIPS ? HIPS_AT : kind == LEGS ? 9 : 0; /* the legs begin 9 rows below the hips */
-                lower ? own_trousers(d, &q, rider, one) : own_jacket(d, &q, rider, one);
-                for (int k = 0; k < 3; k++)
-                    p[i][k] += one[k] / 9;
-            }
-            if (kind == HIPS) /* Nick's jacket ends elsewhere */
-                from = lower ? NICK_HEM + (y - edge) * (32 - NICK_HEM) / (32 - edge) : y * NICK_HEM / edge;
             for (int q = 0; q < 3; q++) {
-                float v = p[i][q] * (kind == BALL ? 1 : cloth_fold(part, x, from)) * 31 / 255;
+                float v = sum[q] * (kind == BALL ? 1 : cloth_fold(part, x, (int)(from + 0.001f))) * 31 / 255;
                 p[i][q] = v > 31 ? 31 : v;
             }
         }
@@ -456,6 +469,45 @@ void clothes_dress(int rider, int worn, const Clothes *jacket, const Clothes *tr
             int x = at->x + i % w;
             uint16_t *to = &points[(at->y + i / w) * WEAR_W + x / 4];
             *to = (uint16_t)((*to & ~(15 << x % 4 * 4)) | which[i] << x % 4 * 4);
+        }
+    }
+}
+
+/* The folds between the points; from row first to last */
+static float soft_fold(int part, float x, float y, int first, int last)
+{
+    int w = cloth_at[part].w, x0 = (int)floorf(x -= 0.5f), y0 = (int)floorf(y -= 0.5f);
+    float v[2][2];
+    for (int i = 0; i < 2; i++)
+        for (int j = 0; j < 2; j++) {
+            int px = x0 + j, py = y0 + i;
+            v[i][j] = cloth_fold(part, px < 0 ? 0 : px >= w ? w - 1 : px, py < first ? first : py > last ? last : py);
+        }
+    x -= (float)x0, y -= (float)y0;
+    return (v[0][0] * (1 - x) + v[0][1] * x) * (1 - y) + (v[1][0] * (1 - x) + v[1][1] * x) * y;
+}
+
+static int menu_y(int rider, const ClothPart *at);
+
+void clothes_sharp(int rider, int worn, const Clothes *jacket, const Clothes *trousers, int menu, int per, uint8_t *out)
+{
+    int wide = CLOTHES_W * per, edge = hem_of(rider, worn, jacket);
+    memset(out, 0, (size_t)(wide * WEAR_H * per) * 4);
+    for (int part = 0; made && part < parts_of(rider); part++) {
+        const ClothPart *at = part_at(rider, part);
+        int down = menu ? menu_y(rider, at) : at->y;
+        for (int y = 0; y < at->h * per; y++) {
+            uint8_t *to = out + ((down * per + y) * wide + at->x * per) * 4;
+            for (int x = 0; x < at->w * per; x++, to += 4) {
+                float c[3], from, fx = ((float)x + 0.5f) / (float)per, fy = ((float)y + 0.5f) / (float)per;
+                int there = cloth_point(rider, at, edge, jacket, trousers, fx, fy, (float)per, &from, c), hips = at->kind == HIPS;
+                if (!there)
+                    break; /* nor in the rest of the row */
+                float light = at->kind == BALL ? 1 : soft_fold(part, fx, from, hips && there > 1 ? NICK_HEM : 0, hips && there < 2 ? NICK_HEM - 1 : at->h - 1);
+                for (int q = 0; q < 3; q++)
+                    to[q] = (uint8_t)fminf(c[q] * light + 0.5f, 255);
+                to[3] = 255;
+            }
         }
     }
 }

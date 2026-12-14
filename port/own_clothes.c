@@ -3,6 +3,7 @@
 #include "runtime.h"
 #include "big_buffer.h"
 #include "clothes.h"
+#include "video.h"
 #include <stdlib.h>
 #include <string.h>
 #include <wchar.h>
@@ -137,6 +138,17 @@ void port_own_clothes_wear(s32 player, s32 rider, s32 *jacket, s32 *trousers)
         race[player].own[PANTS] = 0;
 }
 
+/* The same in full colours and finer, for the graphics card. The picture itself must be in its place already */
+static void sharpen(int who, int worn, const Clothes *jacket, const Clothes *trousers, int menu, int x, int y)
+{
+    u8 *p = video_has_clothes() ? malloc((size_t)(CLOTHES_W * SHARP * WEAR_H * SHARP) * 4) : NULL;
+    if (p) {
+        clothes_sharp(who, worn, jacket, trousers, menu, SHARP, p);
+        video_clothes(x, y, menu, p);
+    }
+    free(p);
+}
+
 /* Paint them over a picture as the race has it, at x, 0 with its colours in line cy */
 static void paint_at(int who, int worn, const Clothes *jacket, const Clothes *trousers, s32 x, s32 cy)
 {
@@ -152,6 +164,7 @@ static void paint_at(int who, int worn, const Clothes *jacket, const Clothes *tr
     clothes_dress(who, worn, jacket, trousers, points, colours);
     gpu_load(x, 0, WEAR_W, WEAR_H, points);
     gpu_load(0x300, cy, 256, 2, colours);
+    sharpen(who, worn, jacket, trousers, 0, x, 0);
 }
 
 void port_own_clothes_race(s32 player, s32 x, s32 cy)
@@ -208,6 +221,7 @@ static void show(int who, int jacket, int trousers, int x, int y, int cy, int aw
     clothes_to_menu(who, points, colours + WEAR_HEAD / 2, new_jacket, new_trousers, (u8 *)menu, menu_colours);
     gpu_load(x, y, 64, 256, menu);
     gpu_load(0x300, cy, 256, 2, menu_colours);
+    sharpen(who, jacket, j, t, 1, x, y);
 }
 
 void port_own_clothes_show(s32 who, s32 jacket, s32 trousers)

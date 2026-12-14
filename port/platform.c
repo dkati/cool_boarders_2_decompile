@@ -6,7 +6,7 @@
  *       F11 = full screen.
  * Environment: CB2_HEADLESS=1 (no window), CB2_FAST=1 (no 60 fps limit),
  *       CB2_FRAMES=n (stop after n frames), CB2_SHOT=n[,n...] (save frame n as
- *       build/port/shot_n.bmp), CB2_WAV=file (sound.c). */
+ *       build/port/shot_n.bmp), CB2_MODERN=1 (with CB2_HEADLESS: those are the modern picture), CB2_WAV=file (sound.c). */
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include "vars.h"
@@ -248,6 +248,9 @@ static LRESULT CALLBACK wndproc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
     return DefWindowProcA(h, msg, wp, lp);
 }
 
+enum { UNSEEN_W = 1280, UNSEEN_H = 960 };
+static int unseen;
+
 void plat_init(void)
 {
     pixels = big_buffer(640 * 480 * sizeof *pixels);
@@ -256,6 +259,13 @@ void plat_init(void)
     if (!getenv("CB2_NO_WATCHDOG"))   /* for long tests inside one frame */
         CreateThread(NULL, 0, watchdog, NULL, 0, NULL);
     sound_init(headless);
+    if (headless && getenv("CB2_MODERN")) { /* a window that nobody sees */
+        HWND w = CreateWindowA("STATIC", "", WS_POPUP, 0, 0, UNSEEN_W, UNSEEN_H, NULL, NULL, GetModuleHandleA(NULL), NULL);
+        unseen = w && video_start(w, 0);
+        port_extra_width = unseen ? 128 : 0;
+        if (unseen)
+            video_resize(UNSEEN_W, UNSEEN_H);
+    }
     if (headless)
         return;
     WNDCLASSA wc = {0};
@@ -276,7 +286,7 @@ void plat_init(void)
     full_screen(opt_fullscreen);
 }
 
-static void save_bmp(const char *path)
+static void save_bmp(const char *path, const u32 *pixels, int pic_w, int pic_h)
 {
     FILE *f = fopen(path, "wb");
     if (!f)
@@ -460,6 +470,8 @@ void plat_frame(void)
         }
     }
 
+    if (unseen)
+        gpu_present(pixels, pic_w, pic_h);
     const char *shots = getenv("CB2_SHOT");
     if (shots) {
         char buf[256], *tok;
@@ -468,7 +480,14 @@ void plat_frame(void)
             if ((unsigned)atoi(tok) == frames) {
                 char path[64];
                 snprintf(path, sizeof path, "build/port/shot_%u.bmp", frames);
-                save_bmp(path);
+                if (unseen) {
+                    u32 *all = malloc(UNSEEN_W * UNSEEN_H * 4);
+                    video_read_window(all);
+                    save_bmp(path, all, UNSEEN_W, UNSEEN_H);
+                    free(all);
+                } else {
+                    save_bmp(path, pixels, pic_w, pic_h);
+                }
                 fprintf(stderr, "saved %s\n", path);
             }
     }

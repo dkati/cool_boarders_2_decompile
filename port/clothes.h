@@ -18,7 +18,7 @@ extern const ClothPart cloth_at[CLOTH_PARTS];
 /* A point of the clothes. Jacket: x from the middle (of the body -24 to 24, of a sleeve -8 to 8), y down from the
    shoulder. Trousers: y down from the hem, on the legs goes on from the hips; out: points from the outer seam.
    round: points round the body, sleeve or leg, size: how many there are */
-typedef struct { float x, y, out, round, size; int kind, back; } Cloth;
+typedef struct { float x, y, out, round, size; int kind, back; float per; /* how many are painted in one, in a row */ } Cloth;
 
 float step(float from, float to, float x); /* 0 to 1, softly */
 float wave(float x, float period);         /* 1 at 0, 0 half a period further */
@@ -46,8 +46,9 @@ enum { SMALL, NORMAL, LARGE, SIZES };
 /* The player's own pictures. For trousers LOGO_FRONT is the outer side of the legs and LOGO_BACK the seat; Snowman has the
    front and the back of his body */
 enum { LOGO_FRONT, LOGO_BACK, LOGO_SLEEVES, LOGO_ALL /* again and again, all over */, LOGOS };
-enum { LOGO_MOST = 96 /* points wide and high */, LOGO_SMALLEST = 4, LOGO_LARGEST = 64 };
-typedef struct ClothPicture { int w, h; uint8_t *bgra, *cut; struct ClothPicture *next; } ClothPicture; /* cut: how solid without its ground */
+enum { LOGO_MOST = 256 /* points wide and high */, LOGO_SMALLEST = 4, LOGO_LARGEST = 64 };
+typedef struct ClothPicture { int w, h; uint8_t *bgra, *cut; struct ClothPicture *next, *half; } ClothPicture; /* cut: how solid without
+   its ground; half: the same at half the size */
 typedef struct {
     const ClothPicture *picture;     /* NULL: none */
     int x, y, size;                  /* in points of the cloth: from the middle of the place, and the longer side */
@@ -55,8 +56,9 @@ typedef struct {
 } Logo;
 const ClothPicture *cloth_picture(const uint8_t *bgra, int w, int h); /* stays there for good; NULL = no memory */
 int cloth_picture_ground(const ClothPicture *m); /* 1 = it has one colour all around */
-void cloth_logo(const Logo *l, float x, float y, float *c); /* over the colour c (0 to 255), x and y from the middle of the place */
-void cloth_logo_all(const Logo *l, float x, float y, float around, float *c);
+void cloth_logo(const Logo *l, float x, float y, float per, float *c); /* over the colour c (0 to 255), x and y
+   from the middle of the place; per: as in Cloth */
+void cloth_logo_all(const Logo *l, float x, float y, float around, float per, float *c);
 typedef struct { int place, w, h, n; Logo logo; uint8_t *bgra; } ClothPictureRead; /* from zeros on: begin, its lines, end */
 int cloth_picture_begin(ClothPictureRead *r, const char *line); /* 1 = such a line */
 void cloth_picture_line(ClothPictureRead *r, const char *line, Logo *logos);
@@ -87,6 +89,12 @@ void clothes_sheet(char *name, int rider, int jacket, int trousers); /* its name
 
 /* Paint them over a rider's picture, which has the original jacket `worn`. NULL = the original stays. After cloth_folds */
 void clothes_dress(int rider, int worn, const Clothes *jacket, const Clothes *trousers, uint16_t *points, uint16_t *colours);
+
+/* The same once more for the graphics card (video_clothes), without the PS1's 16 colours: `per` points in the place of one,
+   so CLOTHES_W * per wide and WEAR_H * per high: red, green, blue, 255, or all 0 where there are no own clothes.
+   menu: where the picture of the menu has them */
+enum { CLOTHES_W = 4 * WEAR_W };
+void clothes_sharp(int rider, int worn, const Clothes *jacket, const Clothes *trousers, int menu, int per, uint8_t *out);
 
 /* From there into the picture of the menu and the awards: 128 x 256 points of 8 bits. Those of the first four have
    their first 256 colours for the upper 144 lines and the second for the others, the rest have only 256 */

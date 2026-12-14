@@ -38,10 +38,10 @@ typedef struct {
     u32 texpage, clut, window, flags;
     u32 edge[4];
 } Vtx;
-enum { F_TEXTURE = 1, F_RAW = 2, F_SEMI = 4, F_KIND = 3 /* shift */, F_COPY = 32 };
+enum { F_TEXTURE = 1, F_RAW = 2, F_SEMI = 4, F_KIND = 3 /* shift */, F_COPY = 32, F_CLOTHES = 64 };
 enum { ADD, MINUS, MINUS_TEXTURE }; /* kind 2 takes the colour away, which needs another blend state */
 typedef struct {
-    int first, count, how;
+    int first, count, how, clothes; /* clothes: which, -1 = none */
     RECT area;
 } Run;
 
@@ -61,6 +61,19 @@ static u8 wide_pic[2]; /* upper and lower half of VRAM */
 enum { TILE_W = 64, TILE_H = 32, TILE_ROWS = 512 / TILE_H };
 static u16 stale[TILE_ROWS]; /* a bit for each tile of VRAM */
 
+/* ---- the player's own clothes ---- */
+enum { SHEETS = 8, SHEET_W = 128, SHEET_H = 256 };
+typedef struct {
+    int x, y, w, deep;  /* in VRAM */
+    u32 age;
+    int known, there;   /* there: VRAM still has the picture they belong to, as far as that is known */
+    u16 *points;        /* that picture, and where the clothes are in it */
+    u8 *own;
+    ID3D11Texture2D *texture;
+    ID3D11ShaderResourceView *view;
+} Sheet;
+static Sheet sheets[SHEETS];
+
 /* ---- Direct3D -------------------------------------------------------------- */
 static ID3D11Device *dev;
 static ID3D11DeviceContext *ctx;
@@ -75,7 +88,7 @@ static ID3D11PixelShader *draw_ps[3], *show_ps;
 static ID3D11InputLayout *layout;
 static ID3D11BlendState *blend_add, *blend_minus;
 static ID3D11RasterizerState *raster;
-static ID3D11SamplerState *sampler;
+static ID3D11SamplerState *sampler, *sharp_sampler;
 enum { PLAIN_W = 640, PLAIN_H = 480 };
 
 typedef struct { float size[4], from[4], look[4], texels[4]; } Consts;
@@ -200,6 +213,10 @@ static int make_states(void)
     D3D11_SAMPLER_DESC s = {0};
     s.Filter = D3D11_FILTER_MIN_MAG_MIP_LINEAR;
     s.AddressU = s.AddressV = s.AddressW = D3D11_TEXTURE_ADDRESS_CLAMP;
+    D3D11_SAMPLER_DESC k = s;
+    k.Filter = D3D11_FILTER_ANISOTROPIC;
+    k.MaxAnisotropy = 8;
+    k.MaxLOD = D3D11_FLOAT32_MAX;
     D3D11_BUFFER_DESC v = {0};
     v.ByteWidth = MAX_VTX * sizeof(Vtx);
     v.Usage = D3D11_USAGE_DYNAMIC;
@@ -210,6 +227,7 @@ static int make_states(void)
     c.BindFlags = D3D11_BIND_CONSTANT_BUFFER;
     return SUCCEEDED(ID3D11Device_CreateRasterizerState(dev, &r, &raster)) &&
            SUCCEEDED(ID3D11Device_CreateSamplerState(dev, &s, &sampler)) &&
+           SUCCEEDED(ID3D11Device_CreateSamplerState(dev, &k, &sharp_sampler)) &&
            SUCCEEDED(ID3D11Device_CreateBuffer(dev, &v, NULL, &vbuf)) &&
            SUCCEEDED(ID3D11Device_CreateBuffer(dev, &c, NULL, &cbuf));
 }
@@ -276,8 +294,11 @@ static void draw_job(void)
     ID3D11DeviceContext_IASetPrimitiveTopology(ctx, D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
     ID3D11DeviceContext_VSSetShader(ctx, draw_vs, NULL, 0);
     ID3D11DeviceContext_PSSetShaderResources(ctx, 0, 1, &vram_view);
+    ID3D11DeviceContext_PSSetSamplers(ctx, 1, 1, &sharp_sampler);
     for (int i = 0; i < run_count; i++) {
         const Run *r = &runs[i];
+        if (r->clothes >= 0)
+            ID3D11DeviceContext_PSSetShaderResources(ctx, 2, 1, &sheets[r->clothes].view);
         RECT a = {(r->area.left - LEFT) * scale, r->area.top * scale, (r->area.right - LEFT) * scale, r->area.bottom * scale};
         ID3D11DeviceContext_RSSetScissorRects(ctx, 1, &a);
         if (r->how != MINUS) { /* all, or only what is not see-through */
@@ -351,20 +372,44 @@ void video_touch(int x, int y, int w, int h)
     clip_tiles(&x0, &y0, &x1, &y1);
     if (x0 > x1)
         return;
+    for (Sheet *s = sheets; s < sheets + SHEETS; s++)
+        if (x0 < s->x + s->w && x1 >= s->x && y0 < s->y + SHEET_H && y1 >= s->y)
+            s->known = 0;
     for (int row = y0 / TILE_H; row <= y1 / TILE_H; row++)
         stale[row] |= (u16)((2u << x1 / TILE_W) - (1u << x0 / TILE_W));
 }
 
-static Vtx *room(int n, int how, const RECT *area) /* for n corners */
+/* The clothes for what has these points (edge) of the page at x, y; -1 = none */
+static int clothes_for(int x, int y, int depth, const u32 *edge)
+{
+    if (depth > 1)
+        return -1;
+    for (int i = 0; i < SHEETS; i++) {
+        Sheet *s = &sheets[i];
+        int per = depth ? 2 : 4;
+        if (!s->view || s->deep != depth || s->y != y || x + (int)edge[0] / per < s->x || x + (int)edge[2] / per >= s->x + s->w)
+            continue;
+        if (!s->known) {
+            s->known = s->there = 1;
+            for (int k = 0; k < s->w * SHEET_H && s->there; k++)
+                s->there = !s->own[k] || s->points[k] == gpu_vram[s->y + k / s->w][s->x + k % s->w];
+        }
+        if (s->there)
+            return i;
+    }
+    return -1;
+}
+
+static Vtx *room(int n, int how, int clothes, const RECT *area) /* for n corners */
 {
     if (!vtx)
         vtx = big_buffer(MAX_VTX * sizeof(Vtx));
     if (vtx_count + n > MAX_VTX || run_count == MAX_RUNS)
         flush();
     Run *r = run_count ? &runs[run_count - 1] : NULL;
-    if (!r || r->how != how || how == MINUS_TEXTURE || memcmp(&r->area, area, sizeof *area)) {
+    if (!r || r->how != how || (clothes >= 0 && r->clothes != clothes) || how == MINUS_TEXTURE || memcmp(&r->area, area, sizeof *area)) {
         r = &runs[run_count++];
-        *r = (Run){vtx_count, 0, how, *area};
+        *r = (Run){vtx_count, 0, how, clothes, *area};
     }
     Vtx *v = &vtx[vtx_count];
     vtx_count += n;
@@ -474,6 +519,7 @@ static void corners(const VideoVtx *v, int n, const VideoPrim *p)
         }
     }
     u32 flags = 0, edge[4] = {0, 0, 255, 255}, kind = p->texpage >> 5 & 3;
+    int clothes = -1;
     float add_u = 0, add_v = 0; /* so that mirrored ones stay above 0 */
     if (p->textured) {
         float u0 = v[0].u, u1 = u0, v0 = v[0].v, v1 = v0;
@@ -503,6 +549,11 @@ static void corners(const VideoVtx *v, int n, const VideoPrim *p)
             need(x0, ty + (int)edge[1], x1, ty + (int)edge[3]);
             if (x1 > 1023)
                 need(0, ty + (int)edge[1], x1 - 1024, ty + (int)edge[3]);
+            clothes = clothes_for(tx, ty, depth, edge);
+            if (clothes >= 0) { /* and how far the page is to the right of them */
+                edge[0] |= (u32)(1024 + (tx - sheets[clothes].x) * (depth ? 2 : 4)) << 16;
+                flags |= F_CLOTHES;
+            }
         }
         if (shift) {
             int cx = (p->clut & 63) * 16, cy = p->clut >> 6 & 511;
@@ -512,7 +563,7 @@ static void corners(const VideoVtx *v, int n, const VideoPrim *p)
     }
     if (p->semi)
         flags |= F_SEMI | kind << F_KIND;
-    Vtx *o = room(n, !p->semi || kind != 2 ? ADD : p->textured ? MINUS_TEXTURE : MINUS, &area);
+    Vtx *o = room(n, !p->semi || kind != 2 ? ADD : p->textured ? MINUS_TEXTURE : MINUS, clothes, &area);
     for (int i = 0; i < n; i++, o++) {
         *o = (Vtx){v[i].x, v[i].y, v[i].w, v[i].rgb, v[i].u + add_u, v[i].v + add_v, p->texpage, p->clut, p->window, flags, {0}};
         memcpy(o->edge, edge, sizeof edge);
@@ -544,7 +595,7 @@ static void block(int x, int y, int w, int h, u32 rgb, int sx, int sy, int copy)
         x -= ROOM, w += 2 * ROOM;
     if (copy)
         need(sx, sy, sx + w - 1, sy + h - 1);
-    Vtx *o = room(6, ADD, &all);
+    Vtx *o = room(6, ADD, -1, &all);
     for (int i = 0; i < 6; i++) {
         int right = i == 1 || i == 3 || i == 5, low = i == 2 || i >= 4;
         o[i] = (Vtx){(float)(x + right * w), (float)(y + low * h), 1, rgb, (float)(sx + right * w), (float)(sy + low * h),
@@ -592,6 +643,51 @@ void video_copied(int sx, int sy, int x, int y, int w, int h)
     run_job(copy_job);
 }
 
+static Sheet *new_sheet;
+static const u8 *new_pixels;
+
+static void clothes_job(void)
+{
+    Sheet *s = new_sheet;
+    D3D11_TEXTURE2D_DESC d = {.Width = SHEET_W * SHARP, .Height = SHEET_H * SHARP, .MipLevels = 4, .ArraySize = 1, .Format = DXGI_FORMAT_R8G8B8A8_UNORM,
+                              .SampleDesc = {1, 0}, .BindFlags = D3D11_BIND_SHADER_RESOURCE | D3D11_BIND_RENDER_TARGET,
+                              .MiscFlags = D3D11_RESOURCE_MISC_GENERATE_MIPS};
+    if (!s->view && (FAILED(ID3D11Device_CreateTexture2D(dev, &d, NULL, &s->texture)) ||
+                     FAILED(ID3D11Device_CreateShaderResourceView(dev, (ID3D11Resource *)s->texture, NULL, &s->view)))) {
+        DROP(s->texture);
+        return;
+    }
+    ID3D11DeviceContext_UpdateSubresource(ctx, (ID3D11Resource *)s->texture, 0, NULL, new_pixels, SHEET_W * SHARP * 4, 0);
+    ID3D11DeviceContext_GenerateMips(ctx, s->view);
+}
+
+int video_has_clothes(void) { return started; }
+
+void video_clothes(int x, int y, int deep, const u8 *rgba)
+{
+    static u32 age;
+    Sheet *s = sheets;
+    for (int i = 1; i < SHEETS; i++) /* the same place, or the oldest */
+        if (!(s->view && s->x == x && s->y == y) && ((sheets[i].view && sheets[i].x == x && sheets[i].y == y) || sheets[i].age < s->age))
+            s = &sheets[i];
+    if (!started)
+        return;
+    flush(); /* what is waiting may wear the old ones */
+    if (!s->points) {
+        s->points = big_buffer(SHEET_W / 2 * SHEET_H * sizeof(u16));
+        s->own = big_buffer(SHEET_W / 2 * SHEET_H);
+    }
+    s->x = x, s->y = y, s->w = deep ? SHEET_W / 2 : SHEET_W / 4, s->deep = deep, s->age = ++age;
+    for (int i = 0; i < s->w * SHEET_H; i++) {
+        s->points[i] = gpu_vram[y + i / s->w][x + i % s->w];
+        s->own[i] = rgba[((size_t)(i / s->w) * SHEET_W * SHARP * SHARP + (size_t)(i % s->w * (SHEET_W / s->w) * SHARP)) * 4 + 3];
+    }
+    s->known = s->there = 1;
+    new_sheet = s;
+    new_pixels = rgba;
+    run_job(clothes_job);
+}
+
 /* ---- size and options ------------------------------------------------------- */
 static void screen_job(void)
 {
@@ -616,6 +712,8 @@ static void start_over(void)
 {
     vtx_count = run_count = 0;
     memset(stale, 0xFF, sizeof stale);
+    for (int i = 0; i < SHEETS; i++)
+        sheets[i].known = 0;
     video_loaded(0, 0, shown_w, HIGH);
 }
 

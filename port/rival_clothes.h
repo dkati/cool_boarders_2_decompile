@@ -219,7 +219,7 @@ static void dress(int k, const u8 *wear, u16 *points, u16 *colours)
             memset(p[i], 0, sizeof p[i]);
             for (int j = 0; j < 9; j++) { /* soft edges */
                 float fx = (float)x + ((float)(j % 3) + 0.5f) / 3, fy = (float)y + ((float)(j / 3) + 0.5f) / 3, one[3];
-                Cloth at = {fx - (float)w / 2, fy, 0, fx + (float)(back ? w : 0), (float)(2 * w), kind, back};
+                Cloth at = {fx - (float)w / 2, fy, 0, fx + (float)(back ? w : 0), (float)(2 * w), kind, back, 3};
                 at.out = kind != LEGS ? (float)w / 2 - fabsf(at.x) : back ? fx : (float)w - fx;
                 if (lower)
                     at.y += kind == LEGS ? (float)(9 - edge) : (float)-edge; /* the legs begin 9 rows below the hips' start */
