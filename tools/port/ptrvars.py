@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Which of the game's variables hold pointers (for the 64-bit PC program, where those are larger).
+"""Which of the game's variables hold pointers (they are larger in the PC program).
 
     ptrvars.py OUTDIR UNITS...     (after gen_game_glue.py has written OUTDIR/*_syms.s)
 

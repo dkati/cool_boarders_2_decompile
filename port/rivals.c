@@ -698,7 +698,7 @@ static void slim(int rival, const Part *parts)
 /* The same model, with room for FINE_SIZE, round. board: as for build */
 static void build_round(u8 *out, int rival, const u8 *rough, const u8 *board)
 {
-    enum { N = sizeof(void *) == 8 ? 2 : 1, HEAD = N + N / 2, SIZE = 2 * 0x28 + 3 * 8 }; /* the 32-bit program has the small race buffers of the PS1 */
+    enum { N = 2, HEAD = N + N / 2, SIZE = 2 * 0x28 + 3 * 8 };
     static Triangle *in, *made;
     Part parts[TMD_PARTS];
     Writer w = {out, 0x200, FINE_SIZE};

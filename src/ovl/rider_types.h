@@ -286,7 +286,7 @@ typedef struct Rider {
     RiderStart *start;  /* 0x4920, his start record */
 } Rider;
 
-#ifndef _WIN64
+#ifndef PORT
 /* the size on the PS1: no field is missing or too long */
 typedef char RiderSizeCheck[sizeof(Rider) == RO(0x4924) && sizeof(Camera) == 0x1B8 && sizeof(RiderStart) == 0x1288 ? 1 : -1];
 #endif

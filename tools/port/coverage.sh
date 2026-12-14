@@ -6,25 +6,24 @@
 # cover_demo.txt, cover_park.txt, cover_pipe.txt and cover_comp.txt: "overlay function calls".
 set -e
 cd "$(dirname "$0")/../.."
-BIN=$HOME/.local/share/retcomm/toolchains/cmake-clang-v1/latest/bin
-CC="$BIN/clang --target=i686-w64-mingw32"
+BIN=${CB2_GCC_DIR:-$HOME/.local/share/winlibs-gcc-16.2.0}/mingw64/bin
+CC=$BIN/gcc.exe
 G=build/port/game; O=build/port/objcov
 mkdir -p $O
-FL="-std=gnu89 -O2 -g -DM2CTX -DNON_MATCHING -DPORT -Wno-error=incompatible-pointer-types -fwrapv -fno-strict-aliasing -fno-builtin -fno-inline -finstrument-functions -Iinclude -Isrc -w"
-objs=""
+FL="-std=gnu89 -O2 -g -DM2CTX -DNON_MATCHING -DPORT -Wno-error=incompatible-pointer-types -fwrapv -fno-strict-aliasing -fno-builtin -fno-aggressive-loop-optimizations -fno-inline -finstrument-functions -Iinclude -Isrc -w"
+objs=build/port/obj/vars_s.o # first, as in port/build.sh
 for o in build/port/obj/*.o; do
     b=$(basename $o)
     case $b in
         game.o) $CC $FL -include $G/game_rename.h -Iport -Ibuild/recomp -c src/game.c -o $O/$b; objs="$objs $O/$b" ;;
         ovl_*.o) u=${b#ovl_}; u=${u%.o}; $CC $FL -include $G/${u}_rename.h -Iport -Ibuild/recomp -c src/ovl/$u.c -o $O/$b; objs="$objs $O/$b" ;;
         *) n=${b%.o} # skip stale objects whose source is gone
-           for d in build/recomp port $G; do [ -f $d/$n.c ] && objs="$objs $o"; done
-           case $n in *_syms) objs="$objs $o" ;; esac ;;
+           for d in build/recomp port $G; do [ ! -f $d/$n.c ] || objs="$objs $o"; done ;;
     esac
 done
 $CC -O2 -c tools/port/cover.c -o $O/cover.o
-$CC $objs $O/cover.o -o build/port/cb2_cov.exe -Wl,--large-address-aware -Wl,--image-base=0x60200000 -Wl,--disable-dynamicbase -Wl,--nxcompat -lgdi32 -luser32
-$BIN/llvm-nm build/port/cb2_cov.exe > $O/nm.txt
+$CC $objs $O/cover.o -o build/port/cb2_cov.exe -Wl,--image-base=0x60200000 -Wl,--disable-dynamicbase -Wl,--disable-high-entropy-va -Wl,--nxcompat -lgdi32 -luser32 -lwinmm -lhid -lsetupapi
+$BIN/nm.exe build/port/cb2_cov.exe > $O/nm.txt
 for t in results demo park pipe comp; do
     CB2_COVER=build/port/cover_raw.txt CB2_EXE=./build/port/cb2_cov.exe sh port/playtest.sh $t
     python - $O/nm.txt build/port/cover_raw.txt > build/port/cover_$t.txt <<'PY'

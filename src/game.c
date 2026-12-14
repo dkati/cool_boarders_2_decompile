@@ -62,13 +62,13 @@ typedef struct {
     u8 pixels[0x2000];
 } Image8;
 
-/* Heap block header (16 bytes, 32 in a 64-bit program); the block's data follows it */
+/* Heap block header (16 bytes, 32 on the PC); the block's data follows it */
 typedef struct HeapBlock {
     struct HeapBlock *prev;
     struct HeapBlock *next;
     u32 size; /* data bytes, multiple of 16 */
     s32 used;
-#ifdef _WIN64
+#ifdef PORT
     s32 pad[2]; /* the data behind it begins at a multiple of 16 */
 #endif
 } HeapBlock;

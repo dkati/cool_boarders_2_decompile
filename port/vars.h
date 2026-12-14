@@ -3,7 +3,7 @@
 #pragma once
 #include "runtime.h"
 
-/* 64-bit program: a variable with pointers in it is larger than on the PS1, so it has a place of its own.
+/* A variable with pointers in it is larger than on the PS1, so it has a place of its own.
  * Its parts: where they are on the PS1 and here, and how many bytes; 0 = a pointer */
 typedef struct {
     u32 from, to, size;
@@ -37,13 +37,11 @@ extern u8 main_vars[];
 extern u8 g_NextPrim[]; /* libgs: GsOUT_PACKET_P, where the next packet goes */
 #define NEXT_PRIM ((u32)(uintptr_t)g_NextPrim)
 
-/* The 64-bit program's C code needs more stack than the PS1's 2 MB have left, so it gets one among the
+/* The C code needs more stack than the PS1's 2 MB have left, so it gets one among the
  * game's variables, where the GPU's links reach it too */
-#ifdef _WIN64
 extern u8 game_stack[];
 extern u8 game_packets[]; /* what a race draws: two buffers (port_packets in vars.c) */
 enum { GAME_STACK = 0x80000, GAME_PACKETS = 0x80000 }; /* as in gen_vars.py */
-#endif
 
 void vars_start(const u8 *exe, u32 addr, u32 size); /* starting values from the disc's program */
 u32 vars_find(u32 addr);        /* where the variable at a PS1 address is now (debugging) */

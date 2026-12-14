@@ -1,6 +1,6 @@
 /* for: bp comb free hp omt sbc1 sbc2 tm vs */
 #ifdef PORT
-extern void *port_packets(s32 buf, void *own); /* port/vars.c */
+extern void *port_packets(s32 buf); /* port/vars.c */
 #endif
 extern void GsSetWorkBase();
 extern u8 *g_PacketBuffers[2];
@@ -12,7 +12,7 @@ void Race_StartFrame(void) {
     s32 i;
 
 #ifdef PORT
-    GsSetWorkBase(port_packets(buf, g_PacketBuffers[buf]));
+    GsSetWorkBase(port_packets(buf));
 #else
     GsSetWorkBase(g_PacketBuffers[buf]);
 #endif

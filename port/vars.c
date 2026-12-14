@@ -63,10 +63,8 @@ void vars_start(const u8 *exe, u32 addr, u32 size)
     for (int i = 0; i < var_block_count; i++)
         if ((u32)(uintptr_t)var_blocks[i].at + var_blocks[i].size - PROGRAM_16M > 0x1000000u)
             rt_fatal(0, "the program is too large: variables above %08X", PROGRAM_16M + 0x1000000u);
-#ifdef _WIN64
     if ((u32)(uintptr_t)game_packets + GAME_PACKETS - PROGRAM_16M > 0x1000000u)
         rt_fatal(0, "the program is too large: its packet buffers are above %08X", PROGRAM_16M + 0x1000000u);
-#endif
     memcpy(b->at, exe, size);
     fix_pointers(b);
 }
@@ -89,14 +87,8 @@ s32 port_run_overlay(void *state)
 }
 
 /* Where a race puts what it draws in a frame. The game's own buffers are only as large as the PS1
- * needed: the wide picture shows more, so the 64-bit program has larger ones. */
-void *port_packets(s32 buf, void *own)
+ * needed: the wide picture shows more, so these are larger. */
+void *port_packets(s32 buf)
 {
-#ifdef _WIN64
-    (void)own;
     return game_packets + (buf & 1) * (GAME_PACKETS / 2);
-#else
-    (void)buf;
-    return own;
-#endif
 }

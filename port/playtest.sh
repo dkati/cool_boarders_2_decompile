@@ -11,7 +11,7 @@
 #                                 Cross until the time is over, game over
 #   sh port/playtest.sh all       all of them
 # A crash prints "CRASH: ... at ADDR"; find the function with
-#   llvm-addr2line -f -e build/port/cb2.exe ADDR
+#   addr2line -f -e build/port/cb2.exe ADDR
 set -e
 strip() { # out frames...
     out=$1; shift

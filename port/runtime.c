@@ -232,7 +232,6 @@ u32 rt_host_esp;
 
 /* call fn(args[0..15]) with the stack pointer at `top` (aligned down) */
 u32 rt_call_on_stack(void *fn, const uptr *args, u32 top);
-#ifdef _WIN64
 __asm__(".text\n"
         ".globl rt_call_on_stack\n"
         "rt_call_on_stack:\n"
@@ -259,59 +258,19 @@ __asm__(".text\n"
         "    popq %rsi\n"
         "    popq %rbp\n"
         "    ret\n");
-#else
-__asm__(".text\n"
-        ".globl _rt_call_on_stack\n"
-        "_rt_call_on_stack:\n"
-        "    pushl %ebp\n"
-        "    movl %esp, %ebp\n"
-        "    pushl %esi\n"
-        "    pushl %edi\n"
-        "    pushl %ebx\n"
-        "    movl 16(%ebp), %eax\n"
-        "    andl $-16, %eax\n"
-        "    subl $64, %eax\n"
-        "    movl 12(%ebp), %esi\n"
-        "    movl %eax, %edi\n"
-        "    movl $16, %ecx\n"
-        "    cld\n"
-        "    rep movsl\n"
-        "    movl 8(%ebp), %edx\n"
-        "    movl %esp, %ebx\n"
-        "    movl %eax, %esp\n"
-        "    calll *%edx\n"
-        "    movl %ebx, %esp\n"
-        "    popl %ebx\n"
-        "    popl %edi\n"
-        "    popl %esi\n"
-        "    popl %ebp\n"
-        "    ret\n");
-#endif
 
 static inline u32 current_esp(void)
 {
     uptr r;
-#ifdef _WIN64
     __asm__ volatile("movq %%rsp, %0" : "=r"(r));
-#else
-    __asm__ volatile("movl %%esp, %0" : "=r"(r));
-#endif
     return (u32)r;
 }
 
-#ifdef _WIN64
 #define STACK_TOP ((u32)(uintptr_t)game_stack + GAME_STACK)
 static int on_guest_stack(u32 esp)
 {
     return esp - (u32)(uintptr_t)game_stack < GAME_STACK;
 }
-#else
-#define STACK_TOP 0x80200000u /* the end of the PS1's memory */
-static int on_guest_stack(u32 esp)
-{
-    return (esp >> 28) != 6;
-}
-#endif
 
 /* recompiled code -> C function fn: run it on the game's stack, below sp */
 u32 rt_enter_c(void *fn, const uptr *args)
@@ -461,7 +420,6 @@ static void alloc_host_stack(void)
 static void run_on_host_stack(void (*f)(void))
 {
     static const uptr none[16];
-#ifdef _WIN64
     /* Windows wants to know where the stack is, as it does for fibers: the C library and exceptions look there.
      * The game's stack is below this one, so tell it that all from there is the stack */
     NT_TIB *tib = (NT_TIB *)NtCurrentTeb(), before = *tib;
@@ -469,13 +427,10 @@ static void run_on_host_stack(void (*f)(void))
     tib->StackBase = host_stack + STACK;
     tib->StackLimit = game_stack;
     *whole = game_stack;
-#endif
     rt_call_on_stack((void *)f, none, (u32)(uintptr_t)(host_stack + STACK - 64));
-#ifdef _WIN64
     tib->StackBase = before.StackBase;
     tib->StackLimit = before.StackLimit;
     *whole = whole_before;
-#endif
 }
 
 static LONG WINAPI on_crash(EXCEPTION_POINTERS *e);
@@ -502,15 +457,10 @@ static LONG WINAPI on_guest_jump(EXCEPTION_POINTERS *e)
     if (r->ExceptionCode == EXCEPTION_ACCESS_VIOLATION && r->NumberParameters >= 2 &&
         r->ExceptionInformation[0] == 8 && ((at >> 28) == 8 || (at >> 28) == 0xA)) {
         trampoline_target = (u32)at;
-#ifdef _WIN64
         e->ContextRecord->Rip = (uptr)guest_call_trampoline;
-#else
-        e->ContextRecord->Eip = (uptr)guest_call_trampoline;
-#endif
         return EXCEPTION_CONTINUE_EXECUTION;
     }
-#ifdef _WIN64
-    /* While the game's stack is in use, Windows ends a 64-bit program without calling on_crash: call it here
+    /* While the game's stack is in use, Windows ends the program without calling on_crash: call it here
      * for faults in the program's own code (all DLLs are above 4 GB) */
     if (at >> 32 == 0 && (r->ExceptionCode & 0xF0000000u) == 0xC0000000u) {
         static int crashed;
@@ -518,7 +468,6 @@ static LONG WINAPI on_guest_jump(EXCEPTION_POINTERS *e)
             on_crash(e);
         TerminateProcess(GetCurrentProcess(), r->ExceptionCode);
     }
-#endif
     return EXCEPTION_CONTINUE_SEARCH;
 }
 

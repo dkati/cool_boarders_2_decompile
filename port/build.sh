@@ -1,37 +1,28 @@
 #!/bin/sh
 # Build the native PC port (Windows, llvm-mingw clang).
-#   sh port/build.sh          recompile the MIPS code to C and build build/port/cb2.exe
-#   sh port/build.sh 64       the same as a 64-bit program, with the newest GCC: build/port64/cb2.exe
-#                             (get it with tools/port/get_gcc.sh; clang is needed too, for the tools)
-#   sh port/build.sh 64clang  the 64-bit program with clang, to compare: build/port64clang/cb2.exe
+#   sh port/build.sh        recompile the MIPS code to C and build build/port/cb2.exe, a 64-bit program, with GCC
+#                           (get it with tools/port/get_gcc.sh; clang is needed too, for the tools)
+#   sh port/build.sh clang  the same with clang, to compare: build/portclang/cb2.exe
 # Needs build/scus_943.58.elf and build/ovl/*.elf (run `make` first).
 set -e
 cd "$(dirname "$0")/.."
 CC=${CC:-$HOME/.local/share/retcomm/toolchains/cmake-clang-v1/latest/bin/clang}
 CLANG=${CC%% *}
-# PS1 RAM sits at its real address 0x80000000 and the program below it, also in the 64-bit one
-# (see port/runtime.h)
 NM=$(dirname "$CLANG")/llvm-nm
-CB2_BITS=${1:-32}
 GCC=
-case $CB2_BITS in
-    64) O=build/port64
+case $1 in
+    "") O=build/port
         GCC=${CB2_GCC_DIR:-$HOME/.local/share/winlibs-gcc-16.2.0}/mingw64/bin/gcc.exe
-        [ -x "$GCC" ] || { echo "no GCC at $GCC: run sh tools/port/get_gcc.sh"; exit 1; } ;;
-    64clang) O=build/port64clang; CB2_BITS=64 ;;
-    *) O=build/port; CB2_BITS=32 ;;
+        [ -x "$GCC" ] || { echo "no GCC at $GCC: run sh tools/port/get_gcc.sh"; exit 1; }
+        CC=$GCC ;;
+    clang) O=build/portclang
+        CC="$CC --target=x86_64-w64-mingw32" ;;
+    *) echo "sh port/build.sh [clang]"; exit 1 ;;
 esac
-export CB2_BITS CLANG
-LDFLAGS="-Wl,--image-base=0x60200000 -Wl,--disable-dynamicbase -Wl,--nxcompat"
-if [ "$CB2_BITS" = 64 ]; then
-    CC="$CC --target=x86_64-w64-mingw32"
-    [ -z "$GCC" ] || CC=$GCC
-    LDFLAGS="$LDFLAGS -Wl,--disable-high-entropy-va"
-else
-    CC="$CC --target=i686-w64-mingw32"
-    LDFLAGS="$LDFLAGS -Wl,--large-address-aware"
-fi
-# Full optimization and all warnings with GCC; the clang builds are only to compare with. The PS1's
+export CLANG
+# PS1 RAM sits at its real address 0x80000000 and the program below it (see port/runtime.h)
+LDFLAGS="-Wl,--image-base=0x60200000 -Wl,--disable-dynamicbase -Wl,--disable-high-entropy-va -Wl,--nxcompat"
+# Full optimization and all warnings with GCC; the clang build is only to compare with. The PS1's
 # functions keep all their parameters, needed or not, so that one warning is off.
 if [ -n "$GCC" ]; then
     OPT="-O3 -g"
@@ -93,7 +84,7 @@ cmp -s build/recomp/skip.txt.new build/recomp/skip.txt || mv build/recomp/skip.t
 rm -f build/recomp/skip.txt.new
 
 if [ ! -f $G/vars.s ] || [ -n "$(find $G -name '*_syms.s' -newer $G/vars.s)" ] || [ tools/port/gen_vars.py -nt $G/vars.s ]; then
-    [ "$CB2_BITS" != 64 ] || python tools/port/ptrvars.py $G $OVERLAYS
+    python tools/port/ptrvars.py $G $OVERLAYS
     python tools/port/gen_vars.py $G $OVERLAYS
 fi
 
@@ -144,7 +135,7 @@ for f in $(ls build/recomp/*.c | grep -v '/bdedit_') port/*.c $game_srcs; do
         case $f in
             src/game.c|src/ovl/*) flags="$GAMEFLAGS $GAMEWARN -include $G/${u}_rename.h" ;;
             port/*) flags=$CFLAGS ;;
-            $G/*) flags="$CFLAGS -w" ;; # generated
+            $G/*) flags="$CFLAGS -w"; [ -n "$GCC" ] || flags="$flags -Oz" ;; # generated; with clang the program gets too large else
             *) flags="$GENFLAGS -g0" ;;
         esac
         $CC $flags -Iport -Ibuild/recomp -c "$f" -o "$o" &

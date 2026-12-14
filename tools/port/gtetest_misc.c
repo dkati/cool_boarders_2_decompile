@@ -13,3 +13,6 @@
 #undef RAW
 #define events bios_events
 #include "../../port/bios.c"
+
+/* the other editions' discs (killing_session.c) are not here */
+const char *ks_name(const char *name) { (void)name; return NULL; }

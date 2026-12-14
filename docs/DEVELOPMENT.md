@@ -5,18 +5,18 @@ Run all commands from the repository's main folder.
 
 ## Native port (Windows)
 
-Needs the matching build's ELFs (`make`, see Setup) and a clang that targets Windows
-(llvm-mingw). Build with `sh port/build.sh`, then run `build/port/cb2.exe`.
+Needs the matching build's ELFs (`make`, see Setup), GCC 16.2.0 and a clang that targets Windows
+(llvm-mingw), which the tools that build the glue code use. Build with `sh port/build.sh`, then run `build/port/cb2.exe`.
 It needs only your own disc image of the US version (`.cue`, or the raw `.bin` of track 1): it takes
 the one in `original_rom/usa/`, or asks for it once and keeps the answer in `cb2.ini`. You can also drop
 the image on the exe. The settings in `cb2.ini` are explained in the workshop's Settings tab.
 
-`sh port/build.sh 64` builds the same as a 64-bit program, `build/port64/cb2.exe`. The 64-bit program keeps all the game's memory below
+The program is 64-bit, but it keeps all the game's memory below
 4 GB, because files, some of the game's data and the GPU's lists hold addresses in 4 bytes. Variables with pointers
 in them are larger than on the PS1 and get places of their own (`tools/port/ptrvars.py`, `gen_vars.py`,
 `port/vars.c`), so give arrays of pointers their length in the C declaration.
 
-The 64-bit program is compiled with GCC 16.2.0, the 32-bit one still with clang. Get GCC once with
+Get GCC once with
 
 ```
 sh tools/port/get_gcc.sh
@@ -24,9 +24,8 @@ sh tools/port/get_gcc.sh
 
 It downloads the [WinLibs](https://winlibs.com/) build (112 MB, checked with its SHA256) and unpacks it to
 `~/.local/share/winlibs-gcc-16.2.0` (about 1 GB; `CB2_GCC_DIR` = another place). It is not in this repository because
-GitHub takes no files over 100 MB. Nothing is installed in Windows: to remove it, delete the folder. clang is needed
-next to it, because the tools that build the glue code use it. `sh port/build.sh 64clang` makes the 64-bit program
-with clang (`build/port64clang/`), to see whether a problem comes from the compiler.
+GitHub takes no files over 100 MB. Nothing is installed in Windows: to remove it, delete the folder.
+`sh port/build.sh clang` makes the program with clang (`build/portclang/`), to see whether a problem comes from the compiler.
 
 GCC builds with `-O3 -Wall -Wextra` and the build prints no warnings; keep it so. Only
 generated files are compiled with warnings off. Things to know when a warning or a difference appears:
@@ -40,8 +39,7 @@ generated files are compiled with warnings off. Things to know when a warning or
   agree at the PS1's size) and saves sample pictures in `build/videotest/`
 - `sh tools/port/soundtest.sh` compares the mixed music with the disc's and counts how often the sound card runs out of
   data (it plays silence).
-- `sh tools/port/musictest.sh FILES...` plays music files through the playlist's code without the game;
-  `... 64 FILES...` with the 64-bit program's compiler
+- `sh tools/port/musictest.sh FILES...` plays music files through the playlist's code without the game
 - `sh tools/port/kstest.sh` tests what is taken from the other discs (`original_rom/japan/`, `original_rom/europe/`) without the game
 - `sh editor/build.sh` builds the workshop (boards, settings with the playlist, guide: `build/editor/cb2workshop.exe`) with the same GCC. It
   shares `port/settings.c` (cb2.ini) and `port/music.c` with the game; a new setting goes in the
@@ -53,8 +51,8 @@ generated files are compiled with warnings off. Things to know when a warning or
   first riders, with `port_rival(player)` for the look, name and abilities; `port/rival_clothes.h` paints their new
   clothes; `port/rival_guests.h` does the same for Boss, Gray and Snowman in the competition;
   `sh tools/port/rivaltest.sh` tests it without the game
-- `sh tools/port/gtetest.sh 20000` compares the library functions with the PS1's, `... 20000 64` those of the
-  GCC program.
+- `sh tools/port/gtetest.sh 20000` compares the library functions with the PS1's; `... 20000 ps1` also those that
+  take something with pointers in it (a test program with pointers of 4 bytes, as on the PS1).
 
 Keys: arrows = d-pad, Z = cross, X = circle, A = square, S = triangle,
 Enter = Start (also skips the intro movie), Space = Select, Q/W = L1/R1, 1/2 = L2/R2. Alt+F4 = quit.

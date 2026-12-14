@@ -1,6 +1,6 @@
 /* for: bp free hp omt sbc1 sbc2 tm */
 #ifdef PORT
-extern void *port_packets(s32 buf, void *own); /* port/vars.c */
+extern void *port_packets(s32 buf); /* port/vars.c */
 #endif
 /* what differs between the overlays */
 #if defined(OVL_FREE) || defined(OVL_HP)
@@ -177,7 +177,7 @@ static void _race_buffers(void) {
     s32 i;
 
 #ifdef PORT
-    GsSetWorkBase(port_packets(buf, g_PacketBuffers[buf]));
+    GsSetWorkBase(port_packets(buf));
 #else
     GsSetWorkBase(g_PacketBuffers[buf]);
 #endif
