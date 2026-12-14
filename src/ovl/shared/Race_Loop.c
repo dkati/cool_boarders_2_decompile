@@ -179,8 +179,8 @@ extern s32 port_pause_choice(s32 line);
 extern s32 g_BoardSurface;
 #define PAUSE_LINES lines
 #define PAUSE_COUNT 8
-#ifndef OVL_TM /* it has no finish line */
-#include "ovl/shared/to_finish.h"
+#if defined(OVL_SBC1) || defined(OVL_SBC2)
+#include "ovl/shared/to_snow_ruins.h"
 #endif
 #else
 #define PAUSE_LINES g_PauseLines
@@ -255,11 +255,6 @@ static void _race_rider(Rider *r, s32 i) {
     s32 saved = 0;
     s32 pose;
 
-#if defined(PORT) && !defined(OVL_TM)
-    if ((r->now.keys & 0xFFFF) == TO_FINISH_KEYS) {
-        _to_finish(r);
-    }
-#endif
     if (i != 0) {
         saved = g_StartR1Switch;
         g_StartR1Switch = 0;
@@ -448,6 +443,12 @@ s32 Race_Loop(s32 mode, s32 time) {
             }
         }
 #endif
+#if defined(PORT) && (defined(OVL_SBC1) || defined(OVL_SBC2))
+        i = port_snow_ruins_key();
+        if (g_RaceStage == 2 && state == 0) {
+            _snow_ruins_key(r, i);
+        }
+#endif
         _race_buffers();
         old_pad = pad;
         pad = RacePads_Read();
@@ -464,11 +465,6 @@ s32 Race_Loop(s32 mode, s32 time) {
                 o->now.keys = recorded;
             } else if (i == 0) {
                 o->now.keys = pad;
-#if defined(PORT) && !defined(OVL_TM)
-                if (port_to_finish() && state == 0 && _may_finish(o)) {
-                    o->now.keys = (s16)TO_FINISH_KEYS;
-                }
-#endif
             } else {
 #ifdef OVL_SBC2
                 /* the computer presses the buttons */
@@ -944,6 +940,11 @@ s32 Race_Loop(s32 mode, s32 time) {
         res = Run_Finished(r);
     }
 #elif defined(OVL_SBC1)
+#ifdef PORT
+    if (g_RaceEnd == TO_SNOW_RUINS) {
+        res = 1;
+    } else
+#endif
     if (res != 0) {
         res = Run_Finished(r);
     } else {
@@ -954,6 +955,11 @@ s32 Race_Loop(s32 mode, s32 time) {
         res = Run_NotFinished(r->record.splits[1] - r->record.splits[0]);
     }
 #else
+#ifdef PORT
+    if (g_RaceEnd == TO_SNOW_RUINS) {
+        res = 1;
+    } else
+#endif
     res = Champ_AfterRace(g_PlaceNeeded, board_a, board_b);
 #endif
     Music_Stop();

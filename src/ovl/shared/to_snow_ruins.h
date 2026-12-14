@@ -1,24 +1,34 @@
-/* For trying things out (only the PC program): a key puts the first rider a little before the
-   finish line. It is kept among the buttons of the run as four directions at once with
-   SELECT, so that a replay, a ghost and a saved state have it too. */
-#define TO_FINISH_KEYS 0xF100
+/* For trying out the end of the competition (only the PC program): F9 leads from any jump or race of it to
+   just before the finish line of Snow Ruins, with the first place (9 points) in all stages before it. */
+#define SNOW_RUINS 8         /* the stage; only the hard mode has one more */
+#define TO_SNOW_RUINS 9      /* g_RaceEnd: that way out of a race; then race_entry.inc goes on */
+extern s32 port_snow_ruins_key(void);    /* port/platform.c: the key was pressed */
+extern s32 port_snow_ruins_trip(s32 on); /* on the way there? Returns what it was before */
+
+static void _places_to_snow_ruins(void) {
+    s32 me = g_Race->rider;
+    s32 i, k, n = 0;
+
+    for (i = 0; i < 8; i++) {
+        for (k = 0; k < 10; k++) { /* the others share the places after the first in turn */
+            g_Contest->e[i].places[k] = k >= SNOW_RUINS ? -1 : i == me ? 0 : 1 + (n + k) % 7;
+        }
+        n += i != me;
+        g_Contest->e[i].sum = i == me ? 0 : n * 2000; /* how much later he starts, in ms */
+    }
+    g_Contest->place = 0;
+    g_Contest->round = SNOW_RUINS;
+}
+
+#ifdef OVL_SBC2
 #define TO_FINISH_TIME (3 * 60 * 30) /* frames that each section left out costs: never a best time */
-extern s32 port_to_finish(void); /* port/platform.c: the key was pressed */
+#define TO_FINISH_BACK 6000 /* how far before the line */
 extern u8 *g_WallPoints;         /* points: s32 x, z */
 extern s32 g_Mirrored;
 extern s32 Rider_PutOnGround();
 extern long catan();
-#if defined(OVL_FREE) || defined(OVL_COMB) || defined(OVL_VS)
-#define TO_FINISH_CLEAR Rider_ClearState
-#define TO_FINISH_FOLLOW Camera_FollowFar
-#else
-#define TO_FINISH_CLEAR Rider_ClearState2
-#define TO_FINISH_FOLLOW Camera_FollowFar2
-#endif
-extern void TO_FINISH_CLEAR();
-extern void TO_FINISH_FOLLOW();
-
-#define TO_FINISH_BACK 6000 /* how far before the line */
+extern void Rider_ClearState2();
+extern void Camera_FollowFar2();
 
 /* Put r on the ground at x, z, which is in or near piece `near` */
 static s32 _finish_place(Rider *r, s32 near, s32 x, s32 z) {
@@ -65,7 +75,7 @@ static s32 _finish_go(Rider *r) {
                                   (a[1] + b[1]) / 2 + (rcos(ang) * back >> 12))) {
                     s32 k = -(r->speeds.topSpeed >> 6);
 
-                    TO_FINISH_CLEAR(r, r->switched);
+                    Rider_ClearState2(r, r->switched);
                     r->velocity[0] = k * (rsin(ang) >> 6);
                     r->velocity[2] = k * (rcos(ang) >> 6);
                     r->speed = r->speeds.topSpeed;
@@ -79,49 +89,54 @@ static s32 _finish_go(Rider *r) {
 }
 
 static void _to_finish(Rider *r) {
-    s32 keys = r->now.keys;
     s32 ang = _finish_go(r);
     s32 i;
 
     if (ang == -0x10000) {
         return; /* no such line, no ground */
     }
-    r->now.keys = keys;
     r->last = r->now;
     r->last2 = r->now;
     r->gone = 0;
+    r->inJump = 0;
+    r->waiting = 0;
+    r->start->delay = -1; /* no countdown */
     r->figure.frame = -1;
     r->figure.pose = r->switched + 7;
-    if (r->inJump != 0) { /* as when he is put back on the course */
-        r->inJump = 0;
-        if (r->trickCount < r->trickMax && r->tricks != NULL) {
-            *(s32 *)((u8 *)r->tricks + r->trickCount * TRICK_SIZE + 0x28) = r->jump.fromX;
-            *(s32 *)((u8 *)r->tricks + r->trickCount * TRICK_SIZE + 0x2C) = r->jump.fromZ;
-            r->trickCount++;
-        }
-    }
+    Camera_SetView(r, 0);
     Camera_Clear(r->camera, (catan(0x800) * 3600) >> 12, ang, r->now.pos[0], r->now.pos[1], r->now.pos[2]);
     for (i = 0; i < 4; i++) {
-        TO_FINISH_FOLLOW(r, 0, 0);
+        Camera_FollowFar2(r, 0, 0);
+    }
+    if (g_RaceClock < 0) {
+        g_RaceClock = 0;
     }
     /* the sections that he has not ridden */
     for (i = r->checkpoint > 0 ? r->checkpoint : 1; i <= 3; i++) {
-        if (g_RaceClock >= 0) {
-            g_RaceClock += TO_FINISH_TIME;
-            r->record.splits[i] = g_RaceClock * 33;
-        }
+        g_RaceClock += TO_FINISH_TIME;
+        r->record.splits[i] = g_RaceClock * 33;
     }
-    if (g_RaceClock >= 0) {
-        g_TimeLimit = g_RaceClock * 33 + 60000;
-    }
+    g_TimeLimit = g_RaceClock * 33 + 60000;
     r->checkpoint = 3;
 }
-
-/* Is it a moment for that? */
-static s32 _may_finish(Rider *r) {
-    return g_RaceStage == 2 && r->checkpoint > 0 && r->checkpoint < 4 && r->camera->view != 3 && r->camera->view != 4
-#ifdef OVL_SBC2
-           && r->start->delay < 0 && g_RaceClock >= 0
 #endif
-        ;
+
+/* Each frame of a race or a jump, while it is not paused */
+static void _snow_ruins_key(Rider *r, s32 key) {
+#ifdef OVL_SBC2
+    if (g_Contest->round == SNOW_RUINS) {
+        if (port_snow_ruins_trip(0)) {
+            _to_finish(r);
+        } else if (key && r->checkpoint < 4) {
+            _places_to_snow_ruins();
+            _to_finish(r);
+        }
+        return;
+    }
+#endif
+    if (key) {
+        _places_to_snow_ruins();
+        port_snow_ruins_trip(1);
+        g_RaceEnd = TO_SNOW_RUINS;
+    }
 }

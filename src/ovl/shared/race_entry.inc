@@ -39,6 +39,12 @@ extern s32 Image_LoadTim();
 extern s32 State_GoRace();
 extern s32 State_GoRaceMenu();
 extern s32 Race_Run();
+#if defined(PORT) && defined(RACE_OPENING)
+extern s32 port_snow_ruins_trip(s32 on); /* port/platform.c, see to_snow_ruins.h */
+extern char *g_ChampRaceLoadFiles[];
+extern s32 File_LoadTo();
+extern void State_FreeFiles(u32 *h);
+#endif
 #ifdef RACE_SAVES
 extern void AutoSave_Run();
 #endif
@@ -138,6 +144,21 @@ s32 RACE_ENTRY(GameState *state) {
     }
 #endif
 
+#if defined(PORT) && defined(RACE_OPENING)
+    if (port_snow_ruins_trip(0)) {
+        port_snow_ruins_trip(1); /* until the race there begins */
+        g_SetupBlock.mode = 1;
+        State_FreeFiles((u32 *)state);
+        /* the pictures of the stage for the loading screen, which the jump before it would have loaded */
+        head = FROM32(u32 *, 0x80195394 - 0xF000);
+        File_LoadTo(g_ChampRaceLoadFiles[8], head);
+        Image_LoadTim(head + head[3]);
+        DrawSync(0);
+        Image_LoadTim(head + head[4]);
+        DrawSync(0);
+        return State_GoRace(state, 2);
+    }
+#endif
     if (end < 2 || end > 5) {
         Link_Close();
         State_GoMainMenu(state, 1);
