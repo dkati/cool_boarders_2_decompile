@@ -58,6 +58,39 @@ static void movie(void)
     wrong += !same || peak < 1000;
 }
 
+/* Minimized or not in use: silence, and afterwards the music goes on from where it was */
+static void minimized(void)
+{
+    static s16 out[3][PART * 2], whole[2][PART * 2];
+    int loud = 0;
+    u32 lba;
+    for (int i = 0; i < 2; i++) {
+        if (!i)
+            sound_music_play(tracks[1].start + 75 * 30, 0);
+        mix(whole[i], PART, 1);
+    }
+    sound_music_play(tracks[1].start + 75 * 30, 0);
+    mix(out[0], PART, 1);
+    sound_silent = 1;
+    Voice before = voices[0]; /* an effect that plays must not be heard either */
+    voices[0] = (Voice){.left = 0x3FFF, .right = 0x3FFF, .on = 1, .samples = {20000, 20000, 20000, 20000}};
+    for (int i = 0; i < 300; i++) {
+        mix(out[1], PART, 1);
+        for (int k = 0; k < PART * 2; k++)
+            loud += out[1][k] != 0;
+    }
+    int plays = sound_music_playing(&lba);
+    sound_silent = 0;
+    Voice still = voices[0];
+    int heard = abs(voice_sample(&still)) > 1000; /* it was there to be heard */
+    voices[0] = before;
+    mix(out[2], PART, 1);
+    int good = !loud && heard && plays == 1 && !memcmp(out[0], whole[0], sizeof out[0]) && !memcmp(out[2], whole[1], sizeof out[0]);
+    printf("minimized: %d samples not silent, %s\n", loud, good ? "then it goes on" : "WRONG");
+    wrong += !good;
+    sound_music_stop();
+}
+
 int wmain(int argc, wchar_t **argv)
 {
     int seconds = argc > 3 ? _wtoi(argv[3]) : 10;
@@ -68,6 +101,7 @@ int wmain(int argc, wchar_t **argv)
     compare(1, 0x7F);
     compare(3, 0x60);
     movie();
+    minimized();
     device = 1;
     CreateThread(NULL, 0, player, NULL, 0, NULL);
     Sleep(1000); /* the start */

@@ -34,6 +34,7 @@ volatile int game_speed = 1;   /* fast forward while its button is held; also fo
 static volatile int standing; /* the window is being moved: no frames */
 static HWND wnd;
 extern int port_extra_width; /* libgte.c */
+extern volatile int sound_silent; /* sound.c */
 static int direct3d; /* the picture goes through video.c, else through GDI */
 static u32 *pixels; /* 640 x 480 */
 static int pic_w = 320, pic_h = 240;
@@ -394,6 +395,7 @@ void plat_frame(void)
             TranslateMessage(&m);
             DispatchMessageA(&m);
         }
+        sound_silent = GetForegroundWindow() != wnd; /* minimized too */
         if (direct3d && !IsIconic(wnd)) {
             RECT rc;
             GetClientRect(wnd, &rc);

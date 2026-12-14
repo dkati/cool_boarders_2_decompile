@@ -97,10 +97,12 @@ static void run_job(void (*f)(void))
 {
     job = f;
     SetEvent(job_there);
-    /* Windows may ask the window something meanwhile; without an answer both would wait for ever */
-    while (MsgWaitForMultipleObjects(1, &job_done, FALSE, INFINITE, QS_SENDMESSAGE) == WAIT_OBJECT_0 + 1) {
+    /* Windows may ask the window something meanwhile; without an answer both would wait for ever. It must be
+       QS_ALLINPUT: with only QS_SENDMESSAGE Windows takes the game for one that does not respond, 5 s after the
+       last key, and can put a frozen picture in its place when it is minimized. The messages stay for plat_frame */
+    while (MsgWaitForMultipleObjects(1, &job_done, FALSE, INFINITE, QS_ALLINPUT) == WAIT_OBJECT_0 + 1) {
         MSG m;
-        PeekMessageA(&m, NULL, 0, 0, PM_NOREMOVE | PM_QS_SENDMESSAGE);
+        PeekMessageA(&m, NULL, 0, 0, PM_NOREMOVE);
     }
 }
 

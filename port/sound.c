@@ -227,6 +227,10 @@ static int own_music;
 static u32 own_lba;
 static u32 own_heard; /* samples */
 
+/* Another window is in use, or this one is minimized: the game goes on, but silent. The music waits at its
+   place, and the game is told that it plays; effects, voices and movies go on unheard, to stay with the game */
+volatile int sound_silent;
+
 static void music_sample(s32 *left, s32 *right)
 {
     static const u8 sync[4] = {0, 255, 255, 255};
@@ -236,6 +240,8 @@ static void music_sample(s32 *left, s32 *right)
         music_delay--;
         return;
     }
+    if (sound_silent)
+        return;
     if (own_music) {
         own_heard++;
         own_music = music_next(left, right); /* 0 = none can be played: then the disc's */
@@ -406,6 +412,8 @@ static void mix(s16 *out, int count, int speed)
                 left += s * v->left >> 14;
                 right += s * v->right >> 14;
             }
+        if (sound_silent)
+            left = right = 0;
         *out++ = (s16)(clamp16(left) * main_left >> 14);
         *out++ = (s16)(clamp16(right) * main_right >> 14);
     }
