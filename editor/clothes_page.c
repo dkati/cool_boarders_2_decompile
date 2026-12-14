@@ -11,10 +11,10 @@
 #include <string.h>
 #include "editor.h"
 #include "look.h"
-#include "../port/clothes.h"
+#include "logo_window.h"
 
 enum { RIDER = 10, VIEW = 20, OF_KIND = 100, /* and for each kind from there on: */
-       PIECE = 0, NEW_ONE, COPY_ONE, DELETE_ONE, NAME, WHICH_PATTERN, HOW_LARGE, COLOUR = 10, HAS = 20 };
+       PIECE = 0, NEW_ONE, COPY_ONE, DELETE_ONE, NAME, WHICH_PATTERN, HOW_LARGE, COLOUR = 10, HAS = 20, LOGO = 30 };
 enum { MOST = 300, PANEL = 418 };
 
 static const wchar_t *const riders[OWN_RIDERS] = {L"Yaggi", L"Jin", L"Cindy", L"Irin", L"Boss", L"Gray", L"Snowman", L"Jicchi", L"Nick", L"Kelly"};
@@ -25,6 +25,7 @@ static const wchar_t *const patterns[PATTERNS] = {L"Plain", L"Stripes across", L
 static const wchar_t *const sizes[SIZES] = {L"Small", L"Normal", L"Large"};
 static const wchar_t *const extras[KINDS][3] = {{L"Sleeves in one colour", L"Collar, cuffs and lower edge", L"Zip"},
                                                 {L"Stripe at the side", L"Belt", L"Knees"}};
+static const wchar_t *const places[KINDS][LOGOS] = {{L"Chest", L"Back", L"Sleeves", L"All over"}, {L"Legs", L"Seat", L"", L"All over"}};
 
 typedef struct { wchar_t name[OWN_NAME]; } Piece;
 static HWND win, view;
@@ -38,6 +39,10 @@ static int turn = 700, filling, disc;    /* turn: 4096 = once round; filling: th
 static uint16_t points[WEAR_W * WEAR_H], colours[WEAR_COLOURS];
 
 static int px(int n) { return MulDiv(n, dpi, 96); }
+static const wchar_t *place_name(int kind, int place)
+{
+    return rider == R_SNOW && kind == PANTS && place < LOGO_SLEEVES ? places[JACKET][place] : places[kind][place];
+}
 static HWND item(int kind, int id) { return GetDlgItem(win, OF_KIND * (kind + 1) + id); }
 static int first(int kind) { return clothes_originals(rider, kind); } /* of the pieces */
 static int own(int kind) { return chosen[rider][kind] >= first(kind); }
@@ -91,6 +96,8 @@ static void find_pieces(int kind, const wchar_t *choose) /* NULL: what was chose
     }
 }
 
+static void show(void);
+
 static void save(int kind)
 {
     wchar_t path[MAX_PATH];
@@ -139,6 +146,27 @@ static void delete_piece(int kind)
     find_pieces(kind, L"");
 }
 
+/* ---- the player's own pictures ------------------------------------------------------------ */
+static int logo_kind;
+static void logo_changed(void)
+{
+    save(logo_kind);
+    show();
+}
+
+static void logo(int kind, int place)
+{
+    wchar_t title[60];
+    _snwprintf(title, 60, L"Your picture: %ls", place_name(kind, place));
+    if (place != LOGO_ALL) { /* look at that place */
+        static const int look[KINDS][LOGO_ALL] = {{3584, 1536, 700}, {500, 1536, 0}};
+        turn = rider == R_SNOW ? place * 2048 : look[kind][place];
+        InvalidateRect(view, NULL, FALSE);
+    }
+    logo_kind = kind;
+    logo_open(&now[kind], place, title, font, logo_changed);
+}
+
 /* ---- showing it ----------------------------------------------------------------------- */
 static void dress(void)
 {
@@ -170,13 +198,19 @@ static void show(void)
             SendMessageW(list, CB_ADDSTRING, 0, (LPARAM)pieces[k][i].name);
         SendMessageW(list, CB_SETCURSEL, (WPARAM)chosen[rider][k], 0);
         SetWindowTextW(item(k, NAME), is_own ? name_of(k) : L"");
-        for (int id = COPY_ONE; id < HAS + 3; id++)
+        for (int id = COPY_ONE; id < LOGO + LOGOS; id++)
             if (item(k, id))
                 ShowWindow(item(k, id), is_own ? SW_SHOWNA : SW_HIDE);
         if (is_own) {
             SendMessageW(item(k, WHICH_PATTERN), CB_SETCURSEL, (WPARAM)c->pattern, 0);
             SendMessageW(item(k, HOW_LARGE), CB_SETCURSEL, (WPARAM)c->size, 0);
             EnableWindow(item(k, HOW_LARGE), c->pattern != PLAIN);
+            for (int i = 0; i < LOGOS; i++) {
+                wchar_t s[30];
+                _snwprintf(s, 30, c->logo[i].picture ? L"\x2713 %ls" : L"%ls", place_name(k, i));
+                SetWindowTextW(item(k, LOGO + i), s);
+                ShowWindow(item(k, LOGO + i), clothes_has_logo(rider, k, i) ? SW_SHOWNA : SW_HIDE);
+            }
             for (int i = 0; i < 3; i++) {
                 int can = clothes_has_part(rider, k, 3 + i);
                 ShowWindow(item(k, COLOUR + i), i < pattern_colours[c->pattern] ? SW_SHOWNA : SW_HIDE);
@@ -195,6 +229,7 @@ static void show(void)
 
 void clothes_page_show(void) /* the files may be others now */
 {
+    logo_close();
     for (int k = 0; k < KINDS; k++)
         find_pieces(k, NULL);
     show();
@@ -202,6 +237,7 @@ void clothes_page_show(void) /* the files may be others now */
 
 static void choose_rider(int n)
 {
+    logo_close();
     rider = n;
     count[JACKET] = count[PANTS] = 0; /* another one's */
     for (int k = 0; k < KINDS; k++) {
@@ -344,7 +380,12 @@ static void label(Canvas *c, const wchar_t *s, int x, int y, int high)
     words(c, s, r, font, quiet(), DT_SINGLELINE | DT_VCENTER);
 }
 
-static int line_at(int kind, int n) { return panel_at[kind] + px(40) + n * px(33); } /* of a panel */
+static int line_at(int kind, int n) /* of a panel: five lines, then three that are closer together */
+{
+    int room = panel_high - px(40) - px(6), line = room * 33 / (5 * 33 + 3 * 28); /* less in a low window */
+    line = line > px(33) ? px(33) : line;
+    return panel_at[kind] + px(38) + (n < 5 ? n * line : 5 * line + (n - 5) * line * 28 / 33);
+}
 
 static void paint(HDC to)
 {
@@ -375,6 +416,7 @@ static void paint(HDC to)
         label(&c, L"Name", x, line_at(k, 1), px(26));
         label(&c, L"Pattern", x, line_at(k, 2), px(26));
         label(&c, L"Colours", x, line_at(k, 3), px(28));
+        label(&c, L"Pictures", x, line_at(k, 4), px(26));
     }
     r = (RECT){left, all.bottom - px(34), right, all.bottom - px(10)};
     words(&c, L"Drag the rider to turn around. Everything is saved at once, in the folder clothes", r, font, quiet(), DT_SINGLELINE | DT_VCENTER);
@@ -406,12 +448,19 @@ static void layout(void)
         MoveWindow(item(k, WHICH_PATTERN), in, line_at(k, 2), end - in - px(100), px(400), TRUE);
         MoveWindow(item(k, HOW_LARGE), end - px(94), line_at(k, 2), px(94), px(200), TRUE);
         for (int i = 0; i < 3; i++) {
-            int low = line_at(k, 4) + i * px(28);
+            int low = line_at(k, 5 + i);
             MoveWindow(item(k, COLOUR + i), in + i * px(66), line_at(k, 3), px(60), px(28), TRUE);
             MoveWindow(item(k, HAS + i), x, low, px(220), px(26), TRUE);
             MoveWindow(item(k, COLOUR + 3 + i), x + px(230), low, px(60), px(26), TRUE);
         }
     }
+    for (int k = 0; k < KINDS; k++)
+        for (int i = 0, n = 0; i < LOGOS; i++) {
+            int in = right - px(PANEL) + px(16) + px(76), step = (right - px(16) - in + px(6)) / LOGOS;
+            if (!clothes_has_logo(R_YAGGI, k, i))
+                continue;
+            MoveWindow(item(k, LOGO + i), in + n++ * step, line_at(k, 4), step - px(6), px(26), TRUE);
+        }
     InvalidateRect(win, NULL, FALSE);
 }
 
@@ -448,6 +497,8 @@ static void create(void)
             SendMessageW(w, CB_ADDSTRING, 0, (LPARAM)sizes[i]);
         for (int i = 0; i < 3; i++)
             make(L"BUTTON", at + COLOUR + i, L"Colour", BS_OWNERDRAW);
+        for (int i = 0; i < LOGOS; i++)
+            make(L"BUTTON", at + LOGO + i, places[k][i], 0);
         for (int i = 0; i < 3; i++) {
             make(L"BUTTON", at + HAS + i, extras[k][i], BS_AUTOCHECKBOX);
             make(L"BUTTON", at + COLOUR + 3 + i, extras[k][i], BS_OWNERDRAW);
@@ -462,6 +513,8 @@ static void command(int id, int what)
         choose_rider(id - RIDER);
     if (kind < 0 || kind >= KINDS || filling)
         return;
+    if (what == BN_CLICKED || what == CBN_SELCHANGE)
+        logo_close();
     Clothes *c = &now[kind];
     if (what == EN_KILLFOCUS && n == NAME) {
         rename_piece(kind);
@@ -494,6 +547,8 @@ static void command(int id, int what)
         show();
     } else if (n >= COLOUR && n < COLOUR + OWN_COLOURS) {
         choose_colour(kind, n - COLOUR);
+    } else if (n >= LOGO && n < LOGO + LOGOS) {
+        logo(kind, n - LOGO);
     } else if (n >= HAS && n < HAS + 3) {
         c->has ^= 1 << (n - HAS);
         save(kind);

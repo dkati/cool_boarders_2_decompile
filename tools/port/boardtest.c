@@ -631,6 +631,35 @@ static void check_clothes(HWND all)
         snprintf(path, sizeof path, "clothes_%s.bmp", others[i].file);
         window_picture(all, path);
     }
+    /* a picture of one's own: on Kelly's chest, then another one, moved, and gone again */
+    static uint8_t red_blue[40 * 30 * 4];
+    Clothes with;
+    for (int i = 0; i < 40 * 30; i++)
+        memcpy(&red_blue[i * 4], i % 40 < 20 ? "\x10\x20\xE0\xFF" : "\xE0\x40\x10\xFF", 4);
+    CHECK(clothes_read(&with, L"clothes/Kelly jacket 1.jacket", JACKET) && !with.logo[LOGO_FRONT].picture);
+    with.logo[LOGO_FRONT] = clothes_new_logo(&with, LOGO_FRONT, cloth_picture(red_blue, 40, 30));
+    CHECK(clothes_write(&with, L"clothes/Kelly jacket 1.jacket"));
+    clothes_page_show();
+    PRESS(130);
+    HWND logo = FindWindowW(L"cb2_logo", NULL);
+    CHECK(logo != NULL);
+    SendMessageW(GetDlgItem(logo, 1), TBM_SETPOS, TRUE, 30);
+    SendMessageW(GetDlgItem(logo, 3), TBM_SETPOS, TRUE, -5);
+    SendMessageW(logo, WM_HSCROLL, 0, 0);
+    CHECK(clothes_read(&with, L"clothes/Kelly jacket 1.jacket", JACKET) && with.logo[LOGO_FRONT].size == 30 && with.logo[LOGO_FRONT].y == -5);
+    CHECK(with.logo[LOGO_FRONT].picture == cloth_picture(red_blue, 40, 30) && !with.logo[LOGO_FRONT].cut && with.pattern == DOTS);
+    RedrawWindow(logo, NULL, NULL, RDW_INVALIDATE | RDW_UPDATENOW | RDW_ALLCHILDREN);
+    Sleep(100);
+    window_picture(logo, "logo.bmp");
+    pump(100);
+    window_picture(all, "clothes_logo.bmp");
+    CHECK(!image_load(&(Image){0}, L"cb2.ini", LOGO_MOST));
+    if (FindWindowW(L"cb2_logo", NULL) && logo_take(L"logo.bmp"))
+        CHECK(clothes_read(&with, L"clothes/Kelly jacket 1.jacket", JACKET) && with.logo[LOGO_FRONT].picture->w == LOGO_MOST && with.logo[LOGO_FRONT].size == 30);
+    SendMessageW(logo, WM_COMMAND, 6, 0);
+    CHECK(!FindWindowW(L"cb2_logo", NULL));
+    CHECK(clothes_read(&with, L"clothes/Kelly jacket 1.jacket", JACKET) && !with.logo[LOGO_FRONT].picture);
+
     int16_t guests[10] = {4, 0, 6, 6, 0, 6, 0, 6, 7, 0};
     port_own_clothes_find((int16_t[10]){0}); /* a player cannot wear what the game does not know yet */
     port_own_clothes_find(guests);

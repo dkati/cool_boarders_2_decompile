@@ -186,6 +186,15 @@ int clothes_has_part(int rider, int kind, int n)
         return n != (kind == JACKET ? 3 : 5); /* no sleeves, no knees */
     return kind == JACKET || n != 4 || (rider != R_JIN && rider != R_IRIN);
 }
+
+int clothes_has_logo(int rider, int kind, int place) { return place != LOGO_SLEEVES || (kind == JACKET && rider != R_SNOW); }
+
+Logo clothes_new_logo(const Clothes *c, int place, const ClothPicture *m)
+{
+    static const uint8_t sizes[KINDS][LOGOS] = {{22, 28, 18, 16}, {20, 16, 18, 16}};
+    return (Logo){m, 0, 0, c->rider == R_SNOW && place != LOGO_ALL ? 20 : sizes[c->kind][place], cloth_picture_ground(m)};
+}
+
 const wchar_t *clothes_ext(int kind) { return kind == JACKET ? L".jacket" : L".pants"; }
 
 void clothes_new(Clothes *c, int kind, int rider)
@@ -206,6 +215,7 @@ static int one_of(const char *const *names, int count, const char *s)
 
 int clothes_read(Clothes *c, const wchar_t *path, int kind)
 {
+    ClothPictureRead picture = {.place = -1};
     char line[200], name[32], value[32];
     int rider = -1;
     FILE *f = _wfopen(path, L"r");
@@ -213,6 +223,10 @@ int clothes_read(Clothes *c, const wchar_t *path, int kind)
         return 0;
     clothes_new(c, kind, 0);
     while (fgets(line, sizeof line, f)) {
+        if (line[0] == '+')
+            cloth_picture_line(&picture, line + 1, c->logo);
+        if (line[0] == '+' || cloth_picture_begin(&picture, line))
+            continue;
         int off = line[0] == '#';
         if (sscanf(line + off, " %31[a-z0-9] = %31[a-zA-Z0-9]", name, value) != 2)
             continue;
@@ -233,6 +247,7 @@ int clothes_read(Clothes *c, const wchar_t *path, int kind)
         }
     }
     fclose(f);
+    cloth_picture_end(&picture);
     c->rider = rider < 0 ? 0 : rider;
     return rider >= 0;
 }
@@ -246,6 +261,9 @@ int clothes_write(const Clothes *c, const wchar_t *path)
             c->kind == JACKET ? "jacket" : "pair of pants", rider_names[c->rider], pattern_names[c->pattern], size_names[c->size]);
     for (int i = 0; i < OWN_COLOURS; i++) /* one that is off stays in the file for later */
         fprintf(f, "%s%s = %06X\n", i >= 3 && !(c->has >> (i - 3) & 1) ? "# " : "", colour_names[c->kind][i], (unsigned)c->colour[i] & 0xFFFFFF);
+    for (int i = 0; i < LOGOS; i++)
+        if (c->logo[i].picture)
+            cloth_picture_write(f, i, &c->logo[i]);
     int bad = ferror(f);
     return !fclose(f) && !bad;
 }
@@ -331,17 +349,38 @@ static void pattern(const Clothes *d, const Cloth *p, float low, float *c)
         paint(c, d->colour[1]);
 }
 
+/* The picture that is all over */
+static void all_over(const Clothes *d, const Cloth *p, float *c)
+{
+    float middle = p->kind == BALL ? p->size / 2 : p->size / 4; /* of the front */
+    cloth_logo_all(&d->logo[LOGO_ALL], p->round - middle, p->y - 20, p->size, c);
+}
+
+/* Those in one place. middle: its row */
+static void on_body(const Clothes *d, const Cloth *p, float middle, float *c)
+{
+    int back = p->kind == BALL ? fabsf(p->x) > 16 : p->back;
+    float x = p->kind == BALL && back ? p->x - (p->x < 0 ? -32.0f : 32.0f) : p->x;
+    x *= p->kind == BALL ? 1.4f : back ? 1 : 0.8f; /* a point is not as wide as it is high everywhere */
+    cloth_logo(&d->logo[back ? LOGO_BACK : LOGO_FRONT], x, p->y - middle, c);
+}
+
 static void own_jacket(const Clothes *d, const Cloth *p, int rider, float *c)
 {
     int body = p->kind != SLEEVES;
     float end = !body ? sleeve_end[rider] : p->kind == BALL ? hems[rider] : hems[rider] ? HIPS_AT + hems[rider] : 48;
     pattern(d, p, end, c);
+    all_over(d, p, c);
     if (!body && d->has & 1)
         paint(c, d->colour[3]);
     if (d->has & 2 && (p->y > end - 4 || (body && p->y < (p->kind == BALL ? BALL_TOP + 4 : 4))))
         paint(c, d->colour[4]);
     if (d->has & 4 && body && !p->back && fabsf(p->x) < 1.1f)
         paint(c, d->colour[5]);
+    if (body)
+        on_body(d, p, p->kind == BALL ? 24 : 20, c);
+    else if (!p->back) /* the outer side */
+        cloth_logo(&d->logo[LOGO_SLEEVES], p->x * 1.25f, p->y - 14, c);
     if (body && p->y > end - 1.2f) /* the shadow below it */
         c[0] *= 0.55f, c[1] *= 0.55f, c[2] *= 0.55f;
 }
@@ -350,12 +389,19 @@ static void own_trousers(const Clothes *d, const Cloth *p, int rider, float *c)
 {
     int legs = p->kind == LEGS;
     pattern(d, p, p->kind == BALL ? 56 : (float)(9 + leg_end[rider]), c);
+    all_over(d, p, c);
     if (d->has & 1 && p->out < 4)
         paint(c, d->colour[3]);
     if (d->has & 4 && legs && !p->back && p->y > 31 && p->y < 47)
         paint(c, d->colour[5]);
     if (d->has & 2 && !legs && p->y < (float)hems[rider] + 3 && clothes_has_part(rider, PANTS, 4))
         paint(c, d->colour[4]);
+    if (p->kind == BALL)
+        on_body(d, p, 47, c);
+    else if (legs)
+        cloth_logo(&d->logo[LOGO_FRONT], p->back ? p->out : -p->out, p->y - 27, c);
+    else if (p->back)
+        cloth_logo(&d->logo[LOGO_BACK], p->x, p->y - (float)(hems[rider] + 32) / 2, c);
 }
 
 void clothes_dress(int rider, int worn, const Clothes *jacket, const Clothes *trousers, uint16_t *points, uint16_t *colours)

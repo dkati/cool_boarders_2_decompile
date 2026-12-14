@@ -126,6 +126,11 @@ int board_may_go(void);                  /* asks about a board that is not saved
 HWND clothes_page(HWND parent);
 void clothes_page_show(void);            /* with the files that are there now */
 
+/* logo_window.c, see also logo_window.h */
+int logo_take(const wchar_t *file);      /* this picture for the place that logo_open had */
+void logo_close(void);
+int logo_message(MSG *m);                /* 1 = it was a key for that window */
+
 /* settings_page.c */
 HWND settings_page(HWND parent);
 void settings_page_show(void);           /* with what is in cb2.ini now */

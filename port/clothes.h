@@ -1,9 +1,11 @@
 /* Jackets and trousers of one's own, made with the workshop (editor/clothes_page.c): files in the folder clothes,
- * NAME.jacket and NAME.pants, each for one of the first four riders. A file is text: it says the colours and the pattern,
- * and the clothes are painted from that (clothes.c) over the folds of the game's own, by the workshop and by the game
+ * NAME.jacket and NAME.pants, each for one rider. A file is text: it says the colours and the pattern
+ * and has the player's pictures (cloth_picture.c), and the clothes are painted from that (clothes.c) over the folds of the game's own, by the workshop and by the game
  * (own_clothes.c). The first lines of rival_clothes.h say how the picture of a rider is cut. */
 #pragma once
 #include <stdint.h>
+#include <stdio.h>
+#include <wchar.h>
 
 #define CLOTHES_FOLDER L"clothes"
 
@@ -41,15 +43,38 @@ int clothes_originals(int rider, int kind); /* how many the game has */
 enum { PLAIN, HOOPS, STRIPES, DIAGONAL, CHECKS, CHESS, ZIGZAG, DOTS, STARS, FLAKES, CAMOUFLAGE, FLAMES, FADE, PATTERNS };
 enum { SMALL, NORMAL, LARGE, SIZES };
 
+/* The player's own pictures. For trousers LOGO_FRONT is the outer side of the legs and LOGO_BACK the seat; Snowman has the
+   front and the back of his body */
+enum { LOGO_FRONT, LOGO_BACK, LOGO_SLEEVES, LOGO_ALL /* again and again, all over */, LOGOS };
+enum { LOGO_MOST = 96 /* points wide and high */, LOGO_SMALLEST = 4, LOGO_LARGEST = 64 };
+typedef struct ClothPicture { int w, h; uint8_t *bgra, *cut; struct ClothPicture *next; } ClothPicture; /* cut: how solid without its ground */
+typedef struct {
+    const ClothPicture *picture;     /* NULL: none */
+    int x, y, size;                  /* in points of the cloth: from the middle of the place, and the longer side */
+    int cut;                         /* without its ground */
+} Logo;
+const ClothPicture *cloth_picture(const uint8_t *bgra, int w, int h); /* stays there for good; NULL = no memory */
+int cloth_picture_ground(const ClothPicture *m); /* 1 = it has one colour all around */
+void cloth_logo(const Logo *l, float x, float y, float *c); /* over the colour c (0 to 255), x and y from the middle of the place */
+void cloth_logo_all(const Logo *l, float x, float y, float around, float *c);
+typedef struct { int place, w, h, n; Logo logo; uint8_t *bgra; } ClothPictureRead; /* from zeros on: begin, its lines, end */
+int cloth_picture_begin(ClothPictureRead *r, const char *line); /* 1 = such a line */
+void cloth_picture_line(ClothPictureRead *r, const char *line, Logo *logos);
+void cloth_picture_end(ClothPictureRead *r);
+void cloth_picture_write(FILE *f, int place, const Logo *l);
+
 typedef struct {
     int kind, rider, pattern, size;
     int colour[OWN_COLOURS]; /* 0xRRGGBB: three for the pattern, then of a jacket sleeves, collar and cuffs, zip;
                                 of trousers stripe at the side, belt, knees */
     int has;                 /* a bit for each of the last three: without it the pattern goes on there */
+    Logo logo[LOGOS];
 } Clothes;
 
 extern const uint8_t pattern_colours[PATTERNS]; /* how many it uses */
 int clothes_has_part(int rider, int kind, int n); /* can colour n be seen on this rider? (a belt under a long jacket) */
+int clothes_has_logo(int rider, int kind, int place); /* is there such a place? */
+Logo clothes_new_logo(const Clothes *c, int place, const ClothPicture *m); /* in the middle of it */
 void clothes_new(Clothes *c, int kind, int rider); /* white */
 const wchar_t *clothes_ext(int kind);
 int clothes_read(Clothes *c, const wchar_t *path, int kind); /* 1 = good */

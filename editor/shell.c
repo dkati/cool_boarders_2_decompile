@@ -119,6 +119,8 @@ static LRESULT CALLBACK proc(HWND w, UINT m, WPARAM wp, LPARAM lp)
 
 int workshop_message(MSG *m)
 {
+    if (logo_message(m))
+        return 1;
     if (GetActiveWindow() != frame)
         return 0;
     if (now == CONTROLS_PAGE && controls_message(m))
@@ -136,7 +138,7 @@ static void modern_look(void)
     static wchar_t shell[MAX_PATH];
     ACTCTXW a = {.cbSize = sizeof a, .dwFlags = ACTCTX_FLAG_RESOURCE_NAME_VALID};
     BOOL(WINAPI *init)(const INITCOMMONCONTROLSEX *);
-    const INITCOMMONCONTROLSEX kinds = {sizeof kinds, ICC_TAB_CLASSES | ICC_LISTVIEW_CLASSES | ICC_STANDARD_CLASSES};
+    const INITCOMMONCONTROLSEX kinds = {sizeof kinds, ICC_TAB_CLASSES | ICC_BAR_CLASSES | ICC_LISTVIEW_CLASSES | ICC_STANDARD_CLASSES};
     ULONG_PTR cookie;
     UINT n = GetSystemDirectoryW(shell, MAX_PATH - 20);
     if (n && n <= MAX_PATH - 20) {
