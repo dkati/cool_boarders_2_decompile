@@ -1,6 +1,6 @@
 /* Start-up: find the folder with the player's files and the disc image, and take the game's
  * program from the image. The image is, in this order: CB2_DISC, a file dropped on the exe, the
- * one named in cb2.ini, the one in original_rom/, or what the player picks (kept in cb2.ini). */
+ * one named in cb2.ini, the one in original_rom/usa, or what the player picks (kept in cb2.ini). */
 #include "runtime.h"
 #include <windows.h>
 #include <commdlg.h>

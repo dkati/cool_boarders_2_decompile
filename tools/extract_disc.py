@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Extract every file from a PS1 data track (raw MODE2/2352 BIN) using ISO9660.
 
-Usage: python tools/extract_disc.py "original_rom/Cool Boarders 2 (Track 01).bin" disc/
+Usage: python tools/extract_disc.py "original_rom/usa/Cool Boarders 2 (Track 01).bin" disc/
 """
 import os
 import struct

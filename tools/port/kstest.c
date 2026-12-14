@@ -1,5 +1,5 @@
 /* Test of the second disc (port/killing_session.c with cdrom.c's reading), without the game:
- * sh tools/port/kstest.sh. Needs both images, in original_rom and killing_session. */
+ * sh tools/port/kstest.sh. Needs both images, in original_rom/usa and original_rom/japan. */
 #include "../../port/cdrom.c"
 #include "../../port/killing_session.c"
 #include "../../port/units.c"
@@ -140,7 +140,7 @@ int main(void)
     int files = disc_file_count;
     ks_start();
     check("the disc is there", ks_there());
-    check("the game's own list of files is as before", disc_file_count == files && wcsstr(disc_files[0], L"original_rom") != NULL);
+    check("the game's own list of files is as before", disc_file_count == files && wcsstr(disc_files[0], L"original_rom\\usa") != NULL);
     u32 us = 150;
     for (int i = 0; i < files; i++) {
         FILE *f = _wfopen(disc_files[i], L"rb");

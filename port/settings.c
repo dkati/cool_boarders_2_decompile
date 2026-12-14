@@ -18,7 +18,7 @@ static int exists(const wchar_t *dir, const wchar_t *name)
 
 static int players_folder(const wchar_t *dir)
 {
-    return exists(dir, INI) || exists(dir, L"saves") || exists(dir, L"original_rom");
+    return exists(dir, INI) || exists(dir, L"saves") || exists(dir, IMAGES_FOLDER);
 }
 
 /* Saves and settings are in the current folder, or else beside the exe or up to 3 folders above */
@@ -157,11 +157,11 @@ static int find_in(const wchar_t *folder, wchar_t **files)
     return count;
 }
 
-int disc_find_second(void) { return find_in(L"killing_session", second_files); }
+int disc_find_second(void) { return find_in(JAPAN_FOLDER, second_files); }
 
 int disc_find_europe(void)
 {
-    int count = find_in(L"europe_rom", europe_files);
+    int count = find_in(EUROPE_FOLDER, europe_files);
     return count == 20 ? count : 0; /* the other editions have 21 tracks */
 }
 

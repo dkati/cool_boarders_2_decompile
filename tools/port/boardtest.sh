@@ -12,11 +12,11 @@ mkdir -p $D
     -lcomdlg32 -lshell32 -lgdi32 -luser32 -lole32 -lwindowscodecs -luuid -lwinmm
 [ -z "$1" ] || cp "$1" $D/photo.png
 # its own settings, the player's do not matter
-echo "disc=$(pwd -W)/original_rom/Cool Boarders 2 (Track 01).bin" > $D/cb2.ini
-for d in killing_session europe_rom; do # only looked for, not read
+echo "disc=$(pwd -W)/original_rom/usa/Cool Boarders 2 (Track 01).bin" > $D/cb2.ini
+for d in original_rom/japan original_rom/europe; do # only looked for, not read
     ls $d/*.cue > /dev/null 2>&1 && mkdir -p $D/$d && cp $d/*.cue $D/$d/
 done
-for f in killing_session/*"(Track 01).bin"; do # this one is read, for the pictures in the settings
+for f in original_rom/japan/*"(Track 01).bin"; do # this one is read, for the pictures in the settings
     [ -f "$f" ] && ln "$f" "$D/$f"
 done
 cd $D

@@ -1,6 +1,6 @@
 /* Test of the workshop (editor/) and of how the game finds its boards (port/own_boards.c),
  * without the game: sh tools/port/boardtest.sh. Works in build/boardtest, with a cb2.ini of its own and
- * the image in original_rom to find the disc. Leaves pictures of the window there. */
+ * the image in original_rom/usa to find the disc. Leaves pictures of the window there. */
 #include <windows.h>
 #include <shellapi.h>
 #include <shlobj.h>

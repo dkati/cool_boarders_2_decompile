@@ -1,6 +1,6 @@
-/* The other editions of the game. The European one (folder europe_rom) has 12 other songs, and no more is taken
+/* The other editions of the game. The European one (folder original_rom/europe) has 12 other songs, and no more is taken
  * from it. Cool Boarders 2 - Killing Session: the Japanese edition has four other songs, 18 other boards, phrases that
- * are silent on the US disc, and other pictures and movies. With its image in the folder killing_session
+ * are silent on the US disc, and other pictures and movies. With its image in the folder original_rom/japan
  * the game has them too. Nothing of it is needed: without it all is as on the US disc.
  *
  * Its files have the same names and the same form (the boards' and the sounds' programs are alike too),
@@ -15,7 +15,6 @@
 void gpu_load(int x, int y, int w, int h, const u16 *p); /* gpu.c */
 int cd_read_file(const char *name, u8 *out, u32 max); /* cdrom.c: size, or -1 */
 
-#define IMAGE_FOLDER L"killing_session\\"
 enum { EXE_SIZE = 266240, EXE_BASE = 0x80010000u - 0x800, SOUND_FILES = 0x38154, SOUND_FILE_COUNT = 66 };
 #define EXE_HASH 0xDEE5054Bu /* FNV-1a of SLPS_009.67 */
 

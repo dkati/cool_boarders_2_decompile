@@ -1,5 +1,5 @@
 /* killing_session.c: what a second disc has, Cool Boarders 2 - Killing Session (the Japanese edition), when the
- * player has put its image into the folder killing_session */
+ * player has put its image into the folder original_rom/japan */
 #pragma once
 #include "runtime.h"
 #include <wchar.h>

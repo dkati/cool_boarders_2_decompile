@@ -8,7 +8,7 @@ Run all commands from the repository's main folder.
 Needs the matching build's ELFs (`make`, see Setup) and a clang that targets Windows
 (llvm-mingw). Build with `sh port/build.sh`, then run `build/port/cb2.exe`.
 It needs only your own disc image of the US version (`.cue`, or the raw `.bin` of track 1): it takes
-the one in `original_rom/`, or asks for it once and keeps the answer in `cb2.ini`. You can also drop
+the one in `original_rom/usa/`, or asks for it once and keeps the answer in `cb2.ini`. You can also drop
 the image on the exe. The settings in `cb2.ini` are explained in the workshop's Settings tab.
 
 `sh port/build.sh 64` builds the same as a 64-bit program, `build/port64/cb2.exe`. The 64-bit program keeps all the game's memory below
@@ -42,7 +42,7 @@ generated files are compiled with warnings off. Things to know when a warning or
   data (it plays silence).
 - `sh tools/port/musictest.sh FILES...` plays music files through the playlist's code without the game;
   `... 64 FILES...` with the 64-bit program's compiler
-- `sh tools/port/kstest.sh` tests what is taken from the other discs (`killing_session/`, `europe_rom/`) without the game
+- `sh tools/port/kstest.sh` tests what is taken from the other discs (`original_rom/japan/`, `original_rom/europe/`) without the game
 - `sh editor/build.sh` builds the workshop (boards, settings with the playlist, guide: `build/editor/cb2workshop.exe`) with the same GCC. It
   shares `port/settings.c` (cb2.ini) and `port/music.c` with the game; a new setting goes in the
   table in `port/settings.c` and gets its text in `editor/settings_page.c`. `editor/editor.h` says
@@ -92,7 +92,7 @@ Static recompilation, with hand-written C replacing it over time:
    - the second disc, Killing Session: `port/killing_session.c`. Its sectors come after those of the game's disc, and
      `ks_name` says which files are read from it. Its menu pictures have their titles at other places: the tables for
      them are next to the game's own in `mode_sel.c` and `main_sel.c` (`port_other_menus`)
-   - the European disc (`europe_rom/`): only its songs, in `port/killing_session.c` too. They are the game's tunes 26 to 40
+   - the European disc (`original_rom/europe/`): only its songs, in `port/killing_session.c` too. They are the game's tunes 26 to 40
    - the units (feet or metres): `port/units.c` changes the parts of the pictures that name them
    - the library functions listed in `port/native.txt` (`LoadImage`, `DrawOTag`, `CdRead`, `VSync`,
      `strlen`, ...): ordinary C functions that use the pieces above
@@ -105,10 +105,10 @@ Static recompilation, with hand-written C replacing it over time:
 
 Requirements: WSL Ubuntu (or Linux), `binutils-mips-linux-gnu`, `make`, Python 3.
 
-1. Put your disc image in `original_rom/` (the BIN/CUE set; Track 01 is the data track).
+1. Put your disc image in `original_rom/usa/` (the BIN/CUE set; Track 01 is the data track).
 2. Extract the disc:
    ```
-   python3 tools/extract_disc.py "original_rom/Cool Boarders 2 (Track 01).bin" disc
+   python3 tools/extract_disc.py "original_rom/usa/Cool Boarders 2 (Track 01).bin" disc
    ```
    `disc/SCUS_943.58` must have SHA1 `0f49672190fead08b59abdcb0122a83864fefe32`.
 3. Get the PsyQ signatures (only needed to regenerate `symbols_psyq.txt`):

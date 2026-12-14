@@ -58,7 +58,7 @@ static uint8_t *disc_file(FILE *f, const char *folder, const char *name, unsigne
     return out;
 }
 
-/* The image that the game uses: the one named in cb2.ini, or the one in original_rom */
+/* The image that the game uses: the one named in cb2.ini, or the one in original_rom/usa */
 static FILE *open_disc(void)
 {
     wchar_t path[PATH_LONG];

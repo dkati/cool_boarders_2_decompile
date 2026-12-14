@@ -342,11 +342,11 @@ static void find_rows(void) /* of the group that is shown */
     if (now == DISCS) {
         rows[row_count++] = (Row){-1, 1, L"American version, which the game needs", disc_path, {0}, 0};
         rows[row_count++] = (Row){-1, 2, L"Japanese version, for more boards, voices, pictures and videos",
-                                  second ? L"In the folder killing_session" :
-                                  L"Put the .cue and all .bin files of \"Cool Boarders 2 - Killing Session\" into a folder killing_session next to the game", {0}, 0};
+                                  second ? L"In the folder " JAPAN_FOLDER :
+                                  L"Put the .cue and all .bin files of \"Cool Boarders 2 - Killing Session\" into the folder " JAPAN_FOLDER L" next to the game", {0}, 0};
         rows[row_count++] = (Row){-1, 3, L"European version, for its music",
-                                  europe ? L"In the folder europe_rom" :
-                                  L"Put the .cue and all .bin files into a folder europe_rom next to the game", {0}, 0};
+                                  europe ? L"In the folder " EUROPE_FOLDER :
+                                  L"Put the .cue and all .bin files into the folder " EUROPE_FOLDER L" next to the game", {0}, 0};
         return;
     }
     for (size_t t = 0; t < sizeof texts / sizeof texts[0]; t++)

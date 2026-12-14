@@ -8,7 +8,8 @@ C source code that was written from the original game by decompiling it.
 - A second build makes the PS1 files again, byte for byte the same as the original. It uses the C that matches exactly,
   and the original's assembly for the rest (much of the C is written to work, not to match).
 
-This repository contains **no game data**. You need your own copy of the game.
+This repository contains **no game data**. You need your own copy of the game. Put the disc image of the
+US version (the `.cue` and all `.bin` files) into the folder `original_rom/usa` next to the game, or choose it when the game asks.
 
 ## What this Cool Boarders 2 version has
 
@@ -110,11 +111,11 @@ changing settings. For your own music choose **My playlist** under **Settings**,
 <details>
 <summary><b>Killing Session and the European version</b></summary>
 
-Put your own disc image of Cool Boarders 2 - Killing Session (the `.cue` and all `.bin` files) into a folder
-`killing_session` next to the game. Its boards come after the game's own in each style. What else to take from
+Put your own disc image of Cool Boarders 2 - Killing Session (the `.cue` and all `.bin` files) into the folder
+`original_rom/japan` next to the game. Its boards come after the game's own in each style. What else to take from
 it is in the workshop, in the tab **Settings**.
 
-The disc image of the European version goes into a folder `europe_rom` in the same way, for its music. It then plays in
+The disc image of the European version goes into the folder `original_rom/europe` in the same way, for its music. It then plays in
 place of the game's own; **Music and voices** in the same tab changes that.
 
 </details>

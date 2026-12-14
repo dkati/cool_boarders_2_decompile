@@ -23,8 +23,12 @@ void settings_disc(const wchar_t *path); /* keep this image in the file */
 extern wchar_t *disc_files[100];   /* in the disc's order: the first has the game's data, the others music */
 extern int disc_file_count;
 int disc_find_files(const wchar_t *path); /* a .cue or a .bin; returns how many */
-extern wchar_t *second_files[100]; /* the same of the disc in the folder killing_session */
+extern wchar_t *second_files[100]; /* the same of the disc in JAPAN_FOLDER */
 int disc_find_second(void);        /* returns how many, 0 = there is none */
-extern wchar_t *europe_files[100]; /* the same of the European disc in the folder europe_rom */
+extern wchar_t *europe_files[100]; /* the same of the disc in EUROPE_FOLDER */
 int disc_find_europe(void);
-#define DEFAULT_IMAGE L"original_rom\\Cool Boarders 2 (Track 01).bin"
+/* where the player's disc images are, each in its folder */
+#define IMAGES_FOLDER L"original_rom"
+#define JAPAN_FOLDER IMAGES_FOLDER L"\\japan"
+#define EUROPE_FOLDER IMAGES_FOLDER L"\\europe"
+#define DEFAULT_IMAGE IMAGES_FOLDER L"\\usa\\Cool Boarders 2 (Track 01).bin"
