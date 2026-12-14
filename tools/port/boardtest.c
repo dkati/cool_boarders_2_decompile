@@ -320,6 +320,9 @@ static void check_controls(HWND all)
     CLICK(100 + CONTROL_circle);
     press(VK_SHIFT, 0);
     CHECK(opt_keys[CONTROL_circle] == K_LeftShift);
+    CHECK(in_file("cb2.ini", "f9_snow_ruins=true") == 1);
+    CLICK(301);
+    CHECK(!opt_f9 && in_file("cb2.ini", "f9_snow_ruins=false") == 1);
     controls_pad_now(0);
     CLICK(200 + CONTROL_fast_forward); /* the stick is no button, L2 is triangle's then */
     controls_pad_now(1 << 22);

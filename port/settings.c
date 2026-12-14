@@ -200,6 +200,7 @@ int port_skip_sony_presents(void) { return skip_sony_presents; }
 #define STANDARD_KEY(name, bit, key) K_##key,
 #define STANDARD_PAD(name, bit, key) B_##name,
 #define B_fast_forward B_touchpad
+int opt_f9 = 1; /* platform.c: F9 leads to the finish line of Snow Ruins */
 int opt_keys[CONTROLS] = {CONTROL_LIST(STANDARD_KEY)}, opt_pads[CONTROLS] = {CONTROL_LIST(STANDARD_PAD)};
 #define KEY_NAME(name, vk, text) "," #name
 #define PAD_NAME(name, bit, sony, xbox, brief) "," #name
@@ -236,6 +237,7 @@ Setting settings[] = {
 #define PAD_SETTING(name, bit, key) {"pad_" #name, &opt_pads[CONTROL_##name], pad_names, 0, 0},
     CONTROL_LIST(KEY_SETTING)
     CONTROL_LIST(PAD_SETTING)
+    {"f9_snow_ruins", &opt_f9, yes_no, 0, 0},
 };
 enum { SETTINGS = sizeof settings / sizeof settings[0] };
 const int setting_count = SETTINGS;

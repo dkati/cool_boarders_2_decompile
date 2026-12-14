@@ -1,6 +1,7 @@
 /* What the pages of the settings and of the guide are drawn with */
 #define UNICODE
 #include <windows.h>
+#include <windowsx.h>
 #include <math.h>
 #include "editor.h"
 #include "look.h"
@@ -96,5 +97,32 @@ void group_line(const DRAWITEMSTRUCT *d, const wchar_t *name, HFONT font, HFONT 
         SetTextColor(c.dc, GetSysColor(COLOR_WINDOWTEXT));
         DrawFocusRect(c.dc, &r);
     }
+    canvas_end(&c);
+}
+
+/* A check box as a switch with On or Off before it */
+void draw_switch(const NMCUSTOMDRAW *d, HFONT font)
+{
+    Canvas c;
+    int on = Button_GetCheck(d->hdr.hwndFrom) == BST_CHECKED, dead = !IsWindowEnabled(d->hdr.hwndFrom);
+    RECT r = d->rc;
+    if (!canvas_begin(&c, d->hdc, r))
+        return;
+    r = (RECT){0, 0, c.w, c.h};
+    FillRect(c.dc, &r, GetSysColorBrush(COLOR_WINDOW));
+    double high = px(20), wide = px(40), x = c.w - wide - px(3), y = (c.h - high) / 2, middle = on ? x + wide - high / 2 : x + high / 2;
+    COLORREF edge = dead ? mix(COLOR_WINDOWTEXT, COLOR_WINDOW, 25) : on ? GetSysColor(COLOR_HIGHLIGHT) : quiet();
+    COLORREF inside = on ? edge : GetSysColor(COLOR_WINDOW), knob = on ? GetSysColor(COLOR_WINDOW) : edge;
+    if ((d->uItemState & CDIS_FOCUS) && !(SendMessageW(d->hdr.hwndFrom, WM_QUERYUISTATE, 0, 0) & UISF_HIDEFOCUS)) {
+        box(&c, x - px(3), y - px(3), x + wide + px(3), y + high + px(3), high / 2 + px(3), GetSysColor(COLOR_WINDOWTEXT));
+        box(&c, x - px(2), y - px(2), x + wide + px(2), y + high + px(2), high / 2 + px(2), GetSysColor(COLOR_WINDOW));
+    }
+    box(&c, x, y, x + wide, y + high, high / 2, edge);
+    box(&c, x + px(1), y + px(1), x + wide - px(1), y + high - px(1), high / 2 - px(1), inside);
+    double half = d->uItemState & (CDIS_HOT | CDIS_SELECTED) ? px(7) : px(6);
+    box(&c, middle - half, c.h / 2.0 - half, middle + half, c.h / 2.0 + half, half, knob);
+    r.right = (int)x - px(10);
+    words(&c, on ? L"On" : L"Off", r, font, dead ? GetSysColor(COLOR_GRAYTEXT) : GetSysColor(COLOR_WINDOWTEXT),
+          DT_SINGLELINE | DT_VCENTER | DT_RIGHT);
     canvas_end(&c);
 }

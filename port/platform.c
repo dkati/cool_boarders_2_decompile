@@ -190,7 +190,7 @@ static LRESULT CALLBACK wndproc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
     case WM_KEYDOWN:
         if (lp & 1 << 30) /* held down */
             break;
-        if (wp == VK_F9)
+        if (wp == VK_F9 && opt_f9)
             snow_ruins_pressed = GetTickCount();
         if (wp == VK_F11) {
             opt_fullscreen = !opt_fullscreen;

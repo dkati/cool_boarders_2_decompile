@@ -50,6 +50,7 @@ enum { K_none, KEY_LIST(KEY_ENUM) KEYS };
 enum { B_none, PAD_LIST(PAD_ENUM) PAD_BUTTONS };
 
 extern int opt_keys[CONTROLS], opt_pads[CONTROLS]; /* settings.c: a K_ and a B_ for each */
+extern int opt_f9;                                 /* does F9 work? */
 extern const char key_names[], pad_names[];        /* the choices of these settings */
 
 extern const unsigned char key_codes[KEYS];     /* Windows' numbers */

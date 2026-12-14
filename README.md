@@ -81,7 +81,7 @@ US version (the `.cue` and all `.bin` files) into the folder `original_rom/usa` 
 | F6 | Smooth textures |
 | F7 | Screen effect |
 | F8 | Widescreen |
-| F9 | In the competition: straight to the finish line of Snow Ruins (for testing) |
+| F9 | In the competition: straight to the finish line of Snow Ruins (for testing; the workshop can switch it off, under Controls) |
 | F11 | Full screen |
 | Alt+F4 | Quit |
 

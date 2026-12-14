@@ -13,7 +13,7 @@
 #include "../port/controls.h"
 #include "../port/controller.h"
 
-enum { KEY = 100, PAD = 200, STANDARD = 300, TIMER = 1 };
+enum { KEY = 100, PAD = 200, STANDARD = 300, F9, TIMER = 1 };
 
 static const struct { const wchar_t *name, *hint; } lines[CONTROLS] = {
     {L"Up", L"Lean forward, flip forwards, menus"},
@@ -33,6 +33,11 @@ static const struct { const wchar_t *name, *hint; } lines[CONTROLS] = {
     {L"Fast forward", L"The game runs faster while you hold it"},
 };
 
+/* the window's own keys (port/platform.c) */
+static const wchar_t fixed[] = /* \xA0: the line does not end there */
+    L"F2\xA0Save\xA0state,  F3\xA0Load\xA0state,  F5\xA0Modern\xA0or\xA0PS1\xA0graphics,  F6\xA0Smooth\xA0textures,  "
+    L"F7\xA0Old\xA0television\xA0" L"effect,  F8\xA0Widescreen,  F11\xA0" L"Full\xA0screen,  Alt+F4\xA0Quit";
+
 #define SHOWN(name, vk, text) text,
 static const wchar_t *const key_texts[KEYS] = {L"None", KEY_LIST(SHOWN)};
 #define THREE(name, bit, sony, xbox, brief) {sony, xbox, brief},
@@ -40,7 +45,7 @@ static const wchar_t *const pad_texts[PAD_BUTTONS][3] = {{L"None", L"None", L"No
 
 static HWND win;
 static HFONT font, bold, large;
-static int dpi = 96, row_high, top, left, right;
+static int dpi = 96, row_high, top, left, right, below; /* below: where the fixed keys begin */
 static int waiting;         /* the button that gets a new key, 0 = none */
 static uint32_t pad_before; /* what was pressed the last time */
 static unsigned lit;        /* lines */
@@ -82,6 +87,7 @@ static void show(void)
         set_text(KEY + i, waiting == KEY + i ? L"Press a key..." : control_key_text(i));
         set_text(PAD + i, waiting == PAD + i ? L"Press a button..." : long_pad_text(i));
     }
+    Button_SetCheck(item(F9), opt_f9 ? BST_CHECKED : BST_UNCHECKED);
     InvalidateRect(win, NULL, FALSE);
 }
 
@@ -236,6 +242,20 @@ static void paint(HDC to)
         r = (RECT){left + px(130), y, keys - px(12), y + row_high};
         words(&c, lines[i].hint, r, font, quiet(), DT_SINGLELINE | DT_VCENTER | DT_END_ELLIPSIS);
     }
+    box(&c, left, below, right, below + px(80), px(8), line_colour());
+    box(&c, left + 1, below + 1, right - 1, below + px(80) - 1, px(8) - 1, GetSysColor(COLOR_WINDOW));
+    box(&c, left, below + px(46), right, below + px(46) + 1, 0, line_colour());
+    r = (RECT){left + px(16), below + px(6), left + px(130), below + px(46)};
+    words(&c, L"Fixed keys", r, bold, GetSysColor(COLOR_WINDOWTEXT), DT_SINGLELINE);
+    r.top += px(17);
+    words(&c, L"Cannot be changed", r, font, quiet(), DT_SINGLELINE);
+    r = (RECT){left + px(130), below + px(6), right - px(16), below + px(46)};
+    words(&c, fixed, r, font, quiet(), DT_WORDBREAK);
+    r = (RECT){left + px(16), below + px(46), left + px(130), below + px(80)};
+    words(&c, L"F9", r, bold, GetSysColor(COLOR_WINDOWTEXT), DT_SINGLELINE | DT_VCENTER);
+    r = (RECT){left + px(130), below + px(46), right - px(120), below + px(80)};
+    words(&c, L"In the competition: straight to the finish line of Snow Ruins. For testing", r, font, quiet(),
+          DT_SINGLELINE | DT_VCENTER | DT_END_ELLIPSIS);
     r = (RECT){left, all.bottom - px(38), right - px(170), all.bottom - px(12)};
     words(&c, news[0] ? news : L"Saved at once. The game uses changes the next time it starts", r, news[0] ? bold : font,
           news[0] ? GetSysColor(COLOR_WINDOWTEXT) : quiet(), DT_SINGLELINE | DT_VCENTER | DT_END_ELLIPSIS);
@@ -251,7 +271,7 @@ static void layout(void)
     if (right > left + px(940))
         right = left + px(940);
     top = px(94);
-    row_high = (r.bottom - px(46) - top) / CONTROLS;
+    row_high = (r.bottom - px(46) - px(90) - top) / CONTROLS;
     row_high = row_high > px(38) ? px(38) : row_high < px(24) ? px(24) : row_high;
     int high = row_high - px(6) > px(28) ? px(28) : row_high - px(6);
     for (int i = 0; i < CONTROLS; i++) {
@@ -259,13 +279,15 @@ static void layout(void)
         MoveWindow(item(KEY + i), right - px(16) - 2 * px(170) - px(12), y, px(170), high, TRUE);
         MoveWindow(item(PAD + i), right - px(16) - px(170), y, px(170), high, TRUE);
     }
+    below = top + CONTROLS * row_high + px(10);
+    MoveWindow(item(F9), right - px(16) - px(96), below + px(49), px(96), px(28), TRUE);
     MoveWindow(item(STANDARD), right - px(150), r.bottom - px(38), px(150), px(28), TRUE);
     InvalidateRect(win, NULL, FALSE);
 }
 
 static void standard(void)
 {
-    if (MessageBoxW(frame, L"Put all keys and the controller's buttons back to the standard ones?", L"Reset controls",
+    if (MessageBoxW(frame, L"Put all keys and the controller's buttons back to the standard ones, and switch F9 on?", L"Reset controls",
                     MB_OKCANCEL | MB_ICONQUESTION) != IDOK)
         return;
     for (int i = 0; i < setting_count; i++)
@@ -277,7 +299,7 @@ static void standard(void)
     show();
 }
 
-int is_control(int setting) { return settings[setting].choices == key_names || settings[setting].choices == pad_names; }
+int is_control(int setting) { return settings[setting].choices == key_names || settings[setting].choices == pad_names || settings[setting].value == &opt_f9; }
 
 void controls_page_show(void)
 {
@@ -287,9 +309,9 @@ void controls_page_show(void)
     show();
 }
 
-static HWND make(int id, const wchar_t *text)
+static HWND make(int id, const wchar_t *text, DWORD style)
 {
-    HWND w = CreateWindowExW(0, L"BUTTON", text, WS_CHILD | WS_VISIBLE | WS_TABSTOP, 0, 0, 10, 10, win, (HMENU)(INT_PTR)id,
+    HWND w = CreateWindowExW(0, L"BUTTON", text, WS_CHILD | WS_VISIBLE | WS_TABSTOP | style, 0, 0, 10, 10, win, (HMENU)(INT_PTR)id,
                              GetModuleHandleW(NULL), NULL);
     SendMessageW(w, WM_SETFONT, (WPARAM)font, 0);
     return w;
@@ -302,10 +324,11 @@ static LRESULT CALLBACK proc(HWND w, UINT m, WPARAM wp, LPARAM lp)
     case WM_CREATE:
         win = w;
         for (int i = 0; i < CONTROLS; i++) {
-            make(KEY + i, L"");
-            make(PAD + i, L"");
+            make(KEY + i, L"", 0);
+            make(PAD + i, L"", 0);
         }
-        make(STANDARD, L"&Reset controls");
+        make(F9, L"F9: to the finish line of Snow Ruins", BS_AUTOCHECKBOX);
+        make(STANDARD, L"&Reset controls", 0);
         return 0;
     case WM_SIZE:
         layout();
@@ -332,12 +355,26 @@ static LRESULT CALLBACK proc(HWND w, UINT m, WPARAM wp, LPARAM lp)
     case WM_PRINTCLIENT:
         paint((HDC)wp);
         return 0;
+    case WM_CTLCOLORSTATIC: /* the switch */
+        return (LRESULT)GetSysColorBrush(COLOR_WINDOW);
+    case WM_NOTIFY: {
+        const NMCUSTOMDRAW *d = (const NMCUSTOMDRAW *)lp;
+        if (d->hdr.code == NM_CUSTOMDRAW && d->hdr.idFrom == F9) {
+            if (d->dwDrawStage == CDDS_PREERASE || d->dwDrawStage == CDDS_PREPAINT)
+                draw_switch(d, font);
+            return CDRF_SKIPDEFAULT;
+        }
+        break;
+    }
     case WM_CTLCOLORBTN:
         return (LRESULT)GetSysColorBrush(GetDlgCtrlID((HWND)lp) == STANDARD ? COLOR_BTNFACE : COLOR_WINDOW);
     case WM_COMMAND:
         if (HIWORD(wp) != BN_CLICKED)
             return 0;
-        if (id == STANDARD)
+        if (id == F9) {
+            opt_f9 = Button_GetCheck(item(F9)) == BST_CHECKED;
+            setting_changed(&opt_f9);
+        } else if (id == STANDARD)
             standard();
         else if ((id >= KEY && id < KEY + CONTROLS) || (id >= PAD && id < PAD + CONTROLS))
             wait_for(id);
