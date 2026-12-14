@@ -186,8 +186,8 @@ int opt_fast_forward = 1;                                   /* platform.c: how m
 int opt_playlist, opt_playlist_menus, opt_playlist_mix;     /* music.c */
 int opt_menu_music = 1, opt_race_music = 3, opt_ks_voices = 1, opt_ks_loading = 2, opt_ks_menus, opt_ks_movies; /* killing_session.c */
 int opt_metres;                                             /* units.c */
-int skip_loading;                                           /* cdrom.c: 1 = do not wait for the drive */
-static int skip_intro, skip_uep_systems, skip_sony_presents, unlock_players, extra_clothes = 1;
+int skip_loading = 1;                                       /* cdrom.c: 1 = do not wait for the drive */
+static int skip_intro = 1, skip_uep_systems = 1, skip_sony_presents = 1, unlock_players, extra_clothes = 1;
 int port_extra_clothes(void) { return extra_clothes; }       /* for src/ovl/init.c and mode_sel.c */
 int port_unlock_players(void) { return unlock_players; }     /* for src/ovl/main_sel.c */
 int port_skip_intro(void) { return skip_intro; }             /* for src/ovl/mode_sel.c */

@@ -13,5 +13,8 @@ mkdir -p $D
 [ -z "$1" ] || cp "$1" $D/photo.png
 # its own settings, the player's do not matter
 echo "disc=$(pwd -W)/original_rom/Cool Boarders 2 (Track 01).bin" > $D/cb2.ini
+for d in killing_session europe_rom; do # only looked for, not read
+    ls $d/*.cue > /dev/null 2>&1 && mkdir -p $D/$d && cp $d/*.cue $D/$d/
+done
 cd $D
 ./boardtest.exe

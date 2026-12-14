@@ -120,7 +120,14 @@ static void pages(HWND all)
     }
     workshop_page(SETTINGS_PAGE);
     pump(200);
-    window_picture(all, "settings.bmp");
+    for (int i = 0; i < (int)SendMessageW(GetDlgItem(set, 10), LB_GETCOUNT, 0, 0); i++) { /* the groups */
+        char name[40];
+        SendMessageW(GetDlgItem(set, 10), LB_SETCURSEL, (WPARAM)i, 0);
+        SendMessageW(set, WM_COMMAND, MAKEWPARAM(10, LBN_SELCHANGE), (LPARAM)GetDlgItem(set, 10));
+        pump(100);
+        snprintf(name, sizeof name, "settings%d.bmp", i);
+        window_picture(all, name);
+    }
     GetWindowTextW(all, text, 300);
     CHECK(!wcscmp(text, L"Cool Boarders 2 workshop") && !GetMenu(all));
     CHECK(IsWindowVisible(set) && !IsWindowVisible(music));
@@ -158,8 +165,9 @@ static void pages(HWND all)
     workshop_page(MUSIC);
     pump(200);
     HWND list = GetDlgItem(music, 100);
+    int european = disc_find_europe() != 0, all_songs = 16 + (disc_find_second() ? 4 : 0) + (european ? 14 : 0);
     int songs = (int)SendMessageW(list, LVM_GETITEMCOUNT, 0, 0);
-    CHECK(IsWindowVisible(music) && !IsWindowVisible(set) && songs == 16);
+    CHECK(IsWindowVisible(music) && !IsWindowVisible(set) && songs == all_songs);
     CHECK(in_file("cb2.ini", "playlist=false") == 1);
     CHECK(GetFileAttributesW(L"playlist.m3u8") == INVALID_FILE_ATTRIBUTES); /* only looked at */
     static wchar_t here[MAX_PATH];
@@ -180,8 +188,8 @@ static void pages(HWND all)
     wcscpy((wchar_t *)(d + 1), here);
     GlobalUnlock(drop);
     SendMessageW(music, WM_DROPFILES, (WPARAM)drop, 0);
-    CHECK(SendMessageW(list, LVM_GETITEMCOUNT, 0, 0) == 17);
-    CHECK(in_file("cb2.ini", "playlist=true") == 1 && in_file("playlist.m3u8", "disc:4") == 1);
+    CHECK(SendMessageW(list, LVM_GETITEMCOUNT, 0, 0) == all_songs + 1);
+    CHECK(in_file("cb2.ini", "playlist=true") == 1 && in_file("playlist.m3u8", european ? "disc:204" : "disc:4") == 1);
     pump(200);
     window_picture(all, "music.bmp");
     SendMessageW(GetDlgItem(music, 108), BM_CLICK, 0, 0); /* shuffle */
@@ -203,7 +211,7 @@ static void pages(HWND all)
     workshop_page(BOARDS);
     CHECK(GetMenu(all) && !IsWindowVisible(music));
     workshop_page(MUSIC);
-    CHECK(SendMessageW(list, LVM_GETITEMCOUNT, 0, 0) == 17);
+    CHECK(SendMessageW(list, LVM_GETITEMCOUNT, 0, 0) == all_songs + 1);
     CHECK(in_file("cb2.ini", "playlist=true") == 1 && in_file("cb2.ini", "playlist_shuffle=false") == 1);
 
     /* the disc's music can be read, and only whole images are taken */

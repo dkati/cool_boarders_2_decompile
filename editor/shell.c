@@ -37,10 +37,13 @@ static void layout(void)
 {
     RECT r;
     GetClientRect(frame, &r);
-    int high = px(28);
-    MoveWindow(tabs, 0, px(3), r.right, high, TRUE);
+    RECT t = {0, 0, 0, 0};
+    MoveWindow(tabs, px(10), px(8), r.right - px(20), px(60), TRUE);
+    SendMessageW(tabs, TCM_GETITEMRECT, PAGES - 1, (LPARAM)&t); /* as high as their text needs */
+    int high = t.bottom + px(3), top = px(8) + high;
+    MoveWindow(tabs, px(10), px(8), r.right - px(20), high, TRUE);
     for (int i = 0; i < PAGES; i++)
-        MoveWindow(pages[i], 0, px(3) + high, r.right, r.bottom - px(3) - high, TRUE);
+        MoveWindow(pages[i], 0, top, r.right, r.bottom - top, TRUE);
 }
 
 static void look_again(void) /* the game may have changed the files */
@@ -76,7 +79,7 @@ static LRESULT CALLBACK proc(HWND w, UINT m, WPARAM wp, LPARAM lp)
             layout();
         return 0;
     case WM_GETMINMAXINFO:
-        ((MINMAXINFO *)lp)->ptMinTrackSize = (POINT){px(880), px(672)};
+        ((MINMAXINFO *)lp)->ptMinTrackSize = (POINT){px(880), px(684)};
         return 0;
     case WM_ACTIVATE:
         if (LOWORD(wp) == WA_INACTIVE) {
@@ -164,7 +167,7 @@ HWND workshop_open(const wchar_t *file)
     c.hbrBackground = (HBRUSH)(COLOR_BTNFACE + 1);
     RegisterClassW(&c);
 
-    RECT r = {0, 0, px(1032), px(787)}, desk;
+    RECT r = {0, 0, px(1032), px(799)}, desk;
     AdjustWindowRect(&r, WS_OVERLAPPEDWINDOW, TRUE);
     SystemParametersInfoW(SPI_GETWORKAREA, 0, &desk, 0);
     int w = r.right - r.left, h = r.bottom - r.top, desk_w = desk.right - desk.left, desk_h = desk.bottom - desk.top;
@@ -179,6 +182,7 @@ HWND workshop_open(const wchar_t *file)
                            (HMENU)(INT_PTR)TABS, c.hInstance, NULL);
     SendMessageW(tabs, WM_SETFONT, (WPARAM)font, 0);
     SendMessageW(tabs, TCM_SETPADDING, 0, MAKELPARAM(px(18), px(5)));
+    SendMessageW(tabs, TCM_SETITEMSIZE, 0, MAKELPARAM(0, px(30))); /* else the lower ends of the letters are cut off */
     for (int i = 0; i < PAGES; i++) {
         TCITEMW t = {.mask = TCIF_TEXT, .pszText = (wchar_t *)names[i]};
         SendMessageW(tabs, TCM_INSERTITEMW, (WPARAM)i, (LPARAM)&t);

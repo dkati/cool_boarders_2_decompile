@@ -107,10 +107,10 @@ changing settings or music. Your boards are under CUSTOM in the game's board cho
 
 Put your own disc image of Cool Boarders 2 - Killing Session (the `.cue` and all `.bin` files) into a folder
 `killing_session` next to the game. Its boards come after the game's own in each style. What else to take from
-it is in the workshop, under **Settings**, **Extra content**.
+it is in the workshop, in the tab **Settings**.
 
 The disc image of the European version goes into a folder `europe_rom` in the same way, for its music. It then plays in
-place of the game's own; **Race music** and **Menu music** in the same settings change that.
+place of the game's own; **Music and voices** in the same tab changes that.
 
 </details>
 
