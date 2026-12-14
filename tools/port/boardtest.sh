@@ -16,5 +16,8 @@ echo "disc=$(pwd -W)/original_rom/Cool Boarders 2 (Track 01).bin" > $D/cb2.ini
 for d in killing_session europe_rom; do # only looked for, not read
     ls $d/*.cue > /dev/null 2>&1 && mkdir -p $D/$d && cp $d/*.cue $D/$d/
 done
+for f in killing_session/*"(Track 01).bin"; do # this one is read, for the pictures in the settings
+    [ -f "$f" ] && ln "$f" "$D/$f"
+done
 cd $D
 ./boardtest.exe

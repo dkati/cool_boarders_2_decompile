@@ -2,18 +2,20 @@
  * themselves are in port/settings.c; one that has no text here is shown with its name.
  *
  * At the left is a list of groups, at the right the settings of the one that is chosen, each with what it does
- * and at its right end a switch or a list. The switches are ordinary check boxes that are drawn here */
+ * and at its right end a switch or a list. The switches are ordinary check boxes that are drawn here.
+ * Below the settings of the menu and the loading pictures is how they look in the game (shots.c) */
 #define UNICODE
 #include <windows.h>
 #include <windowsx.h>
 #include <commctrl.h>
 #include <commdlg.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include "editor.h"
 #include "look.h"
 #include "../port/settings.h"
 
-extern int opt_graphics, opt_playlist, opt_playlist_menus; /* port/settings.c */
+extern int opt_graphics, opt_playlist, opt_playlist_menus, opt_ks_menus, opt_ks_loading; /* port/settings.c */
 
 enum { NAV = 10, FIRST = 100, DISC_PICK = 400, STANDARD, MOST = 40 };
 enum { PICTURE, GAME, SOUND, LOOKS, START, DISCS, OTHER, GROUPS };
@@ -78,10 +80,13 @@ typedef struct {
     int setting, disc;
     const wchar_t *text, *hint;
     RECT at;
+    int high; /* without its pictures */
 } Row;
 static Row rows[MOST];
 static int row_count;
 static RECT card;
+static uint32_t *shots[2][SHOTS]; /* of the American and of the Japanese version; NULL = not there */
+static int shot_high;             /* on the page */
 
 static int px(int n) { return MulDiv(n, dpi, 96); }
 static HWND item(int id) { return GetDlgItem(win, id); }
@@ -105,6 +110,68 @@ static int usable(int i) /* can this setting do anything now? */
     if (!strcmp(name, "resolution") || !strcmp(name, "smooth_textures") || !strcmp(name, "widescreen"))
         return !opt_graphics;
     return 1;
+}
+
+/* ---- the pictures of the game ------------------------------------------------------ */
+static int has_shots(int setting)
+{
+    const int *value = setting < 0 ? NULL : settings[setting].value;
+    return value && (value == &opt_ks_menus || value == &opt_ks_loading) && (shots[0][0] || shots[1][0]);
+}
+
+static void find_shots(void) /* each time other loading pictures */
+{
+    LARGE_INTEGER t;
+    QueryPerformanceCounter(&t);
+    for (int i = 0; i < 2 * SHOTS; i++) {
+        uint32_t **to = &shots[i / SHOTS][i % SHOTS];
+        if (!*to)
+            *to = malloc(sizeof **to * SHOT_W * SHOT_H);
+        if (*to && !shot_make(*to, i % SHOTS, i / SHOTS, (int)(t.QuadPart >> 4 & 0xFFFF))) {
+            free(*to);
+            *to = NULL;
+        }
+    }
+}
+
+/* One with its name below it; faded: the game does not show it */
+static void draw_shot(Canvas *c, const uint32_t *shot, int x, int y, const wchar_t *name, int faded)
+{
+    BITMAPINFO i = {.bmiHeader = {sizeof i.bmiHeader, SHOT_W, -SHOT_H, 1, 32, BI_RGB, 0, 0, 0, 0, 0}};
+    int wide = shot_high * SHOT_W / SHOT_H;
+    RECT r = {x, y + shot_high + px(4), x + wide, y + shot_high + px(22)};
+    SetStretchBltMode(c->dc, HALFTONE);
+    SetBrushOrgEx(c->dc, 0, 0, NULL);
+    StretchDIBits(c->dc, x, y, wide, shot_high, 0, 0, SHOT_W, SHOT_H, shot, &i, DIB_RGB_COLORS, SRCCOPY);
+    GdiFlush();
+    COLORREF back = GetSysColor(COLOR_WINDOW);
+    int rgb[3] = {GetBValue(back), GetGValue(back), GetRValue(back)};
+    for (int n = 0; faded && n < wide * shot_high; n++) {
+        uint8_t *q = (uint8_t *)&c->p[(y + n / wide) * c->w + x + n % wide];
+        for (int k = 0; k < 3 && x + n % wide < c->w && y + n / wide < c->h; k++)
+            q[k] = (uint8_t)((q[k] * 25 + rgb[k] * 75) / 100);
+    }
+    words(c, name, r, font, faded ? GetSysColor(COLOR_GRAYTEXT) : quiet(), DT_SINGLELINE | DT_CENTER);
+}
+
+static void draw_shots(Canvas *c, const Row *q)
+{
+    int x = q->at.left + px(16), y = q->at.top + q->high, step = shot_high * SHOT_W / SHOT_H + px(16);
+    if (settings[q->setting].value == &opt_ks_menus) {
+        int other = opt_ks_menus && second && shots[1][0];
+        static const wchar_t *const names[2] = {L"Title screen", L"Main menu"};
+        for (int i = 0; i < 2; i++)
+            if (shots[other][i])
+                draw_shot(c, shots[other][i], x + i * step, y, names[i], 0);
+        return;
+    }
+    static const wchar_t *const names[2][2] = {{L"American", L"Japanese"}, {L"American, not shown", L"Japanese, not shown"}};
+    for (int i = 0; i < 2; i++)
+        if (shots[i][SHOT_LOADING]) {
+            int faded = second ? opt_ks_loading == !i : i;
+            draw_shot(c, shots[i][SHOT_LOADING], x, y, names[faded][i], faded);
+            x += step;
+        }
 }
 
 /* ---- drawing ------------------------------------------------------------------- */
@@ -142,6 +209,8 @@ static void paint(HDC to)
         words(&c, q->text, r, bold, on ? GetSysColor(COLOR_WINDOWTEXT) : GetSysColor(COLOR_GRAYTEXT), DT_SINGLELINE | DT_END_ELLIPSIS);
         r.top += px(20);
         words(&c, q->hint, r, font, on ? quiet() : GetSysColor(COLOR_GRAYTEXT), q->disc == 1 ? DT_SINGLELINE | DT_PATH_ELLIPSIS : DT_WORDBREAK);
+        if (has_shots(q->setting) && shot_high)
+            draw_shots(&c, q);
         if (q->disc > 1) {
             int there = q->disc == 2 ? second : europe;
             r = q->at;
@@ -245,23 +314,23 @@ static void find_rows(void) /* of the group that is shown */
     static wchar_t names[MOST][64];
     row_count = 0;
     if (now == DISCS) {
-        rows[row_count++] = (Row){-1, 1, L"American version, which the game needs", disc_path, {0}};
+        rows[row_count++] = (Row){-1, 1, L"American version, which the game needs", disc_path, {0}, 0};
         rows[row_count++] = (Row){-1, 2, L"Japanese version, for more boards, voices, pictures and videos",
                                   second ? L"In the folder killing_session" :
-                                  L"Put the .cue and all .bin files of \"Cool Boarders 2 - Killing Session\" into a folder killing_session next to the game", {0}};
+                                  L"Put the .cue and all .bin files of \"Cool Boarders 2 - Killing Session\" into a folder killing_session next to the game", {0}, 0};
         rows[row_count++] = (Row){-1, 3, L"European version, for its music",
                                   europe ? L"In the folder europe_rom" :
-                                  L"Put the .cue and all .bin files into a folder europe_rom next to the game", {0}};
+                                  L"Put the .cue and all .bin files into a folder europe_rom next to the game", {0}, 0};
         return;
     }
     for (size_t t = 0; t < sizeof texts / sizeof texts[0]; t++)
         for (int i = 0; i < setting_count && i < MOST; i++)
             if (group_of[i] == now && text_of(i) == (int)t)
-                rows[row_count++] = (Row){i, 0, texts[t].text, texts[t].hint, {0}};
+                rows[row_count++] = (Row){i, 0, texts[t].text, texts[t].hint, {0}, 0};
     for (int i = 0; i < setting_count && i < MOST && now == OTHER; i++)
         if (group_of[i] == OTHER) {
             _snwprintf(names[i], 63, L"%hs", settings[i].name);
-            rows[row_count++] = (Row){i, 0, names[i], L"", {0}};
+            rows[row_count++] = (Row){i, 0, names[i], L"", {0}, 0};
         }
 }
 
@@ -269,6 +338,7 @@ static void layout(void)
 {
     RECT r;
     HDC dc = GetDC(win);
+    static int was = -1;
     GetClientRect(win, &r);
     int left = px(232), right = r.right - px(24), y = px(80);
     if (right > left + px(860))
@@ -277,10 +347,28 @@ static void layout(void)
     find_rows();
     SelectObject(dc, font);
     card = (RECT){left, y, right, y};
+    if (now == LOOKS && now != was)
+        find_shots();
+    was = now;
+    int with_shots = 0, room = r.bottom - px(50) - y;
     for (int i = 0; i < row_count; i++) {
         RECT t = {0, 0, right - left - px(256), 0};
         DrawTextW(dc, rows[i].hint, -1, &t, DT_CALCRECT | DT_NOPREFIX | (rows[i].disc == 1 ? DT_SINGLELINE : DT_WORDBREAK));
-        int high = px(11) + px(20) + t.bottom + px(13), s = rows[i].setting;
+        int high = px(11) + px(20) + t.bottom + px(13);
+        rows[i].high = high;
+        with_shots += has_shots(rows[i].setting);
+        room -= high;
+    }
+    /* as large as there is room for, two beside each other, and not larger than they are */
+    shot_high = with_shots ? room / with_shots - px(36) : 0;
+    if (shot_high > (right - left - px(48)) / 2 * SHOT_H / SHOT_W)
+        shot_high = (right - left - px(48)) / 2 * SHOT_H / SHOT_W;
+    if (shot_high > px(SHOT_H))
+        shot_high = px(SHOT_H);
+    if (shot_high < px(50))
+        shot_high = 0;
+    for (int i = 0; i < row_count; i++) {
+        int high = rows[i].high, s = rows[i].setting;
         rows[i].at = (RECT){left, y, right, y + high};
         if (s >= 0 && is_switch(s))
             MoveWindow(item(FIRST + s), right - px(16) - px(96), y + (high - px(28)) / 2, px(96), px(28), TRUE);
@@ -288,7 +376,8 @@ static void layout(void)
             MoveWindow(item(FIRST + s), right - px(16) - px(204), y + (high - px(24)) / 2, px(204), px(340), TRUE);
         if (rows[i].disc == 1)
             MoveWindow(item(DISC_PICK), right - px(16) - px(110), y + (high - px(28)) / 2, px(110), px(28), TRUE);
-        y += high;
+        y += high + (has_shots(s) && shot_high ? shot_high + px(36) : 0);
+        rows[i].at.bottom = y;
     }
     card.bottom = y;
     ReleaseDC(win, dc);
@@ -325,6 +414,8 @@ void settings_page_show(void)
         *p = *p == L'/' ? L'\\' : *p;
     second = disc_find_second() != 0;
     europe = disc_find_europe() != 0;
+    if (now == LOOKS)
+        find_shots(); /* else when they are looked at */
     show_values();
     layout();
 }
@@ -441,6 +532,8 @@ static LRESULT CALLBACK proc(HWND w, UINT m, WPARAM wp, LPARAM lp)
             setting_changed(settings[i].value);
             if (settings[i].value == &opt_graphics)
                 show_values(); /* some are only for modern graphics */
+            if (has_shots(i))
+                InvalidateRect(win, NULL, FALSE);
         }
         return 0;
     }

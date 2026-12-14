@@ -75,6 +75,15 @@ int disc_good(const wchar_t *path)
     return good;
 }
 
+uint8_t *game_file(int other, const char *folder, const char *name, unsigned size)
+{
+    FILE *f = !other ? open_disc() : disc_find_second() ? _wfopen(second_files[0], L"rb") : NULL;
+    uint8_t *p = f ? disc_file(f, folder, name, size) : NULL;
+    if (f)
+        fclose(f);
+    return p;
+}
+
 void game_files(void)
 {
     /* both are pictures with a header of 20 bytes, their colours, then 256 x 256 points of 4 bits:

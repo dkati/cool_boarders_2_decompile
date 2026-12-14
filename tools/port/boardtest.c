@@ -178,6 +178,37 @@ static void choose(HWND page, int id, int n) /* as the player does in a list */
     SendMessageW(page, WM_COMMAND, MAKEWPARAM(id, CBN_SELCHANGE), (LPARAM)GetDlgItem(page, id));
 }
 
+/* The pictures of the menus change with their switch, and the loading picture that is not chosen is faded */
+static void check_shots(HWND all, HWND set)
+{
+    static uint32_t shot[2][SHOT_W * SHOT_H];
+    HWND menus = GetDlgItem(set, setting_id("killing_session_menus")), nav = GetDlgItem(set, 10);
+    int second = disc_find_second() != 0, n = 0;
+    for (int what = 0; what < SHOTS; what++) {
+        CHECK(shot_make(shot[0], what, 0, 7) && shot_make(shot[1], what, 1, 7) == second);
+        CHECK(memcmp(shot[0], shot[1], sizeof shot[0]));
+    }
+    for (int random = 0; random < 264; random++) /* none is out of the file */
+        CHECK(random % 24 || (shot_make(shot[0], SHOT_LOADING, 0, random) && shot_make(shot[1], SHOT_LOADING, 1, random) == second));
+    for (int i = 0; i < 4; i++) { /* to "Menus and videos" */
+        SendMessageW(nav, LB_SETCURSEL, (WPARAM)i, 0);
+        SendMessageW(set, WM_COMMAND, MAKEWPARAM(10, LBN_SELCHANGE), (LPARAM)nav);
+    }
+    pump(100);
+    uint32_t *before = on_screen(set, &n), *after;
+    window_picture(all, "shots0.bmp");
+    SendMessageW(menus, BM_CLICK, 0, 0);
+    choose(set, setting_id("killing_session_loading"), 0);
+    pump(400);
+    after = on_screen(set, &n);
+    window_picture(all, "shots1.bmp");
+    CHECK(before && after && (!second || memcmp(before, after, (size_t)n)));
+    free(before);
+    free(after);
+    SendMessageW(menus, BM_CLICK, 0, 0);
+    choose(set, setting_id("killing_session_loading"), 2);
+}
+
 static void pages(HWND all)
 {
     HWND set = FindWindowExW(all, NULL, L"cb2_settings", NULL), music = FindWindowExW(all, NULL, L"cb2_music", NULL);
@@ -199,6 +230,7 @@ static void pages(HWND all)
         snprintf(name, sizeof name, "settings%d.bmp", i);
         window_picture(all, name);
     }
+    check_shots(all, set);
     GetWindowTextW(all, text, 300);
     CHECK(!wcscmp(text, L"Cool Boarders 2 workshop") && !GetMenu(all));
     CHECK(IsWindowVisible(set) && !IsWindowVisible(music));
