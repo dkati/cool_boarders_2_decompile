@@ -36,6 +36,7 @@ This repository contains **no game data**. You need your own copy of the game.
 - ✅ [The workshop](#the-workshop): one program for boards, music and settings
 - ✅ Cindy's and Irin's extra clothes, without a cheat code
 - 🟡 Jicchi, Nick and Kelly as riders: win the competition in hard mode to unlock them
+- 🟡 Three new jackets and three new pants for each of them
 
 **Todo list, aka upcoming changes:** [here →](docs/TODO.md)
 

@@ -124,6 +124,50 @@ static void check_suits(void) /* the same pictures in the same places as the ord
         }
 }
 
+/* Clothes that are painted: nothing clear, the rest of the picture as it was, and the same in the race */
+static void check_clothes(int r)
+{
+    static u16 own[SKIN_H][SKIN_W], own_colours[0x200], now[SKIN_H][SKIN_W], colours[0x200];
+    for (int jacket = 0; jacket < CLOTHES + 1; jacket++)
+        for (int trousers = 0; trousers < CLOTHES; trousers++) {
+            int painted[4] = {jacket % CLOTHES, jacket % CLOTHES, jacket % CLOTHES + trousers, trousers}, other = 0;
+            port_rival_dress(r, jacket, trousers);
+            gpu_store(0x200, 0, SKIN_W, SKIN_H, now[0]);
+            gpu_store(0x300, 0x1DC, 256, 2, colours);
+            if (!jacket && !trousers) {
+                memcpy(own, now, sizeof own);
+                memcpy(own_colours, colours, sizeof colours);
+            }
+            for (int i = 0; i < 128 * SKIN_H; i++) {
+                int x = i % 128, y = i / 128, part = -1;
+                for (int j = 0; j < 10; j++)
+                    if (x >= cloth_at[j].x && x < cloth_at[j].x + cloth_at[j].w && y >= cloth_at[j].y && y < cloth_at[j].y + cloth_at[j].h)
+                        part = j;
+                int a = now[y][x / 4] >> x % 4 * 4 & 15, b = own[y][x / 4] >> x % 4 * 4 & 15;
+                if (part >= 0 && painted[cloth_at[part].kind])
+                    other += !colours[cloth_at[part].colours * 16 + a];
+                else
+                    other += a != b;
+            }
+            CHECK(other == 0);
+            for (int i = 0; i < 0x200; i++) {
+                int mine = 0;
+                for (int j = 0; j < 10; j++)
+                    mine |= cloth_at[j].colours == i / 16;
+                other += !mine && colours[i] != own_colours[i];
+            }
+            CHECK(other == 0);
+            CHECK(port_rival_wear(1, jacket, trousers) == 1);
+            CHECK(read("\\DATA\\CHR\\FR\\2P\\FRM1.PMD;1") > 0);
+            port_rival_model(1, file);
+            static u16 race[SKIN_H][SKIN_W];
+            gpu_store(0x260, 0, SKIN_W, SKIN_H, race[0]);
+            CHECK(!memcmp(race, now, sizeof race));
+        }
+    port_rival_dress(r, 0, 0);
+    port_rival_wear(1, 0, 0);
+}
+
 int main(void)
 {
     check_suits();
@@ -142,6 +186,7 @@ int main(void)
         CHECK(port_rival(0) == r && port_rival_skills(1) != NULL);
         CHECK(port_rival_look(me) == r && port_rival_look(r) == me && port_rival_look(7) == 7);
 
+        check_clothes(r);
         u8 *m = port_rival_show(r);
         CHECK(m != NULL);
         if (m)

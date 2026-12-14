@@ -9,8 +9,6 @@ enum {
     LOOK_X = 0x220, LOOK_COLOURS = 0x1DF,           /* in the video memory */
     MENU_PICTURE = 1, MENU_STEP = 9                /* words of the file: the first rider's picture, to the next one's */
 };
-static const float pi = 3.14159265f;
-
 static float mix(float a, float b, float x) { return a + (b - a) * x; }
 
 /* The nearest of the colours so far, or a new one while there is room */

@@ -74,6 +74,7 @@ s32 port_rival_base(s32 rival);
 u8 *port_rival_show(s32 rival);
 void port_rival_portrait(s32 rival);
 s32 port_rival_names(s32 x, s32 y, s32 cx, s32 cy);
+void port_rival_dress(s32 rival, s32 jacket, s32 trousers); /* each 0 to 3 */
 
 int port_unlock_players(void); /* cb2.ini */
 
@@ -106,13 +107,19 @@ static void Rival_Choose(s32 player, s32 who) {
     g_Setup->sel[player].v[0] = Rival_Base(who);
 }
 
-/* Ordinary clothes for a player whose rider has no suits here */
+/* Ordinary clothes for a player whose rider has no suits here. A rival has four jackets and trousers */
 static void Suit_Check(s32 player) {
     s16 *v = g_Setup->sel[player].v;
+    s32 who = Rival_Chosen(player);
 
-    if (v[2] >= 3 && !Suits_For(Rival_Chosen(player))) {
-        v[2] -= 3;
-        v[3] = v[2];
+    if (v[2] > 3 || (v[2] == 3 && who < 7)) {
+        if (!Suits_For(who)) {
+            v[2] -= 3;
+            v[3] = v[2];
+        }
+    }
+    if (v[3] >= 3 && who < 7) {
+        v[3] = 0;
     }
 }
 #define RIDER_BASE(who) Rival_Base(who)
@@ -1057,7 +1064,15 @@ static s32 _same_boarder(void) {
     return a[0] == b[0] && a[2] == b[2] && a[3] == b[3];
 }
 
+#ifdef PORT
+static void _next_jacket(s16 *v, s32 rival) {
+    if (rival) {
+        *v = (*v + 1) & 3;
+        return;
+    }
+#else
 static void _next_jacket(s16 *v) {
+#endif
 #ifdef PORT
     if (*v >= 3) { /* the next suit */
         *v = 3 + (*v - 2) % 3;
@@ -1084,11 +1099,13 @@ void *RiderSelect_DrawMenuPart(DrawTable *ot, void *p, s16 state) {
             _quick_boarder(0, g_Pad1Pressed);
             _quick_boarder(1, g_Pad2Pressed);
 #ifdef PORT
-            if (RIDER_CHOSEN(0) == RIDER_CHOSEN(1) && sel[0].v[2] == sel[1].v[2] && (sel[0].v[2] >= 3 || sel[0].v[3] == sel[1].v[3])) {
+            if (RIDER_CHOSEN(0) == RIDER_CHOSEN(1) && sel[0].v[2] == sel[1].v[2] &&
+                ((sel[0].v[2] >= 3 && RIDER_CHOSEN(0) < 7) || sel[0].v[3] == sel[1].v[3])) {
+                _next_jacket(&sel[1].v[2], RIDER_CHOSEN(1) >= 7);
 #else
             if (sel[0].v[0] == sel[1].v[0] && sel[0].v[2] == sel[1].v[2] && sel[0].v[3] == sel[0].v[2]) {
-#endif
                 _next_jacket(&sel[1].v[2]);
+#endif
             }
         }
     } else if ((mode != 0 || g_Setup->course == 0) && (g_Pad1Held & 8) && state == 0) {
@@ -1130,7 +1147,11 @@ void *RiderSelect_DrawMenuPart(DrawTable *ot, void *p, s16 state) {
     p = RiderSelect_DrawSpot(ot, p, state & 0xF);
     /* link cable: the second console gives way */
     if (mode == 4 && _same_boarder() && g_LinkState == 2) {
+#ifdef PORT
+        _next_jacket(&sel[0].v[2], RIDER_CHOSEN(0) >= 7);
+#else
         _next_jacket(&sel[0].v[2]);
+#endif
     }
     return p;
 }
@@ -1152,6 +1173,12 @@ s16 RiderSelect_ChooseRider(DrawTable *ot, s16 player);
 s16 RiderSelect_ChooseClothes(DrawTable *ot, s16 player);
 
 #ifdef NON_MATCHING
+#ifdef PORT /* the first four and the rivals */
+#define HAS_CLOTHES(who) ((who) < 4 || (who) >= 7)
+#else
+#define HAS_CLOTHES(who) ((who) < 4)
+#endif
+
 static void _set_box(s16 *box, s32 x, s32 y, s32 w, s32 h) {
     box[0] = x;
     box[1] = y;
@@ -1202,7 +1229,7 @@ void RiderSelect_Run(DrawTable *ot, s16 player) {
     for (i = 0; i < 4; i++) {
         RiderSelect_Dress(none, i);
     }
-    if (g_RiderShown[player] < 4) {
+    if (HAS_CLOTHES(g_RiderShown[player])) {
         RiderSelect_Dress(g_RiderClothes[player], g_RiderShown[player]);
     }
 #ifdef PORT
@@ -1215,13 +1242,9 @@ void RiderSelect_Run(DrawTable *ot, s16 player) {
     } while (!end);
 
     for (;;) {
-#ifdef PORT /* a rival has no clothes to choose, only shows up */
-        if (free || g_RiderShown[player] >= 7) {
-#else
         if (free) {
-#endif
             r = RiderSelect_ChooseRider(ot, player);
-            if (r == 0 || g_RiderShown[player] >= 4) {
+            if (r == 0 || !HAS_CLOTHES(g_RiderShown[player])) {
                 break;
             }
         }
@@ -1237,7 +1260,7 @@ void RiderSelect_Run(DrawTable *ot, s16 player) {
     if (r != 0) {
         for (k = 0; k < 2; k++) {
 #ifdef PORT
-            if (g_RiderShown[k] >= 7 || (g_RiderClothes[k][0] >= 3 && !Suits_For(g_RiderShown[k]))) { /* no clothes to choose */
+            if (g_RiderShown[k] < 7 && g_RiderClothes[k][0] >= 3 && !Suits_For(g_RiderShown[k])) { /* no clothes to choose */
                 g_RiderClothes[k][0] = 0;
                 g_RiderClothes[k][1] = 0;
             }
@@ -1438,7 +1461,7 @@ s16 RiderSelect_ChooseRider(DrawTable *ot, s16 player) {
                 g_RiderModelPlace[0] = way < 0 ? 0x1000 : -0x1000;
                 g_RiderShown[player] = RiderSelect_Next(g_RiderShown[player], way);
 #ifdef PORT
-                if (g_RiderShown[player] < 4) { /* a rival was in the place of these clothes */
+                if (HAS_CLOTHES(g_RiderShown[player])) { /* a rival and rider 0 have theirs in the same place */
                     Sel5 *sel = &g_Setup->sel[player];
                     s32 own = g_RiderShown[player] == Rival_Chosen(player);
                     s16 *wear = g_RiderClothes[player];
@@ -1481,7 +1504,7 @@ s16 RiderSelect_ChooseRider(DrawTable *ot, s16 player) {
         }
     }
 
-    if (chosen && g_RiderShown[player] >= 4) {
+    if (chosen && !HAS_CLOTHES(g_RiderShown[player])) {
         RiderSelect_ShowChosen(ot, player);
     }
     for (;;) {
@@ -1492,7 +1515,7 @@ s16 RiderSelect_ChooseRider(DrawTable *ot, s16 player) {
         if (end) {
             return chosen;
         }
-        if (g_RiderShown[player] < 4) {
+        if (HAS_CLOTHES(g_RiderShown[player])) {
             g_RiderModelTurn[1] += 0x40;
         }
         _grow_gauges(player, value);
@@ -1527,10 +1550,11 @@ s16 RiderSelect_ChooseClothes(DrawTable *ot, s16 player) {
     s16 *wear = g_RiderClothes[player];
     Sel5 *sel = &g_Setup->sel[player];
 #ifdef PORT /* both: the suits come after the last jacket */
-    s32 jackets = Suits_For(who) ? 6 : 3;
-    s32 suit = wear[0] >= 3;
+    s32 jackets = who >= 7 ? 4 : Suits_For(who) ? 6 : 3;
+    s32 trousers = who >= 7 ? 4 : 3;
+    s32 suit = wear[0] >= 3 && who < 7;
 #else
-    s32 jackets = 3;
+    s32 jackets = 3, trousers = 3;
     s32 suit = g_Setup->extraClothes != 0 && g_Setup->mode != 0 && (who == 2 || who == 3);
 #endif
     s32 row = 0;
@@ -1538,7 +1562,7 @@ s16 RiderSelect_ChooseClothes(DrawTable *ot, s16 player) {
     s16 *w;
     void *p;
 
-    if (who != sel->v[0]) {
+    if (who != RIDER_CHOSEN(player)) {
         wear[0] = 0;
         wear[1] = 0;
 #ifdef PORT
@@ -1597,13 +1621,13 @@ s16 RiderSelect_ChooseClothes(DrawTable *ot, s16 player) {
             Sound_PlayEffect(3, 0x7F, 0);
             w = &wear[suit ? 0 : row];
             *w += way;
-            if (*w >= (row == 0 ? jackets : 3)) {
+            if (*w >= (row == 0 ? jackets : trousers)) {
                 *w = 0;
             } else if (*w < 0) {
-                *w = (row == 0 ? jackets : 3) - 1;
+                *w = (row == 0 ? jackets : trousers) - 1;
             }
 #ifdef PORT
-            if ((wear[0] >= 3) != suit) { /* another model */
+            if ((wear[0] >= 3 && who < 7) != suit) { /* another model */
                 suit = !suit;
                 wear[1] = 0;
                 RiderSelect_Dress(wear, who);
@@ -1630,9 +1654,9 @@ s16 RiderSelect_ChooseClothes(DrawTable *ot, s16 player) {
     }
 
     if (!chosen) {
-        wear[0] = who != sel->v[0] ? 0 : sel->v[2];
-        wear[1] = who != sel->v[0] ? 0 : sel->v[3];
-    } else if (who < 4) {
+        wear[0] = who != RIDER_CHOSEN(player) ? 0 : sel->v[2];
+        wear[1] = who != RIDER_CHOSEN(player) ? 0 : sel->v[3];
+    } else if (HAS_CLOTHES(who)) {
         RiderSelect_ShowChosen(ot, player);
     }
     do {
@@ -1935,6 +1959,10 @@ void RiderSelect_Dress(s16 *sel, s16 k) {
     u32 *upper, *lower;
 
     g_SuitModel = NULL;
+    if (k >= 7) {
+        port_rival_dress(k - 3, sel[0], sel[1]);
+        return;
+    }
     if (sel[0] >= 3) {
         if (port_suit(k, sel[0] - 3, &upper, &lower, &g_SuitModel)) {
             Menu_LoadTim(upper);
@@ -2001,7 +2029,7 @@ static void _chosen_frame(DrawTable *ot, s16 player) {
     void *p = RaceMenu_Draw(ot, g_NextPrim, 12);
 
     p = RiderSelect_DrawWord(ot, p, 4, 0x10, 10);
-    if (who < 4) {
+    if (HAS_CLOTHES(who)) {
         p = RiderSelect_DrawClothesWord(ot, p);
     }
     p = _boarder_parts(ot, p, who, RIDER_GAUGES(who), 9);

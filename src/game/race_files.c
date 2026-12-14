@@ -42,6 +42,10 @@ extern char g_EffectFileS1[];
 extern s32 Image_LoadFile(char *name);
 extern s32 File_LoadTo(char *name, u_long *buf);
 
+#ifdef PORT
+s32 port_rival_wear(s32 player, s32 jacket, s32 trousers); /* port/rivals.c */
+#endif
+
 /* Queue the files for a race: course, board textures (patched into VRAM through a
    temporary copy), and the mode's extra files. mode 0/1/2 */
 void RaceFiles_LoadChamp(RaceFiles *rf, s16 *setup, s32 stage, s32 mode) {
@@ -66,6 +70,11 @@ void RaceFiles_LoadChamp(RaceFiles *rf, s16 *setup, s32 stage, s32 mode) {
 
     course = setup[10];
     clothes = setup[2] * 3 + setup[3];
+#ifdef PORT
+    if (port_rival_wear(0, setup[2], setup[3])) {
+        clothes = 0;
+    }
+#endif
     rider = setup[0];
     courseTex = g_ChampRaceCourseFiles;
     courseTex2 = g_OtherCourseFiles;
@@ -179,9 +188,13 @@ typedef struct {
 extern FileIds5 g_RiderModelFiles2;
 
 #ifdef PORT
-/* The clothes of one of the first four riders. Jackets 3 to 5 are the extra suits of riders 2 and 3,
+/* The clothes of one of the first four riders, or of a rival in the place of one: then those loaded here do not
+   matter (port/rivals.c). Jackets 3 to 5 are the extra suits of riders 2 and 3,
    which the PS1 has in place of the others after a code */
-static s32 Clothes_File(s32 rider, s32 jacket, s32 trousers) {
+static s32 Clothes_File(s32 player, s32 rider, s32 jacket, s32 trousers) {
+    if (port_rival_wear(player, jacket, trousers)) {
+        jacket = trousers = 0;
+    }
     if (jacket >= 3) {
         return rider == 2 || rider == 3 ? 0xDE + (rider - 2) * 3 + jacket - 3 : 0xB4 + rider * 9;
     }
@@ -223,8 +236,8 @@ void RaceFiles_LoadTwo(RaceFiles2 *rf, RaceSetup2 *setup) {
     set1 = ch1 * 9 + 0xB4 + (b1 * 3 + c1);
     set2 = ch2 * 9 + 0xB4 + (b2 * 3 + c2);
 #ifdef PORT
-    set1 = Clothes_File(ch1, b1, c1);
-    set2 = Clothes_File(ch2, b2, c2);
+    set1 = Clothes_File(0, ch1, b1, c1);
+    set2 = Clothes_File(1, ch2, b2, c2);
 #endif
     courseFile = course + 0xEF;
     course3File = course + 0x11B;
@@ -348,7 +361,7 @@ void RaceFiles_Load(GameState *state, RaceSetup *setup, s32 course) {
     id = course + 0x101;
     extra = u4 * 3 + u6 + 0xB4 + rider * 9;
 #ifdef PORT
-    extra = Clothes_File(rider, u4, u6);
+    extra = Clothes_File(0, rider, u4, u6);
 #endif
     variant = g_GoofyRiders[rider] * 4 + (rand() % 4 + 0xE5);
     File_Read(id, 0, NULL, 0x104);

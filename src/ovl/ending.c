@@ -92,6 +92,9 @@ void *SmallText_Draw(u_long *ot, void *p, char *text, u16 x, u16 y);
 void End_FinishFrame(DrawTable *ot, s32 white);
 void End_SetUp(DrawTable *ot);
 void End_SetClothes(void);
+#ifdef PORT
+s32 port_rival(s32 player);
+#endif
 void End_ShowAwards(DrawTable *ot, CoursePiece *scene, EndRider *rider);
 CoursePiece *EndScene_Create(u32 *file);
 void EndRider_Create(EndRider *r, u32 *file);
@@ -134,6 +137,12 @@ s32 ovl_ending_entry(GameState *state) {
         EndRider_Create(&rider[i], FROM32(u32 *, state->files[1 + i]));
     }
     pictures = FROM32(u32 *, state->files[0]);
+#ifdef PORT /* a rival has more clothes than the rider in whose place he or she is (port/rivals.c) */
+    if (port_rival(0) != 0) {
+        g_Setup->sel[0].v[2] = 0;
+        g_Setup->sel[0].v[3] = 0;
+    }
+#endif
     Menu_LoadTim(_file_part(pictures, 1 + g_Setup->sel[0].v[2] * 2));
     Menu_LoadTim(_file_part(pictures, 2 + g_Setup->sel[0].v[3] * 2));
     End_SetClothes();

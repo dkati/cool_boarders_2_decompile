@@ -25,6 +25,7 @@ enum {
 };
 
 static int chosen[2];
+static u8 worn[2][2], menu_worn[2]; /* jacket and trousers of each player's rival, and of the one the menu shows */
 static u8 *enemy1, *enemy2;  /* the pictures of riders 0 to 3, 6, 7 and of 4, 5 */
 static u8 *player_files[2]; /* models: PLAYER0.DAT, PLAYER1.DAT */
 
@@ -90,16 +91,46 @@ static u16 skin_word(int k, int x, int y) /* four points */
 }
 static const u8 *skin_palette(int k) { return enemy1 + 0x14 + (skin_colours[k] - 0x1ED) * 0x200; }
 
-static void load_skin(int k, int cx, int cy, int x, int y)
+static const float pi = 3.14159265f;
+
+static float step(float from, float to, float x) /* 0 to 1, softly */
 {
-    static u16 p[SKIN_W * SKIN_H];
+    x = (x - from) / (to - from);
+    x = x < 0 ? 0 : x > 1 ? 1 : x;
+    return x * x * (3 - 2 * x);
+}
+
+#include "rival_clothes.h"
+
+static void load_skin(int k, const u8 *wear, int cx, int cy, int x, int y)
+{
+    static u16 p[SKIN_W * SKIN_H], colours[0x200];
     if (!pictures())
         return;
     for (int i = 0; i < SKIN_W * SKIN_H; i++)
         p[i] = skin_word(k, i % SKIN_W, i / SKIN_W);
+    memcpy(colours, skin_palette(k), sizeof colours);
+    dress(k, wear, p, colours);
     gpu_load(x, y, SKIN_W, SKIN_H, p);
-    memcpy(p, skin_palette(k), 0x400);
-    gpu_load(cx, cy, 256, 2, p);
+    gpu_load(cx, cy, 256, 2, colours);
+}
+
+/* The clothes for the next race: 0 those of the competition, 1 to 3 rival_clothes.h. Returns whether the player
+   has a rival */
+s32 port_rival_wear(s32 player, s32 jacket, s32 trousers)
+{
+    worn[player][0] = (u8)(jacket >= 0 && jacket < CLOTHES ? jacket : 0);
+    worn[player][1] = (u8)(trousers >= 0 && trousers < CLOTHES ? trousers : 0);
+    return chosen[player] != 0;
+}
+
+/* The same for the rider in the menu */
+void port_rival_dress(s32 rival, s32 jacket, s32 trousers)
+{
+    menu_worn[0] = (u8)(jacket >= 0 && jacket < CLOTHES ? jacket : 0);
+    menu_worn[1] = (u8)(trousers >= 0 && trousers < CLOTHES ? trousers : 0);
+    if (rival >= FIRST && rival <= LAST)
+        load_skin(rival, menu_worn, 0x300, 0x1DC, 0x200, 0);
 }
 
 /* ---- models -------------------------------------------------------------- */
@@ -584,13 +615,6 @@ static const Head heads[3] = {
     {-957, -886, -675, -50},
 };
 
-static float step(float from, float to, float x) /* 0 to 1, softly */
-{
-    x = (x - from) / (to - from);
-    x = x < 0 ? 0 : x > 1 ? 1 : x;
-    return x * x * (3 - 2 * x);
-}
-
 /* 1 at 0, 0 from 1 on */
 static float bump(float x) { return x * x < 1 ? (1 - x * x) * (1 - x * x) : 0; }
 
@@ -734,7 +758,7 @@ u8 *port_rival_model(s32 player, u8 *loaded)
         return loaded;
     build_round((u8 *)room[player], chosen[player], m, loaded);
     memcpy(room_copy[player], room[player], FINE_SIZE);
-    load_skin(chosen[player], 0x300, at[player][1], at[player][0], 0);
+    load_skin(chosen[player], worn[player], 0x300, at[player][1], at[player][0], 0);
     return (u8 *)room[player];
 }
 
@@ -756,6 +780,7 @@ void port_rival_racers(s32 *models)
     memcpy(room_base, other, MODEL_SIZE);
     models[me + 1] = (s32)(uptr)room[0];
     models[r + 1] = (s32)(uptr)room_base;
+    load_skin(r, worn[0], 0x300, skin_colours[r], skin_x[r], 0);
 }
 
 /* ---- the menu ------------------------------------------------------------ */
@@ -918,37 +943,7 @@ static void make_face(int k, u16 *points, u16 *colours)
             p[i][q] = s < 0 ? 0 : s > 31 ? 31 : s;
         }
     }
-    /* the colours: each new one is the point worst served so far, then all move to the middle of theirs */
-    memcpy(c[0], p[0], sizeof c[0]);
-    for (int n = 1; n < 16 + 8; n++) {
-        int used = n < 16 ? n : 16, worst = 0;
-        float most = -1, sum[16][4] = {{0}};
-        for (int i = 0; i < N * N; i++) {
-            float least = 1e9f;
-            for (int j = 0; j < used; j++) {
-                float d = 0;
-                for (int q = 0; q < 3; q++)
-                    d += (p[i][q] - c[j][q]) * (p[i][q] - c[j][q]);
-                if (d < least) {
-                    least = d;
-                    which[i] = j;
-                }
-            }
-            if (least > most) {
-                most = least;
-                worst = i;
-            }
-            for (int q = 0; q < 3; q++)
-                sum[which[i]][q] += p[i][q];
-            sum[which[i]][3] += 1;
-        }
-        if (n < 16)
-            memcpy(c[n], p[worst], sizeof c[n]);
-        else if (n < 16 + 7)
-            for (int j = 0; j < 16; j++)
-                for (int q = 0; q < 3 && sum[j][3] > 0; q++)
-                    c[j][q] = sum[j][q] / sum[j][3];
-    }
+    few_colours((const float (*)[3])p, N * N, which, c);
     for (int j = 0; j < 16; j++) {
         colours[j] = 0x8000; /* so that black is not clear */
         for (int q = 0; q < 3; q++)
@@ -1187,7 +1182,7 @@ u8 *port_rival_show(s32 rival)
         }
         used += n;
     }
-    load_skin(rival, 0x300, 0x1DC, 0x200, 0);
+    load_skin(rival, menu_worn, 0x300, 0x1DC, 0x200, 0);
     return out;
 }
 
