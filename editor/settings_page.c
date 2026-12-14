@@ -22,7 +22,7 @@ enum { PICTURE, GAME, SOUND, LOOKS, START, DISCS, OTHER, GROUPS };
 static const struct { const wchar_t *name, *about; } groups[GROUPS] = {
     {L"Picture", L"How the game looks on your screen. The keys change it while you play"},
     {L"Gameplay", L"Riders, clothes and how the game plays"},
-    {L"Music and voices", L"The songs of the game's versions or your own, and the announcer"},
+    {L"Music and voices", L"Choose \"My playlist\" to hear your own songs"},
     {L"Menus and videos", L"Pictures and videos that only the Japanese version has"},
     {L"Starting up", L"What to skip, so that you ride sooner"},
     {L"Game discs", L"Your own disc images, which the game reads everything from"},
@@ -109,6 +109,8 @@ static int *list_switch(int i) /* for a setting of the music: does the playlist 
 {
     return settings[i].value == &opt_menu_music ? &opt_playlist_menus : settings[i].value == &opt_race_music ? &opt_playlist : NULL;
 }
+
+static int playlist_shown(void) { return now == SOUND && (opt_playlist || opt_playlist_menus); }
 
 static int text_of(int setting) /* -1 = none */
 {
@@ -232,12 +234,11 @@ static void paint(HDC to)
             words(&c, there ? L"Found" : L"Not found", r, bold, there ? RGB(16, 124, 16) : quiet(), DT_SINGLELINE | DT_VCENTER | DT_RIGHT);
         }
     }
-    if (now == SOUND) {
+    if (playlist_shown()) {
         r = (RECT){card.left, card.bottom + px(18), card.right, card.bottom + px(38)};
         words(&c, L"My playlist", r, bold, GetSysColor(COLOR_WINDOWTEXT), DT_SINGLELINE);
         r.left += px(90);
-        words(&c, opt_playlist && opt_playlist_menus ? L"Plays in races and in the menus" : opt_playlist ? L"Plays in races"
-                  : opt_playlist_menus ? L"Plays in the menus" : L"Not in use. Choose \"My playlist\" above to hear it",
+        words(&c, opt_playlist && opt_playlist_menus ? L"Plays in races and in the menus" : opt_playlist ? L"Plays in races" : L"Plays in the menus",
               r, font, quiet(), DT_SINGLELINE);
     }
     r = (RECT){card.left, all.bottom - px(38), card.right - px(170), all.bottom - px(12)};
@@ -411,7 +412,8 @@ static void layout(void)
         if (group_of[i] >= 0)
             ShowWindow(item(FIRST + i), group_of[i] == now ? SW_SHOWNA : SW_HIDE);
     MoveWindow(playlist, left, card.bottom + px(42), right - left, r.bottom - px(50) - card.bottom - px(42), TRUE);
-    ShowWindow(playlist, now == SOUND ? SW_SHOWNA : SW_HIDE);
+    ShowWindow(playlist, playlist_shown() ? SW_SHOWNA : SW_HIDE);
+    music_page_show(playlist_shown());
     ShowWindow(item(DISC_PICK), now == DISCS ? SW_SHOWNA : SW_HIDE);
     InvalidateRect(win, NULL, FALSE);
 }
@@ -452,15 +454,6 @@ static void show_values(void)
     InvalidateRect(win, NULL, FALSE);
 }
 
-void settings_page_playlist(void) /* songs were added: who does that wants to hear them */
-{
-    if (!opt_playlist) {
-        opt_playlist = 1;
-        setting_changed(&opt_playlist);
-        show_values();
-    }
-}
-
 void settings_page_show(void)
 {
     if (!settings_read(disc_path)) {
@@ -476,7 +469,6 @@ void settings_page_show(void)
         find_shots(); /* else when they are looked at */
     show_values();
     layout();
-    music_page_show(now == SOUND);
 }
 
 static void pick_disc(void)
@@ -517,6 +509,7 @@ static void standard(void)
             setting_changed(list_switch(i));
         }
     show_values();
+    layout(); /* the playlist goes */
 }
 
 static LRESULT CALLBACK proc(HWND w, UINT m, WPARAM wp, LPARAM lp)
@@ -575,7 +568,6 @@ static LRESULT CALLBACK proc(HWND w, UINT m, WPARAM wp, LPARAM lp)
             LRESULT n = SendMessageW(item(NAV), LB_GETCURSEL, 0, 0);
             now = n < 0 ? now : (int)SendMessageW(item(NAV), LB_GETITEMDATA, (WPARAM)n, 0);
             layout();
-            music_page_show(now == SOUND);
         }
         if (id == DISC_PICK)
             pick_disc();
@@ -597,7 +589,7 @@ static LRESULT CALLBACK proc(HWND w, UINT m, WPARAM wp, LPARAM lp)
                 if (*plays != (new_value == LIST_PLAYS)) {
                     *plays = new_value == LIST_PLAYS;
                     setting_changed(plays);
-                    InvalidateRect(win, NULL, FALSE);
+                    layout(); /* the playlist comes or goes */
                 }
             }
         }

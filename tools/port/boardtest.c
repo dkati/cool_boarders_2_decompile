@@ -273,15 +273,19 @@ static void pages(HWND all)
     HWND menus = GetDlgItem(set, setting_id("menu_music")), races = GetDlgItem(set, setting_id("race_music"));
     int last = (int)SendMessageW(menus, CB_GETCOUNT, 0, 0) - 1;
     choose(set, setting_id("menu_music"), last);
+    CHECK(IsWindowVisible(music)); /* it is there when it is chosen */
     CHECK(in_file("cb2.ini", "playlist_in_menus=true") == 1 && in_file("cb2.ini", "menu_music=europe") == 1);
     choose(set, setting_id("menu_music"), 0);
+    CHECK(!IsWindowVisible(music));
     CHECK(in_file("cb2.ini", "playlist_in_menus=false") == 1 && in_file("cb2.ini", "menu_music=cool_boarders_2") == 1);
     pump(200);
     HWND list = GetDlgItem(music, 100);
     int european = disc_find_europe() != 0, all_songs = 16 + (disc_find_second() ? 4 : 0) + (european ? 14 : 0);
     int songs = (int)SendMessageW(list, LVM_GETITEMCOUNT, 0, 0);
-    CHECK(IsWindowVisible(music) && IsWindowVisible(set) && songs == all_songs);
+    CHECK(!IsWindowVisible(music) && IsWindowVisible(set) && songs == all_songs);
     CHECK(in_file("cb2.ini", "playlist=false") == 1);
+    choose(set, setting_id("race_music"), (int)SendMessageW(races, CB_GETCOUNT, 0, 0) - 1);
+    CHECK(IsWindowVisible(music));
     CHECK(GetFileAttributesW(L"playlist.m3u8") == INVALID_FILE_ATTRIBUTES); /* only looked at */
     static wchar_t here[MAX_PATH];
     if ((f = fopen("song.wav", "wb"))) { /* a second of a tone */
@@ -302,8 +306,6 @@ static void pages(HWND all)
     GlobalUnlock(drop);
     SendMessageW(music, WM_DROPFILES, (WPARAM)drop, 0);
     CHECK(SendMessageW(list, LVM_GETITEMCOUNT, 0, 0) == all_songs + 1);
-    last = (int)SendMessageW(races, CB_GETCOUNT, 0, 0) - 1;
-    CHECK(SendMessageW(races, CB_GETCURSEL, 0, 0) == last); /* new songs are to be heard */
     CHECK(in_file("cb2.ini", "playlist=true") == 1 && in_file("playlist.m3u8", european ? "disc:204" : "disc:4") == 1);
     pump(200);
     window_picture(all, "music.bmp");

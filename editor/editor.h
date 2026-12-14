@@ -97,7 +97,6 @@ int board_may_go(void);                  /* asks about a board that is not saved
 
 /* settings_page.c */
 HWND settings_page(HWND parent);
-void settings_page_playlist(void);       /* the playlist has new songs */
 void settings_page_show(void);           /* with what is in cb2.ini now */
 
 /* guide_page.c */

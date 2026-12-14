@@ -133,7 +133,6 @@ static void songs_added(int n)
 {
     if (!n)
         return;
-    settings_page_playlist();
     for (int i = 0; i < count; i++)
         select_row(i, i >= count - n);
     ListView_EnsureVisible(list, count - 1, FALSE);
