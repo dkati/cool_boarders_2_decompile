@@ -14,38 +14,35 @@ US version (the `.cue` and all `.bin` files) into the folder `original_rom/usa` 
 ## What this Cool Boarders 2 version has
 
 > **Disclaimer:** nothing of the core game is hacked or edited. The physics, the competition logic and all the other
-> riding modes remain the same as in the original.
-
-**Play**
-
-- ✅ Runs on Windows from your own disc image, no emulator
-- ✅ The whole game: single player, and two players on a [split screen](#two-players)
-- ✅ Keyboard, PlayStation, Xbox and other controllers
-- ✅ Fast forward
-- ✅ No loading times (optional)
+> riding modes remain the same as in the original. Any unlockable is accessable from the workshop app.
+> 
+> **All Riders explanation:** When i say 'ALL RIDERS' i mean Yaggi, Jin, Cindy, Irin, Jicchi, Nick, Kelly, Boss, Snowman, Gray
+> **All Boards explanation:** When i say 'ALL BOARDS' i mean, all customs, all types and specials
+> **All outfits explanation:** When i say 'ALL OUTFITS' i mean, the stock ones+cheat code ones for Cindy and Irin+Boss skeleton
 
 **Graphics**
 
 - ✅ High resolution, widescreen and full screen
 - ✅ Smooth textures and old television effects
 - ✅ The original PS1 look, one key away
+- ✅ Fix white lines spamming across sprites 
+- ✅ Fix wrong blending of boots and board when you see the board from the bottom (see attachment)
 
-**Extras**
+**Features**
 
-- ✅ Your own boards, up to 12 on screen for each style
+- ✅ Runs on Windows from your own disc image, no emulator
+- ✅ Keyboard, PlayStation, Xbox and other controllers
+- ✅ Fast forward
+- ✅ Save state and load state in the pause menu
+- ✅ Customizable UI (Europe/USA titles or Japanese graffiti)
+- ✅ No loading times (optional)
+- ✅ Your own boards, up to 12 on screen for each style. Boards are sharable with other players!
 - ✅ Your own music, next to the game's songs
 - ✅ [The workshop](#the-workshop): one program for boards, music and settings
-- ✅ Cindy's and Irin's extra clothes, without a cheat code
-- 🟡 Those clothes in the competition too
-- 🟡 Save state and load state in the pause menu
-- 🟡 List of the tricks you made in the half pipe
+- ✅ List of the tricks you made in the half pipe (Green text on latest one. Judges hurt your score for 2 same tricks in the row)
 - ✅ Feet and miles, or metres and kilometres, for courses and speed
 - 🟡 Jicchi, Nick and Kelly as riders: win the competition in hard mode to unlock them
-- 🟡 Boss, Gray and Snowman in the competition
-- 🟡 Boss's skeleton clothes, to choose in every mode
-- 🟡 The special boards in the competition
-- 🟡 A switch that unlocks all boards
-- ✅ Three new jackets and three new pants for each of them
+- ✅ All Riders/boards/outfits at all ride types (Competition,free ride,halfpipe,big air). Master is still Yaggi only
 - ✅ Boards, music and sounds of the American, Japanese and European versions, all combined in one build
 
 **Todo list, aka upcoming changes:** [here →](docs/TODO.md)
