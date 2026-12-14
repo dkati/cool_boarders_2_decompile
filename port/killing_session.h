@@ -14,7 +14,7 @@ enum { KS_TRACK = 100, EU_TRACK = 200, EU_TRACKS = 20 };
 enum { OTHER_SONGS = 16, OTHER_TUNE = 22 };
 
 extern int opt_metres; /* cb2.ini */
-extern int opt_ks_music, opt_ks_voices, opt_ks_loading, opt_ks_menus, opt_ks_movies; /* cb2.ini */
+extern int opt_menu_music, opt_ks_music, opt_ks_voices, opt_ks_loading, opt_ks_menus, opt_ks_movies; /* cb2.ini */
 
 void ks_start(void);              /* disc.c: look for the disc */
 int ks_there(void);

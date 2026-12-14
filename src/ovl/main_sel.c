@@ -4490,7 +4490,7 @@ void *MusicSelect_Draw(DrawTable *ot, void *p, s16 state) {
 #ifdef PORT
     if (g_Setup->music >= 14) {
         static char other[16][2][13] = { /* port/killing_session.c has them in this order */
-            {"  KILLING   ", "  SESSION 1 "}, {"  KILLING   ", "  SESSION 2 "}, {"  KILLING   ", "  SESSION 3 "},
+            {" MAIN MENU  ", "   EUROPE   "}, {" RACE MENU  ", "   EUROPE   "}, {"  KILLING   ", "  SESSION 3 "},
             {"  KILLING   ", "  SESSION 4 "}, {" The Siren  "}, {"Two Point   ", "        Five"},
             {"Infinity    ", "     Suckers"}, {" PowerDrive "}, {"  Windfall  "}, {"  Soho 555  "},
             {"Poor        ", "   relations"}, {" AntBChrisC "}, {"  Red Tape  "}, {"  Emmaism   "},

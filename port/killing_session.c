@@ -19,8 +19,8 @@ int cd_read_file(const char *name, u8 *out, u32 max); /* cdrom.c: size, or -1 */
 enum { EXE_SIZE = 266240, EXE_BASE = 0x80010000u - 0x800, SOUND_FILES = 0x38154, SOUND_FILE_COUNT = 66 };
 #define EXE_HASH 0xDEE5054Bu /* FNV-1a of SLPS_009.67 */
 
-/* The European disc's tracks 2 and 3 are the same songs as those of Killing Session, 13 and 20 are on the
- * game's own disc, and 16 to 18 are short tunes */
+/* The European disc's tracks 2 and 3 (the music of the menus) are the same songs as those of Killing Session and
+ * are used in their place when that disc is there. Its tracks 13 and 20 are on the game's own disc, and 16 to 18 are short tunes */
 static const struct { u8 track, instead; } other_songs[OTHER_SONGS] = { /* instead: the game's tune at its place */
     {KS_TRACK + 2, 2}, {KS_TRACK + 3, 3}, {KS_TRACK + 15, 15}, {KS_TRACK + 16, 16},
     {EU_TRACK + 4, 4}, {EU_TRACK + 5, 5}, {EU_TRACK + 6, 6}, {EU_TRACK + 7, 7}, {EU_TRACK + 8, 8},
@@ -33,8 +33,12 @@ static u8 *exe;
 int ks_there(void) { return there; }
 
 /* ---- the discs ----------------------------------------------------------------- */
+static int europe;
+
 static void add_songs(wchar_t *const *files, int first_track, u32 at)
 {
+    for (int i = 2; i <= 3 && first_track == EU_TRACK; i++)
+        at = sound_add_track(files[i - 1], EU_TRACK + i, at);
     for (int i = 0; i < OTHER_SONGS; i++)
         if (other_songs[i].track / 100 == first_track / 100)
             at = sound_add_track(files[other_songs[i].track - first_track - 1], other_songs[i].track, at);
@@ -46,7 +50,8 @@ void ks_start(void)
     u8 head[12];
     u32 hash = 0x811C9DC5u, at;
     FILE *f;
-    if (disc_find_europe())
+    europe = disc_find_europe() != 0;
+    if (europe)
         add_songs(europe_files, EU_TRACK, EU_FIRST);
     int count = disc_find_second();
     if (!count)
@@ -131,7 +136,7 @@ s32 port_other_tune(s32 n, u32 *start, u32 *end)
 {
     if (n < 0 || n >= OTHER_SONGS)
         return 0;
-    sound_track_place(other_songs[n].track, start, end);
+    sound_track_place(europe && n < 2 ? EU_TRACK + 2 + n : other_songs[n].track, start, end);
     return *end != 0;
 }
 
@@ -140,14 +145,14 @@ s32 port_tune(s32 tune)
 {
     static u8 turn[OTHER_TUNE];
     s32 choice[3];
-    int n = 0;
+    int n = 0, which = tune == 2 || tune == 3 ? opt_menu_music : opt_ks_music;
     u32 start, end;
-    if (tune <= 0 || tune >= OTHER_TUNE || !opt_ks_music)
+    if (tune <= 0 || tune >= OTHER_TUNE || !which)
         return tune;
     for (int i = 0; i < OTHER_SONGS; i++)
         if (tune == other_songs[i].instead && port_other_tune(i, &start, &end))
             choice[n++] = OTHER_TUNE + i;
-    if (!n || opt_ks_music == 2)
+    if (!n || which == 2)
         choice[n++] = tune;
     turn[tune] = (u8)(turn[tune] % n);
     return choice[turn[tune]++];

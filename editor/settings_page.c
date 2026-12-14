@@ -23,7 +23,8 @@ static const struct { const char *name; int group; const wchar_t *text, *choices
     {"killing_session_menus", SECOND, L"Graffiti menus", NULL, L"Other pictures for the title screen and the menus"},
     {"killing_session_voices", SECOND, L"Announcer names more tricks", NULL, L""},
     {"killing_session_movies", SECOND, L"Other videos", NULL, L""},
-    {"killing_session_music", SECOND, L"Music", L"Original songs|New songs|All, in turns", L"For the menus, the competition and random music"},
+    {"menu_music", SECOND, L"Menu music", L"Original|European version|Both, in turns", L""},
+    {"killing_session_music", SECOND, L"Race music", L"Original songs|New songs|All, in turns", L"For the competition and random music"},
     {"killing_session_loading", SECOND, L"Loading screens", L"Original|New|Both, at random", L""},
     {"units", GAME, L"Units", L"Feet, miles per hour|Metres, km/h", L"For the length of a course and the speed in a race"},
     {"fast_forward", GAME, L"Fast forward", L"2 x|3 x|4 x|5 x|6 x",
@@ -105,7 +106,7 @@ static void create(void)
     }
     if (!disc_find_second()) /* the extra content is on the second disc; the European one has songs too */
         for (int i = 0; i < setting_count && i < MOST; i++)
-            if (group_of[i] == SECOND && !(!strcmp(settings[i].name, "killing_session_music") && disc_find_europe()))
+            if (group_of[i] == SECOND && !(strstr(settings[i].name, "_music") && disc_find_europe()))
                 EnableWindow(item(FIRST + i), FALSE);
     SendMessageW(make(L"STATIC", HEADS + GROUPS, L"Your disc image", SS_LEFT), WM_SETFONT, (WPARAM)bold, 0);
     make(L"EDIT", DISC_PATH, L"", ES_READONLY | ES_AUTOHSCROLL | WS_BORDER);

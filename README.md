@@ -111,7 +111,7 @@ Put your own disc image of Cool Boarders 2 - Killing Session (the `.cue` and all
 `killing_session` next to the game. Its boards come after the game's own in each style, its songs are in the music
 choice of a race. What else to take from it is in the workshop, under **Settings**, **Extra content**.
 
-The disc image of the European version goes into a folder `europe_rom` in the same way, for its songs.
+The disc image of the European version goes into a folder `europe_rom` in the same way, for its songs and menu music.
 
 </details>
 
