@@ -17,7 +17,7 @@
 
 extern int opt_graphics, opt_playlist, opt_playlist_menus, opt_menu_music, opt_race_music, opt_ks_menus, opt_ks_loading, opt_title; /* port/settings.c */
 
-enum { NAV = 10, FIRST = 100, DISC_PICK = 400, STANDARD, MOST = 40 };
+enum { NAV = 10, FIRST = 100, DISC_PICK = 400, STANDARD, DISC_CHECK, MOST = 40 };
 enum { PICTURE, GAME, SOUND, LOOKS, START, DISCS, OTHER, GROUPS };
 static const struct { const wchar_t *name, *about; } groups[GROUPS] = {
     {L"Picture", L"How the game looks on your screen. The keys change it while you play"},
@@ -235,12 +235,18 @@ static void paint(HDC to)
         words(&c, q->hint, r, font, on ? quiet() : GetSysColor(COLOR_GRAYTEXT), q->disc == 1 ? DT_SINGLELINE | DT_PATH_ELLIPSIS : DT_WORDBREAK);
         if (has_shots(q->setting) && shot_high)
             draw_shots(&c, q);
-        if (q->disc > 1) {
-            int there = q->disc == 2 ? second : europe;
-            r = q->at;
-            r.right -= px(16);
-            words(&c, there ? L"Found" : L"Not found", r, bold, there ? RGB(16, 124, 16) : quiet(), DT_SINGLELINE | DT_VCENTER | DT_RIGHT);
+        if (q->disc) {
+            DiscState state;
+            const wchar_t *s = disc_state(q->disc - 1, &state);
+            r = (RECT){q->at.left + px(16), q->at.bottom - px(32), q->at.right - px(16), q->at.bottom - px(12)};
+            words(&c, s, r, bold, disc_checking() || state == DISC_NONE ? quiet() : state == DISC_BAD ? RGB(196, 43, 28) : RGB(16, 124, 16),
+                  DT_SINGLELINE | DT_END_ELLIPSIS);
         }
+    }
+    if (now == DISCS) {
+        r = (RECT){card.left + px(124), card.bottom + px(14), card.right, card.bottom + px(42)};
+        words(&c, L"Compares every file with a good copy. It takes a few seconds for each disc", r, font, quiet(),
+              DT_SINGLELINE | DT_VCENTER | DT_END_ELLIPSIS);
     }
     if (playlist_shown()) {
         r = (RECT){card.left, card.bottom + px(18), card.right, card.bottom + px(38)};
@@ -309,6 +315,7 @@ static void create(void)
         }
     playlist = music_page(win);
     make(L"BUTTON", DISC_PICK, L"&Choose...", WS_TABSTOP);
+    make(L"BUTTON", DISC_CHECK, L"Check &discs", WS_TABSTOP);
     make(L"BUTTON", STANDARD, L"&Reset all settings", WS_TABSTOP | WS_VISIBLE);
     SendMessageW(nav, LB_SETITEMHEIGHT, 0, px(38));
     for (int g = 0; g < GROUPS; g++)
@@ -362,7 +369,7 @@ static void layout(void)
     for (int i = 0; i < row_count; i++) {
         RECT t = {0, 0, right - left - px(256), 0};
         DrawTextW(dc, rows[i].hint, -1, &t, DT_CALCRECT | DT_NOPREFIX | (rows[i].disc == 1 ? DT_SINGLELINE : DT_WORDBREAK));
-        int high = px(11) + px(20) + t.bottom + px(13);
+        int high = px(11) + px(20) + t.bottom + px(13) + (rows[i].disc ? px(22) : 0); /* how the disc is */
         rows[i].high = high;
         with_shots += has_shots(rows[i].setting);
         room -= high;
@@ -397,6 +404,8 @@ static void layout(void)
     ShowWindow(playlist, playlist_shown() ? SW_SHOWNA : SW_HIDE);
     music_page_show(playlist_shown());
     ShowWindow(item(DISC_PICK), now == DISCS ? SW_SHOWNA : SW_HIDE);
+    MoveWindow(item(DISC_CHECK), left, card.bottom + px(14), px(110), px(28), TRUE);
+    ShowWindow(item(DISC_CHECK), now == DISCS ? SW_SHOWNA : SW_HIDE);
     InvalidateRect(win, NULL, FALSE);
 }
 
@@ -450,10 +459,19 @@ void settings_page_show(void)
         *p = *p == L'/' ? L'\\' : *p;
     second = disc_find_second() != 0;
     europe = disc_find_europe() != 0;
+    disc_look();
     if (now == LOOKS)
         find_shots(); /* else when they are looked at */
     show_values();
     layout();
+}
+
+static void disc_news(void) /* a check goes on, or has ended */
+{
+    EnableWindow(item(DISC_CHECK), !disc_checking());
+    EnableWindow(item(DISC_PICK), !disc_checking());
+    if (now == DISCS)
+        InvalidateRect(win, NULL, FALSE);
 }
 
 static void pick_disc(void)
@@ -519,6 +537,9 @@ static LRESULT CALLBACK proc(HWND w, UINT m, WPARAM wp, LPARAM lp)
     case WM_PRINTCLIENT:
         paint((HDC)wp);
         return 0;
+    case DISC_NEWS:
+        disc_news();
+        return 0;
     case WM_CTLCOLORLISTBOX:
         if (GetDlgCtrlID((HWND)lp) == NAV)
             return (LRESULT)GetSysColorBrush(COLOR_BTNFACE);
@@ -556,6 +577,10 @@ static LRESULT CALLBACK proc(HWND w, UINT m, WPARAM wp, LPARAM lp)
         }
         if (id == DISC_PICK)
             pick_disc();
+        if (id == DISC_CHECK) {
+            disc_check(win);
+            disc_news();
+        }
         if (id == STANDARD)
             standard();
         if (i < 0 || i >= setting_count || i >= MOST)

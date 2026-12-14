@@ -16,5 +16,8 @@ Controllers work too. The workshop changes all of it, under Controls.
 The discs of the Japanese (Killing Session) and the European version are not needed. With them the game has more
 boards, music, voices and pictures: each has its folder in original_rom.
 
+Is something missing or wrong? In cb2workshop.exe, under Settings, Game discs, "Check discs" tells if your disc images
+are complete and undamaged.
+
 If the game crashes, it writes crash_log.txt in this folder. Please send it, and say what you were doing:
 https://github.com/dkati/cool_boarders_2_decompile/issues

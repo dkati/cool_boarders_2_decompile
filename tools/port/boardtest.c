@@ -185,6 +185,70 @@ static void group(HWND set, int n) /* of the settings */
     SendMessageW(set, WM_COMMAND, MAKEWPARAM(10, LBN_SELCHANGE), (LPARAM)GetDlgItem(set, 10));
 }
 
+/* The check of the disc images. The files here are links to the player's own: they are deleted and written anew, never changed */
+static void disc_says(HWND all, HWND set, const wchar_t *us, const wchar_t *japan, const wchar_t *europe, const char *picture)
+{
+    const wchar_t *want[DISC_COUNT] = {us, japan, europe};
+    DiscState state;
+    SendMessageW(GetDlgItem(set, 402), BM_CLICK, 0, 0);
+    CHECK(!IsWindowEnabled(GetDlgItem(set, 402)));
+    for (int i = 0; i < 600 && disc_checking(); i++)
+        pump(100);
+    pump(200);
+    CHECK(!disc_checking() && IsWindowEnabled(GetDlgItem(set, 402)));
+    for (int i = 0; i < DISC_COUNT; i++)
+        if (wcscmp(disc_state(i, &state), want[i])) {
+            printf("disc %d: %ls\n", i, disc_state(i, &state));
+            CHECK(0);
+        }
+    window_picture(all, picture);
+}
+
+static void spoil(const wchar_t *path, long at, long less) /* a wrong byte, or a shorter file */
+{
+    FILE *f = _wfopen(path, L"rb");
+    static uint8_t p[4000000];
+    size_t n = f ? fread(p, 1, sizeof p, f) : 0;
+    if (f)
+        fclose(f);
+    CHECK(n > 0 && n < sizeof p && DeleteFileW(path));
+    p[at] ^= 1;
+    if ((f = _wfopen(path, L"wb"))) {
+        fwrite(p, 1, n - (size_t)less, f);
+        fclose(f);
+    }
+}
+
+static void check_discs(HWND all, HWND set)
+{
+    static const wchar_t good[] = L"Complete and correct";
+    #define JP L"original_rom\\japan\\Cool Boarders 2 - Killing Session (Japan) (Track %d).bin"
+    #define EU L"original_rom\\europe\\Cool Boarders 2 (Europe) (Track %02d).bin"
+    wchar_t path[200];
+    DiscState state;
+    int n = (int)SendMessageW(GetDlgItem(set, 10), LB_GETCOUNT, 0, 0);
+    for (int i = 0; i < n && !IsWindowVisible(GetDlgItem(set, 402)); i++)
+        group(set, i);
+    if (!disc_find_second() || !disc_find_europe())
+        return;
+    CHECK(IsWindowVisible(GetDlgItem(set, 402)));
+    disc_says(all, set, good, good, good, "discs_good.bmp");
+    workshop_page(SETTINGS_PAGE); /* what was found out stays */
+    disc_look();
+    CHECK(!wcscmp(disc_state(DISC_JAPAN, &state), good) && state == DISC_GOOD);
+    _snwprintf(path, 200, JP, 17);
+    spoil(path, 1000000, 0);
+    disc_look(); /* the file is another one, of the right size */
+    CHECK(!wcscmp(disc_state(DISC_JAPAN, &state), L"Found, not checked yet"));
+    _snwprintf(path, 200, EU, 7);
+    CHECK(DeleteFileW(path));
+    _snwprintf(path, 200, EU, 12);
+    CHECK(DeleteFileW(path));
+    _snwprintf(path, 200, EU, 16);
+    spoil(path, 0, 2352);
+    disc_says(all, set, good, L"Damaged: track 17. ", L"Missing: tracks 7, 12. Wrong size: track 16. ", "discs_bad.bmp");
+}
+
 /* The pictures of the menus change with their switch, and the loading picture that is not chosen is faded */
 static void check_shots(HWND all, HWND set)
 {
@@ -417,6 +481,7 @@ static void pages(HWND all)
         window_picture(all, name);
     }
     check_shots(all, set);
+    check_discs(all, set);
     GetWindowTextW(all, text, 300);
     CHECK(!wcscmp(text, L"Cool Boarders 2 workshop") && !GetMenu(all));
     CHECK(IsWindowVisible(set) && !IsWindowVisible(music));

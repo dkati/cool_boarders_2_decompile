@@ -13,11 +13,8 @@ mkdir -p $D
 [ -z "$1" ] || cp "$1" $D/photo.png
 # its own settings, the player's do not matter
 echo "disc=$(pwd -W)/original_rom/usa/Cool Boarders 2 (Track 01).bin" > $D/cb2.ini
-for d in original_rom/japan original_rom/europe; do # only looked for, not read
-    ls $d/*.cue > /dev/null 2>&1 && mkdir -p $D/$d && cp $d/*.cue $D/$d/
-done
-for f in original_rom/japan/*"(Track 01).bin" original_rom/europe/*"(Track 01).bin"; do # these are read, for the pictures in the settings
-    [ -f "$f" ] && ln "$f" "$D/$f"
+for d in original_rom/japan original_rom/europe; do # and their music, for the check of the discs
+    ls $d/*.cue > /dev/null 2>&1 && mkdir -p $D/$d && cp $d/*.cue $D/$d/ && ln $d/*.bin $D/$d/
 done
 cd $D
 ./boardtest.exe

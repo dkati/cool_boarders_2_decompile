@@ -121,6 +121,14 @@ void controls_pad_now(uint32_t pad);     /* these buttons are pressed on the con
 int is_control(int setting);             /* is it on that page? */
 const wchar_t *control_key_text(int control), *control_pad_text(int control); /* what is chosen, in short */
 
+/* disc_check.c: are the disc images complete and undamaged? */
+enum { DISC_US, DISC_JAPAN, DISC_EUROPE, DISC_COUNT, DISC_NEWS = 0x8000 + 20 /* the message to the page, from WM_APP on */ };
+typedef enum { DISC_NONE, DISC_FOUND, DISC_GOOD, DISC_BAD } DiscState;
+void disc_look(void);             /* which files are there, and their sizes */
+void disc_check(HWND page);       /* read them all, beside the program's other work */
+int disc_checking(void);
+const wchar_t *disc_state(int which, DiscState *state);
+
 /* guide_page.c */
 HWND guide_page(HWND parent);
 

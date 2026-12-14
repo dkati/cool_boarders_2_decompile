@@ -40,6 +40,7 @@ US version (the `.cue` and all `.bin` files) into the folder `original_rom/usa` 
 - ✅ Your own boards, up to 12 on screen for each style. Boards are sharable with other players!
 - ✅ Your own music, next to the game's songs
 - ✅ [The workshop](#the-workshop): one program for boards, music and settings
+- 🟡 Check of your disc images in the workshop: complete, missing or damaged files
 - ✅ List of the tricks you made in the half pipe (Green text on latest one. Judges hurt your score for 2 same tricks in the row)
 - ✅ Feet and miles, or metres and kilometres, for courses and speed
 - 🟡 Jicchi, Nick and Kelly as riders: win the competition in hard mode to unlock them
