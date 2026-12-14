@@ -39,9 +39,9 @@ game shows a window that opens this folder, and begins when the disc is there. [
 - ✅ Customizable UI (Europe/USA titles or Japanese graffiti)
 - ✅ No loading times (optional)
 - ✅ Your own boards, up to 12 on screen for each style. Boards are sharable with other players!
-- 🟡 Your own jackets and pants for ALL RIDERS. They are sharable too
+- 🟡 Your own jackets and pants for ALL RIDERS, made in the workshop. They are sharable too ([see the picture](#pictures))
 - ✅ Your own music, next to the game's songs
-- ✅ [The workshop](#the-workshop): one program for boards, music and settings
+- ✅ [The workshop](#the-workshop): one program for boards, clothes, music and settings
 - 🟡 Check of your disc images in the workshop: complete, missing or damaged files
 - ✅ List of the tricks you made in the half pipe (Green text on latest one. Judges hurt your score for 2 same tricks in the row)
 - ✅ Feet and miles, or metres and kilometres, for courses and speed
@@ -73,6 +73,12 @@ game shows a window that opens this folder, and begins when the disc is there. [
 | --- | --- |
 | ![Draw a board](images/workshop_board_top.png) | ![Its other side](images/workshop_board_bottom.png) |
 | Import a picture or draw it yourself. The board turns in 3D at the bottom right | Top and bottom each have their own drawing |
+
+**Make clothes for any rider, and wear them in the game**
+
+![Make clothes for any rider](images/clothes_editor.png)
+
+Left: the Clothes tab of the workshop. Right: the same jacket and pants on Snowman in the game.
 
 | Gameplay | Starting up |
 | --- | --- |
