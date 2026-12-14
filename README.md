@@ -10,7 +10,7 @@ C source code that was written from the original game by decompiling it.
 
 This repository contains **no game data**. You need your own copy of the game. Put the disc image of the
 US version (the `.cue` and all `.bin` files) into the folder `original_rom` next to the game. Without a disc the
-game shows a window that opens this folder, and begins when the disc is there.
+game shows a window that opens this folder, and begins when the disc is there. [How to copy your disc](docs/COPY_YOUR_DISC.md)
 
 ## What this Cool Boarders 2 version has
 

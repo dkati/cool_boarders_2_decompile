@@ -7,7 +7,8 @@
 #include "discs.h"
 #include "first_start.h"
 
-enum { FOLDER = 100, PICK, PLAY, STATE, WIDE = 500, HIGH = 236 };
+#define GUIDE L"https://github.com/dkati/cool_boarders_2_decompile/blob/main/docs/COPY_YOUR_DISC.md"
+enum { FOLDER = 100, PICK, PLAY, STATE, HELP, WIDE = 640, HIGH = 236 };
 static int done, waits, dpi = 96;
 static wchar_t *result;
 static HFONT font, bold;
@@ -32,13 +33,19 @@ static int ask(HWND w, wchar_t *path)
     return open && open(&o);
 }
 
+static void open_it(HWND w, const wchar_t *what) /* a folder or a web page */
+{
+    HINSTANCE(WINAPI *open)(HWND, LPCWSTR, LPCWSTR, LPCWSTR, LPCWSTR, INT) = from_dll("shell32.dll", "ShellExecuteW");
+    if (open)
+        open(w, L"open", what, NULL, NULL, SW_SHOWNORMAL);
+}
+
 static void open_folder(HWND w)
 {
     wchar_t path[PATH_LONG];
-    HINSTANCE(WINAPI *open)(HWND, LPCWSTR, LPCWSTR, LPCWSTR, LPCWSTR, INT) = from_dll("shell32.dll", "ShellExecuteW");
     CreateDirectoryW(IMAGES_FOLDER, NULL);
-    if (open && GetFullPathNameW(IMAGES_FOLDER, PATH_LONG, path, NULL))
-        open(w, L"open", path, NULL, NULL, SW_SHOWNORMAL);
+    if (GetFullPathNameW(IMAGES_FOLDER, PATH_LONG, path, NULL))
+        open_it(w, path);
 }
 
 static void look(HWND w)
@@ -81,6 +88,8 @@ static LRESULT CALLBACK proc(HWND w, UINT m, WPARAM wp, LPARAM lp)
     case WM_COMMAND:
         if (LOWORD(wp) == FOLDER)
             open_folder(w);
+        if (LOWORD(wp) == HELP)
+            open_it(w, GUIDE);
         if (LOWORD(wp) == PLAY)
             done = FIRST_FOUND;
         if (LOWORD(wp) == PICK) {
@@ -139,6 +148,7 @@ int first_start(wchar_t *picked, int wait)
     put(w, L"STATIC", STATE, L"", WS_VISIBLE, 24, 152, WIDE - 48, 20);
     put(w, L"BUTTON", FOLDER, L"&Open the folder", button | BS_DEFPUSHBUTTON, 24, 188, 130, 28);
     put(w, L"BUTTON", PICK, L"&Choose a file...", button, 164, 188, 120, 28);
+    put(w, L"BUTTON", HELP, L"&How do I get these files?", button, 294, 188, 170, 28);
     put(w, L"BUTTON", PLAY, L"&Play without music", WS_TABSTOP, WIDE - 24 - 150, 188, 150, 28);
     result = picked;
     waits = wait;

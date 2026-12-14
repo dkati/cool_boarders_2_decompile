@@ -214,7 +214,17 @@ int main(void)
         if (i == 0) { /* somebody writes it */
             h = CreateFileW(L"original_rom/one.bin", GENERIC_WRITE, FILE_SHARE_READ, NULL, OPEN_EXISTING, 0, NULL);
             CHECK(h != INVALID_HANDLE_VALUE && !disc_complete(DISC_US));
+            SetFilePointer(h, -3 * DISC_SECTOR, NULL, FILE_END); /* a copy from a drive that ends a little earlier */
+            SetEndOfFile(h);
             CloseHandle(h);
+            discs_find(NULL);
+            CHECK(disc_complete(DISC_US) && discs[DISC_US].track[20].count == real[DISC_US].track[20].count - 3);
+            h = CreateFileW(L"original_rom/one.bin", GENERIC_WRITE, FILE_SHARE_READ, NULL, OPEN_EXISTING, 0, NULL);
+            SetFilePointer(h, 400000000, NULL, FILE_BEGIN); /* only half of it */
+            SetEndOfFile(h);
+            CloseHandle(h);
+            discs_find(NULL);
+            CHECK(discs[DISC_US].tracks == 21 && !disc_complete(DISC_US));
         }
     }
     /* .iso: a whole copy with that name, and a real one */

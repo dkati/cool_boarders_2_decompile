@@ -321,9 +321,11 @@ FILE *disc_data(int which) { return discs[which].tracks ? _wfopen(discs[which].t
 int disc_complete(int which)
 {
     const Disc *d = &discs[which];
-    if (d->tracks != disc_known_tracks[which] || good_tracks(d, which) != d->tracks)
+    if (d->tracks != disc_known_tracks[which])
         return 0;
     for (int i = 0; i < d->tracks; i++) {
+        if (!d->track[i].there || d->track[i].count <= d->track[i].silent) /* another length is good: drives differ a little */
+            return 0;
         HANDLE h = CreateFileW(d->track[i].path, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, 0, NULL);
         if (h == INVALID_HANDLE_VALUE)
             return 0; /* still being copied */
