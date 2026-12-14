@@ -29,6 +29,12 @@ int cd_read_file(const char *name, u8 *out, u32 max)
     return more ? -1 : n;
 }
 
+/* in place of runtime.c: nothing here is outside the memory */
+u32 rt_watch;
+void rt_watch_hit(u32 a, u32 v) { (void)a, (void)v; }
+u32 rt_io_read(u32 a, int size) { (void)a, (void)size; abort(); }
+void rt_io_write(u32 a, u32 v, int size) { (void)a, (void)v, (void)size; abort(); }
+
 /* in place of movie.c: the drawings' picture is grey, then there is none */
 static int movies = 1;
 const u8 *movie_still(const char *name, u32 n)
@@ -106,7 +112,42 @@ static void check_menu(const u8 *m)
 }
 
 #include "../../port/suits.c"
-void pc_GsMapModelingData(u32 tmd) { CHECK(word(rt_ptr(tmd - 4, 12)) == 0x41 && word(rt_ptr(tmd + 4, 4)) == TMD_PARTS); }
+void pc_GsMapModelingData(u32 tmd)
+{
+    CHECK(MEM_LW(tmd - 4) == 0x41 && (MEM_LW(tmd + 4) == TMD_PARTS || MEM_LW(tmd + 4) == AWARD_OBJECTS));
+    for (u32 i = 0; i < MEM_LW(tmd + 4); i++)
+        for (u32 j = 0; j <= 16; j += 8)
+            MEM_SW(object(tmd, (int)i) + j, MEM_LW(object(tmd, (int)i) + j) + tmd + 8);
+}
+
+/* A suit in the awards: every part of it, at the height of the model there, with the pictures for that place */
+static void check_awards(void)
+{
+    for (int who = 2; who < 4; who++)
+        for (int place = 1; place < 4; place++) {
+            char name[60];
+            snprintf(name, sizeof name, "\\ENDING\\M_CHR\\ED_CHR%d%d.DAT;1", who, place);
+            CHECK(read(name) > 0);
+            u32 *tmd = (u32 *)(void *)file + word(file + 4) + 1, at = (u32)(uptr)tmd, *upper, *lower, old[AWARD_OBJECTS];
+            pc_GsMapModelingData(at);
+            for (int i = 0; i < AWARD_OBJECTS; i++)
+                old[i] = MEM_LW(object(at, i) + 20);
+            CHECK(port_suit_ending(who, 1, tmd, &upper, &lower) == 1);
+            CHECK(((u16 *)upper)[268] == 0x180 + 64 * (who - 2) && ((u16 *)lower)[268] == 0x180 + 64 * (who - 2));
+            for (int i = 1; i < AWARD_OBJECTS; i++) {
+                u32 o = object(at, i), face = MEM_LW(o + 16);
+                if (i < 10) /* only the legs have another shape */
+                    CHECK(MEM_LW(o + 20) == old[i]);
+                for (u32 n = MEM_LW(o + 20); n > 0; n--, face += face_length(face)) {
+                    s32 sum[3];
+                    middle(MEM_LW(o), face, sum);
+                    CHECK(sum[1] / 3 > -3800 && sum[1] / 3 < 600 && abs(sum[0] / 3) < 700 && abs(sum[2] / 3) < 700);
+                    if (MEM_LW(face) >> 24 & 4)
+                        CHECK(MEM_LH(face + 10) == (u32)0x86 + (u32)who - 2 && MEM_LH(face + 6) >> 6 == 0x1E0 + 2 * ((u32)who - 2));
+                }
+            }
+        }
+}
 
 static void check_suits(void) /* the same pictures in the same places as the ordinary clothes */
 {
@@ -171,6 +212,7 @@ static void check_clothes(int r)
 int main(void)
 {
     check_suits();
+    check_awards();
     static const struct { const char *path; int player, boards; } models[] = {
         {"\\DATA\\CHR\\FR\\1P\\FRM1.PMD;1", 0, 40},  {"\\DATA\\CHR\\FR\\2P\\FRM1.PMD;1", 1, 40},
         {"\\DATA\\CHR\\FR\\1P\\FRM2.PMD;1", 0, 48},  {"\\DATA\\CHR\\VS\\2P\\VSM2.PMD;1", 1, 48},

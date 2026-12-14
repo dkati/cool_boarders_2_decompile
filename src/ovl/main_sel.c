@@ -126,7 +126,7 @@ static s32 Suits_For(s32 who) {
     u32 *upper, *lower;
     u8 *shape;
 
-    return g_Setup->extraClothes != 0 && g_Setup->mode != 0 && port_suit(who, 0, &upper, &lower, &shape);
+    return g_Setup->extraClothes != 0 && port_suit(who, 0, &upper, &lower, &shape);
 }
 
 static s32 Rival_Base(s32 who) {

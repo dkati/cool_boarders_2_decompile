@@ -45,7 +45,7 @@ static const struct { const char *name; int group; const wchar_t *text, *choices
     {"unlock_players", GAME, L"Unlock all riders", NULL,
      L"Boss, Gray, Snowman, Jicchi, Nick and Kelly, without winning them in the game first"},
     {"extra_clothes", GAME, L"More clothes for Cindy and Irin", NULL,
-     L"Three more suits for each of them, which needed a cheat code on the PS1. Not in the competition"},
+     L"Three more suits for each of them, which needed a cheat code on the PS1"},
     {"menu_music", SOUND, L"Music in the menus", L"American|European|Both, in turns", L"What plays in the main menu and the race menu"},
     {"race_music", SOUND, L"Music in races", L"American|Japanese and European|All, in turns|European only",
      L"Which version's songs play while you ride"},

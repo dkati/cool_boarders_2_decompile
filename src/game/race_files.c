@@ -44,6 +44,19 @@ extern s32 File_LoadTo(char *name, u_long *buf);
 
 #ifdef PORT
 s32 port_rival_wear(s32 player, s32 jacket, s32 trousers); /* port/rivals.c */
+
+/* The clothes of one of the first four riders, or of a rival in the place of one: then those loaded here do not
+   matter (port/rivals.c). Jackets 3 to 5 are the extra suits of riders 2 and 3,
+   which the PS1 has in place of the others after a code */
+static s32 Clothes_File(s32 player, s32 rider, s32 jacket, s32 trousers) {
+    if (port_rival_wear(player, jacket, trousers)) {
+        jacket = trousers = 0;
+    }
+    if (jacket >= 3) {
+        return rider == 2 || rider == 3 ? 0xDE + (rider - 2) * 3 + jacket - 3 : 0xB4 + rider * 9;
+    }
+    return 0xB4 + rider * 9 + jacket * 3 + trousers;
+}
 #endif
 
 /* Queue the files for a race: course, board textures (patched into VRAM through a
@@ -70,11 +83,6 @@ void RaceFiles_LoadChamp(RaceFiles *rf, s16 *setup, s32 stage, s32 mode) {
 
     course = setup[10];
     clothes = setup[2] * 3 + setup[3];
-#ifdef PORT
-    if (port_rival_wear(0, setup[2], setup[3])) {
-        clothes = 0;
-    }
-#endif
     rider = setup[0];
     courseTex = g_ChampRaceCourseFiles;
     courseTex2 = g_OtherCourseFiles;
@@ -85,6 +93,9 @@ void RaceFiles_LoadChamp(RaceFiles *rf, s16 *setup, s32 stage, s32 mode) {
     r2 = g_ImageKeepArea2;
     courseFile = course + 0xEF;
     setFile = rider * 9 + 0xB4 + clothes;
+#ifdef PORT
+    setFile = Clothes_File(0, rider, setup[2], setup[3]);
+#endif
     extraFile = g_GoofyRiders[rider] * 4 + 0xE8;
     tex3File = stage + 0x137;
     tex2File = stage + 0x12D;
@@ -186,21 +197,6 @@ typedef struct {
     u32 f2C;
 } RaceFiles2;
 extern FileIds5 g_RiderModelFiles2;
-
-#ifdef PORT
-/* The clothes of one of the first four riders, or of a rival in the place of one: then those loaded here do not
-   matter (port/rivals.c). Jackets 3 to 5 are the extra suits of riders 2 and 3,
-   which the PS1 has in place of the others after a code */
-static s32 Clothes_File(s32 player, s32 rider, s32 jacket, s32 trousers) {
-    if (port_rival_wear(player, jacket, trousers)) {
-        jacket = trousers = 0;
-    }
-    if (jacket >= 3) {
-        return rider == 2 || rider == 3 ? 0xDE + (rider - 2) * 3 + jacket - 3 : 0xB4 + rider * 9;
-    }
-    return 0xB4 + rider * 9 + jacket * 3 + trousers;
-}
-#endif
 
 /* Queue the files for a two-player race: course, both characters and boards,
    and each player's character voice/extra file */

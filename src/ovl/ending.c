@@ -94,6 +94,7 @@ void End_SetUp(DrawTable *ot);
 void End_SetClothes(void);
 #ifdef PORT
 s32 port_rival(s32 player);
+s32 port_suit_ending(s32 who, s32 n, u32 *tmd, u32 **upper, u32 **lower); /* port/suits.c */
 #endif
 void End_ShowAwards(DrawTable *ot, CoursePiece *scene, EndRider *rider);
 CoursePiece *EndScene_Create(u32 *file);
@@ -142,10 +143,22 @@ s32 ovl_ending_entry(GameState *state) {
         g_Setup->sel[0].v[2] = 0;
         g_Setup->sel[0].v[3] = 0;
     }
+    i = g_Setup->sel[0].v[2] - 3;
+    if (i >= 0) { /* an extra suit */
+        u32 *upper, *lower;
+
+        if (port_suit_ending(g_Setup->sel[0].v[0], i, g_Setup->place < 3 ? rider[g_Setup->place].tmd : NULL, &upper, &lower)) {
+            Menu_LoadTim(upper);
+            Menu_LoadTim(lower);
+            DrawSync(0);
+        }
+    } else
 #endif
-    Menu_LoadTim(_file_part(pictures, 1 + g_Setup->sel[0].v[2] * 2));
-    Menu_LoadTim(_file_part(pictures, 2 + g_Setup->sel[0].v[3] * 2));
-    End_SetClothes();
+    {
+        Menu_LoadTim(_file_part(pictures, 1 + g_Setup->sel[0].v[2] * 2));
+        Menu_LoadTim(_file_part(pictures, 2 + g_Setup->sel[0].v[3] * 2));
+        End_SetClothes();
+    }
     if (g_Setup->place < 3) {
         End_ShowAwards(ot, scene, rider);
     }
