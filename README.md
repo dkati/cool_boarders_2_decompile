@@ -33,7 +33,6 @@ game shows a window that opens this folder, and begins when the disc is there. [
 
 - ✅ Runs on Windows from your own disc image, no emulator
 - ✅ Keyboard, PlayStation, Xbox and other controllers
-- 🟡 Choose your own keys and controller buttons in the workshop
 - ✅ Fast forward
 - ✅ Save state and load state in the pause menu
 - ✅ Customizable UI (Europe/USA titles or Japanese graffiti)
@@ -42,7 +41,6 @@ game shows a window that opens this folder, and begins when the disc is there. [
 - 🟡 Your own jackets and pants for ALL RIDERS, made in the workshop. They are sharable too ([see the picture](#pictures))
 - ✅ Your own music, next to the game's songs
 - ✅ [The workshop](#the-workshop): one program for boards, clothes, music and settings
-- 🟡 Check of your disc images in the workshop: complete, missing or damaged files
 - ✅ List of the tricks you made in the half pipe (Green text on latest one. Judges hurt your score for 2 same tricks in the row)
 - ✅ Feet and miles, or metres and kilometres, for courses and speed
 - 🟡 Jicchi, Nick and Kelly as riders: win the competition in hard mode to unlock them
