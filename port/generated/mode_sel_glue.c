@@ -999,17 +999,6 @@ void ovr_mode_sel_Menu_DrawTitleOrMark(CPU *c)
     u32 r = rt_enter_c((void *)mode_sel_c_Menu_DrawTitleOrMark, a);
     c->r[2] = r; /* return type: void * */
 }
-void mode_sel_c_Menu_DrawTopPicture(void);
-void ovr_mode_sel_Menu_DrawTopPicture(CPU *c)
-{
-    u32 sp = c->r[29];
-    uptr a[16] = {c->r[4], c->r[5], c->r[6], c->r[7], MEM_LW(sp + 16), MEM_LW(sp + 20),
-                 MEM_LW(sp + 24), MEM_LW(sp + 28), MEM_LW(sp + 32), MEM_LW(sp + 36),
-                 MEM_LW(sp + 40), MEM_LW(sp + 44), MEM_LW(sp + 48), MEM_LW(sp + 52),
-                 MEM_LW(sp + 56), MEM_LW(sp + 60)};
-    u32 r = rt_enter_c((void *)mode_sel_c_Menu_DrawTopPicture, a);
-    c->r[2] = r; /* return type: void * */
-}
 void mode_sel_c_Menu_Init(void);
 void ovr_mode_sel_Menu_Init(CPU *c)
 {
@@ -1052,28 +1041,6 @@ void ovr_mode_sel_Movie_PlayNumber(CPU *c)
                  MEM_LW(sp + 40), MEM_LW(sp + 44), MEM_LW(sp + 48), MEM_LW(sp + 52),
                  MEM_LW(sp + 56), MEM_LW(sp + 60)};
     u32 r = rt_enter_c((void *)mode_sel_c_Movie_PlayNumber, a);
-    c->r[2] = r; /* return type: void */
-}
-void mode_sel_c_NameEntry_Draw(void);
-void ovr_mode_sel_NameEntry_Draw(CPU *c)
-{
-    u32 sp = c->r[29];
-    uptr a[16] = {c->r[4], c->r[5], c->r[6], c->r[7], MEM_LW(sp + 16), MEM_LW(sp + 20),
-                 MEM_LW(sp + 24), MEM_LW(sp + 28), MEM_LW(sp + 32), MEM_LW(sp + 36),
-                 MEM_LW(sp + 40), MEM_LW(sp + 44), MEM_LW(sp + 48), MEM_LW(sp + 52),
-                 MEM_LW(sp + 56), MEM_LW(sp + 60)};
-    u32 r = rt_enter_c((void *)mode_sel_c_NameEntry_Draw, a);
-    c->r[2] = r; /* return type: void * */
-}
-void mode_sel_c_NameEntry_Run(void);
-void ovr_mode_sel_NameEntry_Run(CPU *c)
-{
-    u32 sp = c->r[29];
-    uptr a[16] = {c->r[4], c->r[5], c->r[6], c->r[7], MEM_LW(sp + 16), MEM_LW(sp + 20),
-                 MEM_LW(sp + 24), MEM_LW(sp + 28), MEM_LW(sp + 32), MEM_LW(sp + 36),
-                 MEM_LW(sp + 40), MEM_LW(sp + 44), MEM_LW(sp + 48), MEM_LW(sp + 52),
-                 MEM_LW(sp + 56), MEM_LW(sp + 60)};
-    u32 r = rt_enter_c((void *)mode_sel_c_NameEntry_Run, a);
     c->r[2] = r; /* return type: void */
 }
 void mode_sel_c_Options_Draw(void);

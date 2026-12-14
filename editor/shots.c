@@ -137,6 +137,18 @@ static void main_menu(uint32_t *out, const uint8_t *m, int other)
     parts(out, m, below, dark);
 }
 
+/* As Options_DrawBigText of the game has them */
+int shot_letters(uint32_t *out)
+{
+    uint8_t *m = game_file(0, "TITLE", "MODE_SEL.FBD;1", MENU);
+    for (int i = 0; m && i < LETTERS_W * LETTERS_H; i++) {
+        int x = i % LETTERS_W, c = memory(m, 0x310 + (memory(m, 0x200 + x / 4, i / LETTERS_W) >> x % 4 * 4 & 15), 0x1CF);
+        out[i] = c ? 0xFF000000u | (uint32_t)(red(c) << 16 | green(c) << 8 | blue(c)) : 0;
+    }
+    free(m);
+    return m != NULL;
+}
+
 /* ---- all of them ------------------------------------------------------------------ */
 /* LOAD.DAT: the American has 11 whole pictures in 38 sectors each. The Japanese has 12 riders 120 wide in 15 sectors
  * each, after 20 sectors that the game does not use, then 22 tricks 200 wide in 24 each: one of each side by side */

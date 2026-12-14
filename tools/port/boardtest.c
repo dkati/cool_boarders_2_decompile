@@ -220,6 +220,34 @@ static void spoil(const wchar_t *path, long at, long less) /* a wrong byte, or a
     }
 }
 
+static void check_name(HWND all, HWND set)
+{
+    HWND box = GetDlgItem(set, 403);
+    group(set, 1);
+    CHECK(IsWindowVisible(box) && in_file("cb2.ini", "player_name=") == 1);
+    SendMessageW(box, WM_LBUTTONDOWN, 0, MAKELPARAM(5, 5));
+    for (const char *p = "aB7*"; *p; p++)
+        SendMessageW(box, WM_CHAR, (WPARAM)*p, 0);
+    CHECK(in_file("cb2.ini", "player_name=AB7<") == 1);
+    SendMessageW(box, WM_KEYDOWN, VK_DOWN, 0);
+    SendMessageW(box, WM_KEYDOWN, VK_LEFT, 0);
+    SendMessageW(box, WM_CHAR, 8, 0);
+    CHECK(in_file("cb2.ini", "player_name=AB?=") == 1);
+    SendMessageW(box, WM_KEYDOWN, VK_LEFT, 0);
+    for (int i = 0; i < 2; i++)
+        SendMessageW(box, WM_MOUSEWHEEL, MAKEWPARAM(0, WHEEL_DELTA), 0);
+    CHECK(in_file("cb2.ini", "player_name=A??=") == 1);
+    pump(100);
+    window_picture(all, "player_name.bmp");
+    settings_name("????");
+    CHECK(in_file("cb2.ini", "player_name=-") == 1);
+    workshop_page(SETTINGS_PAGE);
+    settings_name("kev");
+    CHECK(in_file("cb2.ini", "player_name=KEV?") == 1 && in_file("cb2.ini", "units=metres") == 1);
+    group(set, 0);
+    CHECK(!IsWindowVisible(box));
+}
+
 static void check_discs(HWND all, HWND set)
 {
     static const wchar_t good[] = L"Complete and correct";
@@ -483,6 +511,7 @@ static void pages(HWND all)
     }
     check_shots(all, set);
     check_discs(all, set);
+    check_name(all, set);
     GetWindowTextW(all, text, 300);
     CHECK(!wcscmp(text, L"Cool Boarders 2 workshop") && !GetMenu(all));
     CHECK(IsWindowVisible(set) && !IsWindowVisible(music));

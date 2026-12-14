@@ -39,16 +39,13 @@ void f_mode_sel_80064B04(CPU *c); /* Options_DrawAutoSave */
 void f_mode_sel_80064E3C(CPU *c); /* Options_DrawUnused */
 void f_mode_sel_80065094(CPU *c); /* Options_DrawSound */
 void f_mode_sel_80065530(CPU *c); /* Options_DrawRecords */
-void f_mode_sel_80065780(CPU *c); /* Menu_DrawTopPicture */
 void f_mode_sel_80065978(CPU *c); /* Options_DrawBigText */
 void f_mode_sel_80065BD4(CPU *c); /* Options_Input */
 void f_mode_sel_80065D70(CPU *c); /* SoundOptions_Run */
 void f_mode_sel_80066018(CPU *c); /* RecordsMenu_Run */
-void f_mode_sel_80066208(CPU *c); /* NameEntry_Run */
 void f_mode_sel_800665D0(CPU *c); /* SoundOptions_DrawNames */
 void f_mode_sel_80066B4C(CPU *c); /* SoundOptions_DrawValues */
 void f_mode_sel_80066DA0(CPU *c); /* Menu_DrawItems */
-void f_mode_sel_8006717C(CPU *c); /* NameEntry_Draw */
 void f_mode_sel_800672D0(CPU *c); /* MainMenu_DrawText */
 void f_mode_sel_80067594(CPU *c); /* Menu_DrawPadButton */
 void f_mode_sel_80067878(CPU *c); /* SaveCard_Update */

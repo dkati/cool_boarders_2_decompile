@@ -123,6 +123,29 @@ Setting settings[] = {
 enum { SETTINGS = sizeof settings / sizeof settings[0] };
 const int setting_count = SETTINGS;
 
+char opt_name[NAME_LETTERS + 1];
+const char name_letters[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789:;<=>[\\]^_?";
+#define NAME "player_name"
+static int name_in_ini;
+
+static void take_name(const char *v)
+{
+    int n = 0, some = 0;
+    if (!v[0] || v[0] == '-') {
+        strcpy(opt_name, v[0] ? "-" : "");
+        return;
+    }
+    for (; n < NAME_LETTERS; n++) {
+        char c = *v ? *v++ : '?';
+        c = (char)(c >= 'a' && c <= 'z' ? c - 32 : c);
+        opt_name[n] = strchr(name_letters, c) ? c : '?';
+        some |= opt_name[n] != '?';
+    }
+    opt_name[n] = 0;
+    if (!some)
+        strcpy(opt_name, "-");
+}
+
 static int is_true(const char *v)
 {
     return !_strnicmp(v, "true", 4) || !_strnicmp(v, "yes", 3) || !_strnicmp(v, "on", 2) || *v == '1';
@@ -152,7 +175,7 @@ static void write_setting(FILE *f, int setting)
     fprintf(f, "%s=%.*s\n", settings[setting].name, (int)strcspn(c, ","), c);
 }
 
-/* A setting was changed with a key or in a window: change its line too */
+/* A setting was changed with a key or in a window: change its line too. NULL: the name */
 static void change_line(const int *value)
 {
     static char text[16384];
@@ -172,10 +195,12 @@ static void change_line(const int *value)
         int own = -1;
         snprintf(line, sizeof line, "%.*s", (int)len, p);
         for (int i = 0; i < SETTINGS; i++)
-            if (settings[i].value == value && ini_value(line, settings[i].name))
+            if (value && settings[i].value == value && ini_value(line, settings[i].name))
                 own = i;
         if (own >= 0)
             write_setting(f, own);
+        else if (!value && ini_value(line, NAME))
+            fprintf(f, NAME "=%s\n", opt_name);
         else
             fprintf(f, "%.*s\n", (int)len, p);
         p += len + (p[len] == '\n');
@@ -201,6 +226,10 @@ static void complete_ini(int new_line)
         new_line = 0;
         settings[i].in_ini = 1;
     }
+    if (!name_in_ini && (f || (f = _wfopen(INI, L"a")))) {
+        fprintf(f, "%s" NAME "=%s\n", new_line ? "\n" : "", opt_name);
+        name_in_ini = 1;
+    }
     if (f)
         fclose(f);
 }
@@ -219,11 +248,15 @@ int settings_read(wchar_t *path)
             settings[i].standard = *settings[i].value;
     for (int i = 0; i < SETTINGS; i++)
         settings[i].in_ini = 0;
-    ini_open_line = 0;
+    ini_open_line = name_in_ini = 0;
     while (f && fgets(line, sizeof line, f)) {
         ini_open_line = !strchr(line, '\n');
         if ((v = ini_value(line, "disc")))
             found = MultiByteToWideChar(CP_UTF8, 0, v, -1, path, PATH_LONG) > 1;
+        if ((v = ini_value(line, NAME))) {
+            take_name(v);
+            name_in_ini = 1;
+        }
         for (int i = 0; i < SETTINGS; i++)
             if ((v = ini_value(line, settings[i].name))) {
                 settings[i].in_ini = 1;
@@ -251,7 +284,17 @@ void settings_disc(const wchar_t *path)
     fclose(f);
     for (int i = 0; i < SETTINGS; i++)
         settings[i].in_ini = 0;
+    name_in_ini = 0;
     complete_ini(0);
+}
+
+void settings_name(const char *name)
+{
+    take_name(name);
+    if (name_in_ini)
+        change_line(NULL);
+    else
+        settings_complete();
 }
 
 void settings_complete(void)

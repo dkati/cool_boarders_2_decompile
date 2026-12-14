@@ -75,8 +75,6 @@ void ovr_mode_sel_Options_DrawSound(CPU *c);
 void f_mode_sel_80065094(CPU *c) { FN_ENTER(0x80065094); ovr_mode_sel_Options_DrawSound(c); }
 void ovr_mode_sel_Options_DrawRecords(CPU *c);
 void f_mode_sel_80065530(CPU *c) { FN_ENTER(0x80065530); ovr_mode_sel_Options_DrawRecords(c); }
-void ovr_mode_sel_Menu_DrawTopPicture(CPU *c);
-void f_mode_sel_80065780(CPU *c) { FN_ENTER(0x80065780); ovr_mode_sel_Menu_DrawTopPicture(c); }
 void ovr_mode_sel_Options_DrawBigText(CPU *c);
 void f_mode_sel_80065978(CPU *c) { FN_ENTER(0x80065978); ovr_mode_sel_Options_DrawBigText(c); }
 void ovr_mode_sel_Options_Input(CPU *c);
@@ -85,16 +83,12 @@ void ovr_mode_sel_SoundOptions_Run(CPU *c);
 void f_mode_sel_80065D70(CPU *c) { FN_ENTER(0x80065D70); ovr_mode_sel_SoundOptions_Run(c); }
 void ovr_mode_sel_RecordsMenu_Run(CPU *c);
 void f_mode_sel_80066018(CPU *c) { FN_ENTER(0x80066018); ovr_mode_sel_RecordsMenu_Run(c); }
-void ovr_mode_sel_NameEntry_Run(CPU *c);
-void f_mode_sel_80066208(CPU *c) { FN_ENTER(0x80066208); ovr_mode_sel_NameEntry_Run(c); }
 void ovr_mode_sel_SoundOptions_DrawNames(CPU *c);
 void f_mode_sel_800665D0(CPU *c) { FN_ENTER(0x800665D0); ovr_mode_sel_SoundOptions_DrawNames(c); }
 void ovr_mode_sel_SoundOptions_DrawValues(CPU *c);
 void f_mode_sel_80066B4C(CPU *c) { FN_ENTER(0x80066B4C); ovr_mode_sel_SoundOptions_DrawValues(c); }
 void ovr_mode_sel_Menu_DrawItems(CPU *c);
 void f_mode_sel_80066DA0(CPU *c) { FN_ENTER(0x80066DA0); ovr_mode_sel_Menu_DrawItems(c); }
-void ovr_mode_sel_NameEntry_Draw(CPU *c);
-void f_mode_sel_8006717C(CPU *c) { FN_ENTER(0x8006717C); ovr_mode_sel_NameEntry_Draw(c); }
 void ovr_mode_sel_MainMenu_DrawText(CPU *c);
 void f_mode_sel_800672D0(CPU *c) { FN_ENTER(0x800672D0); ovr_mode_sel_MainMenu_DrawText(c); }
 void ovr_mode_sel_Menu_DrawPadButton(CPU *c);

@@ -38,16 +38,13 @@ const FuncEntry mode_sel_func_table[] = {
     {0x80064E3Cu, f_mode_sel_80064E3C, "Options_DrawUnused"},
     {0x80065094u, f_mode_sel_80065094, "Options_DrawSound"},
     {0x80065530u, f_mode_sel_80065530, "Options_DrawRecords"},
-    {0x80065780u, f_mode_sel_80065780, "Menu_DrawTopPicture"},
     {0x80065978u, f_mode_sel_80065978, "Options_DrawBigText"},
     {0x80065BD4u, f_mode_sel_80065BD4, "Options_Input"},
     {0x80065D70u, f_mode_sel_80065D70, "SoundOptions_Run"},
     {0x80066018u, f_mode_sel_80066018, "RecordsMenu_Run"},
-    {0x80066208u, f_mode_sel_80066208, "NameEntry_Run"},
     {0x800665D0u, f_mode_sel_800665D0, "SoundOptions_DrawNames"},
     {0x80066B4Cu, f_mode_sel_80066B4C, "SoundOptions_DrawValues"},
     {0x80066DA0u, f_mode_sel_80066DA0, "Menu_DrawItems"},
-    {0x8006717Cu, f_mode_sel_8006717C, "NameEntry_Draw"},
     {0x800672D0u, f_mode_sel_800672D0, "MainMenu_DrawText"},
     {0x80067594u, f_mode_sel_80067594, "Menu_DrawPadButton"},
     {0x80067878u, f_mode_sel_80067878, "SaveCard_Update"},
@@ -88,9 +85,9 @@ const FuncEntry mode_sel_func_table[] = {
     {0x8006EE30u, f_mode_sel_8006EE30, "MenuLink_Exchange"},
     {0x8006EF94u, f_mode_sel_8006EF94, "MenuLink_OtherTag"},
 };
-const int mode_sel_func_count = 86;
+const int mode_sel_func_count = 83;
 const OverlayInfo mode_sel_overlay = {
-    "mode_sel", 0x8005AB6Cu, 0x8006FB80u, mode_sel_func_table, 86,
+    "mode_sel", 0x8005AB6Cu, 0x8006FB80u, mode_sel_func_table, 83,
     {0x8005AB6Cu, 0x80065374u, 0x8006FB40u},
     {
         {120,255,189,39,116,0,181,175,33,168,128,0,2,0,5,36,132,0,191,175,128,0,190,175,124,0,183,175,120,0,182,175,112,0,180,175,108,0,179,175,104,0,178,175,100,0,177,175,96,0,176,175,24,0,164,142,28,0,166,142,3,0,7,36},

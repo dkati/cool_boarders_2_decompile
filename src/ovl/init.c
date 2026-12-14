@@ -10,6 +10,7 @@ int port_skip_uep_systems(void); /* port/disc.c */
 int port_extra_clothes(void);
 int port_skip_sony_presents(void);
 s32 port_own_boards_find(void); /* port/own_boards.c */
+void port_player_name(u8 *name); /* port/player_name.c */
 #endif
 void Warning_Show(void);
 void Setup_SetDefaults(void);
@@ -27,6 +28,9 @@ s32 ovl_init_entry(GameState *state) {
         if (Save_Load() == first) {
             Warning_Show();
         }
+#ifdef PORT
+        port_player_name(g_SetupBlock.playerName);
+#endif
         File_InitTable(g_InitFileNames, 0x144);
 #ifdef PORT
         if (!port_skip_uep_systems() || !port_skip_sony_presents()) /* cb2.ini */

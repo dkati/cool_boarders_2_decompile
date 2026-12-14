@@ -77,6 +77,9 @@ int card_boards(const wchar_t *path, Board *out, int max); /* the boards on a PS
 /* shots.c: the title screen, the main menu or a loading picture of the American or (other 1) the Japanese version,
  * or (2) the title screen of the European one, 4 bytes a point: blue, green, red, nothing. 0 = that disc is not there */
 enum { SHOT_TITLE, SHOT_MENU, SHOT_LOADING, SHOTS, SHOT_W = 320, SHOT_H = 240 };
+/* the game's large letters, 16 x 16 each, 16 beside each other, from '0' on; 0 = nothing there. 0 = no disc */
+enum { LETTER = 16, LETTERS_W = 256, LETTERS_H = 48 };
+int shot_letters(uint32_t *out);
 int shot_make(uint32_t *out, int what, int other, int random);
 
 /* rider.c: a rider who does a trick, from the game's own files. The grabs are the numbers of their movements */
@@ -129,6 +132,10 @@ void disc_look(void);             /* which files are there, and their sizes */
 void disc_check(HWND page);       /* read them all, beside the program's other work */
 int disc_checking(void);
 const wchar_t *disc_state(int which, DiscState *state);
+
+/* name_box.c: the player's name, in the game's letters */
+HWND name_box(HWND parent, int id, HFONT font);
+void name_box_show(HWND w); /* it or the disc may have changed */
 
 /* guide_page.c */
 HWND guide_page(HWND parent);

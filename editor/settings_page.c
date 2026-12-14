@@ -18,7 +18,7 @@
 
 extern int opt_graphics, opt_playlist, opt_playlist_menus, opt_menu_music, opt_race_music, opt_ks_menus, opt_ks_loading, opt_title; /* port/settings.c */
 
-enum { NAV = 10, FIRST = 100, DISC_PICK = 400, STANDARD, DISC_CHECK, MOST = 40 };
+enum { NAV = 10, FIRST = 100, DISC_PICK = 400, STANDARD, DISC_CHECK, NAME_BOX, MOST = 40 };
 enum { PICTURE, GAME, SOUND, LOOKS, START, DISCS, OTHER, GROUPS };
 static const struct { const wchar_t *name, *about; } groups[GROUPS] = {
     {L"Picture", L"How the game looks on your screen. The keys change it while you play"},
@@ -91,7 +91,8 @@ static HFONT font, bold, large;
 static int dpi = 96, now;
 static int group_of[MOST], second, europe; /* the other versions' discs are there */
 
-/* The lines of the group that is shown: a setting, or one of the three discs */
+/* The lines of the group that is shown: a setting, one of the three discs, or the player's name */
+enum { THE_NAME = -2 }; /* as a setting */
 typedef struct {
     int setting, disc;
     const wchar_t *text, *hint;
@@ -317,6 +318,7 @@ static void create(void)
     playlist = music_page(win);
     make(L"BUTTON", DISC_PICK, L"&Choose...", WS_TABSTOP);
     make(L"BUTTON", DISC_CHECK, L"Check &discs", WS_TABSTOP);
+    name_box(win, NAME_BOX, bold);
     make(L"BUTTON", STANDARD, L"&Reset all settings", WS_TABSTOP | WS_VISIBLE);
     SendMessageW(nav, LB_SETITEMHEIGHT, 0, px(38));
     for (int g = 0; g < GROUPS; g++)
@@ -346,6 +348,9 @@ static void find_rows(void) /* of the group that is shown */
         }
         return;
     }
+    if (now == GAME)
+        rows[row_count++] = (Row){THE_NAME, 0, L"Your name", L"The game fills it in when you set a record. Click a letter and type, "
+                                  L"or turn the mouse wheel: there are signs too", {0}, 0, 0};
     for (size_t t = 0; t < sizeof texts / sizeof texts[0]; t++)
         for (int i = 0; i < setting_count && i < MOST; i++)
             if (group_of[i] == now && text_of(i) == (int)t)
@@ -378,6 +383,8 @@ static void layout(void)
         RECT t = {0, 0, right - left - px(256), 0};
         DrawTextW(dc, rows[i].hint, -1, &t, DT_CALCRECT | DT_NOPREFIX | (rows[i].path ? DT_SINGLELINE : DT_WORDBREAK));
         int high = px(11) + px(20) + t.bottom + px(13) + (rows[i].disc ? px(22) : 0); /* how the disc is */
+        if (rows[i].setting == THE_NAME && high < px(72))
+            high = px(72);
         rows[i].high = high;
         with_shots += has_shots(rows[i].setting);
         room -= high;
@@ -397,6 +404,8 @@ static void layout(void)
             MoveWindow(item(FIRST + s), right - px(16) - px(96), y + (high - px(28)) / 2, px(96), px(28), TRUE);
         else if (s >= 0)
             MoveWindow(item(FIRST + s), right - px(16) - px(204), y + (high - px(24)) / 2, px(204), px(340), TRUE);
+        if (s == THE_NAME)
+            MoveWindow(item(NAME_BOX), right - px(16) - px(204), y + (high - px(48)) / 2, px(204), px(48), TRUE);
         if (rows[i].disc == 1)
             MoveWindow(item(DISC_PICK), right - px(16) - px(110), y + (high - px(28)) / 2, px(110), px(28), TRUE);
         y += high + (has_shots(s) && shot_high ? shot_high + px(36) : 0);
@@ -412,6 +421,7 @@ static void layout(void)
     ShowWindow(playlist, playlist_shown() ? SW_SHOWNA : SW_HIDE);
     music_page_show(playlist_shown());
     ShowWindow(item(DISC_PICK), now == DISCS ? SW_SHOWNA : SW_HIDE);
+    ShowWindow(item(NAME_BOX), now == GAME ? SW_SHOWNA : SW_HIDE);
     MoveWindow(item(DISC_CHECK), left, card.bottom + px(14), px(110), px(28), TRUE);
     ShowWindow(item(DISC_CHECK), now == DISCS ? SW_SHOWNA : SW_HIDE);
     InvalidateRect(win, NULL, FALSE);
@@ -462,6 +472,7 @@ void settings_page_show(void)
     settings_read(path);
     disc_look();
     settings_complete();
+    name_box_show(item(NAME_BOX));
     second = discs[DISC_JAPAN].tracks && discs[DISC_JAPAN].track[0].there;
     europe = discs[DISC_EUROPE].tracks && discs[DISC_EUROPE].track[0].there;
     if (now == LOOKS)
@@ -507,7 +518,7 @@ static void pick_disc(void)
 
 static void standard(void)
 {
-    if (MessageBoxW(frame, L"Put all settings, in every group, back to the standard ones? Your disc image and the songs in your playlist stay.",
+    if (MessageBoxW(frame, L"Put all settings, in every group, back to the standard ones? Your name, your disc image and the songs in your playlist stay.",
                     L"Reset all settings", MB_OKCANCEL | MB_ICONQUESTION) != IDOK)
         return;
     for (int i = 0; i < setting_count && i < MOST; i++)

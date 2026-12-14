@@ -90,7 +90,6 @@
 #define Menu_DrawItems mode_sel_c_Menu_DrawItems
 #define Menu_DrawPadButton mode_sel_c_Menu_DrawPadButton
 #define Menu_DrawTitleOrMark mode_sel_c_Menu_DrawTitleOrMark
-#define Menu_DrawTopPicture mode_sel_c_Menu_DrawTopPicture
 #define Menu_Init mode_sel_c_Menu_Init
 #define Menu_ReadPads mode_sel_c_Menu_ReadPads
 #define MoveImage mode_sel_c_MoveImage
@@ -98,8 +97,6 @@
 #define Movie_PlayNumber mode_sel_c_Movie_PlayNumber
 #define Music_Play mode_sel_c_Music_Play
 #define Music_Stop mode_sel_c_Music_Stop
-#define NameEntry_Draw mode_sel_c_NameEntry_Draw
-#define NameEntry_Run mode_sel_c_NameEntry_Run
 #define Number_DrawRight mode_sel_c_Number_DrawRight
 #define Options_Draw mode_sel_c_Options_Draw
 #define Options_DrawAutoSave mode_sel_c_Options_DrawAutoSave

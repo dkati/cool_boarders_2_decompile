@@ -18,6 +18,13 @@ void find_folder(void);            /* go to the folder with the player's files *
 int settings_read(wchar_t *disc);  /* PATH_LONG characters; 1 = cb2.ini names a disc image */
 void settings_complete(void);      /* add to the file what is missing in it */
 void setting_changed(const int *value);
+/* The player's name for the records: 4 of the game's letters, '?' = no letter there. "" = not chosen here yet, then
+ * the one on the memory card is taken; "-" = no name */
+enum { NAME_LETTERS = 4 };
+extern char opt_name[NAME_LETTERS + 1];
+extern const char name_letters[]; /* as in the game, which has pictures for the signs */
+void settings_name(const char *name);
+
 void settings_disc(const wchar_t *path); /* keep this image in the file */
 
 #define IMAGES_FOLDER L"original_rom" /* for the player's disc images (discs.c) */

@@ -1333,7 +1333,7 @@ INCLUDE_ASM(OVL_ASM_DIR, MainMenu_LoadTimAt);
 #ifdef NON_MATCHING
 /* The options over the dark menu: 0 sound, 1 the board editor, 2 records, 3 name,
    4 saving without asking, 5 the demonstrations. Returns 2, 3 for 1 and 5, else 0, 1.
-   On the PC the board editor is a program of its own (editor/) and there is no 1 */
+   On the PC the board editor and the name are in a program of their own (editor/) and there is no 1 and no 3 */
 s16 Options_Run(DrawTable *ot) {
     s16 card = 0;
     s16 sel = 0;
@@ -1346,7 +1346,9 @@ s16 Options_Run(DrawTable *ot) {
             g_NextPrim = SaveCard_Update(ot, g_NextPrim, &card);
         }
         g_NextPrim = Options_Draw(ot, g_NextPrim, sel);
+#ifndef PORT
         g_NextPrim = NameEntry_Draw(ot, g_NextPrim, g_Setup->playerName, 0);
+#endif
         MainMenu_EndFrame(ot);
         if (card == -1) {
             break;
@@ -1395,9 +1397,11 @@ s16 Options_Run(DrawTable *ot) {
         case 2:
             RecordsMenu_Run(ot);
             break;
+#ifndef PORT
         case 3:
             NameEntry_Run(ot);
             break;
+#endif
         case 4:
             if (g_AutoSave != 0) {
                 card = 0;
@@ -1428,7 +1432,10 @@ void *Options_Draw(DrawTable *ot, void *p, s16 sel) {
     p = Options_DrawBoardEditor(ot, p, sel);
 #endif
     p = Options_DrawRecords(ot, p, sel);
-    return Menu_DrawTopPicture(ot, p, sel);
+#ifndef PORT
+    p = Menu_DrawTopPicture(ot, p, sel);
+#endif
+    return p;
 }
 #else
 INCLUDE_ASM(OVL_ASM_DIR, Options_Draw);
@@ -1496,7 +1503,9 @@ void *Options_DrawRecords(DrawTable *ot, void *p, s16 sel) {
 INCLUDE_ASM(OVL_ASM_DIR, Options_DrawRecords);
 #endif
 
+#ifndef PORT
 #include "ovl/shared/Menu_DrawTopPicture.c"
+#endif
 
 #include "ovl/shared/Options_DrawBigText.c"
 
@@ -1512,14 +1521,10 @@ s16 Options_Input(s16 sel) {
         return sel | 0x8000;
     }
 #ifdef PORT
-    if (press & 0xF000) { /* 0, 2 and 4 below each other, 3 (the name) beside 0 */
-        if (press & 0x1000) {
-            n = sel == 3 ? 4 : sel == 0 ? 4 : sel - 2;
-        } else if (press & 0x4000) {
-            n = sel == 3 ? 2 : sel == 4 ? 0 : sel + 2;
-        } else {
-            n = sel == 3 ? 0 : 3;
-        }
+    if (press & 0x1000) { /* 0, 2 and 4 below each other */
+        n = sel == 0 ? 4 : sel - 2;
+    } else if (press & 0x4000) {
+        n = sel == 4 ? 0 : sel + 2;
     }
 #else
     if (press & 0x1000) {
@@ -1654,6 +1659,11 @@ INCLUDE_ASM(OVL_ASM_DIR, RecordsMenu_Run);
 #endif
 
 extern char *g_NameLetters;       /* the 47 letters of a name; the last is '?' (none) */
+#ifdef PORT
+/* The name is typed in the workshop. This keeps the variable: without it others would move, and older saved states would
+ * no longer fit */
+static char **const g_KeepNameLetters __attribute__((used)) = &g_NameLetters;
+#else
 
 #ifdef NON_MATCHING
 /* Type in the name, four letters ('?' = none; a typed '?' is kept as '@') */
@@ -1719,6 +1729,7 @@ void NameEntry_Run(DrawTable *ot) {
 #else
 INCLUDE_ASM(OVL_ASM_DIR, NameEntry_Run);
 #endif
+#endif
 
 #ifdef NON_MATCHING
 /* The names of the three volumes and the frames of their bars */
@@ -1770,6 +1781,7 @@ INCLUDE_ASM(OVL_ASM_DIR, SoundOptions_DrawValues);
 
 #include "ovl/shared/Menu_DrawItems.c"
 
+#ifndef PORT
 #ifdef NON_MATCHING
 /* The name, letter pos (1 to 4, 0 none) bright */
 void *NameEntry_Draw(DrawTable *ot, void *p, u8 *name, s16 pos) {
@@ -1779,16 +1791,13 @@ void *NameEntry_Draw(DrawTable *ot, void *p, u8 *name, s16 pos) {
     text[1] = 0;
     for (i = 0; i < 4; i++) {
         text[0] = name[0] == 0 || name[i] == '@' ? '?' : name[i];
-#ifdef PORT /* where the board editor was */
-        p = Options_DrawBigText(ot, p, text, i * 0x12 + 0xE0, 0x58, name[0] != 0 && i == pos - 1);
-#else
         p = Options_DrawBigText(ot, p, text, i * 0x12 + 0xE0, 0x8A, name[0] != 0 && i == pos - 1);
-#endif
     }
     return p;
 }
 #else
 INCLUDE_ASM(OVL_ASM_DIR, NameEntry_Draw);
+#endif
 #endif
 
 #ifdef NON_MATCHING

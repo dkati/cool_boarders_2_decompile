@@ -253,6 +253,8 @@ static int put_loop(const StateVar *v, int count)
     return 1;
 }
 
+void port_player_name(u8 *name); /* player_name.c; g_SetupBlock.playerName */
+
 static int two_players(void)
 {
     s32 mode = *(s32 *)(uintptr_t)(MAIN_VAR(0x800570C8u) + 0x18); /* g_SetupBlock.mode */
@@ -270,6 +272,7 @@ s32 port_state_point(const StateVar *v, s32 count, s32 paused)
             return 0;
         }
         put_back(&body->pause, vars[1], 0);
+        port_player_name((u8 *)(uintptr_t)(MAIN_VAR(0x800570C8u) + 0x2C)); /* the one of now, not of then */
         plat_message("State loaded");
         return 1;
     }
