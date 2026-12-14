@@ -95,6 +95,7 @@ void End_SetClothes(void);
 #ifdef PORT
 s32 port_rival(s32 player);
 u32 *port_guest_award(void); /* port/rival_guests.h */
+void port_boss_award(s32 jacket);
 void port_guest_award_place(s16 (*m)[3], s32 *t);
 static EndRider *g_EndGuest;
 s32 port_suit_ending(s32 who, s32 n, u32 *tmd, u32 **upper, u32 **lower); /* port/suits.c */
@@ -143,6 +144,7 @@ s32 ovl_ending_entry(GameState *state) {
     pictures = FROM32(u32 *, state->files[0]);
 #ifdef PORT /* a rival has more clothes than the rider in whose place he or she is (port/rivals.c) */
     if (port_rival(0) != 0) {
+        port_boss_award(g_Setup->sel[0].v[2]);
         g_Setup->sel[0].v[2] = 0;
         g_Setup->sel[0].v[3] = 0;
     }

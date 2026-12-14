@@ -43,13 +43,13 @@ extern s32 Image_LoadFile(char *name);
 extern s32 File_LoadTo(char *name, u_long *buf);
 
 #ifdef PORT
-s32 port_rival_wear(s32 player, s32 jacket, s32 trousers); /* port/rivals.c */
+s32 port_rival_wear(s32 player, s32 rider, s32 jacket, s32 trousers); /* port/rivals.c */
 
 /* The clothes of one of the first four riders, or of a rival in the place of one: then those loaded here do not
    matter (port/rivals.c). Jackets 3 to 5 are the extra suits of riders 2 and 3,
    which the PS1 has in place of the others after a code */
 static s32 Clothes_File(s32 player, s32 rider, s32 jacket, s32 trousers) {
-    if (port_rival_wear(player, jacket, trousers)) {
+    if (port_rival_wear(player, rider, jacket, trousers)) {
         jacket = trousers = 0;
     }
     if (jacket >= 3) {

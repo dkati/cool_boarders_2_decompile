@@ -6,10 +6,58 @@
 enum { GUEST_MODEL = 0x9600, GUEST_CLOTHES = 0x14 + 0x400 + SKIN_W * SKIN_H * 2, MOVES_SIZE = 0x14400 };
 
 static const char *const guest_files[GUESTS][2] = {
-    {"\\DATA\\CHR\\FR\\1P\\BOSS.PMD;1", "\\DATA\\CHR\\FR\\FBD3\\BOSS0.FBD;1"},
+    {"\\DATA\\CHR\\FR\\1P\\BOSS.PMD;1", NULL},
     {"\\DATA\\CHR\\FR\\1P\\GRAY.PMD;1", "\\DATA\\CHR\\FR\\FBD3\\GRAY0.FBD;1"},
     {"\\DATA\\CHR\\FR\\1P\\SNOW.PMD;1", "\\DATA\\CHR\\FR\\FBD3\\SNOW0.FBD;1"},
 };
+
+/* Boss has two clothes: his skin with its drawings, and the skeleton of the competition. Both are pictures for the same
+ * places. In free ride the PS1 has the skeleton only for player 2; the menu has no picture of it, but the awards
+ * have one for the same model, and they have none of the other. So each gets what it lacks from the other's file. */
+static const char *const boss_clothes[2] = {"\\DATA\\CHR\\FR\\FBD3\\BOSS0.FBD;1", "\\DATA\\CHR\\FR\\FBD3\\BOSS1.FBD;1"};
+
+/* Clothes of Boss for a race, jacket 1 the skeleton, over those loaded */
+static void boss_wear(int jacket, int x, int cy)
+{
+    static u16 *clothes;
+    if (!clothes)
+        clothes = big_buffer(GUEST_CLOTHES);
+    if (cd_read_file(boss_clothes[jacket == 1], (u8 *)clothes, GUEST_CLOTHES) != GUEST_CLOTHES)
+        return;
+    gpu_load(0x300, cy, 256, 2, clothes + 10);
+    gpu_load(x, 0, SKIN_W, SKIN_H, clothes + 10 + 0x200);
+}
+
+/* The same for the model of the menu and the awards, to column x there */
+static void boss_dress(int jacket, int x)
+{
+    enum { SHEET = 0x2C0, SHEET_X = 0x140, FILE_SIZE = 0x14 + SHEET * 512 * 2, W = 64, LINE = 0x1E4 };
+    static u16 (*kept[2])[W]; /* 256 lines, then the colours in four */
+    if (!kept[jacket]) {
+        static const char *const files[2] = {"\\TITLE\\MAIN_SEL.FBD;1", "\\ENDING\\ENDING.FBD;1"};
+        u16 *sheet = malloc(FILE_SIZE), *from = sheet + 10;
+        if (!sheet || cd_read_file(files[jacket], (u8 *)sheet, FILE_SIZE) < FILE_SIZE) {
+            free(sheet);
+            return;
+        }
+        kept[jacket] = big_buffer(260 * sizeof *kept[jacket]);
+        for (int y = 0; y < 256; y++)
+            memcpy(kept[jacket][y], from + (256 + y) * SHEET + (jacket ? 0x2C0 : 0x280) - SHEET_X, W * 2);
+        memcpy(kept[jacket][256], from + LINE * SHEET + 0x300 - SHEET_X, 256 * 2);
+        free(sheet);
+    }
+    gpu_load(x, 256, W, 256, kept[jacket][0]);
+    gpu_load(0x300, LINE, 256, 1, kept[jacket][256]);
+}
+
+void port_boss_dress(s32 jacket) { boss_dress(jacket == 1, 0x280); }
+
+/* The awards, if the player is Boss */
+void port_boss_award(s32 jacket)
+{
+    if (chosen[0] == BOSS)
+        boss_dress(jacket == 1, 0x2C0);
+}
 
 /* The abilities of free ride (g_RiderSkills of src/ovl/free.c) */
 static u32 guest_skills[GUESTS][4] = {
@@ -35,7 +83,7 @@ static u8 *guest_model(int r, int x, int cy, int board, int board_cy)
     if (!clothes)
         clothes = big_buffer(GUEST_CLOTHES);
     if (cd_read_file(guest_files[r - BOSS][0], m, GUEST_MODEL) <= 0 ||
-        cd_read_file(guest_files[r - BOSS][1], (u8 *)clothes, GUEST_CLOTHES) != GUEST_CLOTHES)
+        cd_read_file(r == BOSS ? boss_clothes[worn[0][0] == 1] : guest_files[r - BOSS][1], (u8 *)clothes, GUEST_CLOTHES) != GUEST_CLOTHES)
         return NULL;
     gpu_load(0x300, cy, 256, 2, clothes + 10);
     gpu_load(x, 0, SKIN_W, SKIN_H, clothes + 10 + 0x200);

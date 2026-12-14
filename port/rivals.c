@@ -27,6 +27,7 @@ enum {
 
 static int chosen[2];
 static u8 worn[2][2], menu_worn[2]; /* jacket and trousers of each player's rival, and of the one the menu shows */
+static int is_boss[2]; /* the player is Boss, not in the competition */
 static u8 *enemy1, *enemy2;  /* the pictures of riders 0 to 3, 6, 7 and of 4, 5 */
 static u8 *player_files[2]; /* models: PLAYER0.DAT, PLAYER1.DAT */
 static u8 *menu_models;
@@ -36,6 +37,7 @@ static int is_guest(int r) { return r >= BOSS && r <= SNOWMAN; }
 static u32 guest_skills[GUESTS][4];
 static u8 *guest_model(int r, int x, int cy, int board, int board_cy);
 static void draw_plates(void);
+static void boss_wear(int jacket, int x, int cy);
 
 /* ---- who is who ---------------------------------------------------------- */
 s32 port_rival(s32 player) { return chosen[player]; } /* 0 = one of the game's own riders */
@@ -124,10 +126,11 @@ static void load_skin(int k, const u8 *wear, int cx, int cy, int x, int y)
     gpu_load(cx, cy, 256, 2, colours);
 }
 
-/* The clothes for the next race: 0 those of the competition, 1 to 3 rival_clothes.h. Returns whether the player
-   has a rival */
-s32 port_rival_wear(s32 player, s32 jacket, s32 trousers)
+/* The clothes for the next race: 0 those of the competition, 1 to 3 rival_clothes.h. rider: the one of the setup.
+   Returns whether the player has a rival */
+s32 port_rival_wear(s32 player, s32 rider, s32 jacket, s32 trousers)
 {
+    is_boss[player] = !chosen[player] && rider == 4;
     worn[player][0] = (u8)(jacket >= 0 && jacket < CLOTHES ? jacket : 0);
     worn[player][1] = (u8)(trousers >= 0 && trousers < CLOTHES ? trousers : 0);
     return chosen[player] != 0;
@@ -767,6 +770,8 @@ u8 *port_rival_model(s32 player, u8 *loaded)
         draw_plates();
         return guest ? guest : loaded;
     }
+    if (is_boss[player])
+        boss_wear(worn[player][0], at[player][0], at[player][1]);
     u8 *m = chosen[player] ? build((u8 *)room_rough, chosen[player], NULL, at[player][0], at[player][1]) : NULL;
     if (!m)
         return loaded;

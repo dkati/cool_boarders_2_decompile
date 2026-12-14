@@ -47,7 +47,7 @@ const u8 *movie_still(const char *name, u32 n)
 static int wrong;
 #define CHECK(what) do { if (!(what)) { wrong++; printf("wrong: %s (line %d)\n", #what, __LINE__); } } while (0)
 
-static u8 file[0x100000];
+static u8 file[0x100000], own_model[16];
 static int read(const char *name) { return cd_read_file(name, file, sizeof file); }
 
 /* Every packet of a model: lengths, codes, and pictures only at the rider's place; those of the board are
@@ -198,7 +198,7 @@ static void check_clothes(int r)
                 other += !mine && colours[i] != own_colours[i];
             }
             CHECK(other == 0);
-            CHECK(port_rival_wear(1, jacket, trousers) == 1);
+            CHECK(port_rival_wear(1, 0, jacket, trousers) == 1);
             CHECK(read("\\DATA\\CHR\\FR\\2P\\FRM1.PMD;1") > 0);
             port_rival_model(1, file);
             static u16 race[SKIN_H][SKIN_W];
@@ -206,7 +206,7 @@ static void check_clothes(int r)
             CHECK(!memcmp(race, now, sizeof race));
         }
     port_rival_dress(r, 0, 0);
-    port_rival_wear(1, 0, 0);
+    port_rival_wear(1, 0, 0, 0);
 }
 
 /* Boss, Gray and Snowman in the competition: the model with its pictures at the places of that race, the movements,
@@ -250,7 +250,7 @@ static void check_guests(void)
         port_rival_set(0, r);
         CHECK(port_rival(0) == r && port_rival_base(r) == base[r - BOSS] && port_rival_skills(0) == (u8 *)guest_skills[r - BOSS]);
         CHECK(port_rival_look(1) == (r == BOSS ? 7 : 1) && port_rival_look(7) == (r == BOSS ? 1 : 7) && port_rival_look(0) == 0);
-        CHECK(port_rival_wear(0, 2, 1) == 1 && port_rival_copy(0, own) == own);
+        CHECK(port_rival_wear(0, 0, 2, 1) == 1 && port_rival_copy(0, own) == own);
         CHECK((port_guest_board() >= 0) == (r != BOSS) && (port_guest_speeds() >= 0) == (r != BOSS));
         check_guest_model(port_rival_model(0, file), r, 0x240, 0x1ED, 0x200, 0x1EF);
         CHECK(half((u8 *)&vram[0x1ED][0x301]) != 0);
@@ -299,6 +299,53 @@ static void check_guests(void)
     port_rival_set(0, 0);
 }
 
+/* The two clothes of Boss: in a race those of the file, for either player and in the competition; in the menu and the
+ * awards, whose model is the same, only the clothes differ */
+static u32 looks(int x, int y, int cy) /* how bright his chest is in the menu's picture: the skeleton has more white */
+{
+    u32 white = 0;
+    for (int i = 0; i < 96 * 48; i++) {
+        int c = vram[cy][0x300 + (vram[y + i / 96][x + i % 96 / 2] >> i % 2 * 8 & 255)];
+        white += (c & 31) > 24 && (c >> 10 & 31) > 24;
+    }
+    return white;
+}
+
+static void check_boss(void)
+{
+    static const int at[3] = {0x240, 0x260, 0x1E0}, line[3] = {0x1ED, 0x1F4, 0x1F5};
+    for (int jacket = 0; jacket < 2; jacket++) {
+        for (int where = 0; where < 3; where++) {
+            s32 list[9] = {0};
+            memset(vram, 0, sizeof vram);
+            port_rival_set(0, where == 2 ? BOSS : 0);
+            CHECK(port_rival_wear(where & 1, where == 2 ? 1 : 4, jacket, 0) == (where == 2));
+            if (where == 2)
+                port_rival_racers(list);
+            else
+                CHECK(port_rival_model(where, own_model) == own_model);
+            CHECK(read(jacket ? "\\DATA\\CHR\\FR\\FBD3\\BOSS1.FBD;1" : "\\DATA\\CHR\\FR\\FBD3\\BOSS0.FBD;1") == GUEST_CLOTHES);
+            CHECK(!memcmp(&vram[line[where]][0x300], file + 0x14, 0x200));
+            for (int y = 0; y < SKIN_H; y++)
+                CHECK(!memcmp(&vram[y][at[where]], file + 0x414 + y * SKIN_W * 2, SKIN_W * 2));
+        }
+        memset(vram, 0, sizeof vram);
+        port_boss_award(jacket); /* chosen[0] is Boss */
+        CHECK((looks(0x2C0, 256, 0x1E4) > 1000) == (jacket == 1) && vram[0x1E4][0x300 + 1] != 0);
+        port_boss_dress(jacket);
+        CHECK((looks(0x280, 256, 0x1E4) > 1000) == (jacket == 1));
+        CHECK(!memcmp(&vram[300][0x280], &vram[300][0x2C0], 128));
+        port_rival_set(0, 0);
+        memset(vram, 0, sizeof vram);
+        port_boss_award(jacket);
+        CHECK(vram[300][0x2C0] == 0);
+        /* no other rider gets them */
+        port_rival_wear(0, 5, jacket, 0);
+        port_rival_model(0, own_model);
+        CHECK(vram[10][0x240] == 0);
+    }
+}
+
 int main(void)
 {
     static u8 picture[0x20000]; /* the results' pictures, for the names */
@@ -310,6 +357,7 @@ int main(void)
         gpu_load(h[4], h[5], h[6], h[7], h + 8 + h[2] * h[3]);
     }
     check_guests();
+    check_boss();
     check_suits();
     check_awards();
     static const struct { const char *path; int player, boards; } models[] = {

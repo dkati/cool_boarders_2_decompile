@@ -40,6 +40,7 @@ US version (the `.cue` and all `.bin` files) into the folder `original_rom/usa` 
 - ✅ Feet and miles, or metres and kilometres, for courses and speed
 - 🟡 Jicchi, Nick and Kelly as riders: win the competition in hard mode to unlock them
 - 🟡 Boss, Gray and Snowman in the competition
+- 🟡 Boss's skeleton clothes, to choose in every mode
 - 🟡 The special boards in the competition
 - 🟡 A switch that unlocks all boards
 - ✅ Three new jackets and three new pants for each of them
