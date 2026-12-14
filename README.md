@@ -39,6 +39,7 @@ game shows a window that opens this folder, and begins when the disc is there. [
 - ✅ Customizable UI (Europe/USA titles or Japanese graffiti)
 - ✅ No loading times (optional)
 - ✅ Your own boards, up to 12 on screen for each style. Boards are sharable with other players!
+- 🟡 Your own jackets and pants for Yaggi, Jin, Cindy and Irin. They are sharable too
 - ✅ Your own music, next to the game's songs
 - ✅ [The workshop](#the-workshop): one program for boards, music and settings
 - 🟡 Check of your disc images in the workshop: complete, missing or damaged files
@@ -140,7 +141,7 @@ controller. The window's title says who has what. Select puts the two views side
 <details>
 <summary><b>The workshop</b></summary>
 
-`cb2workshop.exe`, next to the game, has four tabs: **Boards**, **Settings**, **Controls** and **Guide**, which
+`cb2workshop.exe`, next to the game, has five tabs: **Boards**, **Clothes**, **Settings**, **Controls** and **Guide**, which
 explains all tricks and how to unlock riders and boards. Click a trick there to see a rider do it. Restart the game after
 changing settings. For your own music choose **My playlist** under **Settings**, **Music and voices**. Your boards are in the folder `boards` (**File**, **Open boards folder**) and under CUSTOM in the game's board choice, each in its own style.
 

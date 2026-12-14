@@ -1,1 +1,1 @@
-echo port/board_file.c port/settings.c port/discs.c port/music.c port/controller.c port/controls.c # what the workshop has in common with the game
+echo port/board_file.c port/clothes.c port/settings.c port/discs.c port/music.c port/controller.c port/controls.c # what the workshop has in common with the game

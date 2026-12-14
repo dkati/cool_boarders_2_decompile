@@ -4,44 +4,10 @@
  * The picture of every rival has the same places, 128 points wide, each with 16 colours of its own: the front and
  * the back of the body, the two halves of each sleeve (outer, inner), of the hips (front, back) and of the legs. A
  * row of the body is as high as a row of a sleeve beside it, and the hips go on where the body ends. */
-enum { CLOTHES = 4, NICK = FIRST + 1, HIPS_AT = 45 /* rows below the shoulder */, SLEEVE = 64 };
-enum { BODY, SLEEVES, HIPS, LEGS };
-static const struct { u8 x, y, w, h, colours, kind, back; } cloth_at[10] = {
-    {0, 0, 48, 48, 0, BODY, 0}, {48, 0, 48, 48, 1, BODY, 1}, /* back: of a sleeve the inner half */
-    {64, 48, 16, 64, 8, SLEEVES, 0}, {80, 48, 16, 64, 9, SLEEVES, 1}, {96, 48, 16, 64, 10, SLEEVES, 0}, {112, 48, 16, 64, 11, SLEEVES, 1},
-    {0, 160, 48, 32, 20, HIPS, 0}, {48, 160, 48, 32, 21, HIPS, 1},
-    {96, 128, 16, 64, 18, LEGS, 0}, {112, 128, 16, 64, 19, LEGS, 1},
-};
-static const u8 hem[3] = {22, 15, 21}; /* the row of the hips where the trousers begin */
-
-/* A point of the clothes. Jacket: x from the middle (of the body -24 to 24, of a sleeve -8 to 8), y down from the
-   shoulder. Trousers: y down from the hem, on the legs goes on from the hips; out: points from the outer seam.
-   round: points round the body, sleeve or leg, size: how many there are */
-typedef struct { float x, y, out, round, size; int kind, back; } Cloth;
+enum { CLOTHES = 4, SLEEVE = 64 };
+static const u8 hem[3] = {22, NICK_HEM, 21}; /* the row of the hips where the trousers begin */
 
 static void paint(float *c, int rgb) { c[0] = (float)(rgb >> 16), c[1] = (float)(rgb >> 8 & 255), c[2] = (float)(rgb & 255); }
-
-static float wave(float x, float period) /* 1 at 0, 0 half a period further */
-{
-    x = x / period - floorf(x / period);
-    return fabsf(2 * x - 1);
-}
-
-/* Soft spots, the same again after `size` points */
-static float spots(float x, float y, float size, float wide, int seed)
-{
-    int n = (int)(size / wide + 0.5f), x0, y0;
-    float v[4];
-    x = x / size * (float)n, y = y / wide + 8;
-    x0 = (int)floorf(x), y0 = (int)floorf(y);
-    for (int i = 0; i < 4; i++) {
-        u32 h = (u32)((x0 + i % 2 + n) % n) * 374761393u + (u32)(y0 + i / 2) * 668265263u + (u32)seed * 2246822519u;
-        h = (h ^ h >> 13) * 1274126177u;
-        v[i] = (float)((h ^ h >> 16) & 1023) / 1023;
-    }
-    x = step(0, 1, x - (float)x0), y = step(0, 1, y - (float)y0);
-    return (v[0] + (v[1] - v[0]) * x) * (1 - y) + (v[2] + (v[3] - v[2]) * x) * y;
-}
 
 static void camouflage(const Cloth *p, float *c)
 {
@@ -56,23 +22,6 @@ static void flames(const Cloth *p, float low, float *c)
     float tongue = floorf(p->round / 8), high = (int)tongue % 2 ? 24 : 16;
     float near = wave(p->round + 4 + 1.5f * wave(p->y, 14), 8), up = (low - p->y) / (6 + high * near * near);
     paint(c, up > 1 ? 0x24242A : up > 0.80f ? 0xC82A12 : up > 0.48f ? 0xF2761A : 0xFFD23C);
-}
-
-static int star(float x, float y, float size) /* four long points */
-{
-    x = fabsf(x), y = fabsf(y);
-    return x + y < size && (x < size * 0.3f || y < size * 0.3f || x * y < size * 0.35f) && x * y < size * 0.22f;
-}
-
-static int snowflake(float x, float y, float size)
-{
-    float far = powf(x * x + y * y, 0.5f);
-    for (int i = 0; i < 3 && far < size; i++) {
-        float a = pi / 3 * (float)i, along = fabsf(x * cosf(a) + y * sinf(a)), across = fabsf(y * cosf(a) - x * sinf(a));
-        if (across < size * 0.09f || (along > size * 0.45f && fabsf(along - size * 0.5f - across) < size * 0.09f && across < size * 0.34f))
-            return 1;
-    }
-    return 0;
 }
 
 static int sunset(float y) /* four stripes of 4 points from y = 0 */
@@ -241,41 +190,6 @@ static void trousers(int n, const Cloth *p, float *c)
         c[0] *= 0.5f, c[1] *= 0.5f, c[2] *= 0.5f;
 }
 
-/* 16 colours for count points: each new one is the point worst served so far, then all move to the middle of theirs */
-static void few_colours(const float (*p)[3], int count, int *which, float (*c)[3])
-{
-    memcpy(c[0], p[0], sizeof c[0]);
-    for (int n = 1; n < 16 + 8; n++) {
-        int used = n < 16 ? n : 16, worst = 0;
-        float most = -1, sum[16][4] = {{0}};
-        for (int i = 0; i < count; i++) {
-            float least = 1e9f;
-            for (int j = 0; j < used; j++) {
-                float d = 0;
-                for (int q = 0; q < 3; q++)
-                    d += (p[i][q] - c[j][q]) * (p[i][q] - c[j][q]);
-                if (d < least) {
-                    least = d;
-                    which[i] = j;
-                }
-            }
-            if (least > most) {
-                most = least;
-                worst = i;
-            }
-            for (int q = 0; q < 3; q++)
-                sum[which[i]][q] += p[i][q];
-            sum[which[i]][3] += 1;
-        }
-        if (n < 16)
-            memcpy(c[n], p[worst], sizeof c[n]);
-        else if (n < 16 + 7)
-            for (int j = 0; j < 16; j++)
-                for (int q = 0; q < 3 && sum[j][3] > 0; q++)
-                    c[j][q] = sum[j][q] / sum[j][3];
-    }
-}
-
 /* A point of rider k's picture, 0 to 31 */
 static void skin_light(int k, int part, int x, int y, float *c)
 {
@@ -285,45 +199,15 @@ static void skin_light(int k, int part, int x, int y, float *c)
         c[q] = (float)(p >> 5 * q & 31);
 }
 
-/* How light Nick's cloth is there, 1 on the whole: the folds */
-static float fold(int part, int x, int y)
-{
-    int nick = hem[NICK - FIRST], first = 0, last = cloth_at[part].h;
-    float c[3], sum = 0, here;
-    if (part == 1) /* there is something on his back */
-        part = 0, x = 47 - x;
-    if (part == 0 && x > 20 && x < 28) /* the zip */
-        x = x < 24 ? 20 : 28;
-    if (part == 0)
-        y = y < 4 ? 4 : y;
-    if (cloth_at[part].kind == HIPS)
-        y < nick ? (last = nick) : (first = nick + 2);
-    if (cloth_at[part].kind == HIPS && y >= nick && y < nick + 2)
-        y = nick + 2;
-    for (int i = first; i < last; i++)
-        for (int j = 0; j < cloth_at[part].w; j++) {
-            skin_light(NICK, part, j, i, c);
-            sum += (c[0] + c[1] + c[2]) / (float)((last - first) * cloth_at[part].w);
-        }
-    skin_light(NICK, part, x, y, c);
-    here = (c[0] + c[1] + c[2]) / sum;
-    return 1 + (here < 0.6f ? -0.4f : here > 1.3f ? 0.3f : here - 1) * 0.8f;
-}
-
 /* Put jacket and trousers (0: their own) on rival k, whose picture and colours are points and colours */
 static void dress(int k, const u8 *wear, u16 *points, u16 *colours)
 {
     static float p[48 * 48][3];
     static int which[48 * 48];
-    static float folds[10][48 * 64];
-    static int made;
     int edge = hem[k - FIRST], n = (k - FIRST) * 3;
     for (int part = 0; part < 10; part++) {
         int w = cloth_at[part].w, h = cloth_at[part].h, kind = cloth_at[part].kind, back = cloth_at[part].back;
         float c[16][3];
-        if (!made)
-            for (int i = 0; i < w * h; i++)
-                folds[part][i] = fold(part, i % w, i / w);
         if (!(kind == HIPS ? wear[0] || wear[1] : wear[kind == LEGS]))
             continue;
         for (int i = 0; i < w * h; i++) {
@@ -346,9 +230,9 @@ static void dress(int k, const u8 *wear, u16 *points, u16 *colours)
                     p[i][q] += one[q] / 9;
             }
             if (kind == HIPS) /* Nick's jacket ends elsewhere */
-                from = lower ? hem[NICK - FIRST] + (y - edge) * (32 - hem[NICK - FIRST]) / (32 - edge) : y * hem[NICK - FIRST] / edge;
+                from = lower ? NICK_HEM + (y - edge) * (32 - NICK_HEM) / (32 - edge) : y * NICK_HEM / edge;
             for (int q = 0; q < 3; q++) {
-                float v = p[i][q] * folds[part][from * w + x] * 31 / 255;
+                float v = p[i][q] * cloth_fold(part, x, from) * 31 / 255;
                 p[i][q] = v > 31 ? 31 : v;
             }
         }
@@ -365,5 +249,4 @@ static void dress(int k, const u8 *wear, u16 *points, u16 *colours)
             *to = (u16)((*to & ~(15 << x % 4 * 4)) | which[i] << x % 4 * 4);
         }
     }
-    made = 1;
 }

@@ -1,7 +1,7 @@
 /* The workshop, a program of its own with a page for each part: boards (draw one for the game or make it
- * from a picture), settings (cb2.ini, and the playlist of the music),
+ * from a picture), clothes (jackets and pants for the riders), settings (cb2.ini, and the playlist of the music),
  * controls (keys and controllers) and a guide.
- * shell.c is the window with the tabs; window.c, settings_page.c, controls_page.c and guide_page.c are its pages, music_window.c is a part of the settings. All is tested
+ * shell.c is the window with the tabs; window.c, clothes_page.c, settings_page.c, controls_page.c and guide_page.c are its pages, music_window.c is a part of the settings. All is tested
  * by tools/port/boardtest.c. */
 #pragma once
 #include "../port/board_file.h"
@@ -94,12 +94,17 @@ typedef struct {
 int rider_load(void); /* 0 = no disc */
 void rider_draw(uint32_t *out, int w, int h, const Trick *trick, int n); /* picture n of 30 a second */
 
+/* For the page of the clothes: rider 0 to 3 in the game's own jacket and trousers 0 to 2, as clothes_dress of
+ * port/clothes.h wants the picture; and the rider in such a picture. 0 = no disc */
+int rider_clothes(int rider, int jacket, int trousers, uint16_t *points, uint16_t *colours);
+int rider_dressed(uint32_t *out, int w, int h, int rider, const uint16_t *points, const uint16_t *colours, int turn, uint32_t behind);
+
 /* preview.c: the board in 3D; turn and tilt in radians. Returns the side that is seen */
 int preview_draw(const Picture *p, uint32_t *out, int w, int h, double turn, double tilt, uint32_t behind);
 
 #ifdef _WINDEF_
 /* shell.c */
-enum { BOARDS, SETTINGS_PAGE, CONTROLS_PAGE, GUIDE, PAGES };
+enum { BOARDS, CLOTHES_PAGE, SETTINGS_PAGE, CONTROLS_PAGE, GUIDE, PAGES };
 extern HWND frame;
 HWND workshop_open(const wchar_t *file); /* a board to begin with, or NULL */
 int workshop_message(MSG *m);            /* 1 = it was a key of the window */
@@ -112,6 +117,10 @@ HMENU board_menu(void);
 void board_open(const wchar_t *file);
 int board_message(MSG *m);
 int board_may_go(void);                  /* asks about a board that is not saved */
+
+/* clothes_page.c */
+HWND clothes_page(HWND parent);
+void clothes_page_show(void);            /* with the files that are there now */
 
 /* settings_page.c */
 HWND settings_page(HWND parent);

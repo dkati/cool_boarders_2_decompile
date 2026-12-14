@@ -7,7 +7,7 @@
 #include "editor.h"
 
 enum { TABS = 1 };
-static const wchar_t *const names[PAGES] = {L"Boards", L"Settings", L"Controls", L"Guide"};
+static const wchar_t *const names[PAGES] = {L"Boards", L"Clothes", L"Settings", L"Controls", L"Guide"};
 
 HWND frame;
 static HWND tabs, pages[PAGES], focus[PAGES];
@@ -50,6 +50,8 @@ static void look_again(void) /* the game may have changed the files */
 {
     if (now == SETTINGS_PAGE)
         settings_page_show();
+    if (now == CLOTHES_PAGE)
+        clothes_page_show();
     if (now == CONTROLS_PAGE || now == GUIDE)
         controls_page_show(); /* the guide names the keys */
 }
@@ -189,6 +191,7 @@ HWND workshop_open(const wchar_t *file)
         SendMessageW(tabs, TCM_INSERTITEMW, (WPARAM)i, (LPARAM)&t);
     }
     pages[BOARDS] = board_page(frame);
+    pages[CLOTHES_PAGE] = clothes_page(frame);
     pages[SETTINGS_PAGE] = settings_page(frame);
     pages[CONTROLS_PAGE] = controls_page(frame);
     pages[GUIDE] = guide_page(frame);

@@ -12,12 +12,16 @@
 #include "../../port/settings.h"
 #include "../../port/discs.h"
 #include "../../port/controls.h"
+#include "../../port/clothes.h"
 
 int sound_has_track(int track), sound_read_track(int track, unsigned sector, void *out);
 
 int port_own_boards_find(void), port_own_boards(void), port_own_board_now(int player), port_own_board_kind(int player);
 int port_own_board_use(int player, int n), port_own_boards_of(int style), port_own_boards_first(int style);
 int port_own_board_style(int player, int style);
+void port_own_clothes_find(int16_t *sel), port_own_clothes_wear(int player, int rider, int *jacket, int *trousers);
+int port_own_clothes_of(int who, int kind);
+void port_own_clothes_race(int player, int x, int cy), port_own_clothes_show(int who, int jacket, int trousers, int x, int cy);
 void port_own_board_load(int player, int cx, int cy, int x, int y), port_own_board_word(int x, int y);
 
 /* in place of gpu.c: the video memory */
@@ -152,6 +156,47 @@ static void pump(int ms)
             }
 }
 
+int cd_read_file(const char *name, uint8_t *out, unsigned max); /* in place of cdrom.c */
+int cd_read_file(const char *name, uint8_t *out, unsigned max)
+{
+    char folder[60] = "";
+    const char *end = strrchr(name, '\\');
+    for (int i = 1; name + i < end; i++)
+        folder[i - 1] = name[i] == '\\' ? '/' : name[i], folder[i] = 0;
+    uint8_t *p = game_file(0, folder, end + 1, max);
+    if (!p)
+        return -1;
+    memcpy(out, p, max);
+    free(p);
+    return (int)max;
+}
+
+/* Does the game paint Yaggi's first own jacket and pants as the workshop does? */
+static int clothes_paint(int trousers)
+{
+    static uint16_t points[WEAR_W * WEAR_H], colours[WEAR_COLOURS], got[WEAR_W * WEAR_H], got_colours[WEAR_COLOURS], old[WEAR_W * WEAR_H];
+    wchar_t path[MAX_PATH] = L"clothes/";
+    WIN32_FIND_DATAW d;
+    Clothes c;
+    int jacket = 6, worn = trousers;
+    HANDLE h = FindFirstFileW(L"clothes/*.jacket", &d);
+    if (h == INVALID_HANDLE_VALUE)
+        return 0;
+    FindClose(h);
+    wcscat(path, d.cFileName);
+    if (!clothes_read(&c, path, JACKET) || !rider_clothes(0, 0, trousers, points, colours))
+        return 0;
+    memcpy(old, points, sizeof old);
+    gpu_load(0x240, 0, WEAR_W, WEAR_H, points);
+    gpu_load(0x300, 0x1ED, 256, 2, colours);
+    port_own_clothes_wear(0, 0, &jacket, &worn);
+    port_own_clothes_race(0, 0x240, 0x1ED);
+    gpu_store(0x240, 0, WEAR_W, WEAR_H, got);
+    gpu_store(0x300, 0x1ED, 256, 2, got_colours);
+    clothes_dress(0, 0, &c, NULL, points, colours);
+    return !jacket && worn == trousers && memcmp(old, got, sizeof old) && !memcmp(points, got, sizeof got) && !memcmp(colours, got_colours, sizeof colours);
+}
+
 static int in_file(const char *name, const char *line) /* how often the file has this line */
 {
     char s[2000];
@@ -236,7 +281,7 @@ static void check_name(HWND all, HWND set)
     SendMessageW(box, WM_KEYDOWN, VK_LEFT, 0);
     for (int i = 0; i < 2; i++)
         SendMessageW(box, WM_MOUSEWHEEL, MAKEWPARAM(0, WHEEL_DELTA), 0);
-    CHECK(in_file("cb2.ini", "player_name=A??=") == 1);
+    CHECK(in_file("cb2.ini", "player_name=A?\?=") == 1);
     pump(100);
     window_picture(all, "player_name.bmp");
     settings_name("????");
@@ -489,8 +534,71 @@ static void check_controls(HWND all)
     SetWindowPos(all, NULL, 0, 0, full.right - full.left, full.bottom - full.top, SWP_NOMOVE | SWP_NOZORDER);
 }
 
+static void check_clothes(HWND all)
+{
+    HWND page = FindWindowExW(all, NULL, L"cb2_clothes", NULL);
+    wchar_t text[80];
+    workshop_page(CLOTHES_PAGE);
+    pump(100);
+    window_picture(all, "clothes_first.bmp");
+#define PRESS(id) SendMessageW(GetDlgItem(page, id), BM_CLICK, 0, 0)
+    CHECK(SendMessageW(GetDlgItem(page, 100), CB_GETCOUNT, 0, 0) == 3 && !IsWindowVisible(GetDlgItem(page, 104)));
+    PRESS(101); /* new, for Yaggi */
+    CHECK(in_file("clothes/Yaggi jacket 1.jacket", "rider = yaggi") == 1 && IsWindowVisible(GetDlgItem(page, 104)));
+    choose(page, 105, 4);
+    PRESS(121);
+    CHECK(in_file("clothes/Yaggi jacket 1.jacket", "pattern = checks") == 1 && in_file("clothes/Yaggi jacket 1.jacket", "edges = 202830") == 1 &&
+          in_file("clothes/Yaggi jacket 1.jacket", "zip = 606468") == 0 && in_file("clothes/Yaggi jacket 1.jacket", "# zip = 606468") == 1);
+    PRESS(102); /* a copy, with another name */
+    SetWindowTextW(GetDlgItem(page, 104), L" My: coat. ");
+    SendMessageW(GetDlgItem(page, 104), WM_KEYDOWN, VK_RETURN, 0);
+    CHECK(in_file("clothes/My- coat.jacket", "pattern = checks") == 1 && in_file("clothes/Yaggi jacket 2.jacket", "rider") <= 0);
+    CHECK(SendMessageW(GetDlgItem(page, 100), CB_GETCOUNT, 0, 0) == 5 && SendMessageW(GetDlgItem(page, 100), CB_GETCURSEL, 0, 0) == 3);
+    PRESS(201);
+    choose(page, 205, 10);
+    PRESS(220);
+    pump(100);
+    window_picture(all, "clothes.bmp");
+    PRESS(12); /* Cindy has none yet */
+    CHECK(SendMessageW(GetDlgItem(page, 100), CB_GETCOUNT, 0, 0) == 3 && SendMessageW(GetDlgItem(page, 100), CB_GETCURSEL, 0, 0) == 0);
+    PRESS(201);
+    pump(100);
+    window_picture(all, "clothes_cindy.bmp");
+    PRESS(13);
+    PRESS(201);
+    CHECK(!IsWindowEnabled(GetDlgItem(page, 221))); /* a belt under her jacket */
+    PRESS(10);
+    GetWindowTextW(GetDlgItem(page, 104), text, 80);
+    CHECK(!wcscmp(text, L"My- coat"));
+    RECT r;
+    GetWindowRect(all, &r);
+    SetWindowPos(all, NULL, 0, 0, 100, 100, SWP_NOMOVE | SWP_NOZORDER);
+    pump(100);
+    window_picture(all, "clothes_small.bmp");
+    SetWindowPos(all, NULL, 0, 0, r.right - r.left, r.bottom - r.top, SWP_NOMOVE | SWP_NOZORDER);
+
+    /* the game: two jackets and one pair of pants for Yaggi, none for Jin, and pants for the other two */
+    int16_t sel[10] = {0, 0, 7, 6, 0, 2, 0, 1, 6, 0};
+    port_own_clothes_find(sel);
+    CHECK(port_own_clothes_of(0, 0) == 2 && port_own_clothes_of(0, 1) == 1 && !port_own_clothes_of(1, 0) && port_own_clothes_of(2, 1) == 1);
+    CHECK(sel[2] == 7 && sel[3] == 6 && sel[7] == 1 && sel[8] == 6);
+    CHECK(clothes_paint(0));
+    CHECK(DeleteFileW(L"clothes/My- coat.jacket"));
+    port_own_clothes_find(sel); /* the other one is now the first */
+    CHECK(sel[2] == 6 && sel[3] == 6 && sel[8] == 6);
+    port_own_clothes_find(sel);
+    CHECK(sel[2] == 6);
+    CHECK(clothes_paint(2));
+    CHECK(DeleteFileW(L"clothes/Yaggi jacket 1.jacket"));
+    port_own_clothes_find(sel);
+    CHECK(sel[2] == 0 && sel[3] == 6);
+    clothes_page_show(); /* and the workshop without them */
+    CHECK(SendMessageW(GetDlgItem(page, 100), CB_GETCURSEL, 0, 0) == 0 && SendMessageW(GetDlgItem(page, 100), CB_GETCOUNT, 0, 0) == 3);
+}
+
 static void pages(HWND all)
 {
+    check_clothes(all);
     HWND set = FindWindowExW(all, NULL, L"cb2_settings", NULL), music = FindWindowExW(set, NULL, L"cb2_music", NULL);
     wchar_t text[300];
     FILE *f;

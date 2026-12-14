@@ -1,0 +1,449 @@
+/* Jackets and trousers: how they are painted, and the files of one's own. Used by the game (own_clothes.c, rivals.c)
+ * and by the workshop (editor/) */
+#include "clothes.h"
+#include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <wchar.h>
+
+const ClothPart cloth_at[CLOTH_PARTS] = {
+    {0, 0, 48, 48, 0, BODY, 0}, {48, 0, 48, 48, 1, BODY, 1},
+    {64, 48, 16, 64, 8, SLEEVES, 0}, {80, 48, 16, 64, 9, SLEEVES, 1}, {96, 48, 16, 64, 10, SLEEVES, 0}, {112, 48, 16, 64, 11, SLEEVES, 1},
+    {0, 160, 48, 32, 20, HIPS, 0}, {48, 160, 48, 32, 21, HIPS, 1},
+    {96, 128, 16, 64, 18, LEGS, 0}, {112, 128, 16, 64, 19, LEGS, 1},
+};
+
+static const float pi = 3.14159265f;
+
+float step(float from, float to, float x)
+{
+    x = (x - from) / (to - from);
+    x = x < 0 ? 0 : x > 1 ? 1 : x;
+    return x * x * (3 - 2 * x);
+}
+
+float wave(float x, float period)
+{
+    x = x / period - floorf(x / period);
+    return fabsf(2 * x - 1);
+}
+
+float spots(float x, float y, float size, float wide, int seed)
+{
+    int n = (int)(size / wide + 0.5f), x0, y0;
+    float v[4];
+    x = x / size * (float)n, y = y / wide + 8;
+    x0 = (int)floorf(x), y0 = (int)floorf(y);
+    for (int i = 0; i < 4; i++) {
+        uint32_t h = (uint32_t)((x0 + i % 2 + n) % n) * 374761393u + (uint32_t)(y0 + i / 2) * 668265263u + (uint32_t)seed * 2246822519u;
+        h = (h ^ h >> 13) * 1274126177u;
+        v[i] = (float)((h ^ h >> 16) & 1023) / 1023;
+    }
+    x = step(0, 1, x - (float)x0), y = step(0, 1, y - (float)y0);
+    return (v[0] + (v[1] - v[0]) * x) * (1 - y) + (v[2] + (v[3] - v[2]) * x) * y;
+}
+
+int star(float x, float y, float size)
+{
+    x = fabsf(x), y = fabsf(y);
+    return x + y < size && (x < size * 0.3f || y < size * 0.3f || x * y < size * 0.35f) && x * y < size * 0.22f;
+}
+
+int snowflake(float x, float y, float size)
+{
+    float far = powf(x * x + y * y, 0.5f);
+    for (int i = 0; i < 3 && far < size; i++) {
+        float a = pi / 3 * (float)i, along = fabsf(x * cosf(a) + y * sinf(a)), across = fabsf(y * cosf(a) - x * sinf(a));
+        if (across < size * 0.09f || (along > size * 0.45f && fabsf(along - size * 0.5f - across) < size * 0.09f && across < size * 0.34f))
+            return 1;
+    }
+    return 0;
+}
+
+void few_colours(const float (*p)[3], int count, int *which, float (*c)[3])
+{
+    memcpy(c[0], p[0], sizeof c[0]);
+    for (int n = 1; n < 16 + 8; n++) {
+        int used = n < 16 ? n : 16, worst = 0;
+        float most = -1, sum[16][4] = {{0}};
+        for (int i = 0; i < count; i++) {
+            float least = 1e9f;
+            for (int j = 0; j < used; j++) {
+                float d = 0;
+                for (int q = 0; q < 3; q++)
+                    d += (p[i][q] - c[j][q]) * (p[i][q] - c[j][q]);
+                if (d < least) {
+                    least = d;
+                    which[i] = j;
+                }
+            }
+            if (least > most) {
+                most = least;
+                worst = i;
+            }
+            for (int q = 0; q < 3; q++)
+                sum[which[i]][q] += p[i][q];
+            sum[which[i]][3] += 1;
+        }
+        if (n < 16)
+            memcpy(c[n], p[worst], sizeof c[n]);
+        else if (n < 16 + 7)
+            for (int j = 0; j < 16; j++)
+                for (int q = 0; q < 3 && sum[j][3] > 0; q++)
+                    c[j][q] = sum[j][q] / sum[j][3];
+    }
+}
+
+/* ---- the folds ---------------------------------------------------------------------------- */
+enum { NICK_X = 0x20, NICK_LINE = 12 }; /* his column in ENEMY2.FBD, and his colours in ENEMY1.FBD */
+enum { FOLDS = 48 * 64 }; /* room for those of a part. (What is large is not a variable: the game has little room for them) */
+static float *folds;
+static int made;
+
+static int half(const uint8_t *p) { return p[0] | p[1] << 8; }
+
+/* A point of his picture, 0 to 31 */
+static void nick_light(const uint8_t *const *file, int part, int x, int y, float *c)
+{
+    x += cloth_at[part].x;
+    int i = half(file[1] + 0x14 + 2 * ((cloth_at[part].y + y) * 0x40 + NICK_X + x / 4)) >> x % 4 * 4 & 15;
+    int p = half(file[0] + 0x14 + NICK_LINE * 0x200 + 2 * (cloth_at[part].colours * 16 + i));
+    for (int q = 0; q < 3; q++)
+        c[q] = (float)(p >> 5 * q & 31);
+}
+
+/* How light his cloth is there, 1 on the whole */
+static float fold(const uint8_t *const *file, int part, int x, int y)
+{
+    int first = 0, last = cloth_at[part].h;
+    float c[3], sum = 0, here;
+    if (part == 1) /* there is something on his back */
+        part = 0, x = 47 - x;
+    if (part == 0 && x > 20 && x < 28) /* the zip */
+        x = x < 24 ? 20 : 28;
+    if (part == 0)
+        y = y < 4 ? 4 : y;
+    if (cloth_at[part].kind == HIPS)
+        y < NICK_HEM ? (last = NICK_HEM) : (first = NICK_HEM + 2);
+    if (cloth_at[part].kind == HIPS && y >= NICK_HEM && y < NICK_HEM + 2)
+        y = NICK_HEM + 2;
+    for (int i = first; i < last; i++)
+        for (int j = 0; j < cloth_at[part].w; j++) {
+            nick_light(file, part, j, i, c);
+            sum += (c[0] + c[1] + c[2]) / (float)((last - first) * cloth_at[part].w);
+        }
+    nick_light(file, part, x, y, c);
+    here = (c[0] + c[1] + c[2]) / sum;
+    return 1 + (here < 0.6f ? -0.4f : here > 1.3f ? 0.3f : here - 1) * 0.8f;
+}
+
+int cloth_folds(const uint8_t *enemy1, const uint8_t *enemy2)
+{
+    const uint8_t *const file[2] = {enemy1, enemy2};
+    if (!folds && !(folds = malloc(CLOTH_PARTS * FOLDS * sizeof *folds)))
+        return 0;
+    for (int part = 0; enemy1 && enemy2 && !made && part < CLOTH_PARTS; part++)
+        for (int i = 0; i < cloth_at[part].w * cloth_at[part].h; i++)
+            folds[part * FOLDS + i] = fold(file, part, i % cloth_at[part].w, i / cloth_at[part].w);
+    made |= enemy1 && enemy2;
+    return made;
+}
+
+float cloth_fold(int part, int x, int y) { return folds[part * FOLDS + y * cloth_at[part].w + x]; }
+
+/* ---- one's own: the files -------------------------------------------------------------------- */
+static const char *const rider_names[OWN_RIDERS] = {"yaggi", "jin", "cindy", "irin"};
+static const char *const pattern_names[PATTERNS] = {"plain", "hoops", "stripes", "diagonal", "checks", "chess", "zigzag",
+                                                    "dots", "stars", "snowflakes", "camouflage", "flames", "fade"};
+static const char *const size_names[SIZES] = {"small", "normal", "large"};
+static const char *const colour_names[KINDS][OWN_COLOURS] = {{"colour1", "colour2", "colour3", "sleeves", "edges", "zip"},
+                                                             {"colour1", "colour2", "colour3", "stripe", "belt", "knees"}};
+const uint8_t pattern_colours[PATTERNS] = {1, 2, 2, 2, 3, 2, 2, 2, 2, 2, 3, 3, 2};
+
+/* Where the trousers begin on the hips: the jackets of the four have different lengths. Cindy's ends above them,
+   Irin's covers them */
+static const uint8_t hems[OWN_RIDERS] = {9, 27, 0, 32};
+static const uint8_t yaggis[ORIGINALS] = {9, 7, 9};              /* his own jackets */
+static const uint8_t sleeve_end[OWN_RIDERS] = {64, 52, 52, 64}; /* then the gloves */
+static const uint8_t leg_end[OWN_RIDERS] = {64, 64, 52, 64};    /* then the boots */
+
+int clothes_has_part(int rider, int kind, int n) { return kind == JACKET || n != 4 || (rider != 1 && rider != 3); }
+const wchar_t *clothes_ext(int kind) { return kind == JACKET ? L".jacket" : L".pants"; }
+
+void clothes_new(Clothes *c, int kind, int rider)
+{
+    static const int colours[KINDS][OWN_COLOURS] = {{0xF4F4F4, 0x2868C8, 0x202830, 0x2868C8, 0x202830, 0x606468},
+                                                    {0xF4F4F4, 0x2868C8, 0x202830, 0x2868C8, 0x202830, 0x606468}};
+    *c = (Clothes){.kind = kind, .rider = rider, .size = NORMAL};
+    memcpy(c->colour, colours[kind], sizeof c->colour);
+}
+
+static int one_of(const char *const *names, int count, const char *s)
+{
+    for (int i = 0; i < count; i++)
+        if (!strcmp(names[i], s))
+            return i;
+    return -1;
+}
+
+int clothes_read(Clothes *c, const wchar_t *path, int kind)
+{
+    char line[200], name[32], value[32];
+    int rider = -1;
+    FILE *f = _wfopen(path, L"r");
+    if (!f)
+        return 0;
+    clothes_new(c, kind, 0);
+    while (fgets(line, sizeof line, f)) {
+        int off = line[0] == '#';
+        if (sscanf(line + off, " %31[a-z0-9] = %31[a-zA-Z0-9]", name, value) != 2)
+            continue;
+        int n = one_of(colour_names[kind], OWN_COLOURS, name);
+        unsigned rgb;
+        if (off && n < 3) /* only a part that is off has its colour kept in such a line */
+            continue;
+        if (!strcmp(name, "rider"))
+            rider = one_of(rider_names, OWN_RIDERS, value);
+        else if (!strcmp(name, "pattern") && (n = one_of(pattern_names, PATTERNS, value)) >= 0)
+            c->pattern = n;
+        else if (!strcmp(name, "size") && (n = one_of(size_names, SIZES, value)) >= 0)
+            c->size = n;
+        else if (n >= 0 && strlen(value) == 6 && sscanf(value, "%6x", &rgb) == 1) {
+            c->colour[n] = (int)rgb;
+            if (n >= 3 && !off)
+                c->has |= 1 << (n - 3);
+        }
+    }
+    fclose(f);
+    c->rider = rider < 0 ? 0 : rider;
+    return rider >= 0;
+}
+
+int clothes_write(const Clothes *c, const wchar_t *path)
+{
+    FILE *f = _wfopen(path, L"w");
+    if (!f)
+        return 0;
+    fprintf(f, "# Cool Boarders 2: a %s. Made with cb2workshop.exe\nrider = %s\npattern = %s\nsize = %s\n",
+            c->kind == JACKET ? "jacket" : "pair of pants", rider_names[c->rider], pattern_names[c->pattern], size_names[c->size]);
+    for (int i = 0; i < OWN_COLOURS; i++) /* one that is off stays in the file for later */
+        fprintf(f, "%s%s = %06X\n", i >= 3 && !(c->has >> (i - 3) & 1) ? "# " : "", colour_names[c->kind][i], (unsigned)c->colour[i] & 0xFFFFFF);
+    int bad = ferror(f);
+    return !fclose(f) && !bad;
+}
+
+void clothes_sheet(char *name, int rider, int jacket, int trousers)
+{
+    static const char *const files[OWN_RIDERS] = {"FRM1", "FRM2", "FRFM1", "FRFM2"};
+    /* the game's menu has some in another order than their files */
+    static const uint8_t jackets[OWN_RIDERS][ORIGINALS] = {{1, 0, 2}, {0, 1, 2}, {0, 1, 2}, {2, 1, 0}};
+    static const uint8_t pants[OWN_RIDERS][ORIGINALS] = {{1, 0, 2}, {0, 1, 2}, {0, 1, 2}, {0, 1, 2}};
+    snprintf(name, 20, "%s_%d%d.FBD;1", files[rider & 3], jackets[rider & 3][jacket % ORIGINALS], pants[rider & 3][trousers % ORIGINALS]);
+}
+
+/* ---- one's own: painting ----------------------------------------------------------------------- */
+static void paint(float *c, int rgb) { c[0] = (float)(rgb >> 16 & 255), c[1] = (float)(rgb >> 8 & 255), c[2] = (float)(rgb & 255); }
+
+/* A grid whose rows change places: how far (round, y) is from the middle of its square */
+static void in_grid(float round, float y, float wide, float high, float *gx, float *gy)
+{
+    *gx = fmodf(round + (fmodf(y, 2 * high) < high ? 0 : wide / 2), wide) - wide / 2;
+    *gy = fmodf(y, high) - high / 2;
+}
+
+/* low: the row where the cloth ends, for the flames; all sizes fit round the body and the sleeves */
+static void pattern(const Clothes *d, const Cloth *p, float low, float *c)
+{
+    static const float by[SIZES] = {0.5f, 1, 2};
+    float s = by[d->size], r = p->round, y = p->y, gx, gy;
+    int second = 0;
+    paint(c, d->colour[0]);
+    switch (d->pattern) {
+    case HOOPS: second = fmodf(y, 16 * s) >= 8 * s; break;
+    case STRIPES: second = fmodf(r + 4 * s, 16 * s) < 8 * s; break;
+    case DIAGONAL: second = fmodf(r + y, 16 * s) < 8 * s; break;
+    case CHESS: second = (fmodf(r, 16 * s) < 8 * s) != (fmodf(y, 16 * s) < 8 * s); break;
+    case ZIGZAG: second = fmodf(y + 8 * s * wave(r, 16 * s), 16 * s) < 8 * s; break;
+    case CHECKS: {
+        int a = fmodf(r + 4 * s, 16 * s) < 8 * s, b = fmodf(y, 16 * s) < 8 * s;
+        if (a || b)
+            paint(c, d->colour[a && b ? 2 : 1]);
+        break;
+    }
+    case DOTS:
+        in_grid(r, y, 8 * s, 8 * s, &gx, &gy);
+        second = gx * gx + gy * gy < 5.5f * s * s;
+        break;
+    case STARS:
+        in_grid(r, y, 16 * s, 12 * s, &gx, &gy);
+        second = star(gx, gy, 5 * s);
+        break;
+    case FLAKES:
+        in_grid(r, y, 16 * s, 16 * s, &gx, &gy);
+        second = snowflake(gx, gy, 7 * s);
+        break;
+    case CAMOUFLAGE: {
+        float a = spots(r, y, p->size, 8 * s, 1) * 0.65f + spots(r, y, p->size, 4 * s, 2) * 0.35f;
+        float b = spots(r, y, p->size, 8 * s, 3) * 0.65f + spots(r, y, p->size, 4 * s, 4) * 0.35f;
+        if (a > 0.58f || b > 0.56f)
+            paint(c, d->colour[a > 0.58f ? 2 : 1]);
+        break;
+    }
+    case FLAMES: {
+        float high = (int)floorf(r / 8) % 2 ? 24 : 16, near = wave(r + 4 + 1.5f * wave(y, 14), 8);
+        float up = (low - y) / (6 + high * near * near) / (s < 1 ? 0.7f : s > 1 ? 1.8f : 1);
+        if (up <= 1)
+            paint(c, d->colour[up > 0.48f ? 1 : 2]);
+        break;
+    }
+    case FADE: {
+        float to[3], down = step(low * (0.35f - 0.2f * s), low * (0.75f + 0.1f * s), y);
+        paint(to, d->colour[1]);
+        for (int q = 0; q < 3; q++)
+            c[q] += (to[q] - c[q]) * down;
+        break;
+    }
+    }
+    if (second)
+        paint(c, d->colour[1]);
+}
+
+static void own_jacket(const Clothes *d, const Cloth *p, int rider, float *c)
+{
+    int body = p->kind != SLEEVES;
+    float end = !body ? sleeve_end[rider] : hems[rider] ? HIPS_AT + hems[rider] : 48;
+    pattern(d, p, end, c);
+    if (!body && d->has & 1)
+        paint(c, d->colour[3]);
+    if (d->has & 2 && (p->y > end - 4 || (body && p->y < 4)))
+        paint(c, d->colour[4]);
+    if (d->has & 4 && body && !p->back && fabsf(p->x) < 1.1f)
+        paint(c, d->colour[5]);
+    if (body && p->y > end - 1.2f) /* the shadow below it */
+        c[0] *= 0.55f, c[1] *= 0.55f, c[2] *= 0.55f;
+}
+
+static void own_trousers(const Clothes *d, const Cloth *p, int rider, float *c)
+{
+    int legs = p->kind == LEGS;
+    pattern(d, p, (float)(9 + leg_end[rider]), c);
+    if (d->has & 1 && p->out < 4)
+        paint(c, d->colour[3]);
+    if (d->has & 4 && legs && !p->back && p->y > 31 && p->y < 47)
+        paint(c, d->colour[5]);
+    if (d->has & 2 && !legs && p->y < (float)hems[rider] + 3 && clothes_has_part(rider, PANTS, 4))
+        paint(c, d->colour[4]);
+}
+
+void clothes_dress(int rider, int worn, const Clothes *jacket, const Clothes *trousers, uint16_t *points, uint16_t *colours)
+{
+    static float (*p)[3];
+    static int *which;
+    int edge = !jacket && rider == 0 ? yaggis[worn % ORIGINALS] : hems[rider];
+    if (!made || (!p && !(p = malloc(48 * 48 * sizeof *p))) || (!which && !(which = malloc(48 * 48 * sizeof *which))))
+        return;
+    for (int part = 0; part < CLOTH_PARTS; part++) {
+        const ClothPart *at = &cloth_at[part];
+        int w = at->w, h = at->h, kind = at->kind, painted = 0;
+        uint16_t *own = colours + at->colours * 16;
+        float c[16][3];
+        for (int i = 0; i < w * h; i++) {
+            int x = i % w, y = i / w, lower = kind == LEGS || (kind == HIPS && y >= edge), from = y;
+            const Clothes *d = lower ? trousers : jacket;
+            if (!d || (kind == SLEEVES && y >= sleeve_end[rider]) || (kind == LEGS && y >= leg_end[rider])) {
+                int old = own[points[(at->y + y) * WEAR_W + (at->x + x) / 4] >> x % 4 * 4 & 15];
+                for (int q = 0; q < 3; q++)
+                    p[i][q] = (float)(old >> 5 * q & 31);
+                continue;
+            }
+            painted = 1;
+            memset(p[i], 0, sizeof p[i]);
+            for (int j = 0; j < 9; j++) { /* soft edges */
+                float fx = (float)x + ((float)(j % 3) + 0.5f) / 3, fy = (float)y + ((float)(j / 3) + 0.5f) / 3, one[3];
+                Cloth q = {fx - (float)w / 2, fy, 0, fx + (float)(at->back ? w : 0), (float)(2 * w), kind, at->back};
+                q.out = kind != LEGS ? (float)w / 2 - fabsf(q.x) : at->back ? fx : (float)w - fx;
+                q.y += !lower && kind == HIPS ? HIPS_AT : kind == LEGS ? 9 : 0; /* the legs begin 9 rows below the hips */
+                lower ? own_trousers(d, &q, rider, one) : own_jacket(d, &q, rider, one);
+                for (int k = 0; k < 3; k++)
+                    p[i][k] += one[k] / 9;
+            }
+            if (kind == HIPS) /* Nick's jacket ends elsewhere */
+                from = lower ? NICK_HEM + (y - edge) * (32 - NICK_HEM) / (32 - edge) : y * NICK_HEM / edge;
+            for (int q = 0; q < 3; q++) {
+                float v = p[i][q] * cloth_fold(part, x, from) * 31 / 255;
+                p[i][q] = v > 31 ? 31 : v;
+            }
+        }
+        if (!painted)
+            continue;
+        few_colours((const float (*)[3])p, w * h, which, c);
+        for (int j = 0; j < 16; j++) {
+            int one = 0;
+            for (int q = 0; q < 3; q++)
+                one |= (int)(c[j][q] + 0.5f) << 5 * q;
+            own[j] = (uint16_t)(one ? one : 0x0421); /* 0 is clear */
+        }
+        for (int i = 0; i < w * h; i++) {
+            int x = at->x + i % w;
+            uint16_t *to = &points[(at->y + i / w) * WEAR_W + x / 4];
+            *to = (uint16_t)((*to & ~(15 << x % 4 * 4)) | which[i] << x % 4 * 4);
+        }
+    }
+}
+
+/* ---- the menu's picture ------------------------------------------------------------------------- */
+enum { MENU_W = 128, MENU_H = 256, HALF = 144 };
+
+static int distance(int a, int b)
+{
+    int d = 0;
+    for (int q = 0; q < 15; q += 5)
+        d += ((a >> q & 31) - (b >> q & 31)) * ((a >> q & 31) - (b >> q & 31));
+    return d;
+}
+
+static int menu_y(const ClothPart *at) { return at->y + (at->kind == LEGS ? 64 : 0); } /* else all is at the same places */
+
+void clothes_to_menu(const uint16_t *points, const uint16_t *colours, int jacket, int trousers, uint8_t *menu, uint16_t *menu_colours)
+{
+    uint8_t there[MENU_H][MENU_W] = {{0}}, used[2][256] = {{0}};
+    int next[2] = {0, 0};
+    for (int part = 0; part < CLOTH_PARTS; part++) {
+        const ClothPart *at = &cloth_at[part];
+        if (at->kind == HIPS ? jacket || trousers : at->kind == LEGS ? trousers : jacket)
+            for (int i = 0; i < at->w * at->h; i++)
+                there[menu_y(at) + i / at->w][at->x + i % at->w] = (uint8_t)(part + 1);
+    }
+    for (int y = 0; y < MENU_H; y++) /* below the hips are those for the other jackets, which nobody sees now */
+        for (int x = 0; x < MENU_W; x++)
+            if (!there[y][x] && (y < 192 || x >= 96))
+                used[y >= HALF][menu[y * MENU_W + x]] = 1;
+    for (int part = 0; part < CLOTH_PARTS; part++) {
+        const ClothPart *at = &cloth_at[part];
+        int low = menu_y(at) >= HALF, to[16];
+        uint16_t *own = menu_colours + 256 * low;
+        if (there[menu_y(at)][at->x] != part + 1)
+            continue;
+        for (int i = 0; i < 16; i++) {
+            int c = colours[at->colours * 16 + i], least = 1 << 20;
+            while (next[low] < 256 && used[low][next[low]])
+                next[low]++;
+            to[i] = next[low];
+            if (next[low] < 256) {
+                own[to[i]] = (uint16_t)c;
+                used[low][to[i]] = 1;
+                continue;
+            }
+            for (int k = 0; k < 256; k++) /* all are taken: the nearest */
+                if (own[k] && distance(own[k], c) < least) {
+                    least = distance(own[k], c);
+                    to[i] = k;
+                }
+        }
+        for (int i = 0; i < at->w * at->h; i++) {
+            int x = at->x + i % at->w, y = i / at->w;
+            menu[(menu_y(at) + y) * MENU_W + x] = (uint8_t)to[points[(at->y + y) * WEAR_W + x / 4] >> x % 4 * 4 & 15];
+        }
+    }
+}

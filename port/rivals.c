@@ -5,6 +5,7 @@
  * the name from the results. */
 #include "runtime.h"
 #include "big_buffer.h"
+#include "clothes.h"
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
@@ -13,6 +14,8 @@ int cd_read_file(const char *name, u8 *out, u32 max);    /* cdrom.c: size, or -1
 const u8 *movie_still(const char *name, u32 n);          /* movie.c */
 void gpu_load(int x, int y, int w, int h, const u16 *p); /* gpu.c */
 void gpu_store(int x, int y, int w, int h, u16 *p);
+void port_own_clothes_race(s32 player, s32 x, s32 cy); /* own_clothes.c */
+void port_own_clothes_racer(void);
 
 enum {
     FIRST = 4, LAST = 6,
@@ -20,7 +23,7 @@ enum {
     MODEL_SIZE = 0xABE0,  /* the game copies this much (Course_AllocParts) */
     FINE_SIZE = 0x24000,  /* a model made round */
     SKIN_W = 32, SKIN_H = 256, /* a rider's clothes: 128 points of 4 bits, with two lines of colours */
-    ENEMY1_SIZE = 0x1A014, ENEMY2_SIZE = 0x8014, PLAYER_SIZE = 0x40000,
+    PLAYER_SIZE = 0x40000,
     MENU_SIZE = 0xA0000,
     BOSS = 7, GRAY_RIDER, SNOWMAN, GUESTS = 3, /* rival_guests.h: chosen like a rival, but only in the competition */
 };
@@ -100,7 +103,7 @@ static int get(u8 **to, const char *name, u32 size)
 
 static int pictures(void)
 {
-    return get(&enemy1, "\\DATA\\CHR\\ENEMY1.FBD;1", ENEMY1_SIZE) && get(&enemy2, "\\DATA\\CHR\\ENEMY2.FBD;1", ENEMY2_SIZE);
+    return get(&enemy1, "\\DATA\\CHR\\ENEMY1.FBD;1", ENEMY1_SIZE) && get(&enemy2, "\\DATA\\CHR\\ENEMY2.FBD;1", ENEMY2_SIZE) && cloth_folds(enemy1, enemy2);
 }
 
 /* The model of rider k, the one for riders in the distance. Each file has the player's own rider in
@@ -125,13 +128,6 @@ static u16 skin_word(int k, int x, int y) /* four points */
 static const u8 *skin_palette(int k) { return enemy1 + 0x14 + (skin_colours[k] - 0x1ED) * 0x200; }
 
 static const float pi = 3.14159265f;
-
-static float step(float from, float to, float x) /* 0 to 1, softly */
-{
-    x = (x - from) / (to - from);
-    x = x < 0 ? 0 : x > 1 ? 1 : x;
-    return x * x * (3 - 2 * x);
-}
 
 #include "rival_clothes.h"
 
@@ -787,6 +783,7 @@ static u32 room[2][FINE_SIZE / 4], room_copy[2][FINE_SIZE / 4], room_base[MODEL_
 u8 *port_rival_model(s32 player, u8 *loaded)
 {
     static const u16 at[2][2] = {{0x240, 0x1ED}, {0x260, 0x1F4}};
+    port_own_clothes_race(player, at[player][0], at[player][1]);
     if (is_guest(chosen[player])) {
         u8 *guest = guest_model(chosen[player], at[player][0], at[player][1], 0x200, player ? 0x1F6 : 0x1EF);
         draw_plates();
@@ -815,6 +812,7 @@ void port_rival_racers(s32 *models)
 {
     int r = chosen[0], me = port_rival_base(r);
     const u8 *other;
+    port_own_clothes_racer();
     if (is_guest(r)) {
         int at = r == BOSS ? BOSS : me; /* whose clothes' place */
         u8 *guest = guest_model(r, skin_x[at], skin_colours[at], 0x140, 0x1FD);

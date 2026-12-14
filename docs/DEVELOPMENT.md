@@ -68,6 +68,8 @@ generated files are compiled with warnings off. Things to know when a warning or
   shares `port/settings.c` (cb2.ini) and `port/music.c` with the game; a new setting goes in the
   table in `port/settings.c` and gets its text in `editor/settings_page.c`. `editor/editor.h` says
   what is where; the format of a board's file is in `port/board_file.h`, and `port/own_boards.c` finds them for the game.
+  Clothes are the same: `port/clothes.c` has their files and paints them, for the workshop and for the game, and
+  `port/own_clothes.c` finds them and puts them on the riders.
   `sh tools/port/boardtest.sh [PICTURE]` tests all of it without the game and leaves pictures of the window in
   `build/boardtest/`
 - `port/state.c` saves and loads a paused race of one player. A state has the PS1's memory and the game's variables when the race's

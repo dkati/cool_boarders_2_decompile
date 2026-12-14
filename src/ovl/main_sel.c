@@ -56,6 +56,12 @@ static void _area(RECT *r, s32 x, s32 y, s32 w, s32 h) {
 #ifdef PORT
 /* port/own_boards.c: the boards of the board editor (editor/), files in the folder boards */
 s32 port_own_boards_find(void);
+/* port/own_clothes.c: jackets and trousers of the player's own, 6 and more of each of the first four riders */
+void port_own_clothes_find(s16 *sel);
+s32 port_own_clothes_of(s32 who, s32 kind); /* 0 jackets, 1 trousers */
+void port_own_clothes_show(s32 who, s32 jacket, s32 trousers, s32 x, s32 cy);
+#define IS_SUIT(jacket) ((jacket) >= 3 && (jacket) < 6)
+#define OWN_CLOTHES(who, kind) ((who) < 4 ? port_own_clothes_of(who, kind) : 0)
 s32 port_own_boards(void);
 s32 port_own_board_now(s32 player);
 s32 port_own_board_kind(s32 player);
@@ -169,15 +175,33 @@ static void Suit_Check(s32 player) {
         v[3] = 0;
         return;
     }
-    if (v[2] > 3 || (v[2] == 3 && who < 7)) {
+    if (v[2] >= 6 && v[2] - 6 >= OWN_CLOTHES(who, 0)) {
+        v[2] = 0;
+    }
+    if (v[3] >= 6 && v[3] - 6 >= OWN_CLOTHES(who, 1)) {
+        v[3] = 0;
+    }
+    if ((v[2] > 3 && v[2] < 6) || (v[2] == 3 && who < 7)) {
         if (!Suits_For(who)) {
             v[2] -= 3;
             v[3] = v[2];
         }
     }
-    if (v[3] >= 3 && who < 7) {
+    if (v[3] >= 3 && v[3] < 6 && who < 7) {
         v[3] = 0;
     }
+}
+
+/* The next jacket (kind 0) or trousers (1) after n, or the one before: the game's, the suits, then the player's own */
+static s32 Clothes_Step(s32 who, s32 kind, s32 n, s32 way) {
+    s32 all = 6 + OWN_CLOTHES(who, kind);
+    s32 first = who >= 7 ? 4 : IS_BOSS(who) ? 2 : 3;
+
+    do {
+        n += way;
+        n = n < 0 ? all - 1 : n >= all ? 0 : n;
+    } while (n >= first && n < 6 && (kind != 0 || who >= 4 || !Suits_For(who)));
+    return n;
 }
 #define OTHER_BOARD g_OtherBoard
 #define RIDER_BASE(who) Rival_Base(who)
@@ -310,6 +334,7 @@ s16 ovl_main_sel_entry(GameState *state) {
     g_RivalsThere = port_rival_names(0x3C0, 0x140, 0x300, 0x1D0);
     port_unit_labels();
     g_OwnBoardCourses = courses;
+    port_own_clothes_find(g_Setup->sel[0].v);
     r = port_own_boards_find(); /* the files may be others than last time */
     for (i = 0; i < 2; i++) {
         if (g_Setup->sel[i].v[4] == 23) {
@@ -1153,7 +1178,7 @@ static void _next_jacket(s16 *v, s32 who) {
 static void _next_jacket(s16 *v) {
 #endif
 #ifdef PORT
-    if (*v >= 3) { /* the next suit */
+    if (IS_SUIT(*v)) { /* the next suit */
         *v = 3 + (*v - 2) % 3;
         return;
     }
@@ -1179,7 +1204,7 @@ void *RiderSelect_DrawMenuPart(DrawTable *ot, void *p, s16 state) {
             _quick_boarder(1, g_Pad2Pressed);
 #ifdef PORT
             if (RIDER_CHOSEN(0) == RIDER_CHOSEN(1) && sel[0].v[2] == sel[1].v[2] &&
-                ((sel[0].v[2] >= 3 && RIDER_CHOSEN(0) < 7) || sel[0].v[3] == sel[1].v[3])) {
+                ((IS_SUIT(sel[0].v[2]) && RIDER_CHOSEN(0) < 7) || sel[0].v[3] == sel[1].v[3])) {
                 _next_jacket(&sel[1].v[2], RIDER_CHOSEN(1));
 #else
             if (sel[0].v[0] == sel[1].v[0] && sel[0].v[2] == sel[1].v[2] && sel[0].v[3] == sel[0].v[2]) {
@@ -1350,7 +1375,7 @@ void RiderSelect_Run(DrawTable *ot, s16 player) {
     if (r != 0) {
         for (k = 0; k < 2; k++) {
 #ifdef PORT
-            if (g_RiderShown[k] < 7 && g_RiderClothes[k][0] >= 3 && !Suits_For(g_RiderShown[k])) { /* no clothes to choose */
+            if (g_RiderShown[k] < 7 && IS_SUIT(g_RiderClothes[k][0]) && !Suits_For(g_RiderShown[k])) { /* no clothes to choose */
                 g_RiderClothes[k][0] = 0;
                 g_RiderClothes[k][1] = 0;
             }
@@ -1639,10 +1664,8 @@ s16 RiderSelect_ChooseClothes(DrawTable *ot, s16 player) {
     s32 who = g_RiderShown[player];
     s16 *wear = g_RiderClothes[player];
     Sel5 *sel = &g_Setup->sel[player];
-#ifdef PORT /* both: the suits come after the last jacket */
-    s32 jackets = who >= 7 ? 4 : IS_BOSS(who) ? 2 : Suits_For(who) ? 6 : 3;
-    s32 trousers = who >= 7 ? 4 : 3;
-    s32 suit = IS_BOSS(who) || (wear[0] >= 3 && who < 7);
+#ifdef PORT /* both: the suits come after the last jacket, then clothes of the player's own */
+    s32 suit = IS_BOSS(who) || (IS_SUIT(wear[0]) && who < 7);
 #else
     s32 jackets = 3, trousers = 3;
     s32 suit = g_Setup->extraClothes != 0 && g_Setup->mode != 0 && (who == 2 || who == 3);
@@ -1710,14 +1733,18 @@ s16 RiderSelect_ChooseClothes(DrawTable *ot, s16 player) {
         if (way != 0) {
             Sound_PlayEffect(3, 0x7F, 0);
             w = &wear[suit ? 0 : row];
+#ifdef PORT
+            *w = Clothes_Step(who, suit ? 0 : row, *w, way);
+#else
             *w += way;
             if (*w >= (row == 0 ? jackets : trousers)) {
                 *w = 0;
             } else if (*w < 0) {
                 *w = (row == 0 ? jackets : trousers) - 1;
             }
+#endif
 #ifdef PORT
-            if (!IS_BOSS(who) && (wear[0] >= 3 && who < 7) != suit) { /* another model */
+            if (!IS_BOSS(who) && (IS_SUIT(wear[0]) && who < 7) != suit) { /* another model */
                 suit = !suit;
                 wear[1] = 0;
                 RiderSelect_Dress(wear, who);
@@ -2060,11 +2087,20 @@ void RiderSelect_Dress(s16 *sel, s16 k) {
         port_rival_dress(k - 3, sel[0], sel[1]);
         return;
     }
-    if (sel[0] >= 3) {
+    if (IS_SUIT(sel[0])) {
         if (port_suit(k, sel[0] - 3, &upper, &lower, &g_SuitModel)) {
             Menu_LoadTim(upper);
             Menu_LoadTim(lower);
         }
+        return;
+    }
+    if (sel[0] >= 6 || sel[1] >= 6) { /* the originals first */
+        s16 under[2];
+
+        under[0] = sel[0] >= 6 ? 0 : sel[0];
+        under[1] = sel[1] >= 6 ? 0 : sel[1];
+        RiderSelect_Dress(under, k);
+        port_own_clothes_show(k, sel[0], sel[1], 0x200 + k * 64, 0x1DC + k * 2);
         return;
     }
 #endif

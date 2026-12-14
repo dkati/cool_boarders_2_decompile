@@ -4,6 +4,7 @@
  * movements (TOD_MAN0.DAT) are 100 of Sony's TOD: for each picture of 1/30 s the parts that turn or move, as
  * src/ovl/shared/Anim_DoKey.c carries them out. The numbers of the movements are those of Rider_Move.c */
 #include "editor.h"
+#include "../port/clothes.h"
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
@@ -630,4 +631,72 @@ void rider_draw(uint32_t *out, int w, int h, const Trick *trick, int n)
     c.above -= SOLES;
     draw_model(&s, &view, &c);
     smaller(out, w, h, &s);
+}
+
+/* ---- one of the first four riders in clothes of one's own ------------------------------------ */
+int rider_clothes(int rider, int jacket, int trousers, uint16_t *points, uint16_t *colours)
+{
+    char name[20];
+    clothes_sheet(name, rider, jacket, trousers);
+    uint8_t *f = game_file(0, rider < 2 ? "DATA/CHR/FR/FBD" : "DATA/CHR/FR/FBD2", name, WEAR_SIZE);
+    for (int i = 0; f && i < WEAR_COLOURS; i++)
+        colours[i] = (uint16_t)get2(f + WEAR_HEAD + 2 * i);
+    for (int i = 0; f && i < WEAR_W * WEAR_H; i++)
+        points[i] = (uint16_t)get2(f + WEAR_HEAD + 2 * (WEAR_COLOURS + i));
+    free(f);
+    uint8_t *a = game_file(0, "DATA/CHR", "ENEMY1.FBD;1", ENEMY1_SIZE), *b = game_file(0, "DATA/CHR", "ENEMY2.FBD;1", ENEMY2_SIZE);
+    int folds = cloth_folds(a, b);
+    free(a);
+    free(b);
+    return f && folds;
+}
+
+/* Standing on the board, turned so far (4096 = once round), before a plain colour. 0 = no disc */
+int rider_dressed(uint32_t *out, int w, int h, int rider, const uint16_t *points, const uint16_t *colours, int turn, uint32_t behind)
+{
+    static const struct { const char *name; unsigned size; } files[OWN_RIDERS] = {
+        {"FRM1.PMD;1", MODEL}, {"FRM2.PMD;1", 38168}, {"FRFM1.PMD;1", 39984}, {"FRFM2.PMD;1", 41664}};
+    static uint8_t *bodies[OWN_RIDERS];
+    enum { PLACE = 0x1ED * MEMORY_W + 0x300, WIDE = 0x240 };
+    static uint16_t before[WEAR_COLOURS / 2][2], old_points[WEAR_W * WEAR_H];
+    if (!rider_load() || (!bodies[rider] && !(bodies[rider] = game_file(0, "DATA/CHR/FR/1P", files[rider].name, files[rider].size))))
+        return 0;
+    Screen s = {malloc(sizeof(uint32_t) * (size_t)(w * h * TWICE * TWICE)), malloc(sizeof(float) * (size_t)(w * h * TWICE * TWICE)),
+                w * TWICE, h * TWICE};
+    if (!s.out || !s.depth) {
+        free(s.out);
+        free(s.depth);
+        return 0;
+    }
+    for (int i = 0; i < s.w * s.h; i++) {
+        s.out[i] = behind;
+        s.depth[i] = 1e9f;
+    }
+    uint8_t *own = model; /* the guide's rider comes back after this */
+    for (int i = 0; i < WEAR_COLOURS; i++) {
+        uint16_t *q = &memory[PLACE + i / 256 * MEMORY_W + i % 256];
+        before[i / 2][i % 2] = *q;
+        *q = colours[i];
+    }
+    for (int i = 0; i < WEAR_W * WEAR_H; i++) {
+        uint16_t *q = &memory[i / WEAR_W * MEMORY_W + WIDE + i % WEAR_W];
+        old_points[i] = *q;
+        *q = points[i];
+    }
+    model = bodies[rider];
+    memset(joints, 0, sizeof joints);
+    play(1, length(1), 1);
+    play(RIDES, 1, 0);
+    Matrix view = turned((int[3]){0, turn, 0}), tilt = turned((int[3]){90, 0, 0});
+    view = times(&tilt, &view);
+    view.t[2] = 250;
+    Camera c = {fmin(s.h * 2.0, s.w * 2.6), s.h * 0.52, 150};
+    draw_model(&s, &view, &c);
+    model = own;
+    for (int i = 0; i < WEAR_COLOURS; i++)
+        memory[PLACE + i / 256 * MEMORY_W + i % 256] = before[i / 2][i % 2];
+    for (int i = 0; i < WEAR_W * WEAR_H; i++)
+        memory[i / WEAR_W * MEMORY_W + WIDE + i % WEAR_W] = old_points[i];
+    smaller(out, w, h, &s);
+    return 1;
 }

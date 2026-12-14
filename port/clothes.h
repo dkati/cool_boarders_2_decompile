@@ -1,0 +1,64 @@
+/* Jackets and trousers of one's own, made with the workshop (editor/clothes_page.c): files in the folder clothes,
+ * NAME.jacket and NAME.pants, each for one of the first four riders. A file is text: it says the colours and the pattern,
+ * and the clothes are painted from that (clothes.c) over the folds of the game's own, by the workshop and by the game
+ * (own_clothes.c). The first lines of rival_clothes.h say how the picture of a rider is cut. */
+#pragma once
+#include <stdint.h>
+
+#define CLOTHES_FOLDER L"clothes"
+
+/* ---- how a rider's picture is cut: the same for the first four riders and the rivals ---- */
+enum { BODY, SLEEVES, HIPS, LEGS };
+enum { CLOTH_PARTS = 10, HIPS_AT = 45 /* rows below the shoulder */, NICK_HEM = 15 };
+typedef struct { uint8_t x, y, w, h, colours, kind, back; } ClothPart; /* back: of a sleeve the inner half */
+extern const ClothPart cloth_at[CLOTH_PARTS];
+
+/* A point of the clothes. Jacket: x from the middle (of the body -24 to 24, of a sleeve -8 to 8), y down from the
+   shoulder. Trousers: y down from the hem, on the legs goes on from the hips; out: points from the outer seam.
+   round: points round the body, sleeve or leg, size: how many there are */
+typedef struct { float x, y, out, round, size; int kind, back; } Cloth;
+
+float step(float from, float to, float x); /* 0 to 1, softly */
+float wave(float x, float period);         /* 1 at 0, 0 half a period further */
+float spots(float x, float y, float size, float wide, int seed); /* soft, the same again after `size` points */
+int star(float x, float y, float size);    /* four long points */
+int snowflake(float x, float y, float size);
+
+/* 16 colours for count points: each new one is the point worst served so far, then all move to the middle of theirs */
+void few_colours(const float (*p)[3], int count, int *which, float (*c)[3]);
+
+/* The folds, 1 on the whole, are those of Nick's clothes: his colours are in ENEMY1.FBD (DATA/CHR), his picture in ENEMY2.FBD */
+enum { ENEMY1_SIZE = 0x1A014, ENEMY2_SIZE = 0x8014 };
+int cloth_folds(const uint8_t *enemy1, const uint8_t *enemy2); /* 1 = they are there */
+float cloth_fold(int part, int x, int y);
+
+/* ---- one's own ------------------------------------------------------------------------- */
+enum { JACKET, PANTS, KINDS };
+enum { OWN_RIDERS = 4, OWN_COLOURS = 6, OWN_NAME = 64, ORIGINALS = 3 };
+enum { PLAIN, HOOPS, STRIPES, DIAGONAL, CHECKS, CHESS, ZIGZAG, DOTS, STARS, FLAKES, CAMOUFLAGE, FLAMES, FADE, PATTERNS };
+enum { SMALL, NORMAL, LARGE, SIZES };
+
+typedef struct {
+    int kind, rider, pattern, size;
+    int colour[OWN_COLOURS]; /* 0xRRGGBB: three for the pattern, then of a jacket sleeves, collar and cuffs, zip;
+                                of trousers stripe at the side, belt, knees */
+    int has;                 /* a bit for each of the last three: without it the pattern goes on there */
+} Clothes;
+
+extern const uint8_t pattern_colours[PATTERNS]; /* how many it uses */
+int clothes_has_part(int rider, int kind, int n); /* can colour n be seen on this rider? (a belt under a long jacket) */
+void clothes_new(Clothes *c, int kind, int rider); /* white */
+const wchar_t *clothes_ext(int kind);
+int clothes_read(Clothes *c, const wchar_t *path, int kind); /* 1 = good */
+int clothes_write(const Clothes *c, const wchar_t *path);
+
+/* A rider's picture on the disc (DATA/CHR/FR): a header, 2 x 256 colours, then 128 x 256 points of 4 bits */
+enum { WEAR_HEAD = 20, WEAR_W = 32, WEAR_H = 256, WEAR_COLOURS = 512, WEAR_SIZE = WEAR_HEAD + 2 * (WEAR_COLOURS + WEAR_W * WEAR_H) };
+void clothes_sheet(char *name, int rider, int jacket, int trousers); /* its name, 16 letters at most */
+
+/* Paint them over a rider's picture, which has the original jacket `worn`. NULL = the original stays. After cloth_folds */
+void clothes_dress(int rider, int worn, const Clothes *jacket, const Clothes *trousers, uint16_t *points, uint16_t *colours);
+
+/* From there into the picture of the menu and the awards: 128 x 256 points of 8 bits, the upper 144 lines with the first
+   256 colours, the others with the second */
+void clothes_to_menu(const uint16_t *points, const uint16_t *colours, int jacket, int trousers, uint8_t *menu, uint16_t *menu_colours);
