@@ -349,8 +349,8 @@ static void find_rows(void) /* of the group that is shown */
         return;
     }
     if (now == GAME)
-        rows[row_count++] = (Row){THE_NAME, 0, L"Your name", L"The game fills it in when you set a record. Click a letter and type, "
-                                  L"or turn the mouse wheel: there are signs too", {0}, 0, 0};
+        rows[row_count++] = (Row){THE_NAME, 0, L"Your name", L"The game fills it in when you set a record. Click a letter "
+                                  L"to choose from all letters and signs, or type", {0}, 0, 0};
     for (size_t t = 0; t < sizeof texts / sizeof texts[0]; t++)
         for (int i = 0; i < setting_count && i < MOST; i++)
             if (group_of[i] == now && text_of(i) == (int)t)

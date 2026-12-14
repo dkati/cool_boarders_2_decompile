@@ -274,14 +274,32 @@ static void check_name(HWND all, HWND set)
     for (const char *p = "aB7*"; *p; p++)
         SendMessageW(box, WM_CHAR, (WPARAM)*p, 0);
     CHECK(in_file("cb2.ini", "player_name=AB7<") == 1);
+    CHECK(!FindWindowW(L"cb2_letters", NULL)); /* typing closes it */
     SendMessageW(box, WM_KEYDOWN, VK_DOWN, 0);
+    HWND letters = FindWindowW(L"cb2_letters", NULL);
+    CHECK(letters != NULL);
+    RedrawWindow(letters, NULL, NULL, RDW_INVALIDATE | RDW_UPDATENOW);
+    Sleep(100); /* until Windows has it on the screen */
+    window_picture(letters, "letters.bmp");
+    SendMessageW(letters, WM_KEYDOWN, VK_RIGHT, 0);
+    SendMessageW(letters, WM_CHAR, VK_RETURN, 0);
+    CHECK(in_file("cb2.ini", "player_name=AB7=") == 1 && !FindWindowW(L"cb2_letters", NULL));
     SendMessageW(box, WM_KEYDOWN, VK_LEFT, 0);
     SendMessageW(box, WM_CHAR, 8, 0);
     CHECK(in_file("cb2.ini", "player_name=AB?=") == 1);
     SendMessageW(box, WM_KEYDOWN, VK_LEFT, 0);
-    for (int i = 0; i < 2; i++)
-        SendMessageW(box, WM_MOUSEWHEEL, MAKEWPARAM(0, WHEEL_DELTA), 0);
-    CHECK(in_file("cb2.ini", "player_name=A?\?=") == 1);
+    RECT q;
+    GetClientRect(box, &q);
+    SendMessageW(box, WM_LBUTTONDOWN, 0, MAKELPARAM(q.right * 3 / 8, 5)); /* the second, and the last sign: nothing */
+    letters = FindWindowW(L"cb2_letters", NULL);
+    GetClientRect(letters, &q);
+    SendMessageW(letters, WM_LBUTTONDOWN, 0, MAKELPARAM(q.right - 20, q.bottom - 20)); /* nothing is there */
+    CHECK(FindWindowW(L"cb2_letters", NULL) == letters);
+    SendMessageW(letters, WM_LBUTTONDOWN, 0, MAKELPARAM(q.right * 10 / 12, q.bottom - 20));
+    CHECK(in_file("cb2.ini", "player_name=A?\?=") == 1 && !FindWindowW(L"cb2_letters", NULL));
+    SendMessageW(box, WM_LBUTTONDOWN, 0, MAKELPARAM(5, 5));
+    SendMessageW(FindWindowW(L"cb2_letters", NULL), WM_CHAR, VK_ESCAPE, 0);
+    CHECK(in_file("cb2.ini", "player_name=A?\?=") == 1 && !FindWindowW(L"cb2_letters", NULL));
     pump(100);
     window_picture(all, "player_name.bmp");
     settings_name("????");
