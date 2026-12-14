@@ -39,6 +39,9 @@ void video_frame_done(void);
 int port_side_room(void);
 s32 port_view_shift(s32 x, s32 w);
 
+void video_state(int *v, int loaded);                    /* state.c */
+void video_message(const u32 *pixels, int w, int h);    /* a few words over the picture for a moment */
+
 /* Show the w x h picture at x, y of VRAM; pixels: show these instead */
 void video_show(int x, int y, int w, int h, const u32 *pixels);
 void video_read(int x, int y, int w, int h, u32 *out, int *scale); /* what has been drawn (tests) */

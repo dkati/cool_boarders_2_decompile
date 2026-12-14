@@ -433,7 +433,7 @@ static void execute(const u32 *w, int n)
     } else if (op >= 0x80 && op < 0xA0) { /* VRAM -> VRAM copy */
         int sx = w[1] & 0x3FF, sy = (w[1] >> 16) & 0x1FF, dx = w[2] & 0x3FF, dy = (w[2] >> 16) & 0x1FF;
         int ww = ((w[3] - 1) & 0x3FF) + 1, hh = (((w[3] >> 16) - 1) & 0x1FF) + 1;
-        static u16 *tmp;
+        PC_OWN static u16 *tmp;
         if (!tmp)
             tmp = big_buffer(512 * 1024 * sizeof *tmp);
         for (int j = 0; j < hh; j++)

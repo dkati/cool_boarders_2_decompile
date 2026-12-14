@@ -62,7 +62,7 @@ void port_unit_labels(void)
 {
     enum { MAX = 0xB0100 };
     static const char name[] = "\\TITLE\\MAIN_SEL.FBD;1";
-    static u8 *file;
+    PC_OWN static u8 *file;
     if (opt_metres == port_other_menus())
         return;
     if (opt_metres && !ks_there()) {
@@ -89,8 +89,8 @@ void port_speed_picture(void)
         "...##.##..##.##.#..####.", "...####..######.#..##.##", "..###...##.#.##.#.##.##.",
         "..####..##.#.##.#.##.##.", "..##.##.#.#.##.#.##.##..", ".##..##.#.#.##.#.##.##.."};
     enum { MAX = 0x32000 };
-    static u8 *file;
-    static int size;
+    PC_OWN static u8 *file;
+    PC_OWN static int size;
     if (!opt_metres)
         return;
     if (!file) {

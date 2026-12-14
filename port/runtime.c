@@ -407,6 +407,7 @@ static void game_main_thunk(void)
 /* run f on a stack at 0x6F000000 (inside the PC-memory window) */
 enum { STACK = 16 << 20 };
 static u8 *host_stack;
+u32 host_stack_end(void) { return (u32)(uptr)host_stack + STACK; } /* for state.c */
 
 static void alloc_host_stack(void)
 {

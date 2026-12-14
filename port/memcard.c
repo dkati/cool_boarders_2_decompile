@@ -244,6 +244,15 @@ int mc_close(int fd)
     return fd;
 }
 
+/* is a file open? (state.c) */
+int mc_busy(void)
+{
+    for (int fd = 0; fd < MAX_FD; fd++)
+        if (fds[fd].used)
+            return 1;
+    return 0;
+}
+
 /* format("bu00:"): returns 1 on success */
 int mc_format(const char *dev)
 {

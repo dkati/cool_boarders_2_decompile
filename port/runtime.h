@@ -14,6 +14,9 @@ typedef int64_t s64;
 typedef uint64_t u64;
 typedef uintptr_t uptr; /* a number as large as a pointer */
 
+/* A variable that is not part of a saved state (state.c): an address of Windows or of malloc, a file, a setting */
+#define PC_OWN __attribute__((section(".pcown")))
+
 typedef struct CPU {
     u32 r[32];
     u32 hi, lo;

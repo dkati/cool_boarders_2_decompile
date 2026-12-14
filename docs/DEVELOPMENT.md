@@ -47,6 +47,10 @@ generated files are compiled with warnings off. Things to know when a warning or
   what is where; the format of a board's file is in `port/board_file.h`, and `port/own_boards.c` finds them for the game.
   `sh tools/port/boardtest.sh [PICTURE]` tests all of it without the game and leaves pictures of the window in
   `build/boardtest/`
+- `port/state.c` saves and loads a state: a copy of the game's memory, variables and stack, which are always at the same
+  addresses. A state is only good for the program that made it. In `port/`, a variable that holds an address of Windows or
+  of malloc, an open file or a setting must be `PC_OWN`, or be in a file that `port/build.sh` links behind `state_end.c`;
+  `sh tools/port/statetest.sh` finds the ones that were forgotten
 - `port/rivals.c` makes Jicchi, Nick and Kelly from the files of the competition. The game has each of them as one of its
   first riders, with `port_rival(player)` for the look, name and abilities; `port/rival_clothes.h` paints their new
   clothes; `port/rival_guests.h` does the same for Boss, Gray and Snowman in the competition;

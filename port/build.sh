@@ -147,7 +147,18 @@ for f in $(ls build/recomp/*.c | grep -v '/bdedit_') port/*.c $game_srcs; do
 done
 for p in $pids; do wait $p; done
 $CC -c $G/vars.s -o $O/obj/vars_s.o
-objs="$O/obj/vars_s.o $objs" # first: the GPU's links reach 16 MB (link_ptr in runtime.h)
+# The order: vars_s.o first, as the GPU's links reach 16 MB (link_ptr in runtime.h); then all that is part of a saved
+# state, between state_begin.o and state_end.o (port/state.c); then what belongs to the PC
+own=""
+game=""
+for o in $objs; do
+    case $(basename "$o") in
+        state_begin.o|state_end.o) ;;
+        state.o|platform.o|video.o|music.o|disc.o|controller.o|settings.o|memcard.o) own="$own $o" ;;
+        *) game="$game $o" ;;
+    esac
+done
+objs="$O/obj/state_begin.o $O/obj/vars_s.o $game $O/obj/state_end.o $own"
 $CC $objs -o $O/cb2.exe $LDFLAGS -lgdi32 -luser32 -lwinmm -lhid -lsetupapi
 # The GPU's links have 24 bits: a variable above 16 MB that is drawn from would be looked for in the wrong
 # place (link_ptr in runtime.h). Large buffers of the PC side: big_buffer.h

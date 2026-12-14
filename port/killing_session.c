@@ -27,13 +27,13 @@ static const struct { u8 track, instead; } other_songs[OTHER_SONGS] = { /* inste
     {EU_TRACK + 14, 15}, {EU_TRACK + 19, 20}, {EU_TRACK + 15, 16},
     {EU_TRACK + 16, 17}, {EU_TRACK + 17, 18}, {EU_TRACK + 18, 19}, /* a finish, the records, the ending */
 };
-static int there;
-static u8 *exe;
+PC_OWN static int there;
+PC_OWN static u8 *exe;
 
 int ks_there(void) { return there; }
 
 /* ---- the discs ----------------------------------------------------------------- */
-static int europe;
+PC_OWN static int europe;
 
 void ks_start(void)
 {
@@ -169,8 +169,8 @@ static int other_board[2]; /* does the player have one of the other disc */
 
 static const u16 *board_file(int other) /* NULL = not there */
 {
-    static u16 *files[2];
-    static int tried[2];
+    PC_OWN static u16 *files[2];
+    PC_OWN static int tried[2];
     enum { MAX = 0x40000 };
     if (!tried[other]++) {
         u8 *p = big_buffer(MAX);
@@ -232,8 +232,8 @@ enum { RIDERS = 12, PAGES = 22, SECTOR = 2048, HEAD = 20 / 2 };
    with them at (0, 511). Returns 0 = one of the game's own pictures should come */
 s32 port_other_loading(s32 random)
 {
-    static u8 *file;
-    static int size;
+    PC_OWN static u8 *file;
+    PC_OWN static int size;
     enum { MAX = 0x170000 };
     int all = RIDERS * PAGES;
     if (!there || !opt_ks_loading || (opt_ks_loading == 2 && random % 2))

@@ -2,7 +2,7 @@
  *
  * Keys: arrows = d-pad, Z = cross, X = circle, A = square, S = triangle,
  *       Enter = start, Space = select, Q/W = L1/R1, 1/2 = L2/R2,
- *       F5 = PS1 or modern graphics, F6 = smooth textures, F7 = screen effect, F8 = wide picture,
+ *       F2 = save state, F3 = load state, F5 = PS1 or modern graphics, F6 = smooth textures, F7 = screen effect, F8 = wide picture,
  *       F11 = full screen.
  * Environment: CB2_HEADLESS=1 (no window), CB2_FAST=1 (no 60 fps limit),
  *       CB2_FRAMES=n (stop after n frames), CB2_SHOT=n[,n...] (save frame n as
@@ -35,6 +35,7 @@ static volatile int standing; /* the window is being moved: no frames */
 static HWND wnd;
 extern int port_extra_width; /* libgte.c */
 extern volatile int sound_silent; /* sound.c */
+volatile int state_wanted; /* state.c: 1 save, 2 load */
 static int direct3d; /* the picture goes through video.c, else through GDI */
 static u32 *pixels; /* 640 x 480 */
 static int pic_w = 320, pic_h = 240;
@@ -97,6 +98,42 @@ static void next_choice(int *option, int choices)
     video_options();
 }
 
+/* A few words on the picture (state.c) */
+void plat_message(const char *text)
+{
+    RECT r, all = {0, 0, 640, 80};
+    u32 *bits = NULL;
+    fprintf(stderr, "%s\n", text);
+    if (!direct3d)
+        return;
+    GetClientRect(wnd, &r);
+    int high = r.bottom / 28 < 14 ? 14 : r.bottom / 28 > 36 ? 36 : r.bottom / 28;
+    BITMAPINFO bi = {.bmiHeader = {.biSize = sizeof bi.bmiHeader, .biWidth = all.right, .biHeight = -all.bottom,
+                                   .biPlanes = 1, .biBitCount = 32, .biCompression = BI_RGB}};
+    HDC dc = CreateCompatibleDC(NULL);
+    HBITMAP map = CreateDIBSection(dc, &bi, DIB_RGB_COLORS, (void **)&bits, NULL, 0);
+    HFONT font = CreateFontA(-high, 0, 0, 0, FW_SEMIBOLD, 0, 0, 0, DEFAULT_CHARSET, 0, 0, ANTIALIASED_QUALITY, 0, "Segoe UI");
+    if (dc && map && font) {
+        HGDIOBJ old_map = SelectObject(dc, map), old_font = SelectObject(dc, font);
+        SIZE size;
+        SetTextColor(dc, RGB(255, 255, 255));
+        SetBkColor(dc, RGB(0, 0, 0));
+        GetTextExtentPoint32A(dc, text, (int)strlen(text), &size);
+        size.cx += high;
+        size.cy += high / 2;
+        ExtTextOutA(dc, high / 2, high / 4, ETO_OPAQUE, &all, text, (UINT)strlen(text), NULL);
+        GdiFlush();
+        for (int y = 0; y < size.cy && y < all.bottom; y++) /* the lines without a gap */
+            memmove(bits + y * (size.cx < 640 ? size.cx : 640), bits + y * 640, (size_t)(size.cx < 640 ? size.cx : 640) * 4);
+        video_message(bits, size.cx < 640 ? size.cx : 640, size.cy < all.bottom ? size.cy : all.bottom);
+        SelectObject(dc, old_map);
+        SelectObject(dc, old_font);
+    }
+    DeleteObject(font);
+    DeleteObject(map);
+    DeleteDC(dc);
+}
+
 static LRESULT CALLBACK wndproc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
 {
     switch (msg) {
@@ -111,6 +148,10 @@ static LRESULT CALLBACK wndproc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
             setting_changed(&opt_fullscreen);
             full_screen(opt_fullscreen);
         }
+        if (wp == VK_F2)
+            state_wanted = 1;
+        if (wp == VK_F3)
+            state_wanted = 2;
         if (wp == VK_F5 && direct3d)
             next_choice(&opt_graphics, 2);
         if (wp == VK_F6 && direct3d)

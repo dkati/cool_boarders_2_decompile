@@ -37,6 +37,7 @@ US version (the `.cue` and all `.bin` files) into the folder `original_rom/usa` 
 - ✅ [The workshop](#the-workshop): one program for boards, music and settings
 - ✅ Cindy's and Irin's extra clothes, without a cheat code
 - 🟡 Those clothes in the competition too
+- 🟡 Save and load the game at any moment (F2, F3)
 - ✅ Feet and miles, or metres and kilometres, for courses and speed
 - 🟡 Jicchi, Nick and Kelly as riders: win the competition in hard mode to unlock them
 - 🟡 Boss, Gray and Snowman in the competition
@@ -75,6 +76,8 @@ US version (the `.cue` and all `.bin` files) into the folder `original_rom/usa` 
 | Key | What it does |
 | --- | --- |
 | Tab (hold) | Fast forward |
+| F2 | Save state |
+| F3 | Load state |
 | F5 | Modern or PS1 graphics |
 | F6 | Smooth textures |
 | F7 | Screen effect |

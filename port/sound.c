@@ -16,7 +16,7 @@
 
 enum { RATE = 44100, VOICES = 24, MEMORY = 0x80000, RAW = 2352, PER_SECTOR = RAW / 4 };
 
-static CRITICAL_SECTION lock;
+PC_OWN static CRITICAL_SECTION lock;
 
 static s32 clamp16(s32 v)
 {
@@ -148,7 +148,7 @@ typedef struct {
 } Track;
 
 enum { TRACKS = 100 + EU_TRACK };
-static Track tracks[TRACKS]; /* track n is n - 1; from KS_TRACK on: the other discs, killing_session.c */
+PC_OWN static Track tracks[TRACKS]; /* track n is n - 1; from KS_TRACK on: the other discs, killing_session.c */
 static int music_on;
 static u32 music_lba, music_delay; /* next sector to read; samples until it starts */
 static s16 music_data[PER_SECTOR * 2];
@@ -225,11 +225,11 @@ static int track_at(u32 lba)
    (own_lba), so for the game the track never ends; a pause goes on from that place. */
 static int own_music;
 static u32 own_lba;
-static u32 own_heard; /* samples */
+PC_OWN static u32 own_heard; /* samples */
 
 /* Another window is in use, or this one is minimized: the game goes on, but silent. The music waits at its
    place, and the game is told that it plays; effects, voices and movies go on unheard, to stay with the game */
-volatile int sound_silent;
+PC_OWN volatile int sound_silent;
 
 static void music_sample(s32 *left, s32 *right)
 {
@@ -257,6 +257,28 @@ static void music_sample(s32 *left, s32 *right)
     *left += music_data[music_pos * 2];
     *right += music_data[music_pos * 2 + 1];
     music_pos++;
+}
+
+/* For state.c: no sound is mixed while a state is copied */
+void sound_hold(int on)
+{
+    if (on)
+        EnterCriticalSection(&lock);
+    else
+        LeaveCriticalSection(&lock);
+}
+
+/* The playlist is not in a state: where the saved game heard it, it goes on as it is now */
+void sound_state_loaded(void)
+{
+    if (!own_music)
+        return;
+    int own = music_takes(track_at(own_lba));
+    EnterCriticalSection(&lock);
+    own_music = own;
+    if (own)
+        music_start(1);
+    LeaveCriticalSection(&lock);
 }
 
 /* for cdrom.c */
@@ -422,13 +444,13 @@ static void mix(s16 *out, int count, int speed)
 
 enum { BUFFERS = 8, PART = 441 }; /* 8 x 10 ms: Windows takes 50 ms at a time, so 5 ran dry 16 times a second */
 
-static volatile int device; /* 1 = the thread below does the mixing */
-static volatile LONG sound_dry; /* how often the sound card had nothing left to play */
+PC_OWN static volatile int device; /* 1 = the thread below does the mixing */
+PC_OWN static volatile LONG sound_dry; /* how often the sound card had nothing left to play */
 
 static DWORD WINAPI player(LPVOID arg)
 {
-    static s16 data[BUFFERS][PART * 2];
-    static WAVEHDR head[BUFFERS];
+    PC_OWN static s16 data[BUFFERS][PART * 2];
+    PC_OWN static WAVEHDR head[BUFFERS];
     WAVEFORMATEX f = {WAVE_FORMAT_PCM, 2, RATE, RATE * 4, 4, 16, 0};
     HANDLE done = CreateEventA(NULL, FALSE, FALSE, NULL);
     HWAVEOUT out;
@@ -473,8 +495,8 @@ void sound_init(int silent)
 
 static void write_wav(const s16 *data, u32 bytes)
 {
-    static FILE *f;
-    static u32 size;
+    PC_OWN static FILE *f;
+    PC_OWN static u32 size;
     const char *name = getenv("CB2_WAV");
     if (!name || (!f && !(f = fopen(name, "wb"))))
         return;

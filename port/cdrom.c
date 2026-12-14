@@ -13,7 +13,7 @@ extern int rt_verbose;
 #define RAW 2352
 #define CD_RESULT_ADDR 0x80000E00u /* small result buffer in unused kernel RAM */
 
-static FILE *disc, *second; /* the game's, and that of Killing Session */
+PC_OWN static FILE *disc, *second; /* the game's, and that of Killing Session */
 extern u64 rt_cycles;
 extern u64 rt_next_sector;
 extern int skip_loading;

@@ -877,7 +877,7 @@ s32 pc_Clip3GTP(u32 v0, u32 v1, u32 v2, u32 uv0, u32 uv1, u32 uv2, u32 rgb0, u32
  * the pointers to the corners of the face it splits. */
 /* The PS1 leaves out what is beyond the sides of its screen; for the wide picture (video.c) more is
    needed. Set by platform.c. */
-int port_extra_width;
+PC_OWN int port_extra_width;
 s32 port_view_width(s32 w) { return w + port_extra_width; }
 
 enum { DIV_LEVELS = 0, DIV_W = 4, DIV_H = 8, DIV_CLUT = 12, DIV_TPAGE = 14, DIV_RGB = 16, DIV_CODE = 19,

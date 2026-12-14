@@ -28,9 +28,9 @@ enum {
 static int chosen[2];
 static u8 worn[2][2], menu_worn[2]; /* jacket and trousers of each player's rival, and of the one the menu shows */
 static int is_boss[2]; /* the player is Boss, not in the competition */
-static u8 *enemy1, *enemy2;  /* the pictures of riders 0 to 3, 6, 7 and of 4, 5 */
-static u8 *player_files[2]; /* models: PLAYER0.DAT, PLAYER1.DAT */
-static u8 *menu_models;
+PC_OWN static u8 *enemy1, *enemy2;  /* the pictures of riders 0 to 3, 6, 7 and of 4, 5 */
+PC_OWN static u8 *player_files[2]; /* models: PLAYER0.DAT, PLAYER1.DAT */
+PC_OWN static u8 *menu_models;
 
 static int is_rival(int r) { return r >= FIRST && r <= LAST; }
 static int is_guest(int r) { return r >= BOSS && r <= SNOWMAN; }
@@ -702,7 +702,7 @@ static void slim(int rival, const Part *parts)
 static void build_round(u8 *out, int rival, const u8 *rough, const u8 *board)
 {
     enum { N = 2, HEAD = N + N / 2, SIZE = 2 * 0x28 + 3 * 8 };
-    static Triangle *in, *made;
+    PC_OWN static Triangle *in, *made;
     Part parts[TMD_PARTS];
     Writer w = {out, 0x200, FINE_SIZE};
     u32 at = 16;
@@ -819,8 +819,8 @@ void port_rival_racers(s32 *models)
 enum { PW = 64, PH = 80, FINE = 4, BW = PW * FINE, BH = PH * FINE };
 enum { FACE_SIZE = 16 * 14, FACE_LEFT = (BW - FACE_SIZE) / 2, FACE_TOP = 6 }; /* make_face */
 typedef struct { float x, y, z, u, v, c[3]; } Corner;
-static float *depth;      /* BW * BH points */
-static float (*shade)[3];
+PC_OWN static float *depth;      /* BW * BH points */
+PC_OWN static float (*shade)[3];
 
 static u16 skin_point(int k, u16 colours, int u, int v)
 {
@@ -1086,7 +1086,7 @@ static Shape shape_of(const float (*v)[3], int count, int limb)
 /* A normal for each corner, over all faces there that do not turn away much */
 static void round_normals(const Triangle *t, int count, s16 (*out)[4])
 {
-    static float (*flat)[3];
+    PC_OWN static float (*flat)[3];
     if (!flat)
         flat = big_buffer(TMD_FACES * sizeof *flat);
     for (int i = 0; i < count; i++) {
@@ -1124,9 +1124,9 @@ u8 *port_rival_show(s32 rival)
     /* the size is that of the base rider in the ordinary clothes: with the extra ones Cindy has other boots */
     static const u8 line_of[3] = {9, 18, 27}; /* words of the file: where the models of Yaggi, Jin, Cindy are */
     static u32 tmd[(12 + TMD_PARTS * 28 + TMD_FACES * (3 * 16 + 28)) / 4];
-    static Triangle *all, *old;
-    static float (*corners)[3];
-    static s16 (*normals)[4];
+    PC_OWN static Triangle *all, *old;
+    PC_OWN static float (*corners)[3];
+    PC_OWN static s16 (*normals)[4];
     const u8 *mine, *low, *base;
     u8 *out = (u8 *)tmd;
     u32 at = 12 + TMD_PARTS * 28;
