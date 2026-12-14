@@ -1,18 +1,14 @@
 - [ ] release with ease
 - [ ] 3 npcs are not smooth. neither their model or the images-avatars. also not attractive stats noone will get them 
 - [ ] only support 64 bit, screw 32bit
-- [ ] killing sessions assets if any new + sounds+ non-burton boards.all together to be able to be selected 
 - [ ] save-load state
 - [ ] boss' skeleton clothes
 - [ ] strange graphics blend, for example when on air and i see the board from below, i can see the boots . or some tiles of the white resort are disorded
-- [ ] can workshop clean up?
 - [ ] clean up the /release folder and add icons to our exes
 - [ ] 60 fps
 - [ ] online play
 - [ ] more boards, tricks and riders
 - [ ] course builder (maybe)
 - [ ] why do i need all roms ? cant be standalone exe?
-- [ ] minimizing exe sometimes freezes. also music keeps playing. 
-- [ ] workshop: Resizing when board edit, screws the grid
-- [ ] workshop: board edit: The flipping board doesnt match the reality. board seems always bottom but image rotates
-- [ ] workshop: gameplay: Show image of menus with graffiti and without, on switch change. also for loading (pick 1 random of USA and japan and add them below)
+- [ ] minimizing exe sometimes freezes. also music keeps playing. let game run but stop the music when minimized
+- [ ] rom folders should be under the same folder called /original_rom . this folder must have 3 subfolders for each rom. migrate the whole project to respect that
