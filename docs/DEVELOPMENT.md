@@ -47,7 +47,7 @@ generated files are compiled with warnings off. Things to know when a warning or
   what is where; the format of a board's file is in `port/board_file.h`, and `port/own_boards.c` finds them for the game.
   `sh tools/port/boardtest.sh [PICTURE]` tests all of it without the game and leaves pictures of the window in
   `build/boardtest/`
-- `port/state.c` saves and loads a paused race. A state has the PS1's memory and the game's variables when the race's
+- `port/state.c` saves and loads a paused race of one player. A state has the PS1's memory and the game's variables when the race's
   program began and at the pause; loading starts the race again and then puts back the second. It has no address of code,
   so it stays good when the program changes. It does not when the game's variables or the structures in memory change
   (`src/`, `include/`): then old states are refused, or raise `STATE_VERSION` if the sizes stay the same. A new variable

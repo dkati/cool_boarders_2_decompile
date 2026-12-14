@@ -1,5 +1,6 @@
 /* Save state and load state: a paused race, in saves/state.bin. The pause menu has both (src/ovl/shared/Race_Loop.c),
  * also as the keys F2 and F3; loading works from anywhere.
+ * Not for two players.
  *
  * A state must also be good for later versions of this program, so it has no place in the code in it. It is the
  * game's data at two moments: when the race's program began, and at the pause. To load it, the first is put back
@@ -252,6 +253,12 @@ static int put_loop(const StateVar *v, int count)
     return 1;
 }
 
+static int two_players(void)
+{
+    s32 mode = *(s32 *)(uintptr_t)(MAIN_VAR(0x800570C8u) + 0x18); /* g_SetupBlock.mode */
+    return mode == 3 || mode == 4;
+}
+
 /* Each round of the race's loop begins with this. Returns 1 if the race is now the saved one */
 s32 port_state_point(const StateVar *v, s32 count, s32 paused)
 {
@@ -269,6 +276,10 @@ s32 port_state_point(const StateVar *v, s32 count, s32 paused)
     if (state_wanted != 1)
         return 0;
     state_wanted = 0;
+    if (two_players()) {
+        plat_message("No saved states with two players");
+        return 0;
+    }
     if (!paused) {
         plat_message("Pause the race to save a state");
         return 0;
@@ -288,8 +299,8 @@ void port_pause_lines(u8 **from, u8 **to)
 {
     for (int i = 0; i < 5; i++)
         to[i] = from[i];
-    to[SAVE] = (u8 *)"Save state";
-    to[LOAD] = GetFileAttributesA(file_name()) != INVALID_FILE_ATTRIBUTES ? (u8 *)"Load state" : NULL;
+    to[SAVE] = two_players() ? NULL : (u8 *)"Save state";
+    to[LOAD] = !two_players() && GetFileAttributesA(file_name()) != INVALID_FILE_ATTRIBUTES ? (u8 *)"Load state" : NULL;
     to[LAST] = from[5];
 }
 

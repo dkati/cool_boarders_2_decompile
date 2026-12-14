@@ -187,7 +187,7 @@ s32 __wrap_port_state_point(const StateVar *v, s32 count, s32 paused)
             part = 1, at = 0, buttons = 0;
         break;
     case 1: /* two lines up (there is no state to load yet), and take it. Two players have no Exit */
-        buttons = at == 10 || (at == 20 && mode != 3) ? UP : at == 30 ? CROSS : 0;
+        buttons = at == 10 || at == 20 ? UP : at == 30 ? CROSS : 0;
         if (at > 60) {
             printf("wrong: the menu does not save\n");
             wrong++;
@@ -205,7 +205,7 @@ s32 __wrap_port_state_point(const StateVar *v, s32 count, s32 paused)
         }
         break;
     case 2: /* now "load" is there too: three lines down to the first, and go on */
-        buttons = at == 10 || at == 20 || (at == 30 && mode != 3) ? DOWN : at == 40 ? CROSS : 0;
+        buttons = at == 10 || at == 20 || at == 30 ? DOWN : at == 40 ? CROSS : 0;
         goes = 0;
         if (!paused)
             part = 4, at = 0;
@@ -230,7 +230,7 @@ s32 __wrap_port_state_point(const StateVar *v, s32 count, s32 paused)
                 end();
             }
             buttons = playing(goes++);
-        } else if (loaded && second && mode != 3) {
+        } else if (loaded && second) {
             part = 6, at = 0;
         } else if (loaded) {
             end();

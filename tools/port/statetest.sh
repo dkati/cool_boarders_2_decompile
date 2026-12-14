@@ -25,7 +25,7 @@ one() {
 if [ -n "$2" ]; then
     one $1 $2 $3
 else
-    # competition, free ride, two players, big air, its contest, half pipe, board park
-    for r in "0 0" "1 0" "1 0 7" "2 0" "2 3 5" "3 1" "5 10" "6 13" "7 14" "8 15"; do one $r; done
+    # competition, free ride, big air, its contest, half pipe, board park
+    for r in "0 0" "1 0" "1 0 7" "2 0" "2 3 5" "5 10" "6 13" "7 14" "8 15"; do one $r; done
 fi
 exit $bad
