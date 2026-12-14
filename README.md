@@ -38,9 +38,9 @@ This repository contains **no game data**. You need your own copy of the game.
 - 🟡 Feet and miles, or metres and kilometres, for courses and speed
 - 🟡 Jicchi, Nick and Kelly as riders: win the competition in hard mode to unlock them
 - ✅ Three new jackets and three new pants for each of them
-- 🟡 [Killing Session](#killing-session), the Japanese edition: its 18 boards and 4 songs next to the game's own
-- 🟡 Its announcer and loading screens, and if you want its menus and videos
-- 🟡 [The European version](#killing-session)'s music in place of the game's own
+- ✅ [Killing Session](#killing-session), the Japanese edition: its 18 boards next to the game's own, 12 on screen for each style
+- 🟡 Its announcer and loading screens, and if you want its songs, menus and videos
+- ✅ [The European version](#killing-session)'s music in place of the game's own
 
 **Todo list, aka upcoming changes:** [here →](docs/TODO.md)
 
@@ -108,10 +108,11 @@ changing settings or music. Your boards are under CUSTOM in the game's board cho
 <summary><b>Killing Session and the European version</b></summary>
 
 Put your own disc image of Cool Boarders 2 - Killing Session (the `.cue` and all `.bin` files) into a folder
-`killing_session` next to the game. Its boards come after the game's own in each style, its songs are in the music
-choice of a race. What else to take from it is in the workshop, under **Settings**, **Extra content**.
+`killing_session` next to the game. Its boards come after the game's own in each style. What else to take from
+it is in the workshop, under **Settings**, **Extra content**.
 
-The disc image of the European version goes into a folder `europe_rom` in the same way, for its songs and menu music.
+The disc image of the European version goes into a folder `europe_rom` in the same way, for its music. It then plays in
+place of the game's own; **Race music** and **Menu music** in the same settings change that.
 
 </details>
 
