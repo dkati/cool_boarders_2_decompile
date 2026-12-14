@@ -17,3 +17,6 @@
 - [ ] course builder (maybe)
 - [ ] why do i need all roms ? cant be standalone exe?
 - [ ] minimizing exe sometimes freezes. also music keeps playing. 
+- [ ] workshop: Resizing when board edit, screws the grid
+- [ ] workshop: board edit: The flipping board doesnt match the reality. board seems always bottom but image rotates
+- [ ] workshop: gameplay: Show image of menus with graffiti and without, on switch change. also for loading (pick 1 random of USA and japan and add them below)
