@@ -13,6 +13,7 @@
 #include "video.h"
 #include "big_buffer.h"
 #include "controller.h"
+#include "controls.h"
 #include <stdio.h>
 void rt_dump_ram(FILE *f);
 #include <stdio.h>
@@ -372,27 +373,20 @@ static void share_controllers(const char *names[PAD_SLOTS])
 
 static void read_keys(void)
 {
-    static const struct { int vk, bit; } map[] = {
-        {VK_SPACE, 0}, {VK_RETURN, 3}, {VK_UP, 4}, {VK_RIGHT, 5}, {VK_DOWN, 6}, {VK_LEFT, 7},
-        {'1', 8}, {'2', 9}, {'Q', 10}, {'W', 11}, {'S', 12}, {'X', 13}, {'Z', 14}, {'A', 15},
-    };
     static u16 old_keys, old_pads[PAD_SLOTS];
     static const char *used;
     static char shown[100];
     const char *names[PAD_SLOTS];
     char title[100];
-    u16 keys = 0, pads[PAD_SLOTS], of[2] = {0, 0};
+    uint32_t raw[PAD_SLOTS];
+    u16 keys = 0, pads[PAD_SLOTS] = {0}, of[2] = {0, 0};
     int count = 0, faster = 0;
 
-    read_controllers(pads, names, &faster);
-    if (!wnd || GetForegroundWindow() != wnd) {
-        memset(pads, 0, sizeof pads);
-        faster = 0;
-    } else {
-        faster |= (GetAsyncKeyState(VK_TAB) & 0x8000) && !(GetAsyncKeyState(VK_MENU) & 0x8000);
-        for (unsigned i = 0; i < sizeof map / sizeof map[0]; i++)
-            if (GetAsyncKeyState(map[i].vk) & 0x8000)
-                keys |= 1u << map[i].bit;
+    read_controllers(raw, names);
+    if (wnd && GetForegroundWindow() == wnd) {
+        for (int i = 0; i < PAD_SLOTS; i++)
+            pads[i] = controls_pad(raw[i], &faster);
+        keys = controls_keys(&faster);
     }
     game_speed = faster ? opt_fast_forward + 2 : 1;
     if (keys & ~old_keys)

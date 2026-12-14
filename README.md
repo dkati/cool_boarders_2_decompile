@@ -32,6 +32,7 @@ US version (the `.cue` and all `.bin` files) into the folder `original_rom/usa` 
 
 - ✅ Runs on Windows from your own disc image, no emulator
 - ✅ Keyboard, PlayStation, Xbox and other controllers
+- 🟡 Choose your own keys and controller buttons in the workshop
 - ✅ Fast forward
 - ✅ Save state and load state in the pause menu
 - ✅ Customizable UI (Europe/USA titles or Japanese graffiti)
@@ -55,7 +56,7 @@ US version (the `.cue` and all `.bin` files) into the folder `original_rom/usa` 
 <details>
 <summary><b>Keyboard and controllers</b></summary>
 
-**Playing**
+**Playing** (change them in the workshop, under Controls)
 
 | Key | PS1 button |
 | --- | --- |
@@ -86,7 +87,8 @@ US version (the `.cue` and all `.bin` files) into the folder `original_rom/usa` 
 
 **Controllers**
 
-Fast forward: hold the touchpad button (PlayStation) or the right stick button (others).
+Fast forward: hold the touchpad button (PlayStation) or the right stick button (others). All buttons can be changed in the
+workshop too; the left stick always steers.
 
 </details>
 
@@ -104,7 +106,7 @@ controller. The window's title says who has what. Select puts the two views side
 <details>
 <summary><b>The workshop</b></summary>
 
-`cb2workshop.exe`, next to the game, has three tabs: **Boards**, **Settings** and **Guide**, which
+`cb2workshop.exe`, next to the game, has four tabs: **Boards**, **Settings**, **Controls** and **Guide**, which
 explains all tricks and how to unlock riders and boards. Click a trick there to see a rider do it. Restart the game after
 changing settings. For your own music choose **My playlist** under **Settings**, **Music and voices**. Your boards are under CUSTOM in the game's board choice, each in its own style.
 

@@ -5,6 +5,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "settings.h"
+#include "controls.h"
 
 #define INI L"cb2.ini"
 
@@ -195,6 +196,15 @@ int port_skip_intro(void) { return skip_intro; }             /* for src/ovl/mode
 int port_skip_uep_systems(void) { return skip_uep_systems; } /* for src/ovl/init.c */
 int port_skip_sony_presents(void) { return skip_sony_presents; }
 
+/* controls.c */
+#define STANDARD_KEY(name, bit, key) K_##key,
+#define STANDARD_PAD(name, bit, key) B_##name,
+#define B_fast_forward B_touchpad
+int opt_keys[CONTROLS] = {CONTROL_LIST(STANDARD_KEY)}, opt_pads[CONTROLS] = {CONTROL_LIST(STANDARD_PAD)};
+#define KEY_NAME(name, vk, text) "," #name
+#define PAD_NAME(name, bit, sony, xbox, brief) "," #name
+const char key_names[] = "none" KEY_LIST(KEY_NAME), pad_names[] = "none" PAD_LIST(PAD_NAME);
+
 const char yes_no[] = "false,true";
 #define WHICH_DISC "cool_boarders_2,killing_session,both"
 Setting settings[] = {
@@ -222,6 +232,10 @@ Setting settings[] = {
     {"skip_intro", &skip_intro, yes_no, 0, 0},
     {"skip_uep_systems", &skip_uep_systems, yes_no, 0, 0},
     {"skip_sony_presents", &skip_sony_presents, yes_no, 0, 0},
+#define KEY_SETTING(name, bit, key) {"key_" #name, &opt_keys[CONTROL_##name], key_names, 0, 0},
+#define PAD_SETTING(name, bit, key) {"pad_" #name, &opt_pads[CONTROL_##name], pad_names, 0, 0},
+    CONTROL_LIST(KEY_SETTING)
+    CONTROL_LIST(PAD_SETTING)
 };
 enum { SETTINGS = sizeof settings / sizeof settings[0] };
 const int setting_count = SETTINGS;

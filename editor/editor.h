@@ -1,6 +1,7 @@
 /* The workshop, a program of its own with a page for each part: boards (draw one for the game or make it
- * from a picture), settings (cb2.ini, and the playlist of the music) and a guide.
- * shell.c is the window with the tabs; window.c, settings_page.c and guide_page.c are its pages, music_window.c is a part of the settings. All is tested
+ * from a picture), settings (cb2.ini, and the playlist of the music),
+ * controls (keys and controllers) and a guide.
+ * shell.c is the window with the tabs; window.c, settings_page.c, controls_page.c and guide_page.c are its pages, music_window.c is a part of the settings. All is tested
  * by tools/port/boardtest.c. */
 #pragma once
 #include "../port/board_file.h"
@@ -93,7 +94,7 @@ int preview_draw(const Picture *p, uint32_t *out, int w, int h, double turn, dou
 
 #ifdef _WINDEF_
 /* shell.c */
-enum { BOARDS, SETTINGS_PAGE, GUIDE, PAGES };
+enum { BOARDS, SETTINGS_PAGE, CONTROLS_PAGE, GUIDE, PAGES };
 extern HWND frame;
 HWND workshop_open(const wchar_t *file); /* a board to begin with, or NULL */
 int workshop_message(MSG *m);            /* 1 = it was a key of the window */
@@ -110,6 +111,14 @@ int board_may_go(void);                  /* asks about a board that is not saved
 /* settings_page.c */
 HWND settings_page(HWND parent);
 void settings_page_show(void);           /* with what is in cb2.ini now */
+
+/* controls_page.c; a control is a CONTROL_ of port/controls.h */
+HWND controls_page(HWND parent);
+void controls_page_show(void);           /* with what is in cb2.ini now */
+int controls_message(MSG *m);            /* 1 = it was the key that a line waits for */
+void controls_pad_now(uint32_t pad);     /* these buttons are pressed on the controllers */
+int is_control(int setting);             /* is it on that page? */
+const wchar_t *control_key_text(int control), *control_pad_text(int control); /* what is chosen, in short */
 
 /* guide_page.c */
 HWND guide_page(HWND parent);

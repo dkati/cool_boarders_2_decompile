@@ -9,7 +9,7 @@ rm -rf $D
 mkdir -p $D
 "$BIN/gcc" -O2 -g -Wall -Wextra -Iport tools/port/boardtest.c $(ls editor/*.c | grep -v main.c) $(sh editor/shared.sh) port/own_boards.c \
     -o $D/boardtest.exe -Wl,--image-base=0x60200000 -Wl,--disable-dynamicbase \
-    -lcomdlg32 -lshell32 -lgdi32 -luser32 -lole32 -lwindowscodecs -luuid -lwinmm
+    -lcomdlg32 -lshell32 -lgdi32 -luser32 -lole32 -lwindowscodecs -luuid -lwinmm -lhid -lsetupapi
 [ -z "$1" ] || cp "$1" $D/photo.png
 # its own settings, the player's do not matter
 echo "disc=$(pwd -W)/original_rom/usa/Cool Boarders 2 (Track 01).bin" > $D/cb2.ini

@@ -8,5 +8,5 @@ BIN=${CB2_GCC_DIR:-$HOME/.local/share/winlibs-gcc-16.2.0}/mingw64/bin
 O=build/editor
 mkdir -p $O
 "$BIN/gcc" -O2 -Wall -Wextra -Iport editor/*.c $(sh editor/shared.sh) -o $O/cb2workshop.exe -mwindows \
-    -lcomdlg32 -lshell32 -lgdi32 -luser32 -lole32 -lwindowscodecs -luuid -lwinmm
+    -lcomdlg32 -lshell32 -lgdi32 -luser32 -lole32 -lwindowscodecs -luuid -lwinmm -lhid -lsetupapi
 echo "built $O/cb2workshop.exe"

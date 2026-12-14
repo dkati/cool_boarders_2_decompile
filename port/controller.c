@@ -1,6 +1,6 @@
 /* Game controllers: PlayStation 4 and 5 pads are read directly (HID, by cable or Bluetooth),
- * Xbox pads through XInput, others through winmm. Everything here gives the buttons as the
- * bits of the PS1 pad, pressed = 1. */
+ * Xbox pads through XInput, others through winmm. Everything here gives the buttons with the
+ * bits in controller.h. */
 #include <windows.h>
 #include <mmsystem.h>
 #include <hidsdi.h>
@@ -8,8 +8,8 @@
 #include <stdio.h>
 #include <string.h>
 typedef unsigned char u8;
-typedef unsigned short u16;
 #include "controller.h"
+#include "controls.h"
 
 /* A file controller.txt with lines like "cross 1" gives other button numbers for winmm, for
    adapters of old pads; "show 1" prints the number of each button pressed. */
@@ -34,13 +34,13 @@ static void controller_file(int *show)
     fclose(f);
 }
 
-static u16 stick(int x, int y) /* -100 to 100, y down */
+static uint32_t stick(int x, int y) /* -100 to 100, y down */
 {
-    return (x < -50 ? 1 << 7 : 0) | (x > 50 ? 1 << 5 : 0) | (y < -50 ? 1 << 4 : 0) | (y > 50 ? 1 << 6 : 0);
+    return (uint32_t)((x < -50 ? 1 << 7 : 0) | (x > 50 ? 1 << 5 : 0) | (y < -50 ? 1 << 4 : 0) | (y > 50 ? 1 << 6 : 0)) << 16;
 }
 
 /* Xbox pad number i */
-static u16 read_xinput(DWORD i, int *found)
+static uint32_t read_xinput(DWORD i, int *found)
 {
     typedef struct { DWORD packet; WORD buttons; BYTE lt, rt; SHORT lx, ly, rx, ry; } State;
     static DWORD (WINAPI *get)(DWORD, State *);
@@ -48,7 +48,7 @@ static u16 read_xinput(DWORD i, int *found)
     /* PS1 bit of each XInput button: up down left right start back L3 R3 LB RB - - A B X Y */
     static const signed char bit[16] = {4, 6, 7, 5, 3, 0, 1, 2, 10, 11, -1, -1, 14, 13, 15, 12};
     State st;
-    u16 b = 0;
+    uint32_t b = 0;
     if (!init) {
         HMODULE m = LoadLibraryA("xinput1_4.dll");
         if (!m)
@@ -79,7 +79,7 @@ static u16 read_xinput(DWORD i, int *found)
 #define SONY 0x054C
 #define SONYS 2 /* pads at once, a thread for each */
 #define TOUCHPAD 0x10000 /* pressed; no button of the PS1's */
-#define R3 (1 << 2) /* the PS1 game does not use it */
+#define R3 (1 << 2)
 static volatile LONG sony_buttons[SONYS], sony_on[SONYS]; /* on: 1 none, 4 PS4, 5 PS5 */
 static char sony_path[SONYS][1024]; /* which device each thread has */
 static CRITICAL_SECTION sony_lock;
@@ -106,9 +106,10 @@ int sony_parse(const u8 *r, int len, int ps5)
     b |= (k[0] & 0x10 ? 1 << 15 : 0) | (k[0] & 0x20 ? 1 << 14 : 0) | (k[0] & 0x40 ? 1 << 13 : 0) |
          (k[0] & 0x80 ? 1 << 12 : 0);
     b |= (k[1] & 1 ? 1 << 10 : 0) | (k[1] & 2 ? 1 << 11 : 0) | (k[1] & 4 ? 1 << 8 : 0) |
-         (k[1] & 8 ? 1 << 9 : 0) | (k[1] & 0x10 ? 1 : 0) | (k[1] & 0x20 ? 1 << 3 : 0);
+         (k[1] & 8 ? 1 << 9 : 0) | (k[1] & 0x10 ? 1 : 0) | (k[1] & 0x20 ? 1 << 3 : 0) |
+         (k[1] & 0x40 ? 1 << 1 : 0) | (k[1] & 0x80 ? R3 : 0);
     b |= k[2] & 2 ? TOUCHPAD : 0;
-    return b | stick((s[0] - 128) * 100 / 128, (s[1] - 128) * 100 / 128);
+    return b | (int)stick((s[0] - 128) * 100 / 128, (s[1] - 128) * 100 / 128);
 }
 
 /* Opens the first PlayStation pad that the other thread does not have */
@@ -218,13 +219,13 @@ static void find_winmm(Other *pad, int used)
     }
 }
 
-static u16 read_winmm(int slot, int *found, int show)
+static uint32_t read_winmm(int slot, int *found, int show)
 {
     static Other pads[OTHERS];
     static int wait[OTHERS];
     Other *pad = &pads[slot];
     JOYINFOEX j;
-    u16 b = 0;
+    uint32_t b = 0;
     int x, y;
     *found = 0;
     if (!pad->id) {
@@ -265,9 +266,18 @@ static u16 read_winmm(int slot, int *found, int show)
     return pad->centred ? b | stick(x, y) : b; /* a stick counts once it has been in the middle */
 }
 
+/* A pad without a touchpad: the right stick's button is in its place, unless it has got something else to do */
+static uint32_t no_touchpad(uint32_t b)
+{
+    for (int i = 0; i < CONTROLS; i++)
+        if (opt_pads[i] == B_r3)
+            return b;
+    return b & R3 ? (b & ~(uint32_t)R3) | TOUCHPAD : b;
+}
+
 /* The buttons of every controller. Each has a place of its own as long as it is connected:
    two PlayStation pads, four Xbox pads, two others. names[i] = NULL: there is none. */
-void read_controllers(u16 buttons[PAD_SLOTS], const char *names[PAD_SLOTS], int *faster)
+void read_controllers(uint32_t buttons[PAD_SLOTS], const char *names[PAD_SLOTS])
 {
     static int init, show;
     int found, xbox = 0, n = 0;
@@ -280,14 +290,11 @@ void read_controllers(u16 buttons[PAD_SLOTS], const char *names[PAD_SLOTS], int 
     }
     for (int i = 0; i < SONYS; i++, n++) {
         names[n] = sony_on[i] == 5 ? "PS5 controller" : sony_on[i] == 4 ? "PS4 controller" : NULL;
-        LONG b = names[n] ? sony_buttons[i] : 0;
-        buttons[n] = (u16)b;
-        *faster |= (b & TOUCHPAD) != 0;
+        buttons[n] = names[n] ? (uint32_t)sony_buttons[i] : 0;
     }
     for (int i = 0; i < 4; i++, n++) {
-        buttons[n] = read_xinput((DWORD)i, &found);
+        buttons[n] = no_touchpad(read_xinput((DWORD)i, &found));
         names[n] = found ? "Xbox controller" : NULL;
-        *faster |= buttons[n] & R3;
         xbox |= found;
     }
     for (int i = 0; i < OTHERS; i++, n++) {
@@ -295,8 +302,7 @@ void read_controllers(u16 buttons[PAD_SLOTS], const char *names[PAD_SLOTS], int 
         buttons[n] = 0;
         found = 0;
         if (!xbox)
-            buttons[n] = read_winmm(i, &found, show);
+            buttons[n] = no_touchpad(read_winmm(i, &found, show));
         names[n] = found ? "controller" : NULL;
-        *faster |= buttons[n] & R3;
     }
 }

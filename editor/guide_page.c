@@ -5,9 +5,11 @@
 #define UNICODE
 #include <windows.h>
 #include <windowsx.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include "editor.h"
 #include "look.h"
+#include "../port/controls.h"
 
 enum { NAV = 10, RIDER = 11 };
 enum { RIDER_W = 192, RIDER_H = 250 };
@@ -89,10 +91,12 @@ static const Part parts[] = {
 };
 enum { PARTS = sizeof parts / sizeof parts[0], MOST = sizeof parts[0].line / sizeof parts[0].line[0] };
 
-static const struct { const wchar_t *button, *show, *key; } buttons[] = {
-    {L"Up", L"\x2191", L"\x2191"}, {L"Down", L"\x2193", L"\x2193"}, {L"Left", L"\x2190", L"\x2190"}, {L"Right", L"\x2192", L"\x2192"},
-    {L"Left/Right", L"\x2190 \x2192", L"\x2190 \x2192"}, {L"Up/Down", L"\x2191 \x2193", L"\x2191 \x2193"},
-    {L"L1", L"L1", L"Q"}, {L"R1", L"R1", L"W"}, {L"L2", L"L2", L"1"}, {L"R2", L"R2", L"2"}, {L"X", L"X", L"Z"},
+/* A button of the PS1's controller, or two with a space between them; second = the same as the first: only one */
+static const struct { const wchar_t *button; int first, second; } buttons[] = {
+    {L"Up", CONTROL_up, CONTROL_up}, {L"Down", CONTROL_down, CONTROL_down}, {L"Left", CONTROL_left, CONTROL_left},
+    {L"Right", CONTROL_right, CONTROL_right}, {L"Left/Right", CONTROL_left, CONTROL_right}, {L"Up/Down", CONTROL_up, CONTROL_down},
+    {L"L1", CONTROL_l1, CONTROL_l1}, {L"R1", CONTROL_r1, CONTROL_r1}, {L"L2", CONTROL_l2, CONTROL_l2},
+    {L"R2", CONTROL_r2, CONTROL_r2}, {L"X", CONTROL_cross, CONTROL_cross},
 };
 
 static HWND win, nav, rider;
@@ -110,7 +114,7 @@ static int px(int n) { return MulDiv(n, dpi, 96); }
 static int keys(Canvas *c, HDC dc, const wchar_t *s, int x, int middle, int keyboard)
 {
     while (*s) {
-        wchar_t one[20];
+        wchar_t one[20], cap_text[40];
         size_t n = wcscspn(s, L" ");
         const wchar_t *show = one;
         int cap = 0;
@@ -120,7 +124,11 @@ static int keys(Canvas *c, HDC dc, const wchar_t *s, int x, int middle, int keyb
         s += n + (s[n] == L' ');
         for (size_t i = 0; i < sizeof buttons / sizeof buttons[0]; i++)
             if (!wcscmp(one, buttons[i].button)) {
-                show = keyboard ? buttons[i].key : buttons[i].show;
+                const wchar_t *(*text)(int) = keyboard ? control_key_text : control_pad_text;
+                int two = buttons[i].second != buttons[i].first;
+                _snwprintf(cap_text, 40, L"%ls%ls%ls", text(buttons[i].first), two ? L" " : L"", two ? text(buttons[i].second) : L"");
+                cap_text[39] = 0;
+                show = cap_text;
                 cap = 1;
             }
         if (!cap && one[0] == L'/')
@@ -166,6 +174,8 @@ static void paint(HDC to)
     while (count < MOST && p->line[count].text) {
         const Line *q = &p->line[count++];
         int n = q->keys ? keys(NULL, c.dc, q->keys, 0, 0, 0) : 0;
+        wide = n > wide ? n : wide;
+        n = q->keys ? keys(NULL, c.dc, q->keys, 0, 0, 1) : 0;
         wide = n > wide ? n : wide;
         short_lines &= wcslen(q->hint) < 12;
     }
@@ -223,7 +233,7 @@ static void paint(HDC to)
     }
     if (wide) {
         r = (RECT){left, y[count] + px(8), right, y[count] + px(30)};
-        words(&c, L"The buttons are those of a PlayStation controller with the game's standard controls", r, font, quiet(),
+        words(&c, L"These are your own keys and buttons, as you set them in Controls. The controller's are called as on a PlayStation", r, font, quiet(),
               DT_SINGLELINE | DT_END_ELLIPSIS);
     }
     if (rider_shown()) {

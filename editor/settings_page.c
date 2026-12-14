@@ -303,7 +303,7 @@ static void create(void)
     HWND nav = make(L"LISTBOX", NAV, L"Settings",
                     WS_VISIBLE | WS_TABSTOP | LBS_OWNERDRAWFIXED | LBS_HASSTRINGS | LBS_NOTIFY | LBS_NOINTEGRALHEIGHT);
     for (int i = 0; i < setting_count && i < MOST; i++) {
-        int t = text_of(i), away = 0;
+        int t = text_of(i), away = is_control(i);
         for (size_t k = 0; k < sizeof elsewhere / sizeof elsewhere[0]; k++)
             away |= !strcmp(elsewhere[k], settings[i].name);
         group_of[i] = away ? -1 : t < 0 ? OTHER : texts[t].group;

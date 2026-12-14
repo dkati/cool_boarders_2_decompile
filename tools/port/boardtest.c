@@ -10,6 +10,7 @@
 #include <string.h>
 #include "../../editor/editor.h"
 #include "../../port/settings.h"
+#include "../../port/controls.h"
 
 int sound_has_track(int track), sound_read_track(int track, unsigned sector, void *out);
 
@@ -282,6 +283,68 @@ static void check_lines(HWND all, HWND guide)
     SendMessageW(guide, WM_COMMAND, MAKEWPARAM(10, LBN_SELCHANGE), (LPARAM)GetDlgItem(guide, 10));
 }
 
+static void press(int vk, LPARAM more) /* for the line that waits */
+{
+    MSG m = {.message = WM_KEYDOWN, .wParam = (WPARAM)vk, .lParam = 1 | (LPARAM)MapVirtualKeyW((UINT)vk, MAPVK_VK_TO_VSC) << 16 | more};
+    CHECK(controls_message(&m) == 1);
+}
+
+static void check_controls(HWND all)
+{
+    HWND page = FindWindowExW(all, NULL, L"cb2_controls", NULL);
+    wchar_t text[80];
+    workshop_page(CONTROLS_PAGE);
+    pump(200);
+    CHECK(IsWindowVisible(page) && !GetMenu(all));
+    window_picture(all, "controls.bmp");
+    CHECK(in_file("cb2.ini", "key_cross=Z") == 1 && in_file("cb2.ini", "pad_fast_forward=touchpad") == 1 && in_file("cb2.ini", "key_l2=1") == 1);
+#define CLICK(id) SendMessageW(GetDlgItem(page, id), BM_CLICK, 0, 0)
+    CLICK(100 + CONTROL_cross); /* a key that nothing else has */
+    GetWindowTextW(GetDlgItem(page, 100 + CONTROL_cross), text, 80);
+    CHECK(!wcscmp(text, L"Press a key..."));
+    press(VK_F5, 0); /* not this one, */
+    press('J', 1 << 30); /* and not while it is still held */
+    CHECK(opt_keys[CONTROL_cross] == K_Z);
+    pump(100);
+    press('J', 0);
+    CHECK(opt_keys[CONTROL_cross] == K_J && in_file("cb2.ini", "key_cross=J") == 1 && in_file("cb2.ini", "key_cross=Z") == 0);
+    CLICK(100 + CONTROL_square); /* one that R1 has: they change places */
+    press('W', 0);
+    CHECK(in_file("cb2.ini", "key_square=W") == 1 && in_file("cb2.ini", "key_r1=A") == 1);
+    CLICK(100 + CONTROL_start);
+    press(VK_ESCAPE, 0);
+    CHECK(opt_keys[CONTROL_start] == K_Enter);
+    CLICK(100 + CONTROL_select);
+    press(VK_CONTROL, 1 << 24);
+    CHECK(opt_keys[CONTROL_select] == K_RightCtrl);
+    CLICK(100 + CONTROL_circle);
+    press(VK_SHIFT, 0);
+    CHECK(opt_keys[CONTROL_circle] == K_LeftShift);
+    controls_pad_now(0);
+    CLICK(200 + CONTROL_fast_forward); /* the stick is no button, L2 is triangle's then */
+    controls_pad_now(1 << 22);
+    CHECK(opt_pads[CONTROL_fast_forward] == B_touchpad);
+    pump(100);
+    window_picture(all, "controls_wait.bmp");
+    CLICK(200 + CONTROL_fast_forward);
+    controls_pad_now(0);
+    controls_pad_now(1 << 8);
+    CHECK(in_file("cb2.ini", "pad_fast_forward=l2") == 1 && in_file("cb2.ini", "pad_l2=touchpad") == 1);
+    int faster = 0; /* and what the game makes of it */
+    CHECK(controls_pad(1 << 8, &faster) == 0 && faster);
+    faster = 0;
+    CHECK(controls_pad(1 << 16 | 1 << 14 | 1 << 23, &faster) == (1 << 8 | 1 << 14 | 1 << 7) && !faster);
+    CHECK(controls_keys(&faster) == 0);
+    pump(200);
+    window_picture(all, "controls_new.bmp");
+    RECT full;
+    GetWindowRect(all, &full);
+    SetWindowPos(all, NULL, 0, 0, 100, 100, SWP_NOMOVE | SWP_NOZORDER);
+    pump(200);
+    window_picture(all, "controls_small.bmp");
+    SetWindowPos(all, NULL, 0, 0, full.right - full.left, full.bottom - full.top, SWP_NOMOVE | SWP_NOZORDER);
+}
+
 static void pages(HWND all)
 {
     HWND set = FindWindowExW(all, NULL, L"cb2_settings", NULL), music = FindWindowExW(set, NULL, L"cb2_music", NULL);
@@ -318,7 +381,7 @@ static void pages(HWND all)
     for (int i = 0; i < setting_count; i++) { /* each is somewhere, and none has become two */
         char s[64];
         int n = 0;
-        if (i < 7 || i > 9)
+        if ((i < 7 || i > 9) && !is_control(i))
             CHECK(GetDlgItem(set, 100 + i) != NULL);
         if ((f = fopen("cb2.ini", "r"))) {
             for (char line[2000]; fgets(line, sizeof line, f);)
@@ -608,6 +671,7 @@ int main(void)
     check_resize(all, w);
     window_picture(all, "resized.bmp");
     pages(all);
+    check_controls(all);
     HWND guide = FindWindowExW(all, NULL, L"cb2_guide", NULL);
     workshop_page(GUIDE);
     check_rider(GetDlgItem(guide, 11));
