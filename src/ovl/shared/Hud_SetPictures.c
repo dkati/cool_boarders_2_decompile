@@ -15,9 +15,16 @@ extern void Hud_SetPicture(s32 i, s32 vx, s32 vy, s32 cx, s32 cy, s32 w, s32 h, 
 #define PIC16_CX 0x3B0
 #endif
 
+#ifdef PORT
+void port_speed_picture(void); /* port/units.c */
+#endif
+
 /* Set up the pictures of the race screen: place in VRAM, clut, size and
    place on the screen */
 void Hud_SetPictures(void) {
+#ifdef PORT
+    port_speed_picture();
+#endif
     Hud_SetPicture(0, 0x16A, 0x190, 0x310, 0x1CC, 0x18, 0x10, 0x70, 0x50, 0);
     g_HudSprites->r0 = 0x2C;
     g_HudSprites->g0 = 0x64;

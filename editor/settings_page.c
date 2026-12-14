@@ -10,7 +10,7 @@
 
 enum { FIRST = 100, HINTS = 200, HEADS = 300, DISC_PATH = 400, DISC_PICK, STANDARD, NOTE, MOST = 40 };
 enum { PICTURE, SECOND, GAME, START, OTHER, GROUPS };
-static const wchar_t *const heads[GROUPS] = {L"Picture", L"Second disc: Killing Session", L"Game", L"At the start", L"Other"};
+static const wchar_t *const heads[GROUPS] = {L"Picture", L"Extra content", L"Game", L"At the start", L"Other"};
 
 static const struct { const char *name; int group; const wchar_t *text, *choices, *hint; } texts[] = {
     {"graphics", PICTURE, L"Graphics", L"Modern, high resolution|As on a PS1", L"Drawn by the graphics card, or 320 x 240 pixels. F5 in the game"},
@@ -20,11 +20,12 @@ static const struct { const char *name; int group; const wchar_t *text, *choices
     {"screen_effect", PICTURE, L"Screen effect", L"None|Scanlines|Old television", L"Dark lines, or also bent glass and coloured dots. F7"},
     {"widescreen", PICTURE, L"Widescreen races", NULL, L"For modern graphics: more of the course at the left and the right. F8"},
     {"fullscreen", PICTURE, L"Full screen", NULL, L"F11 in the game"},
-    {"killing_session_menus", SECOND, L"Its menus and title pictures", NULL, L"Put the disc's files into the folder killing_session, next to the game"},
-    {"killing_session_voices", SECOND, L"Its announcer", NULL, L""},
-    {"killing_session_movies", SECOND, L"Its videos", NULL, L""},
-    {"killing_session_music", SECOND, L"Music", L"Cool Boarders 2|Killing Session|Both, in turns", L""},
-    {"killing_session_loading", SECOND, L"Loading screens", L"Cool Boarders 2|Killing Session|Both, at random", L""},
+    {"killing_session_menus", SECOND, L"Graffiti menus", NULL, L"Other pictures for the title screen and the menus"},
+    {"killing_session_voices", SECOND, L"Announcer names more tricks", NULL, L""},
+    {"killing_session_movies", SECOND, L"Other videos", NULL, L""},
+    {"killing_session_music", SECOND, L"Music", L"Original songs|New songs|Both, in turns", L""},
+    {"killing_session_loading", SECOND, L"Loading screens", L"Original|New|Both, at random", L""},
+    {"units", GAME, L"Units", L"Feet, miles per hour|Metres, km/h", L"For the length of a course and the speed in a race"},
     {"fast_forward", GAME, L"Fast forward", L"2 x|3 x|4 x|5 x|6 x",
      L"While you hold the touchpad button, the right stick's button or Tab"},
     {"extra_clothes", GAME, L"Extra clothes", NULL, L"Cindy and Irin have three more suits each, but not in competition"},
@@ -102,6 +103,10 @@ static void create(void)
         }
         make(L"STATIC", HINTS + i, t < 0 ? L"" : texts[t].hint, SS_LEFT | SS_ENDELLIPSIS | SS_NOPREFIX);
     }
+    if (!disc_find_second()) /* the extra content is on the second disc */
+        for (int i = 0; i < setting_count && i < MOST; i++)
+            if (group_of[i] == SECOND)
+                EnableWindow(item(FIRST + i), FALSE);
     SendMessageW(make(L"STATIC", HEADS + GROUPS, L"Your disc image", SS_LEFT), WM_SETFONT, (WPARAM)bold, 0);
     make(L"EDIT", DISC_PATH, L"", ES_READONLY | ES_AUTOHSCROLL | WS_BORDER);
     make(L"BUTTON", DISC_PICK, L"&Choose...", WS_TABSTOP);

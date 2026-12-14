@@ -70,6 +70,8 @@ void port_own_ring_hide(void);
    board being chosen is one of them */
 s32 port_other_boards(void);
 s32 port_other_menus(void);
+s32 port_metres(void); /* port/units.c */
+void port_unit_labels(void);
 s32 port_other_board(s32 player);
 void port_other_board_set(s32 player, s32 on);
 void port_other_board_show(s32 n, s32 other);
@@ -282,6 +284,7 @@ s16 ovl_main_sel_entry(GameState *state) {
     }
 #ifdef PORT
     g_RivalsThere = port_rival_names(0x3C0, 0x140, 0x300, 0x1D0);
+    port_unit_labels();
     g_OwnBoardCourses = courses;
     r = port_own_boards_find(); /* the files may be others than last time */
     for (i = 0; i < 2; i++) {
@@ -1227,9 +1230,9 @@ static void _set_box(s16 *box, s32 x, s32 y, s32 w, s32 h) {
 }
 
 #ifdef PORT
-/* The words BOARDER and BOARD are larger in the pictures of the other disc, and it has metres */
+/* The words BOARDER and BOARD are larger in the pictures of the other disc */
 #define OTHER_MENUS port_other_menus()
-#define METRES(feet) (OTHER_MENUS ? ((feet) * 3 + 5) / 10 : (feet))
+#define METRES(feet) (port_metres() ? ((feet) * 3 + 5) / 10 : (feet))
 #else
 #define OTHER_MENUS 0
 #define METRES(feet) (feet)

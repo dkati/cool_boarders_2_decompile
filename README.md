@@ -35,6 +35,7 @@ This repository contains **no game data**. You need your own copy of the game.
 - ✅ Your own music, next to the game's songs
 - ✅ [The workshop](#the-workshop): one program for boards, music and settings
 - ✅ Cindy's and Irin's extra clothes, without a cheat code
+- 🟡 Feet and miles, or metres and kilometres, for courses and speed
 - 🟡 Jicchi, Nick and Kelly as riders: win the competition in hard mode to unlock them
 - ✅ Three new jackets and three new pants for each of them
 - 🟡 [Killing Session](#killing-session), the Japanese edition: its 18 boards and 4 songs next to the game's own
@@ -107,7 +108,7 @@ changing settings or music. Your boards are under CUSTOM in the game's board cho
 
 Put your own disc image of Cool Boarders 2 - Killing Session (the `.cue` and all `.bin` files) into a folder
 `killing_session` next to the game. Its boards come after the game's own in each style, its songs are in the music
-choice of a race. What else to take from it is in the workshop, under **Settings**.
+choice of a race. What else to take from it is in the workshop, under **Settings**, **Extra content**.
 
 </details>
 

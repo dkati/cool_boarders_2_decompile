@@ -2,6 +2,7 @@
  * sh tools/port/kstest.sh. Needs both images, in original_rom and killing_session. */
 #include "../../port/cdrom.c"
 #include "../../port/killing_session.c"
+#include "../../port/units.c"
 
 int rt_verbose;
 u64 rt_cycles, rt_next_sector;
@@ -13,6 +14,11 @@ void gpu_load(int x, int y, int w, int h, const u16 *p)
 {
     for (int i = 0; i < h; i++)
         memcpy(&vram[y + i][x], p + i * w, (size_t)w * 2);
+}
+void gpu_store(int x, int y, int w, int h, u16 *p)
+{
+    for (int i = 0; i < h; i++)
+        memcpy(p + i * w, &vram[y + i][x], (size_t)w * 2);
 }
 u32 sound_add_track(const wchar_t *path, int number, u32 start)
 {
@@ -63,6 +69,65 @@ static void save(const char *name, int x, int y, int w, int h, int cx, int cy) /
         fwrite(rgb, 1, 3, f);
     }
     fclose(f);
+}
+
+static void save16(const char *name, int x, int y, int w, int h, int cx, int cy) /* the same with 16 colours */
+{
+    FILE *f = fopen(name, "wb");
+    fprintf(f, "P6 %d %d 255\n", w, h);
+    for (int i = 0; i < w * h; i++) {
+        u16 c = vram[cy][cx + (vram[y + i / w][x + i % w / 4] >> i % w % 4 * 4 & 15)];
+        u8 rgb[3] = {(u8)((c & 31) << 3), (u8)((c >> 5 & 31) << 3), (u8)((c >> 10 & 31) << 3)};
+        fwrite(rgb, 1, 3, f);
+    }
+    fclose(f);
+}
+
+static void load_all(const char *name, int other) /* a picture file as the game loads it */
+{
+    static u8 file[0xB0100];
+    const u16 *h = (const u16 *)(const void *)(file + 4), *p = h + 8;
+    other ? cd_read_second(name, file, sizeof file) : cd_read_file(name, file, sizeof file);
+    for (int i = 0; i < 8; p += h[i + 2] * h[i + 3], i += 4)
+        gpu_load(h[i], h[i + 1], h[i + 2], h[i + 3], p);
+}
+
+/* Both units with the pictures of both discs, and without the second disc */
+static void units(void)
+{
+    static u16 right[2][512][1024];
+    for (int i = 0; i < 2; i++) {
+        load_all("\\TITLE\\MAIN_SEL.FBD;1", i);
+        memcpy(right[i], vram, sizeof vram);
+    }
+    for (int i = 0; i < 5; i++) { /* 0, 1: feet, 2, 3: metres; odd: the other menus; 4: metres with one disc */
+        char name[60];
+        int good = 1;
+        there = i < 4;
+        opt_metres = i > 1;
+        opt_ks_menus = i & 1;
+        load_all("\\TITLE\\MAIN_SEL.FBD;1", i & 1);
+        port_unit_labels();
+        for (int y = 0; y < 70; y++)
+            good &= !memcmp(&vram[y][0x180], &right[opt_metres][y][0x180], 0x1A * 2);
+        for (int y = 4; y < 126; y++)
+            good &= !memcmp(&vram[y][0x1B0], &right[opt_metres][y][0x1B0], 8);
+        check("labels of the figures", i == 4 || good);
+        snprintf(name, sizeof name, "build/kstest/race_labels%d.ppm", i);
+        save16(name, 0x180, 0, 104, 70, 0x300, 0x1D4);
+        snprintf(name, sizeof name, "build/kstest/pipe_labels%d.ppm", i);
+        save16(name, 0x19A, 0, 104, 150, 0x330, 0x1D0);
+    }
+    for (int i = 0; i < 3; i++) {
+        char name[60];
+        there = i == 0; /* its file is read once */
+        opt_metres = i < 2;
+        load_all("\\DATA\\EFFECT\\EFCT_FR.FBD;1", 0);
+        port_speed_picture();
+        snprintf(name, sizeof name, "build/kstest/speed%d.ppm", i);
+        save16(name, 0x16A, 0x190, 24, 16, 0x310, 0x1CC);
+    }
+    there = 1;
 }
 
 int main(void)
@@ -140,6 +205,7 @@ int main(void)
     check("loading picture", !port_other_loading(1) && port_other_loading(2 * (12 * 7 + 6)));
     save("build/kstest/rider.ppm", 0, 256, 120, 240, 0, 510);
     save("build/kstest/page.ppm", 64, 256, 200, 240, 0, 511);
+    units();
     printf("%d wrong\n", wrong);
     return wrong != 0;
 }

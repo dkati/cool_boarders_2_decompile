@@ -176,6 +176,7 @@ int opt_graphics, opt_resolution, opt_smooth = 1, opt_effect, opt_fullscreen, op
 int opt_fast_forward = 1;                                   /* platform.c: how many times faster, less 2 */
 int opt_playlist, opt_playlist_menus, opt_playlist_mix;     /* music.c */
 int opt_ks_music = 2, opt_ks_voices = 1, opt_ks_loading = 2, opt_ks_menus, opt_ks_movies; /* killing_session.c */
+int opt_metres;                                             /* units.c */
 int skip_loading;                                           /* cdrom.c: 1 = do not wait for the drive */
 static int skip_intro, skip_uep_systems, skip_sony_presents, unlock_players, extra_clothes = 1;
 int port_extra_clothes(void) { return extra_clothes; }       /* for src/ovl/init.c and mode_sel.c */
@@ -199,6 +200,7 @@ Setting settings[] = {
     {"playlist_shuffle", &opt_playlist_mix, yes_no, 0, 0},
     {"extra_clothes", &extra_clothes, yes_no, 0, 0},
     {"unlock_players", &unlock_players, yes_no, 0, 0},
+    {"units", &opt_metres, "miles,metres", 0, 0},
     {"killing_session_music", &opt_ks_music, WHICH_DISC, 0, 0},
     {"killing_session_voices", &opt_ks_voices, yes_no, 0, 0},
     {"killing_session_loading", &opt_ks_loading, WHICH_DISC, 0, 0},

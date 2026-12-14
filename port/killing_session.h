@@ -10,6 +10,7 @@ enum { KS_FIRST = 310000, KS_LAST = 449999 };
 enum { KS_SONGS = 4, KS_TUNE = 22, KS_TRACK = 100 }; /* the game's tunes 22 to 25; tracks 102, 103, 115, 116 */
 extern const u8 ks_songs[KS_SONGS];                  /* their tracks on it */
 
+extern int opt_metres; /* cb2.ini */
 extern int opt_ks_music, opt_ks_voices, opt_ks_loading, opt_ks_menus, opt_ks_movies; /* cb2.ini */
 
 void ks_start(void);              /* disc.c: look for the disc */
