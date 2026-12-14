@@ -114,6 +114,7 @@ s32 port_rival_names(s32 x, s32 y, s32 cx, s32 cy);
 void port_rival_dress(s32 rival, s32 jacket, s32 trousers); /* each 0 to 3 */
 
 int port_unlock_players(void); /* cb2.ini */
+int port_unlock_boards(void);
 
 static s32 g_RivalsThere;   /* the disc has their files */
 static u8 *g_RivalModel;    /* the one shown */
@@ -237,7 +238,9 @@ s16 ovl_main_sel_entry(GameState *state) {
     s16 ask = 0;   /* the question on the screen; 2: ending without a race */
     s32 item = 0, last = 0;
     s32 replay = 0;
+#ifndef PORT
     s32 signs = 0;
+#endif
     void *saved = NULL;
     s32 mode, i, r;
     RECT area;
@@ -277,10 +280,12 @@ s16 ovl_main_sel_entry(GameState *state) {
         StoreImage(&area, saved);
         DrawSync(0);
     }
+#ifndef PORT
     if (g_Setup->mode == 0) { /* no boards with a sign in the competition */
         signs = g_Setup->signBoards;
         g_Setup->signBoards = 0;
     }
+#endif
 #ifdef PORT
     g_RivalsThere = port_rival_names(0x3C0, 0x140, 0x300, 0x1D0);
     port_unit_labels();
@@ -469,7 +474,9 @@ s16 ovl_main_sel_entry(GameState *state) {
         Menu_LoadTim(courses + courses[12]);
         Menu_LoadTim(courses + courses[13]);
         DrawSync(0);
+#ifndef PORT
         g_Setup->signBoards = signs;
+#endif
     }
     DrawSync(0);
     Music_Stop();
@@ -2952,6 +2959,11 @@ void BoardModel_Draw(DrawTable *ot, s16 shade, s16 n, s16 player, s32 *pos, s16 
    been won). The board itself: 6 * style + number, 18 + style with a sign, 23 the
    player's own */
 static s32 _no_sign(s32 k) {
+#ifdef PORT
+    if (port_unlock_boards()) {
+        return 0;
+    }
+#endif
     return (k & 3) == 3 && !((g_Setup->signBoards >> (k >> 2)) & 1);
 }
 

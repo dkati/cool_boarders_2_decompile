@@ -44,6 +44,8 @@ static const struct { const char *name; int group; const wchar_t *text, *choices
      L"How fast the game runs while you hold Tab, the touchpad button or the right stick's button"},
     {"unlock_players", GAME, L"Unlock all riders", NULL,
      L"Boss, Gray, Snowman, Jicchi, Nick and Kelly, without winning them in the game first"},
+    {"unlock_boards", GAME, L"Unlock all boards", NULL,
+     L"The special board of each style, without winning it in the game first"},
     {"extra_clothes", GAME, L"More clothes for Cindy and Irin", NULL,
      L"Three more suits for each of them, which needed a cheat code on the PS1"},
     {"menu_music", SOUND, L"Music in the menus", L"American|European|Both, in turns", L"What plays in the main menu and the race menu"},

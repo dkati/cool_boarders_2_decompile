@@ -187,9 +187,10 @@ int opt_playlist, opt_playlist_menus, opt_playlist_mix;     /* music.c */
 int opt_menu_music = 1, opt_race_music = 3, opt_ks_voices = 1, opt_ks_loading = 2, opt_ks_menus, opt_ks_movies; /* killing_session.c */
 int opt_metres = 1;                                         /* units.c */
 int skip_loading = 1;                                       /* cdrom.c: 1 = do not wait for the drive */
-static int skip_intro = 1, skip_uep_systems = 1, skip_sony_presents = 1, unlock_players, extra_clothes = 1;
+static int skip_intro = 1, skip_uep_systems = 1, skip_sony_presents = 1, unlock_players, unlock_boards, extra_clothes = 1;
 int port_extra_clothes(void) { return extra_clothes; }       /* for src/ovl/init.c and mode_sel.c */
 int port_unlock_players(void) { return unlock_players; }     /* for src/ovl/main_sel.c */
+int port_unlock_boards(void) { return unlock_boards; }       /* the same */
 int port_skip_intro(void) { return skip_intro; }             /* for src/ovl/mode_sel.c */
 int port_skip_uep_systems(void) { return skip_uep_systems; } /* for src/ovl/init.c */
 int port_skip_sony_presents(void) { return skip_sony_presents; }
@@ -209,6 +210,7 @@ Setting settings[] = {
     {"playlist_shuffle", &opt_playlist_mix, yes_no, 0, 0},
     {"extra_clothes", &extra_clothes, yes_no, 0, 0},
     {"unlock_players", &unlock_players, yes_no, 0, 0},
+    {"unlock_boards", &unlock_boards, yes_no, 0, 0},
     {"units", &opt_metres, "miles,metres", 0, 0},
     {"menu_music", &opt_menu_music, "cool_boarders_2,europe,both", 0, 0},
     {"race_music", &opt_race_music, "cool_boarders_2,new,all,europe", 0, 0},
