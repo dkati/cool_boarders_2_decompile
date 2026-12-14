@@ -1,7 +1,7 @@
 /* The three rivals of the competition that nobody could choose: Jicchi, Nick and Kelly (its riders 4, 5
  * and 6). To the game a player who takes one of them is an ordinary rider, with his or her movements
  * and voice (port_rival_base); this file has the rest, from the game's own files: the model and the
- * clothes of the competition, the abilities there, and for the menu a portrait from the staff movie and
+ * clothes of the competition, better abilities than there, and for the menu a portrait from the staff movie and
  * the name from the results. */
 #include "runtime.h"
 #include "big_buffer.h"
@@ -70,13 +70,16 @@ s32 port_rival_look(s32 who)
     return !r || r > BOSS ? who : who == port_rival_base(r) ? r : who == r ? port_rival_base(r) : who;
 }
 
-/* Their lines in the competition's table of abilities (g_RiderSkills2 of src/ovl/sbc2.c) */
+/* Their abilities as the player's riders, like a line of g_RiderSkills (src/ovl/free.c): jump, turn, how far across the
+ * board may land and how hard a bump is, how slow to the side and the top speed in percent. In the competition's own table, for the
+ * computer, they are the weakest of all, and nobody would choose them; so here each is as good as Gray or Snowman, but not as
+ * Boss. Jicchi does everything well, Nick is fast and steady, Kelly jumps and spins. The menu's gauges: main_sel.c */
 u8 *port_rival_skills(s32 player)
 {
     static u32 skills[3][4] = {
-        {0x0A00, 0x0C00, 0x00170000, 0x006D0009},
-        {0x0800, 0x0C00, 0x00110038, 0x006D000C},
-        {0x1000, 0x1400, 0x001DFFD3, 0x00690009},
+        {0x1000, 0x1000, 0x0011FFB0, 0x006F0006}, /* -80, 17, 6, 111 */
+        {0x0C00, 0x0C00, 0x0005FFC8, 0x00710006}, /* -56, 5, 6, 113 */
+        {0x1400, 0x1C00, 0x0017FF94, 0x00690006}, /* -108, 23, 6, 105 */
     };
     int r = chosen[player];
     return is_guest(r) ? (u8 *)guest_skills[r - BOSS] : r ? (u8 *)skills[r - FIRST] : NULL;

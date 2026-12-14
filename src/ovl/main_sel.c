@@ -1459,9 +1459,9 @@ void RiderSelect_ShowChosen(DrawTable *ot, s16 player);
 #ifdef NON_MATCHING
 /* The gauges grow to the boarder's values */
 #ifdef PORT
-/* The rivals', by the same measure as the others' from their abilities in the competition */
+/* The rivals', by the same measure as the others' from their abilities in port/rivals.c */
 static s16 *Rival_Gauges(s32 who) {
-    static s16 value[3][6] = {{3, 4, 4, 1, 4, 6}, {2, 4, 6, 0, 2, 6}, {6, 8, 2, 3, 4, 2}};
+    static s16 value[3][6] = {{6, 6, 6, 6, 6, 8}, {4, 4, 10, 4, 6, 10}, {8, 10, 4, 8, 6, 2}};
 
     return who < 7 ? g_RiderGauges[who] : value[who - 7];
 }
