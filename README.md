@@ -38,6 +38,7 @@ US version (the `.cue` and all `.bin` files) into the folder `original_rom/usa` 
 - ✅ Cindy's and Irin's extra clothes, without a cheat code
 - 🟡 Those clothes in the competition too
 - 🟡 Save state and load state in the pause menu
+- 🟡 List of the tricks you made in the half pipe
 - ✅ Feet and miles, or metres and kilometres, for courses and speed
 - 🟡 Jicchi, Nick and Kelly as riders: win the competition in hard mode to unlock them
 - 🟡 Boss, Gray and Snowman in the competition
