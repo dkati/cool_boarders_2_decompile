@@ -1,8 +1,4 @@
-- [ ] release with ease
 - [ ] 3 npcs are not smooth. neither their model or the images-avatars. also not attractive stats noone will get them 
-- [ ] only support 64 bit, screw 32bit
-- [ ] save-load state
-- [ ] boss' skeleton clothes
 - [ ] strange graphics blend, for example when on air and i see the board from below, i can see the boots . or some tiles of the white resort are disorded
 - [ ] clean up the /release folder and add icons to our exes
 - [ ] 60 fps
@@ -10,5 +6,4 @@
 - [ ] more boards, tricks and riders
 - [ ] course builder (maybe)
 - [ ] why do i need all roms ? cant be standalone exe?
-- [ ] minimizing exe sometimes freezes. also music keeps playing. let game run but stop the music when minimized
-- [ ] rom folders should be under the same folder called /original_rom . this folder must have 3 subfolders for each rom. migrate the whole project to respect that
+- [ ] clean and write nice documentation for developers, and for builders only (easy builds)
