@@ -36,7 +36,9 @@ This repository contains **no game data**. You need your own copy of the game.
 - ✅ [The workshop](#the-workshop): one program for boards, music and settings
 - ✅ Cindy's and Irin's extra clothes, without a cheat code
 - 🟡 Jicchi, Nick and Kelly as riders: win the competition in hard mode to unlock them
-- 🟡 Three new jackets and three new pants for each of them
+- ✅ Three new jackets and three new pants for each of them
+- 🟡 [Killing Session](#killing-session), the Japanese edition: its 18 boards and 4 songs next to the game's own
+- 🟡 Its announcer and loading screens, and if you want its menus and videos
 
 **Todo list, aka upcoming changes:** [here →](docs/TODO.md)
 
@@ -96,6 +98,16 @@ controller. The window's title says who has what. Select puts the two views side
 
 `cb2workshop.exe`, next to the game, has three tabs: **Boards**, **Settings** and **Music**. Restart the game after
 changing settings or music. Your boards are under CUSTOM in the game's board choice, each in its own style.
+
+</details>
+
+<a name="killing-session"></a>
+<details>
+<summary><b>Killing Session</b></summary>
+
+Put your own disc image of Cool Boarders 2 - Killing Session (the `.cue` and all `.bin` files) into a folder
+`killing_session` next to the game. Its boards come after the game's own in each style, its songs are in the music
+choice of a race. What else to take from it is in the workshop, under **Settings**.
 
 </details>
 

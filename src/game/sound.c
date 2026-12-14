@@ -98,6 +98,12 @@ static void _reset_voices(u_long mask, s32 volume) {
     SpuSetVoiceAttr(&attr);
 }
 
+#ifdef PORT /* port/killing_session.c: the other disc's sounds and its songs, tunes 22 to 25 */
+s32 port_sound_offsets(s32 n, s32 *offsets, s32 count);
+s32 port_other_tune(s32 n, u32 *start, u32 *end);
+s32 port_tune(s32 tune);
+#endif
+
 /* Start the sound system */
 void Sound_Init(void) {
     SpuQuit();
@@ -120,6 +126,15 @@ void Sound_Init(void) {
     Sound_SetVolumes(192, 192, 192);
     g_QueueVoices = 0;
     g_SoundLoading = 0;
+#ifdef PORT /* the voices of the other disc: port/killing_session.c */
+    {
+        s32 i;
+
+        for (i = 0; i < 66; i++) {
+            port_sound_offsets(i, g_SoundFiles[i].offsets, g_SoundFiles[i].count);
+        }
+    }
+#endif
 }
 #else
 INCLUDE_ASM("asm/nonmatchings/game", Sound_Init);
@@ -571,6 +586,18 @@ void Music_FindTunes(void) {
         g_TuneStart[n].track = n;
         CdIntToPos(CdPosToInt(&file.pos) + ((u32)(file.size + 2047) >> 11), &g_TuneEnd[n]);
     }
+#ifdef PORT
+    for (n = 22; n < 26; n++) {
+        u32 start, end;
+
+        if (port_other_tune(n - 22, &start, &end)) {
+            CdIntToPos(start - 150, &g_TuneStart[n]); /* CdIntToPos counts from the end of the lead-in */
+            g_TuneStart[n].track = n;
+            CdIntToPos(end - 150, &g_TuneEnd[n]);
+            g_LastTune = n;
+        }
+    }
+#endif
 }
 #else
 INCLUDE_ASM("asm/nonmatchings/game", Music_FindTunes);
@@ -595,6 +622,9 @@ void Music_Play(s32 tune, s32 how) {
     u_char mode;
     s32 i, a, b, t;
 
+#ifdef PORT
+    tune = port_tune(tune);
+#endif
     if (g_LastTune < tune) {
         return;
     }

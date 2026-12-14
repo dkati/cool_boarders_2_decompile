@@ -2,6 +2,7 @@
  * from the user's own disc image (raw 2352-byte sectors, track 1). */
 #include "lib.h"
 #include "vars.h"
+#include "killing_session.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <ctype.h>
@@ -12,7 +13,7 @@ extern int rt_verbose;
 #define RAW 2352
 #define CD_RESULT_ADDR 0x80000E00u /* small result buffer in unused kernel RAM */
 
-static FILE *disc;
+static FILE *disc, *second; /* the game's, and that of Killing Session */
 extern u64 rt_cycles;
 extern u64 rt_next_sector;
 extern int skip_loading;
@@ -37,6 +38,8 @@ void sound_cd_volume(s32 left, s32 right);
 /* About how long a PS1 drive needs to get to another place on the disc: an estimate, not measured */
 static u32 seek_time(u32 from, u32 to)
 {
+    from -= from >= KS_FIRST ? KS_FIRST - 150 : 0;
+    to -= to >= KS_FIRST ? KS_FIRST - 150 : 0;
     u32 way = from > to ? from - to : to - from;
     return way < 2 ? 0 : 33868800u / 10 + way * 80u; /* 0.1 s, and 0.8 s across the whole disc */
 }
@@ -51,13 +54,27 @@ static int tobcd(int v)
     return v / 10 * 16 + v % 10;
 }
 
+static int time_part(u32 lba, int part) /* minute, second, sector */
+{
+    return tobcd(part == 0 ? lba / (60 * 75) : part == 1 ? lba / 75 % 60 : lba % 75);
+}
+
 void cd_set_image(FILE *f) /* disc.c has opened and checked it */
 {
     disc = f;
 }
 
+void cd_set_second(FILE *f) { second = f; }
+
 int cd_read_raw(u32 lba, u8 *out)
 {
+    if (second && lba >= KS_FIRST) {
+        if (fseek(second, (long)(lba - KS_FIRST) * RAW, SEEK_SET) || fread(out, 1, RAW, second) != RAW)
+            return 0;
+        for (int i = 0; i < 3; i++) /* the sector says where it is, and the game looks at it */
+            out[12 + i] = (u8)time_part(lba, i);
+        return 1;
+    }
     if (!disc || lba < 150 || fseek(disc, (long)(lba - 150) * RAW, SEEK_SET))
         return 0;
     return fread(out, 1, RAW, disc) == RAW;
@@ -101,12 +118,12 @@ static int find_in_dir(u32 lba, u32 size, const char *name, u32 *out_lba, u32 *o
     return 0;
 }
 
-static int iso_find(const char *path, u32 *lba, u32 *size)
+static int iso_find(u32 first, const char *path, u32 *lba, u32 *size) /* first: the disc's first sector */
 {
     u8 pvd[2048];
     char part[64];
     int is_dir = 1;
-    if (!read_data(150 + 16, pvd) || memcmp(pvd + 1, "CD001", 5))
+    if (!read_data(first + 16, pvd) || memcmp(pvd + 1, "CD001", 5))
         return 0;
     memcpy(lba, pvd + 156 + 2, 4);
     memcpy(size, pvd + 156 + 10, 4);
@@ -122,20 +139,20 @@ static int iso_find(const char *path, u32 *lba, u32 *size)
         if (*path == ';')
             while (*path && *path != '\\')
                 path++;
-        if (!is_dir || !find_in_dir(*lba + 150, *size, part, lba, size, &is_dir))
+        if (!is_dir || !find_in_dir(*lba + first, *size, part, lba, size, &is_dir))
             return 0;
     }
-    *lba += 150; /* sector numbers on the disc start after the 2-second lead-in */
+    *lba += first; /* sector numbers on the disc start after the 2-second lead-in */
     return 1;
 }
 
-int cd_find_file(const char *name, u32 *lba, u32 *size) { return disc && iso_find(name, lba, size); }
+int cd_find_file(const char *name, u32 *lba, u32 *size) { return disc && iso_find(150, name, lba, size); }
 
-int cd_read_file(const char *name, u8 *out, u32 max) /* the size, or -1 */
+static int read_file(u32 first, const char *name, u8 *out, u32 max) /* the size, or -1 */
 {
     u32 lba, size;
     u8 buf[2048];
-    if (!iso_find(name, &lba, &size) || size > max)
+    if (!iso_find(first, name, &lba, &size) || size > max)
         return -1;
     for (u32 i = 0; i < size; i += 2048) {
         if (!read_data(lba + i / 2048, buf))
@@ -145,11 +162,10 @@ int cd_read_file(const char *name, u8 *out, u32 max) /* the size, or -1 */
     return (int)size;
 }
 
+int cd_read_file(const char *name, u8 *out, u32 max) { return read_file(150, name, out, max); }
+int cd_read_second(const char *name, u8 *out, u32 max) { return second ? read_file(KS_FIRST, name, out, max) : -1; }
+
 /* ---- libcd ---------------------------------------------------------------- */
-static int time_part(u32 lba, int part) /* minute, second, sector */
-{
-    return tobcd(part == 0 ? lba / (60 * 75) : part == 1 ? lba / 75 % 60 : lba % 75);
-}
 
 static void lba_to_loc(u32 lba, u32 addr)
 {
@@ -185,7 +201,8 @@ s32 pc_CdPosToInt(u32 p)
 u32 pc_CdSearchFile(u32 fp, const char *name)
 {
     u32 lba, size;
-    if (!name || !iso_find(name, &lba, &size)) {
+    const char *other = name ? ks_name(name) : NULL;
+    if (!name || (!(other && iso_find(KS_FIRST, other, &lba, &size)) && !iso_find(150, name, &lba, &size))) {
         if (rt_verbose)
             fprintf(stderr, "CdSearchFile: %s not found\n", name ? name : "?");
         return 0;

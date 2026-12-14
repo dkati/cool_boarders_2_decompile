@@ -1,0 +1,222 @@
+/* Cool Boarders 2 - Killing Session: the Japanese edition has four other songs, 18 other boards, phrases that
+ * are silent on the US disc, and other pictures and movies. With its image in the folder killing_session
+ * the game has them too. Nothing of it is needed: without it all is as on the US disc.
+ *
+ * Its files have the same names and the same form (the boards' and the sounds' programs are alike too),
+ * so most of it is only another place to read from: ks_name. */
+#include "killing_session.h"
+#include "settings.h"
+#include "big_buffer.h"
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+void gpu_load(int x, int y, int w, int h, const u16 *p); /* gpu.c */
+int cd_read_file(const char *name, u8 *out, u32 max); /* cdrom.c: size, or -1 */
+
+#define IMAGE_FOLDER L"killing_session\\"
+enum { EXE_SIZE = 266240, EXE_BASE = 0x80010000u - 0x800, SOUND_FILES = 0x38154, SOUND_FILE_COUNT = 66 };
+#define EXE_HASH 0xDEE5054Bu /* FNV-1a of SLPS_009.67 */
+
+const u8 ks_songs[KS_SONGS] = {2, 3, 15, 16};
+static int there;
+static u8 *exe;
+
+int ks_there(void) { return there; }
+
+/* ---- the disc ------------------------------------------------------------------ */
+void ks_start(void)
+{
+    static const u8 sync[12] = {0, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 0};
+    u8 head[12];
+    u32 hash = 0x811C9DC5u, at;
+    FILE *f;
+    int count = disc_find_second();
+    if (!count)
+        return;
+    f = _wfopen(second_files[0], L"rb");
+    if (!f || fread(head, 1, 12, f) != 12 || memcmp(head, sync, 12)) {
+        fprintf(stderr, "killing session: %ls cannot be used\n", second_files[0]);
+        if (f)
+            fclose(f);
+        return;
+    }
+    cd_set_second(f);
+    exe = big_buffer(EXE_SIZE);
+    int size = cd_read_second("\\SLPS_009.67;1", exe, EXE_SIZE);
+    for (int i = 0; i < size; i++)
+        hash = (hash ^ exe[i]) * 0x01000193u;
+    if (size != EXE_SIZE || hash != EXE_HASH) {
+        fprintf(stderr, "killing session: this is another version of the disc\n");
+        cd_set_second(NULL);
+        fclose(f);
+        return;
+    }
+    there = 1;
+    fseek(f, 0, SEEK_END);
+    at = KS_FIRST + (u32)(ftell(f) / 2352);
+    for (int i = 0; i < KS_SONGS; i++)
+        if (ks_songs[i] <= count)
+            at = sound_add_track(second_files[ks_songs[i] - 1], KS_TRACK + ks_songs[i], at);
+}
+
+static int begins(const char *s, const char *with) { return !strncmp(s, with, strlen(with)); }
+
+const char *ks_name(const char *name)
+{
+    static const struct {
+        const char *name, *other; /* other: NULL = the same, and all that begin so */
+        const int *on;
+    } files[] = {
+        {"\\SOUND\\FR\\", NULL, &opt_ks_voices},          {"\\SOUND\\SBC\\SBC1ST", NULL, &opt_ks_voices},
+        {"\\SOUND\\SBC\\SBC2ND", NULL, &opt_ks_voices},   {"\\SOUND\\CS\\HP", NULL, &opt_ks_voices},
+        {"\\SOUND\\CS\\TM", NULL, &opt_ks_voices},        {"\\ETC\\CB2T1A.FBD", "\\ETC\\CB2T1.FBD;1", &opt_ks_menus},
+        {"\\ETC\\CB2T2A.FBD", "\\ETC\\CB2T2.FBD;1", &opt_ks_menus},
+        {"\\TITLE\\MODE_SEL.FBD", NULL, &opt_ks_menus},     {"\\TITLE\\MAIN_SEL.FBD", NULL, &opt_ks_menus},
+        {"\\SOUND\\ETC\\SEL_VO", NULL, &opt_ks_menus},
+        {"\\MOVIE\\OPMOVIEA.STR", "\\MOVIE\\OPMOVIE.STR;1", &opt_ks_movies},
+        {"\\MOVIE\\SBCMOVA.STR", "\\MOVIE\\SBCMOV.STR;1", &opt_ks_movies},
+        {"\\MOVIE\\STAFFA.STR", "\\MOVIE\\STAFF.STR;1", &opt_ks_movies},
+    };
+    for (unsigned i = 0; there && i < sizeof files / sizeof files[0]; i++)
+        if (*files[i].on && begins(name, files[i].name))
+            return files[i].other ? files[i].other : name;
+    return NULL;
+}
+
+/* For the menus: their pictures are those of the other disc, with titles of another form */
+s32 port_other_menus(void)
+{
+    return there && opt_ks_menus;
+}
+
+/* ---- for the game's sound.c ------------------------------------------------------ */
+/* Where the sounds of file n (g_SoundFiles) are in it: the other disc's program has the same table */
+s32 port_sound_offsets(s32 n, s32 *offsets, s32 count)
+{
+    s32 entry[4]; /* file, offsets, count, pitch */
+    u32 from;
+    int menus = n == 3 && opt_ks_menus; /* SEL_VO */
+    int races = opt_ks_voices && ((n >= 5 && n <= 26) || (n >= 28 && n <= 38) || (n >= 43 && n <= 50));
+    if (!there || n < 0 || n >= (s32)SOUND_FILE_COUNT || !(menus || races))
+        return 0;
+    memcpy(entry, exe + SOUND_FILES + n * 16, sizeof entry);
+    from = (u32)entry[1] - EXE_BASE;
+    if (entry[2] != count || from > EXE_SIZE - (u32)(count + 1) * 4)
+        return 0;
+    memcpy(offsets, exe + from, (size_t)(count + 1) * 4);
+    return 1;
+}
+
+/* Its songs are tunes 22 to 25. Returns their place on the disc and the end, 0 = there is no such */
+void sound_track_place(int number, u32 *start, u32 *end); /* sound.c */
+
+s32 port_other_tune(s32 n, u32 *start, u32 *end)
+{
+    if (!there || n < 0 || n >= KS_SONGS)
+        return 0;
+    sound_track_place(KS_TRACK + ks_songs[n], start, end);
+    return *end != 0;
+}
+
+/* What to play for this tune: the song that the other disc has in its place, or both in turns */
+s32 port_tune(s32 tune)
+{
+    static u8 turn[KS_SONGS];
+    u32 start, end;
+    for (int i = 0; i < KS_SONGS; i++)
+        if (tune == ks_songs[i] && opt_ks_music && port_other_tune(i, &start, &end))
+            return opt_ks_music == 1 || (turn[i] ^= 1) ? KS_TUNE + i : tune;
+    return tune;
+}
+
+/* ---- the boards --------------------------------------------------------------------- */
+/* Its board n has the same form as the game's board n: 6 of each style. DATA/CHR/BOARD.DAT has their pictures
+ * (the PS1's TIM: colours, then 128 x 64 points) and also where they are in the menu's video memory */
+enum { BOARDS = 18, STYLE = 6 };
+static int other_board[2]; /* does the player have one of the other disc */
+
+static const u16 *board_file(int other) /* NULL = not there */
+{
+    static u16 *files[2];
+    static int tried[2];
+    enum { MAX = 0x40000 };
+    if (!tried[other]++) {
+        u8 *p = big_buffer(MAX);
+        int size = other ? cd_read_second("\\DATA\\CHR\\BOARD.DAT;1", p, MAX) : cd_read_file("\\DATA\\CHR\\BOARD.DAT;1", p, MAX);
+        if (size > 0)
+            files[other] = (u16 *)(void *)p;
+        else
+            free(p);
+    }
+    return files[other];
+}
+
+static const u16 *board_tim(int other, int n) /* from its place in the file, in 4-byte words */
+{
+    const u16 *f = board_file(other);
+    return f ? f + *(const u32 *)(const void *)(f + (4 + n) * 2) * 2 : NULL;
+}
+
+s32 port_other_boards(void) { return there && board_file(0) && board_file(1); }
+s32 port_other_board(s32 player) { return other_board[player]; }
+void port_other_board_set(s32 player, s32 on) { other_board[player] = on && port_other_boards(); }
+
+/* TIM: a mark, a kind, then twice: size in bytes (4), x, y, width, height, data */
+static void load_tim(const u16 *t, int cx, int cy, int x, int y)
+{
+    const u16 *colours = t + 4, *points = colours + *(const u32 *)(const void *)colours / 2;
+    gpu_load(cx < 0 ? colours[2] : cx, cx < 0 ? colours[3] : cy, colours[4], colours[5], colours + 6);
+    gpu_load(cx < 0 ? points[2] : x, cx < 0 ? points[3] : y, points[4], points[5], points + 6);
+}
+
+/* For a race: the picture of the player's board n, when it is one of the other disc */
+void port_other_board_load(s32 player, s32 n, s32 cx, s32 cy, s32 x, s32 y)
+{
+    if (other_board[player] && n >= 0 && n < BOARDS && port_other_boards())
+        load_tim(board_tim(1, n), cx, cy, x, y);
+}
+
+/* For the menu: the place of board n has the picture of this disc's board n. n = -1: the menu begins, the
+   places have the game's own */
+void port_other_board_show(s32 n, s32 other)
+{
+    static u8 shown[BOARDS];
+    if (n < 0) {
+        memset(shown, 0, sizeof shown);
+    } else if (n < BOARDS && shown[n] != other && port_other_boards()) {
+        load_tim(board_tim(other, n), -1, 0, 0, 0);
+        shown[n] = (u8)other;
+    }
+}
+
+/* ---- the pictures while it loads ------------------------------------------------------- */
+/* LOAD.DAT: "NOW LOADING" in 20 sectors (not used), 12 riders 120 wide in 15 sectors each and 22 pages with
+ * tricks 200 wide in 24 each; a screen is one of each side by side. All 240 high, with 256 colours */
+enum { RIDERS = 12, PAGES = 22, SECTOR = 2048, HEAD = 20 / 2 };
+
+/* Puts one to the video memory: the rider at (0, 256) with its colours at (0, 510), the page at (64, 256)
+   with them at (0, 511). Returns 0 = one of the game's own pictures should come */
+s32 port_other_loading(s32 random)
+{
+    static u8 *file;
+    static int size;
+    enum { MAX = 0x170000 };
+    int all = RIDERS * PAGES;
+    if (!there || !opt_ks_loading || (opt_ks_loading == 2 && random % 2))
+        return 0;
+    if (!file) {
+        file = big_buffer(MAX);
+        size = cd_read_second("\\LOAD\\LOAD.DAT;1", file, MAX);
+    }
+    if (size < (20 + RIDERS * 15 + PAGES * 24) * SECTOR)
+        return 0;
+    random = random / 2 % all;
+    const u16 *rider = (const u16 *)(const void *)(file + (20 + random % RIDERS * 15) * SECTOR) + HEAD;
+    const u16 *page = (const u16 *)(const void *)(file + (20 + RIDERS * 15 + random / RIDERS * 24) * SECTOR) + HEAD;
+    gpu_load(0, 510, 256, 1, rider);
+    gpu_load(0, 256, 60, 240, rider + 256);
+    gpu_load(0, 511, 256, 1, page);
+    gpu_load(64, 256, 100, 240, page + 256);
+    return 1;
+}

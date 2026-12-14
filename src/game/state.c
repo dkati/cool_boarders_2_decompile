@@ -139,6 +139,7 @@ s32 State_GoRace(GameState *state, s32 arg1) {
     if (g_SetupBlock.mode == 6) {
 #ifdef PORT
         port_rival_set(0, 0);
+        port_other_board_set(0, 0);
 #endif
         g_SetupBlock.sel[0].v[0] = 0;
         g_SetupBlock.sel[0].v[1] = 0;

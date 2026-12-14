@@ -23,4 +23,6 @@ void settings_disc(const wchar_t *path); /* keep this image in the file */
 extern wchar_t *disc_files[100];   /* in the disc's order: the first has the game's data, the others music */
 extern int disc_file_count;
 int disc_find_files(const wchar_t *path); /* a .cue or a .bin; returns how many */
+extern wchar_t *second_files[100]; /* the same of the disc in the folder killing_session */
+int disc_find_second(void);        /* returns how many, 0 = there is none */
 #define DEFAULT_IMAGE L"original_rom\\Cool Boarders 2 (Track 01).bin"

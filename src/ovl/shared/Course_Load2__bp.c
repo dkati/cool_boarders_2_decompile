@@ -27,6 +27,7 @@ extern s32 g_TrickPanelPalettes[2][16]; /* blank, and the one in use */
 
 #ifdef PORT
 void port_own_board_load(s32 player, s32 cx, s32 cy, s32 x, s32 y);
+void port_other_board_load(s32 player, s32 n, s32 cx, s32 cy, s32 x, s32 y); /* port/killing_session.c */
 u8 *port_rival_model(s32 player, u8 *loaded);
 #endif
 
@@ -74,6 +75,9 @@ s32 Course_Load2(u8 *f, s16 *pl) {
 #ifdef PORT /* the boards of the board editor: port/own_boards.c */
     if (pl[4] == 0x17 && pl[0] != 5) {
         port_own_board_load(0, 0x300, 0x1EF, 0x200, 0);
+    }
+    if (pl[0] != 5) {
+        port_other_board_load(0, pl[4], 0x300, 0x1EF, 0x200, 0);
     }
 #else
     if (pl[4] == 0x17) {

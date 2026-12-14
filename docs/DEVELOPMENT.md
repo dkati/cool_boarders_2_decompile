@@ -42,6 +42,7 @@ generated files are compiled with warnings off. Things to know when a warning or
   data (it plays silence).
 - `sh tools/port/musictest.sh FILES...` plays music files through the playlist's code without the game;
   `... 64 FILES...` with the 64-bit program's compiler
+- `sh tools/port/kstest.sh` tests what is taken from the second disc (`killing_session/`) without the game
 - `sh editor/build.sh` builds the workshop (boards, settings, music: `build/editor/cb2workshop.exe`) with the same GCC. It
   shares `port/settings.c` (cb2.ini) and `port/music.c` with the game; a new setting goes in the
   table in `port/settings.c` and gets its text in `editor/settings_page.c`. `editor/editor.h` says
@@ -87,6 +88,9 @@ Static recompilation, with hand-written C replacing it over time:
    - controllers, window and sound output: Windows functions
    - sound: voices, CD music and movie sound, mixed in `port/sound.c`
    - the player's playlist in place of the CD music: `port/music.c`, its window is in the workshop: `editor/music_window.c`
+   - the second disc, Killing Session: `port/killing_session.c`. Its sectors come after those of the game's disc, and
+     `ks_name` says which files are read from it. Its menu pictures have their titles at other places: the tables for
+     them are next to the game's own in `mode_sel.c` and `main_sel.c` (`port_other_menus`)
    - the library functions listed in `port/native.txt` (`LoadImage`, `DrawOTag`, `CdRead`, `VSync`,
      `strlen`, ...): ordinary C functions that use the pieces above
 3. **Swap-in**: every function in `src/`, including those inside `#ifdef NON_MATCHING`, replaces its

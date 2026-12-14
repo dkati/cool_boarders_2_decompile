@@ -67,7 +67,7 @@ static void show_row(int i)
             _snwprintf(from, MAX_PATH, L"%.*ls", end > begin ? end - begin : 0, s->path + (begin > 0 ? begin : 0));
     } else {
         _snwprintf(name, MAX_PATH, L"%hs", music_track_name(s->track));
-        wcscpy(from, L"Cool Boarders 2");
+        wcscpy(from, s->track > 100 ? L"Killing Session" : L"Cool Boarders 2");
     }
     name[MAX_PATH - 1] = from[MAX_PATH - 1] = 0;
     filling++;

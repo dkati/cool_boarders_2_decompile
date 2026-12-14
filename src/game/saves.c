@@ -845,6 +845,10 @@ s32 ChampSave_Unpack(u8 *data, u8 *body) {
     g_SetupBlock.sel[0].v[3] = *(u16 *)(p + 0xC);
     r = (u8 *)base + 0xA0;
     g_SetupBlock.sel[0].v[4] = *(u16 *)(p + 0xE);
+#ifdef PORT /* a board of the other disc (port/killing_session.c): in the upper half */
+    port_other_board_set(0, g_SetupBlock.sel[0].v[4] >> 8);
+    g_SetupBlock.sel[0].v[4] &= 0xFF;
+#endif
     q = p;
     for (; i < 8; p += 0x14, r += 0xA8, off += 0xA8, i++, q += 2) {
         *(u16 *)((u8 *)g_SetupBlock.rec + off) = *(u16 *)(q + 0x14);

@@ -10,12 +10,13 @@
 enum { RATE = 44100, RAW = 2352, BUFFERS = 8, PART = 441 }; /* as in port/sound.c */
 
 static CRITICAL_SECTION lock;
-static wchar_t *tracks[100];
+static wchar_t *tracks[200]; /* from 100 on: those of Killing Session (port/killing_session.c) */
 static int count, opened; /* tracks; which one is open */
 static FILE *file;
+static int other; /* the second disc has been looked for */
 
 const OverlayInfo *rt_current_overlay(void) { return NULL; }
-int sound_has_track(int track) { return track > 1 && track <= count; }
+int sound_has_track(int track) { return track > 1 && track <= 200 && tracks[track - 1] && (track <= count || track > 100); }
 
 int sound_read_track(int track, u32 sector, void *out)
 {
@@ -37,14 +38,21 @@ int sound_read_track(int track, u32 sector, void *out)
 void music_page_disc(void)
 {
     EnterCriticalSection(&lock);
-    while (count)
+    while (count) {
         free(tracks[--count]);
+        tracks[count] = NULL;
+    }
     if (file)
         fclose(file);
     file = NULL;
     opened = 0;
     for (; count < disc_file_count; count++)
         tracks[count] = _wcsdup(disc_files[count]);
+    if (!other) {
+        other = 1;
+        for (int i = disc_find_second() - 1; i > 0; i--)
+            tracks[100 + i] = _wcsdup(second_files[i]);
+    }
     LeaveCriticalSection(&lock);
 }
 

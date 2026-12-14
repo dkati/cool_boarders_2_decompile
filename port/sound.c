@@ -12,6 +12,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include "music.h"
+#include "killing_session.h"
 
 enum { RATE = 44100, VOICES = 24, MEMORY = 0x80000, RAW = 2352, PER_SECTOR = RAW / 4 };
 
@@ -146,34 +147,50 @@ typedef struct {
     u32 start, count; /* sectors */
 } Track;
 
-static Track tracks[100];
-static int track_count;
+enum { TRACKS = 100 + KS_TRACK };
+static Track tracks[TRACKS]; /* track n is n - 1; from KS_TRACK on: killing_session.c */
 static int music_on;
 static u32 music_lba, music_delay; /* next sector to read; samples until it starts */
 static s16 music_data[PER_SECTOR * 2];
 static u32 music_pos = PER_SECTOR; /* in it */
 static s32 mix_left = 0x80, mix_right = 0x80; /* CdMix, 0x80 = full */
 
+u32 sound_add_track(const wchar_t *path, int number, u32 start)
+{
+    FILE *f = _wfopen(path, L"rb");
+    if (!f) {
+        fprintf(stderr, "music: %ls cannot be opened\n", path);
+        return start;
+    }
+    _fseeki64(f, 0, SEEK_END);
+    u32 count = (u32)(_ftelli64(f) / RAW);
+    tracks[number - 1] = (Track){_wcsdup(path), f, start, count};
+    return start + count;
+}
+
+/* where the music of a track begins and ends, for the game; 0 = there is none */
+void sound_track_place(int number, u32 *start, u32 *end)
+{
+    const Track *t = &tracks[number - 1];
+    *start = t->start + 150; /* after the two silent seconds */
+    *end = t->count > 150 ? t->start + t->count : 0;
+}
+
 /* the files of the disc image in their order on the disc (disc.c) */
 void sound_set_tracks(wchar_t *const *paths, int count)
 {
     u32 at = 150;
     for (int i = 0; i < count && i < 100; i++) {
-        FILE *f = _wfopen(paths[i], L"rb");
-        if (!f) {
-            fprintf(stderr, "music: %ls cannot be opened\n", paths[i]);
+        u32 after = sound_add_track(paths[i], i + 1, at);
+        if (after == at)
             break;
-        }
-        _fseeki64(f, 0, SEEK_END);
-        tracks[i] = (Track){_wcsdup(paths[i]), f, at, (u32)(_ftelli64(f) / RAW)};
-        at += tracks[i].count;
-        track_count = i + 1;
+        at = after;
     }
 }
 
 static int read_sector(u32 lba, void *out)
 {
-    for (int i = 0; i < track_count; i++)
+    for (int i = 0; i < TRACKS; i++)
         if (lba >= tracks[i].start && lba - tracks[i].start < tracks[i].count)
             return !_fseeki64(tracks[i].file, (s64)(lba - tracks[i].start) * RAW, SEEK_SET) &&
                    fread(out, 1, RAW, tracks[i].file) == RAW;
@@ -183,7 +200,7 @@ static int read_sector(u32 lba, void *out)
 /* for the playlist (music.c): track 1 is the game's data */
 int sound_has_track(int track)
 {
-    return track > 1 && track <= track_count;
+    return track > 1 && track <= TRACKS && tracks[track - 1].file;
 }
 
 int sound_read_track(int track, u32 sector, void *out)
@@ -198,7 +215,7 @@ int sound_read_track(int track, u32 sector, void *out)
 
 static int track_at(u32 lba)
 {
-    for (int i = 0; i < track_count; i++)
+    for (int i = 0; i < TRACKS; i++)
         if (lba >= tracks[i].start && lba - tracks[i].start < tracks[i].count)
             return i + 1;
     return 0;

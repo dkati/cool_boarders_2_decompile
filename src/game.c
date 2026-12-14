@@ -149,6 +149,8 @@ extern s32 port_run_overlay(GameState *state); /* the same in port/vars.c */
 /* port/rivals.c: the rival (4 to 6) whom a player has chosen, 0 = none */
 extern s32 port_rival(s32 player);
 extern void port_rival_set(s32 player, s32 rival);
+extern s32 port_other_board(s32 player); /* port/killing_session.c: his board is one of the other disc */
+extern void port_other_board_set(s32 player, s32 on);
 extern s32 port_rival_look(s32 who);
 #endif
 extern void System_Init(void);
@@ -1395,6 +1397,10 @@ loop:
 INCLUDE_ASM("asm/nonmatchings/game", ZoomText_Draw);
 #endif
 
+#ifdef PORT
+s32 port_other_loading(s32 random); /* port/killing_session.c */
+#endif
+
 /* Boot: show a random loading screen while loading finishes, then copy it to
    the second display buffer */
 void LoadingScreen_ShowPicture(void) {
@@ -1405,11 +1411,22 @@ void LoadingScreen_ShowPicture(void) {
     SPRT sprt[2];
     s32 remaining;
     void *image;
+#ifdef PORT
+    s32 other = port_other_loading(rand());
+
+    if (!other) {
+        image = LoadScreen_ShowRandom();
+        Image_LoadAt(image, 0, 0x1FF, 0, 0x100);
+        DrawSync(0);
+        Heap_Free(image);
+    }
+#else
 
     image = LoadScreen_ShowRandom();
     Image_LoadAt(image, 0, 0x1FF, 0, 0x100);
     DrawSync(0);
     Heap_Free(image);
+#endif
     SetDefDrawEnv(&draw, 0, 0, 320, 240);
     draw.dtd = 0;
     draw.r0 = draw.g0 = draw.b0 = 0;
@@ -1435,6 +1452,12 @@ void LoadingScreen_ShowPicture(void) {
     sprt[0].v0 = 0;
     sprt[0].u0 = 0;
     sprt[0].r0 = sprt[0].g0 = sprt[0].b0 = 0x80;
+#ifdef PORT
+    if (other) { /* a rider, 120 wide */
+        sprt[0].w = 120;
+        sprt[0].clut = 510 << 6; /* at (0, 510) */
+    }
+#endif
     DrawPrim(&sprt[0]);
 
     /* right 64 pixels: next texture page */
@@ -1450,6 +1473,14 @@ void LoadingScreen_ShowPicture(void) {
     sprt[1].v0 = 0;
     sprt[1].u0 = 0;
     sprt[1].r0 = sprt[1].g0 = sprt[1].b0 = 0x80;
+#ifdef PORT
+    if (other) { /* and a page about tricks, 200 wide, from the texture page at (64, 256) */
+        tp[1].code[0] = (tp[1].code[0] & ~0xF) | 1;
+        DrawPrim(&tp[1]);
+        sprt[1].x0 = 120;
+        sprt[1].w = 200;
+    }
+#endif
     DrawPrim(&sprt[1]);
     DrawSync(0);
     SetDispMask(1);

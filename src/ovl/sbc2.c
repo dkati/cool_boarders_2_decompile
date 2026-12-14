@@ -1978,6 +1978,7 @@ extern RECT g_ResultsDigits;
 extern RECT g_ResultsTimeDigits;
 #ifdef PORT
 s32 port_rival(s32 player);
+s32 port_other_board(s32 player); /* port/killing_session.c */
 s32 port_rival_look(s32 who);
 #endif
 extern RECT g_ResultsBoardFont;       /* the font of the boards' names */
@@ -2321,6 +2322,7 @@ void ChampSave_Pack(ContestSave *out, ShContest *t) {
     }
 #ifdef PORT /* a rival: in the upper half of the rider */
     out->sel[0] |= port_rival(0) << 8;
+    out->sel[4] |= port_other_board(0) << 8; /* and a board of the other disc */
 #endif
     for (i = 0; i < 8; i++) {
         out->board[i] = t->e[i].board;

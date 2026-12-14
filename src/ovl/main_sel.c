@@ -48,6 +48,7 @@ static void _area(RECT *r, s32 x, s32 y, s32 w, s32 h) {
 }
 
 #ifndef PORT
+#define OTHER_BOARD 0
 #define RIDER_BASE(who) (who)
 #define RIDER_CHOSEN(player) g_Setup->sel[player].v[0]
 #endif
@@ -65,6 +66,41 @@ void port_own_board_load(s32 player, s32 cx, s32 cy, s32 x, s32 y);
 void port_own_board_word(s32 x, s32 y);
 s32 port_own_ring_show(s32 player, const u32 *over[3], s32 *style);
 void port_own_ring_hide(void);
+/* port/killing_session.c: the other disc's boards, 6 more of each style, and its songs. g_OtherBoard: the
+   board being chosen is one of them */
+s32 port_other_boards(void);
+s32 port_other_menus(void);
+s32 port_other_board(s32 player);
+void port_other_board_set(s32 player, s32 on);
+void port_other_board_show(s32 n, s32 other);
+s32 port_other_tune(s32 n, u32 *start, u32 *end);
+static s32 g_OtherBoard;
+
+/* Board i of the ring, from the one in front, has the picture of the disc it is from. 12 boards go round on
+   the 6 places: 3 after and 2 before the one in front */
+static void OtherBoard_Show(s32 board, s32 i) {
+    s32 n = board % 6 + g_OtherBoard * 6 + (i < 4 ? i : i - 6);
+
+    if (port_other_boards()) {
+        port_other_board_show(board / 6 * 6 + (board + i) % 6, (n + 12) % 12 >= 6);
+    }
+}
+
+/* The other disc's songs are pieces 14 to 17 of the music choice, before RANDOM (10). step: 1 the next
+   piece, -1 the one before */
+static s32 Music_Step(s32 piece, s32 step) {
+    static const u8 order[15] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 14, 15, 16, 17, 10};
+    u32 start, end;
+    s32 i = 0;
+
+    while (i < 14 && order[i] != piece) {
+        i++;
+    }
+    do {
+        i += step;
+    } while (i >= 0 && i < 15 && order[i] >= 14 && !port_other_tune(order[i] - 14, &start, &end));
+    return i < 0 || i > 14 ? piece : order[i];
+}
 
 /* port/rivals.c: the rivals 4 to 6 of the competition as riders to choose. In this menu they
    are riders 7 to 9; in the setup each is one of the first riders, with port_rival(player) */
@@ -122,6 +158,7 @@ static void Suit_Check(s32 player) {
         v[3] = 0;
     }
 }
+#define OTHER_BOARD g_OtherBoard
 #define RIDER_BASE(who) Rival_Base(who)
 #define RIDER_CHOSEN(player) Rival_Chosen(player)
 
@@ -214,6 +251,9 @@ s16 ovl_main_sel_entry(GameState *state) {
     }
     Music_Play(3, 2);
     Menu_Init(ot);
+#ifdef PORT
+    port_other_board_show(-1, 0);
+#endif
     RiderSelect_Load(boarders);
     CourseSelect_Load(courses);
     BoardSelect_Load(courses);
@@ -1186,6 +1226,15 @@ static void _set_box(s16 *box, s32 x, s32 y, s32 w, s32 h) {
     box[3] = h;
 }
 
+#ifdef PORT
+/* The words BOARDER and BOARD are larger in the pictures of the other disc, and it has metres */
+#define OTHER_MENUS port_other_menus()
+#define METRES(feet) (OTHER_MENUS ? ((feet) * 3 + 5) / 10 : (feet))
+#else
+#define OTHER_MENUS 0
+#define METRES(feet) (feet)
+#endif
+
 /* The picture of a word that flies (FlyingWord_Move places it), palette (0x300, cy).
    The packet pointer g_NextPrim goes on behind it */
 static POLY_FT4 *_fly_title(POLY_FT4 **cur, void *p, s32 cy, s32 v0, s32 u1, s32 v1) {
@@ -1200,6 +1249,10 @@ static POLY_FT4 *_fly_title(POLY_FT4 **cur, void *p, s32 cy, s32 v0, s32 u1, s32
 }
 
 static POLY_FT4 *_boarder_word(void *p) {
+    if (OTHER_MENUS) {
+        _set_box(g_RiderWordBox, -0x9C, -0x78, 0x78, 0x60);
+        return _fly_title(&g_RiderPicture, p, 0x1C2, 0, 0x77, 0x5F);
+    }
     _set_box(g_RiderWordBox, -0x9C, -0x68, 0x78, 0x20);
     return _fly_title(&g_RiderPicture, p, 0x1C2, 0, 0x77, 0x1F);
 }
@@ -1779,6 +1832,9 @@ void *RiderSelect_DrawWord(DrawTable *ot, void *p, s32 x, s32 y, s16 state) {
     d = grow[g_RiderWordStep];
     q = _menu_pic(&g_RiderPicture, p, 1, 0x1C0, 0x100, 0x300, 0x1C2, on ? 0x7F : state == 11 ? 0x32 : 0x4C);
     MENU_PIC(q, 0, 0, 0x77, 0x1F, x - (d + 0xA0), y - (d + 0x78), x + d - 0x28, y + d - 0x58);
+    if (OTHER_MENUS) {
+        MENU_PIC(q, 0, 0, 0x77, 0x5F, x - (d + 0xA0), y - (d + 0x88), x + d - 0x28, y + d - 0x28);
+    }
     return _menu_add(ot, q, on ? 0x1FF9 : 0x1FFB);
 }
 #else
@@ -2675,7 +2731,7 @@ void *CourseInfo_DrawRace(DrawTable *ot, void *p, s32 y) {
         g_CourseCounted = k;
     }
     n = g_RaceInfoCount;
-    p = _info_int(ot, p, "%5d", _up_to(n * 3, length[k]), 0x100, y + 0x17);
+    p = _info_int(ot, p, "%5d", _up_to(n * 3, METRES(length[k])), 0x100, y + 0x17);
     p = _info_tenths(ot, p, _up_to(n >> 3, max_slope[k]), 0x108, y + 0x2B);
     p = _info_tenths(ot, p, _up_to(n / 9, slope[k]), 0x108, y + 0x3F);
     p = _info_time(ot, p, _up_to(n * 70, rec->table[0][0].value), 0xF5, y + 0x6F);
@@ -2725,7 +2781,7 @@ void *CourseInfo_DrawBigAir(DrawTable *ot, void *p, s32 y) {
         g_CourseCounted = g_CourseShown;
     }
     n = g_BigAirInfoCount;
-    p = _info_int(ot, p, "%5d", _up_to(n >> 3, length[k]), 0x100, y + 0x17);
+    p = _info_int(ot, p, "%5d", _up_to(n >> 3, METRES(length[k])), 0x100, y + 0x17);
     p = _info_tenths(ot, p, _up_to(n / 12, max_slope[k]), 0x108, y + 0x2B);
     p = _info_text(ot, p, "____", 0x108, y + 0x3F);
     p = _info_int(ot, p, "%5d", _up_to(n / 6, g_Setup->eventRec[k].best[0].value), 0xF8, y + 0x65);
@@ -2753,11 +2809,11 @@ INCLUDE_ASM(OVL_ASM_DIR, CourseInfo_DrawBigAirLabels);
 void *CourseInfo_DrawHalfPipe(DrawTable *ot, void *p, s32 y) {
     u32 n = g_HalfPipeInfoCount;
 
-    p = _info_int(ot, p, "%3d", _up_to(n / 10, 800), 0x10A, y + 0x1A);
-    p = _info_int(ot, p, "%2d", _up_to(n / 120, 20), 0x112, y + 0x32);
-    p = _info_int(ot, p, "%2d", _up_to(n / 33, 83), 0x112, y + 0x4A);
-    p = _info_int(ot, p, "%2d", _up_to(n / 120, 20), 0x115, y + 0x62);
-    p = _info_int(ot, p, "%2d", _up_to(n / 100, 26), 0x112, y + 0x7C);
+    p = _info_int(ot, p, "%3d", _up_to(n / 10, METRES(800)), 0x10A, y + 0x1A);
+    p = _info_int(ot, p, "%2d", _up_to(n / 120, METRES(20)), 0x112, y + 0x32);
+    p = _info_int(ot, p, "%2d", _up_to(n / 33, METRES(83)), 0x112, y + 0x4A);
+    p = _info_int(ot, p, "%2d", _up_to(n / 120, METRES(20)), 0x115, y + 0x62);
+    p = _info_int(ot, p, "%2d", _up_to(n / 100, METRES(26)), 0x112, y + 0x7C);
     p = _info_int(ot, p, "0.%1d", _up_to(n / 350, 7), 0xF6, y + 0x93);
     p = _info_int(ot, p, "%2d", _up_to(n / 36, 85), 0x120, y + 0x93);
     p = _info_tenths(ot, p, _up_to(n / 6, g_Setup->pipeRec[0].value), 0xF8, y + 0xB5);
@@ -2785,7 +2841,7 @@ INCLUDE_ASM(OVL_ASM_DIR, CourseInfo_DrawHalfPipeLabels);
 void *CourseInfo_DrawPark(DrawTable *ot, void *p, s32 y) {
     u32 n = g_ParkInfoCount;
 
-    p = _info_int(ot, p, "%4d", _up_to(n * 3, 7833), 0x108, y + 0x17);
+    p = _info_int(ot, p, "%4d", _up_to(n * 3, METRES(7833)), 0x108, y + 0x17);
     p = _info_tenths(ot, p, _up_to(n >> 3, 360), 0x108, y + 0x2B);
     p = _info_tenths(ot, p, _up_to(n / 9, 124), 0x108, y + 0x3F);
     _count_on(&g_ParkInfoCount);
@@ -3012,6 +3068,12 @@ void *BoardSelect_DrawMenuPart(DrawTable *ot, void *p, s16 state) {
     } else {
         p = BoardSelect_DrawMenuStyle(ot, p, 0, 0x114, 0x8B, state, sel[0].v[1] & 3);
         p = BoardSelect_DrawMenuType(ot, p, 0, 0xD2, 0x6C, state, sel[0].v[1] >> 2);
+#ifdef PORT
+        if (sel[0].v[4] < 18) {
+            g_OtherBoard = port_other_board(0);
+            OtherBoard_Show(sel[0].v[4], 0);
+        }
+#endif
         BoardModel_Draw(ot, state == 3 ? 0x7F : state == 11 ? 0x32 : 0x4C, sel[0].v[4], 0, pos, g_MenuBoardTurn, tilt);
         if (state == 3) {
             g_MenuBoardTurn[1] += 0x60;
@@ -3044,6 +3106,10 @@ static POLY_FT4 *_board_word(DrawTable *ot, s16 state) {
     q->u1 = q->u3 = 0x77;
     q->v0 = q->v1 = 0x28;
     q->v2 = q->v3 = 0x47;
+    if (OTHER_MENUS) {
+        q->v0 = q->v1 = 0x60;
+        q->v2 = q->v3 = 0x8F;
+    }
     return q;
 }
 
@@ -3052,6 +3118,10 @@ static void _board_box(void) {
     g_BoardWordBox[1] = -0x35;
     g_BoardWordBox[2] = 0x78;
     g_BoardWordBox[3] = 0x20;
+    if (OTHER_MENUS) {
+        g_BoardWordBox[1] = -0x3D;
+        g_BoardWordBox[3] = 0x30;
+    }
 }
 #endif
 
@@ -3073,11 +3143,13 @@ void BoardSelect_Run(DrawTable *ot, s16 player) {
 
 #ifdef PORT
     end = port_own_board_now(player);
+    g_OtherBoard = port_other_board(player);
 #endif
     while (BoardSelect_ChooseType(ot, player) != 0) {
         if (BoardSelect_ChooseBoard(ot, player) == 1) {
 #ifdef PORT
             end = port_own_board_now(player);
+            port_other_board_set(player, g_OtherBoard);
 #endif
             g_Setup->sel[0].v[1] = g_BoardKindShown[0];
             g_Setup->sel[0].v[4] = g_BoardShown[0];
@@ -3210,6 +3282,11 @@ static s32 _fly_board(DrawTable *ot, void *p, s16 back) {
     POLY_FT4 *q = _fly_title(&g_BoardPicture, p, 0x1C3, 0x28, 0x77, 0x47);
 
     _set_box(g_BoardWordBox, -0x90, -0x60, 0x78, 0x20);
+    if (OTHER_MENUS) {
+        q->v0 = q->v1 = 0x60;
+        q->v2 = q->v3 = 0x8F;
+        _set_box(g_BoardWordBox, -0x90, -0x68, 0x78, 0x30);
+    }
     return FlyingWord_Move(ot, g_BoardWordBox, back, 2, q);
 }
 
@@ -3252,6 +3329,11 @@ static void *_type_list(DrawTable *ot, void *p, s16 player, s32 x, s16 *value, s
         pos[1] = g_BoardRingPlaces[i][1];
         pos[2] = g_BoardRingPlaces[i][2];
         n = own ? 23 : (k & 3) == 3 ? style + 18 : (board + i) % 6 + style * 6;
+#ifdef PORT
+        if (n < 18) {
+            OtherBoard_Show(board % 6 + style * 6, i);
+        }
+#endif
         BoardModel_Draw(ot, 0x32, n, player, pos, spin, tilt);
         if (n >= 18) {
             break; /* only one of these */
@@ -3489,6 +3571,9 @@ static void *_board_ring(DrawTable *ot, void *p, s16 player, s16 place[6][3], s3
             n = (board + i) % 6;
             at = place[n];
             n += style * 6;
+#ifdef PORT
+            OtherBoard_Show(board, i);
+#endif
         }
         pos[0] = at[0];
         pos[1] = at[1];
@@ -3539,7 +3624,7 @@ s16 BoardSelect_ChooseBoard(DrawTable *ot, s16 player) {
     }
     for (end = 0;;) {
         p = RaceMenu_Draw(ot, g_NextPrim, 12);
-        if (*board < 18) {
+        if (*board < 18 && !OTHER_BOARD) { /* the maker: the other disc's have none */
             p = BoardSelect_DrawFrame(ot, p, 10);
         }
         p = _board_ring(ot, p, player, place, 0x32, spin, tilt);
@@ -3560,7 +3645,7 @@ s16 BoardSelect_ChooseBoard(DrawTable *ot, s16 player) {
     for (;;) {
         RaceMenu_CycleColours();
         p = g_NextPrim;
-        if (*board < 18) {
+        if (*board < 18 && !OTHER_BOARD) { /* the maker: the other disc's have none */
             p = BoardSelect_DrawFrame(ot, p, 10);
         }
         p = RaceMenu_Draw(ot, p, 12);
@@ -3593,11 +3678,17 @@ s16 BoardSelect_ChooseBoard(DrawTable *ot, s16 player) {
                 if (way == 1) {
                     if (++*board > style * 6 + 5) {
                         *board = style * 6;
+#ifdef PORT
+                        g_OtherBoard = !g_OtherBoard && port_other_boards();
+#endif
                     }
                     first = (first + 1) % 6;
                 } else {
                     if (--*board < style * 6) {
                         *board = style * 6 + 5;
+#ifdef PORT
+                        g_OtherBoard = !g_OtherBoard && port_other_boards();
+#endif
                     }
                     first = (first + 5) % 6;
                 }
@@ -3636,7 +3727,7 @@ s16 BoardSelect_ChooseBoard(DrawTable *ot, s16 player) {
 
     for (;;) {
         p = RaceMenu_Draw(ot, g_NextPrim, 12);
-        if (*board < 18) {
+        if (*board < 18 && !OTHER_BOARD) { /* the maker: the other disc's have none */
             p = BoardSelect_DrawFrame(ot, p, 10);
         }
         p = _board_ring(ot, p, player, place, 0x32, spin, tilt);
@@ -3680,6 +3771,9 @@ void *BoardSelect_DrawWord(DrawTable *ot, void *p, s32 x, s32 y, s16 state) {
     d = grow[g_BoardWordStep];
     q = _menu_pic(&g_BoardPicture, p, 1, 0x1C0, 0x100, 0x300, 0x1C3, on ? 0x7F : state == 11 ? 0x32 : 0x4C);
     MENU_PIC(q, 0, 0x28, 0x77, 0x47, x - (d + 0xA0), y - (d + 0x78), x + d - 0x28, y + d - 0x58);
+    if (OTHER_MENUS) {
+        MENU_PIC(q, 0, 0x60, 0x77, 0x8F, x - (d + 0xA0), y - (d + 0x80), x + d - 0x28, y + d - 0x50);
+    }
     return _menu_add(ot, q, on ? 0x1FF9 : 0x1FFB);
 }
 #else
@@ -4070,8 +4164,12 @@ void *BoardSelect_DrawFrame(DrawTable *ot, void *p, s16 state);
 #ifdef NON_MATCHING
 /* The boards' maker: a logo at the top right, 128 x 64 */
 void *BoardSelect_DrawFrame(DrawTable *ot, void *p, s16 state) {
-    POLY_FT4 *q = _menu_pic(&g_BoardPicture, p, 1, 0x1C0, 0x100, 0x300, 0x1D5, _board_shade(state));
+    POLY_FT4 *q;
 
+    if (OTHER_MENUS) { /* those pictures have no such logo */
+        return p;
+    }
+    q = _menu_pic(&g_BoardPicture, p, 1, 0x1C0, 0x100, 0x300, 0x1D5, _board_shade(state));
     MENU_PIC(q, 0, 0x48, 0x7F, 0x87, 0x10, -0x68, 0x90, -0x28);
     return _menu_add(ot, q, 5);
 }
@@ -4193,6 +4291,17 @@ void *MusicSelect_DrawMenuPart(DrawTable *ot, void *p, s16 state) {
         held |= g_Pad2Held;
     }
     if (mode >= 2 && mode <= 4 && (held & 8) && (state & 0xF) == 5) {
+#ifdef PORT
+        if (press & 0xA000) {
+            s32 piece = Music_Step(g_Setup->music, press & 0x2000 ? 1 : -1);
+
+            if (piece != g_Setup->music) {
+                g_Setup->music = piece;
+                Sound_PlayEffect(3, 0x7F, 0);
+            }
+            press = 0;
+        }
+#endif
         if (press & 0x2000) {
             if (g_Setup->music < 10) {
                 g_Setup->music++;
@@ -4256,9 +4365,24 @@ void MusicSelect_Run(DrawTable *ot) {
                 break;
             }
             heard = 1;
+#ifdef PORT
+            Music_Play(*piece >= 14 ? *piece + 8 : *piece + 4, 2);
+        }
+        if (g_Pad1Pressed & 0xA000) {
+            s32 next = Music_Step(*piece, g_Pad1Pressed & 0x8000 ? -1 : 1);
+
+            if (next != *piece) {
+                *piece = next;
+                Sound_PlayEffect(3, 0x7F, 0);
+            }
+            heard = 0;
+        }
+        if (0) {
+#else
             Music_Play(*piece + 4, 2);
         }
         if (g_Pad1Pressed & 0x8000) {
+#endif
             if (*piece != 0) {
                 --*piece;
                 Sound_PlayEffect(3, 0x7F, 0);
@@ -4364,6 +4488,14 @@ void *MusicSelect_Draw(DrawTable *ot, void *p, s16 state) {
     MENU_PIC(q, 0, 0x90, 0x8F, 0xBF, -0x3C - d, 0x34 - d, d + 0x54, d + 0x64);
     p = _menu_add(ot, q, on ? 0x1FFB : 0x1FFC);
     name = g_MusicNames[g_Setup->music];
+#ifdef PORT
+    if (g_Setup->music >= 14) {
+        static char other[2][13] = {"  KILLING   ", "  SESSION 1 "};
+
+        other[1][10] = '1' + g_Setup->music - 14;
+        name = other;
+    }
+#endif
     if (name[1][0] == 0) {
         return RaceMenu_DrawText(ot, p, name[0], 0x70, 0xBE, on, 0);
     }

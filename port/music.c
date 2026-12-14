@@ -28,6 +28,9 @@ static const struct { int track, on; const char *name; } disc_songs[] = {
     {8, 1, "Say a Cut Rank"}, {10, 1, "Mr. Rain"}, {9, 1, "Diatomic Power"}, {11, 1, "That U Scream"},
     {12, 1, "Tranzy"}, {13, 1, "Rambling Low"}, {14, 1, "Make a Cool Trick"}, {20, 1, "Go Teke Go"},
     {15, 1, "Trickee"}, {16, 0, "(replay)"}, {2, 0, "(main menu)"}, {3, 0, "(race menu)"},
+    /* those of the other disc, killing_session.c */
+    {115, 1, "Killing Session 3"}, {116, 1, "Killing Session 4 (replay)"},
+    {102, 1, "Killing Session 1 (main menu)"}, {103, 1, "Killing Session 2 (race menu)"},
 };
 enum { DISC_SONGS = sizeof disc_songs / sizeof disc_songs[0] };
 
@@ -102,7 +105,7 @@ static void read_list(void)
     if (f)
         fclose(f);
     for (int i = 0; i < DISC_SONGS; i++) { /* the disc's are always in the list */
-        int there = 0;
+        int there = disc_songs[i].track > 100 && !sound_has_track(disc_songs[i].track);
         for (int k = 0; k < count; k++)
             there |= !songs[k].path && songs[k].track == disc_songs[i].track;
         if (!there)
@@ -160,7 +163,7 @@ int music_takes(int track)
     int menu = o && (!strcmp(o->name, "main_sel") || !strcmp(o->name, "mode_sel"));
     if (!in_order || !(menu ? opt_playlist_menus : opt_playlist))
         return 0;
-    return menu ? track == 2 || track == 3 : (track >= 4 && track <= 16) || track == 20;
+    return menu ? track % 100 == 2 || track % 100 == 3 : (track >= 4 && track <= 16) || track == 20 || track > 100;
 }
 
 /* ---- the samples that are ready -------------------------------------------------- */

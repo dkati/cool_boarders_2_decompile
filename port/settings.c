@@ -130,6 +130,32 @@ int disc_find_files(const wchar_t *path)
     return disc_file_count;
 }
 
+/* The disc of Killing Session (killing_session.c): the .cue in its folder */
+wchar_t *second_files[100];
+
+int disc_find_second(void)
+{
+    wchar_t *keep[100];
+    WIN32_FIND_DATAW d;
+    int kept = disc_file_count, count = 0;
+    HANDLE h = FindFirstFileW(L"killing_session\\*.cue", &d);
+    if (h == INVALID_HANDLE_VALUE)
+        return 0;
+    memcpy(keep, disc_files, sizeof keep);
+    disc_file_count = 0;
+    do {
+        wchar_t path[MAX_PATH + 32];
+        _snwprintf(path, MAX_PATH + 32, L"killing_session\\%ls", d.cFileName);
+        path[MAX_PATH + 31] = 0;
+        count = read_cue(path);
+    } while (!count && FindNextFileW(h, &d));
+    FindClose(h);
+    memcpy(second_files, disc_files, (size_t)count * sizeof second_files[0]);
+    memcpy(disc_files, keep, sizeof keep);
+    disc_file_count = kept;
+    return count;
+}
+
 /* cb2.ini has lines like name=value */
 static const char *ini_value(char *line, const char *name)
 {
@@ -149,6 +175,7 @@ static const char *ini_value(char *line, const char *name)
 int opt_graphics, opt_resolution, opt_smooth = 1, opt_effect, opt_fullscreen, opt_wide = 1; /* video.c */
 int opt_fast_forward = 1;                                   /* platform.c: how many times faster, less 2 */
 int opt_playlist, opt_playlist_menus, opt_playlist_mix;     /* music.c */
+int opt_ks_music = 2, opt_ks_voices = 1, opt_ks_loading = 2, opt_ks_menus, opt_ks_movies; /* killing_session.c */
 int skip_loading;                                           /* cdrom.c: 1 = do not wait for the drive */
 static int skip_intro, skip_uep_systems, skip_sony_presents, unlock_players, extra_clothes = 1;
 int port_extra_clothes(void) { return extra_clothes; }       /* for src/ovl/init.c and mode_sel.c */
@@ -158,6 +185,7 @@ int port_skip_uep_systems(void) { return skip_uep_systems; } /* for src/ovl/init
 int port_skip_sony_presents(void) { return skip_sony_presents; }
 
 const char yes_no[] = "false,true";
+#define WHICH_DISC "cool_boarders_2,killing_session,both"
 Setting settings[] = {
     {"graphics", &opt_graphics, "modern,ps1", 0, 0},
     {"resolution", &opt_resolution, "auto,1,2,3,4,5,6,7,8,9,10,11,12", 0, 0},
@@ -171,6 +199,11 @@ Setting settings[] = {
     {"playlist_shuffle", &opt_playlist_mix, yes_no, 0, 0},
     {"extra_clothes", &extra_clothes, yes_no, 0, 0},
     {"unlock_players", &unlock_players, yes_no, 0, 0},
+    {"killing_session_music", &opt_ks_music, WHICH_DISC, 0, 0},
+    {"killing_session_voices", &opt_ks_voices, yes_no, 0, 0},
+    {"killing_session_loading", &opt_ks_loading, WHICH_DISC, 0, 0},
+    {"killing_session_menus", &opt_ks_menus, yes_no, 0, 0},
+    {"killing_session_movies", &opt_ks_movies, yes_no, 0, 0},
     {"skip_loading", &skip_loading, yes_no, 0, 0},
     {"skip_intro", &skip_intro, yes_no, 0, 0},
     {"skip_uep_systems", &skip_uep_systems, yes_no, 0, 0},

@@ -13,6 +13,7 @@ void sound_set_tracks(wchar_t *const *paths, int count); /* sound.c */
 int cd_read_file(const char *name, u8 *out, u32 max); /* size, or -1 */
 
 #include "settings.h"
+#include "killing_session.h"
 enum { EXE_SIZE = 266240 };
 #define EXE_HASH 0x49E5F3C0u /* FNV-1a of SCUS_943.58, the version this port was made from */
 
@@ -100,5 +101,6 @@ int disc_start(const char *dropped)
         settings_disc(path);
     else
         settings_complete();
+    ks_start();
     return 1;
 }

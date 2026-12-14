@@ -1,6 +1,7 @@
 # Copyrighted game data: never commit
 original_rom/
 disc/
+killing_session/
 # Generated
 build/
 asm/
