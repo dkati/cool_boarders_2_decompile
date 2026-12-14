@@ -36,13 +36,19 @@ static int find(FILE *f, unsigned *place, unsigned *size, const char *name)
     return 0;
 }
 
+/* folder: also one in another, with / between them */
 static uint8_t *disc_file(FILE *f, const char *folder, const char *name, unsigned want)
 {
     uint8_t s[USER], *out;
     if (!sector(f, 16, s) || memcmp(s + 1, "CD001", 5))
         return NULL;
     unsigned place = get4(s + 156 + 2), size = get4(s + 156 + 10);
-    if (!find(f, &place, &size, folder) || !find(f, &place, &size, name) || size != want || !(out = malloc(want + USER)))
+    for (char part[32]; *folder; folder += strcspn(folder, "/"), folder += *folder == '/') {
+        snprintf(part, sizeof part, "%.*s", (int)strcspn(folder, "/"), folder);
+        if (!find(f, &place, &size, part))
+            return NULL;
+    }
+    if (!find(f, &place, &size, name) || size != want || !(out = malloc(want + USER)))
         return NULL;
     for (unsigned n = 0; n * USER < size; n++)
         if (!sector(f, place + n, out + n * USER)) {

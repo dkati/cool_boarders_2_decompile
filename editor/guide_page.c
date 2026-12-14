@@ -5,84 +5,87 @@
 #define UNICODE
 #include <windows.h>
 #include <windowsx.h>
+#include <stdlib.h>
 #include "editor.h"
 #include "look.h"
 
-enum { NAV = 10 };
+enum { NAV = 10, RIDER = 11 };
+enum { RIDER_W = 192, RIDER_H = 250 };
 
 /* keys: the controller's buttons with spaces between them; + is drawn as it is. The keyboard's are found with them */
-typedef struct { const wchar_t *text, *hint, *keys; } Line;
+/* trick: what the rider shows when the line is clicked */
+typedef struct { const wchar_t *text, *hint, *keys; Trick trick; } Line;
 typedef struct { const wchar_t *name, *about; Line line[14]; } Part;
 static const Part parts[] = {
     {L"Grabs", L"In the air, press these quickly one after the other and hold the last one. Let go before you land, or you fall", {
-        {L"Shifty", L"50 points", L"L1"},
-        {L"Shuffle", L"100 points", L"L1 L2"},
-        {L"Mute Grab", L"100 points", L"Up R1"},
-        {L"Indy Grab", L"100 points", L"Up R2"},
-        {L"Lien Air", L"80 points", L"Down R1"},
-        {L"Stalefish", L"100 points", L"Down R2"},
-        {L"Method", L"80 points", L"Down L2"},
-        {L"Stiffie", L"130 points", L"Up R1 L2"},
-        {L"Indy Nosebone", L"140 points", L"Up R2 L2"},
-        {L"Tweak", L"150 points", L"Down R1 L1"},
-        {L"Melancholy", L"135 points", L"Down R1 L2"},
-        {L"Nose Grab", L"130 points", L"Up Up R1"},
-        {L"Tail Grab", L"125 points", L"Down Down R2"}}},
+        {L"Shifty", L"50 points", L"L1", {TRICK_JUMP, SHIFTY, 0, 0, 0}},
+        {L"Shuffle", L"100 points", L"L1 L2", {TRICK_JUMP, SHUFFLE_GRAB, 0, 0, 0}},
+        {L"Mute Grab", L"100 points", L"Up R1", {TRICK_JUMP, MUTE, 0, 0, 0}},
+        {L"Indy Grab", L"100 points", L"Up R2", {TRICK_JUMP, INDY, 0, 0, 0}},
+        {L"Lien Air", L"80 points", L"Down R1", {TRICK_JUMP, LIEN, 0, 0, 0}},
+        {L"Stalefish", L"100 points", L"Down R2", {TRICK_JUMP, STALEFISH, 0, 0, 0}},
+        {L"Method", L"80 points", L"Down L2", {TRICK_JUMP, METHOD, 0, 0, 0}},
+        {L"Stiffie", L"130 points", L"Up R1 L2", {TRICK_JUMP, STIFFIE, 0, 0, 0}},
+        {L"Indy Nosebone", L"140 points", L"Up R2 L2", {TRICK_JUMP, NOSEBONE, 0, 0, 0}},
+        {L"Tweak", L"150 points", L"Down R1 L1", {TRICK_JUMP, TWEAK, 0, 0, 0}},
+        {L"Melancholy", L"135 points", L"Down R1 L2", {TRICK_JUMP, MELANCHOLY, 0, 0, 0}},
+        {L"Nose Grab", L"130 points", L"Up Up R1", {TRICK_JUMP, NOSE_GRAB, 0, 0, 0}},
+        {L"Tail Grab", L"125 points", L"Down Down R2", {TRICK_JUMP, TAIL_GRAB, 0, 0, 0}}}},
     {L"Spins and flips", L"You prepare them on the snow, before the jump. They only work when you ride fast enough", {
-        {L"Jump", L"Hold it to crouch, let go to jump", L"X"},
+        {L"Jump", L"Hold it to crouch, let go to jump", L"X", {TRICK_JUMP, 0, 0, 0, 0}},
         {L"Spin", L"Hold both, then let go of X. The longer you hold them, the more you turn. 50 points for every 180 degrees",
-         L"X + Left/Right"},
-        {L"Flip", L"The same with Up: you turn over forwards. 200 points for each", L"X + Up"},
-        {L"BackFlip", L"The same with Down: you turn over backwards. 200 points for each", L"X + Down"},
+         L"X + Left/Right", {TRICK_JUMP, 0, 0, 2, 0}},
+        {L"Flip", L"The same with Up: you turn over forwards. 200 points for each", L"X + Up", {TRICK_JUMP, 0, 0, 0, 1}},
+        {L"BackFlip", L"The same with Down: you turn over backwards. 200 points for each", L"X + Down", {TRICK_JUMP, 0, 0, 0, -1}},
         {L"Misty", L"A flip and a spin in one jump: hold Up or Down together with Left or Right. 50 points extra",
-         L"X + Up/Down + Left/Right"},
+         L"X + Up/Down + Left/Right", {TRICK_JUMP, 0, 0, 2, 1}},
         {L"Wind up", L"Turns you half as much again. Hold X and one side, tap the other side, press the first side again and "
-                     L"let go of X at once. Here for a spin to the right", L"X + Right Left Right"},
-        {L"Corkscrew", L"A Misty with a wind up. 100 points extra instead of 50", NULL}}},
+                     L"let go of X at once. Here for a spin to the right", L"X + Right Left Right", {TRICK_JUMP, 0, 0, 3, 0}},
+        {L"Corkscrew", L"A Misty with a wind up. 100 points extra instead of 50", NULL, {TRICK_JUMP, 0, 0, 3, 1}}}},
     {L"More tricks", L"These can go together with the grabs, spins and flips", {
         {L"Two grabs in one jump", L"Do a second grab while you still hold the first. The second one gives half as many points again. "
-                                   L"The name is then for example \"Mute Grab to Method\"", NULL},
+                                   L"The name is then for example \"Mute Grab to Method\"", NULL, {TRICK_JUMP, MUTE, METHOD, 0, 0}},
         {L"Fakie", L"Turns you round on the snow, so that you ride with the other foot in front. A trick from there gives 40 points more",
-         L"L1 / R1"},
-        {L"BackSide", L"A spin to the right, or to the left when you ride fakie. 30 points extra", L"X + Right"},
+         L"L1 / R1", {TRICK_ROUND, 0, 0, 0, 0}},
+        {L"BackSide", L"A spin to the right, or to the left when you ride fakie. 30 points extra", L"X + Right", {TRICK_BACKSIDE, 0, 0, 1, 0}},
         {L"Rail slide", L"Press one of them as you ride or jump onto a rail. Left and Right keep your balance, and L1 or R1 takes you off again",
-         L"L1 / R1"},
+         L"L1 / R1", {TRICK_RAIL, 0, 0, 0, 0}},
         {L"A good landing", L"Your board must point where you are going, and you must not be upside down. "
-                            L"After a spin, the straighter you land, the more points: up to 150", NULL},
-        {L"More points", L"Ride fast, jump far and hold your grab for long. All of that counts too", NULL}}},
+                            L"After a spin, the straighter you land, the more points: up to 150", NULL, {0}},
+        {L"More points", L"Ride fast, jump far and hold your grab for long. All of that counts too", NULL, {0}}}},
     {L"Half pipe", L"The grabs are the same. The judges call flips by other names, and they give more points for turning", {
         {L"Spin", L"The first 180 degrees give nothing, as you need them to ride back. 100 points for each 180 after them, "
-                  L"a little less after 900", L"X + Left/Right"},
-        {L"JohanFlip", L"A flip forwards. 400 points", L"X + Up"},
-        {L"BackFlip", L"A flip backwards. 400 points", L"X + Down"},
-        {L"McTwist", L"A flip backwards with a spin to the right", L"X + Down + Right"},
-        {L"Crippler", L"A flip backwards with a spin to the left", L"X + Down + Left"},
-        {L"JohanTwist", L"A flip forwards with a spin to either side", L"X + Up + Left/Right"},
-        {L"Alley_Oop", L"A spin of 360 degrees or more to the uphill side: left on one wall, right on the other. 30 points extra", NULL},
-        {L"Freshfish", L"A Stalefish that is done backside", L"Down R2"},
-        {L"Change your grabs", L"The same grab as in the jump before gives only 80 percent of the points", NULL}}},
+                  L"a little less after 900", L"X + Left/Right", {TRICK_PIPE, 0, 0, 2, 0}},
+        {L"JohanFlip", L"A flip forwards. 400 points", L"X + Up", {TRICK_PIPE, 0, 0, 0, 1}},
+        {L"BackFlip", L"A flip backwards. 400 points", L"X + Down", {TRICK_PIPE, 0, 0, 0, -1}},
+        {L"McTwist", L"A flip backwards with a spin to the right", L"X + Down + Right", {TRICK_PIPE_LEFT, 0, 0, 2, -1}},
+        {L"Crippler", L"A flip backwards with a spin to the left", L"X + Down + Left", {TRICK_PIPE_RIGHT, 0, 0, 2, -1}},
+        {L"JohanTwist", L"A flip forwards with a spin to either side", L"X + Up + Left/Right", {TRICK_PIPE, 0, 0, 2, 1}},
+        {L"Alley_Oop", L"A spin of 360 degrees or more to the uphill side: left on one wall, right on the other. 30 points extra", NULL, {TRICK_PIPE, 0, 0, -2, 0}},
+        {L"Freshfish", L"A Stalefish that is done backside", L"Down R2", {TRICK_PIPE_LEFT, STALEFISH, 0, 0, 0}},
+        {L"Change your grabs", L"The same grab as in the jump before gives only 80 percent of the points", NULL, {TRICK_PIPE, INDY, METHOD, 0, 0}}}},
     {L"Unlock riders", L"To have all of them at once, switch on \"Unlock all riders\" in Settings, under Gameplay", {
-        {L"Boss", L"Finish first in the competition in mirror mode", NULL},
-        {L"Gray", L"Get 376 points or more in the half pipe, or the best grade in the board park", NULL},
+        {L"Boss", L"Finish first in the competition in mirror mode", NULL, {0}},
+        {L"Gray", L"Get 376 points or more in the half pipe, or the best grade in the board park", NULL, {0}},
         {L"Snowman", L"Finish first in the competition after you have opened hard mode. Or be first in all three records, best time, "
-                     L"best trick and best total, on all ten courses", NULL},
-        {L"Jicchi, Nick and Kelly", L"Finish first in the competition in hard mode. They are not riders to choose on the PS1", NULL},
+                     L"best trick and best total, on all ten courses", NULL, {0}},
+        {L"Jicchi, Nick and Kelly", L"Finish first in the competition in hard mode. They are not riders to choose on the PS1", NULL, {0}},
         {L"To open mirror mode", L"Finish the competition in the first three. Then hold R1 while you choose a new competition or free style with X",
-         L"R1 + X"},
+         L"R1 + X", {0}},
         {L"To open hard mode", L"Finish the competition in mirror mode in the first three. Then hold L1 while you choose a new competition with X",
-         L"L1 + X"},
+         L"L1 + X", {0}},
         {L"Where they can ride", L"Boss, Gray and Snowman are not in the big air contest, and Snowman is not in the half pipe. "
-                                    L"All of them can ride in the competition, which they cannot on the PS1", NULL}}},
+                                    L"All of them can ride in the competition, which they cannot on the PS1", NULL, {0}}}},
     {L"Unlock boards", L"To have all of them at once, switch on \"Unlock all boards\" in Settings, under Gameplay", {
-        {L"Special free style board", L"Be first in the list of the best tricks on five courses", NULL},
-        {L"Special all-around board", L"Be first in the list of the best totals on five courses", NULL},
-        {L"Special alpine board", L"Be first in the list of the best times on five courses", NULL},
-        {L"Where it counts", L"In free style, alone. Not in mirror mode", NULL},
-        {L"Where you find them", L"In the choice of the board, as the last type of the style, after TYPE 3", NULL},
+        {L"Special free style board", L"Be first in the list of the best tricks on five courses", NULL, {0}},
+        {L"Special all-around board", L"Be first in the list of the best totals on five courses", NULL, {0}},
+        {L"Special alpine board", L"Be first in the list of the best times on five courses", NULL, {0}},
+        {L"Where it counts", L"In free style, alone. Not in mirror mode", NULL, {0}},
+        {L"Where you find them", L"In the choice of the board, as the last type of the style, after TYPE 3", NULL, {0}},
         {L"More courses for it", L"Three courses are open at first. The competition opens more after its third and sixth stage, "
-                                 L"and all ten when you finish in the first three", NULL},
+                                 L"and all ten when you finish in the first three", NULL, {0}},
         {L"Boards that need no winning", L"Your own ones from the Boards tab are under CUSTOM. Those of the Japanese version come after the game's own "
-                                         L"when its disc is there, see Game discs in Settings", NULL}}},
+                                         L"when its disc is there, see Game discs in Settings", NULL, {0}}}},
 };
 enum { PARTS = sizeof parts / sizeof parts[0], MOST = sizeof parts[0].line / sizeof parts[0].line[0] };
 
@@ -92,9 +95,14 @@ static const struct { const wchar_t *button, *show, *key; } buttons[] = {
     {L"L1", L"L1", L"Q"}, {L"R1", L"R1", L"W"}, {L"L2", L"L2", L"1"}, {L"R2", L"R2", L"2"}, {L"X", L"X", L"Z"},
 };
 
-static HWND win, nav;
+static HWND win, nav, rider;
+static int has_rider; /* the player's disc is there */
 static HFONT font, bold, large;
 static int dpi = 96, now;
+static int chosen[PARTS], over = -1; /* lines: the one that is shown of each part, and that under the mouse */
+static ULONGLONG since;              /* when the trick that is shown began */
+static RECT card;                    /* where the lines were drawn last, */
+static int lines[MOST + 1];          /* and where each begins */
 
 static int px(int n) { return MulDiv(n, dpi, 96); }
 
@@ -134,6 +142,14 @@ static int keys(Canvas *c, HDC dc, const wchar_t *s, int x, int middle, int keyb
     return x - px(5);
 }
 
+static int rider_top(void) { return px(18) + PARTS * px(38) + px(48); }
+static int rider_shown(void)
+{
+    RECT r;
+    GetClientRect(win, &r);
+    return has_rider && parts[now].line[0].trick.kind && r.bottom >= rider_top() + px(RIDER_H) + px(8);
+}
+
 static void paint(HDC to)
 {
     Canvas c;
@@ -167,7 +183,7 @@ static void paint(HDC to)
         words(&c, L"Keyboard", r, font, quiet(), DT_SINGLELINE);
     }
 
-    int y[MOST + 1], text_right = first - px(20); /* a line without buttons is as wide as the card */
+    int y[MOST + 1] = {0}, text_right = first - px(20); /* a line without buttons is as wide as the card */
     y[0] = top;
     for (int i = 0; i < count; i++) {
         RECT t = {0, 0, (p->line[i].keys ? text_right : right - px(16)) - left - px(16), 0};
@@ -175,6 +191,8 @@ static void paint(HDC to)
         DrawTextW(c.dc, p->line[i].hint, -1, &t, DT_CALCRECT | DT_NOPREFIX | DT_WORDBREAK);
         y[i + 1] = y[i] + (short_lines ? px(36) : px(8) + px(19) + t.bottom + px(9));
     }
+    card = (RECT){left, top, right, y[count]};
+    memcpy(lines, y, sizeof lines);
     box(&c, left, top, right, y[count], px(8), line_colour());
     box(&c, left + 1, top + 1, right - 1, y[count] - 1, px(8) - 1, GetSysColor(COLOR_WINDOW));
     for (int i = 0; i < count; i++) {
@@ -182,6 +200,11 @@ static void paint(HDC to)
         int middle = (y[i] + y[i + 1]) / 2;
         if (i)
             box(&c, left, y[i], right, y[i] + 1, 0, line_colour());
+        if (rider_shown() && q->trick.kind && (i == chosen[now] || i == over))
+            box(&c, left + px(4), y[i] + px(3), right - px(4), y[i + 1] - px(2), px(5),
+                mix(COLOR_HIGHLIGHT, COLOR_WINDOW, i == over ? 20 : 10));
+        if (rider_shown() && q->trick.kind && i == chosen[now])
+            box(&c, left + px(6), middle - px(8), left + px(9), middle + px(8), px(1), GetSysColor(COLOR_HIGHLIGHT));
         if (short_lines) {
             r = (RECT){left + px(16), y[i], left + px(170), y[i + 1]};
             words(&c, q->text, r, bold, GetSysColor(COLOR_WINDOWTEXT), DT_SINGLELINE | DT_VCENTER);
@@ -203,7 +226,71 @@ static void paint(HDC to)
         words(&c, L"The buttons are those of a PlayStation controller with the game's standard controls", r, font, quiet(),
               DT_SINGLELINE | DT_END_ELLIPSIS);
     }
+    if (rider_shown()) {
+        r = (RECT){px(16), rider_top() - px(28), px(16 + RIDER_W), rider_top()};
+        words(&c, parts[now].line[chosen[now]].text, r, bold, GetSysColor(COLOR_WINDOWTEXT), DT_SINGLELINE | DT_CENTER);
+    }
     canvas_end(&c);
+}
+
+/* ---- the rider under the list, who does a trick again and again ---- */
+static void paint_rider(HDC dc)
+{
+    RECT r;
+    GetClientRect(rider, &r);
+    BITMAPINFO i = {.bmiHeader = {sizeof i.bmiHeader, r.right, -r.bottom, 1, 32, BI_RGB, 0, 0, 0, 0, 0}};
+    uint32_t *p = calloc((size_t)(r.right * r.bottom) + 1, sizeof *p);
+    if (!p)
+        return;
+    rider_draw(p, r.right, r.bottom, &parts[now].line[chosen[now]].trick, (int)((GetTickCount64() - since) * 30 / 1000 % 1000000));
+    SetDIBitsToDevice(dc, 0, 0, (DWORD)r.right, (DWORD)r.bottom, 0, 0, 0, (UINT)r.bottom, p, &i, DIB_RGB_COLORS);
+    free(p);
+}
+
+static LRESULT CALLBACK rider_proc(HWND w, UINT m, WPARAM wp, LPARAM lp)
+{
+    PAINTSTRUCT p;
+    switch (m) {
+    case WM_CREATE:
+        SetTimer(w, 1, 33, NULL);
+        return 0;
+    case WM_TIMER:
+        if (IsWindowVisible(w) && !IsIconic(GetAncestor(w, GA_ROOT)))
+            InvalidateRect(w, NULL, FALSE);
+        return 0;
+    case WM_SIZE: /* round corners, like the cards */
+        SetWindowRgn(w, CreateRoundRectRgn(0, 0, LOWORD(lp) + 1, HIWORD(lp) + 1, px(16), px(16)), TRUE);
+        return 0;
+    case WM_ERASEBKGND:
+        return 1;
+    case WM_PAINT:
+        paint_rider(BeginPaint(w, &p));
+        EndPaint(w, &p);
+        return 0;
+    case WM_PRINTCLIENT:
+        paint_rider((HDC)wp);
+        return 0;
+    }
+    return DefWindowProcW(w, m, wp, lp);
+}
+
+/* The line at a place of the page that has something to show, or -1 */
+static int line_at(int x, int y)
+{
+    POINT p = {x, y};
+    if (rider_shown() && PtInRect(&card, p))
+        for (int i = 0; i < MOST && parts[now].line[i].text; i++)
+            if (y >= lines[i] && y < lines[i + 1])
+                return parts[now].line[i].trick.kind ? i : -1;
+    return -1;
+}
+
+static void hover(int line)
+{
+    if (line != over) {
+        over = line;
+        InvalidateRect(win, NULL, FALSE);
+    }
 }
 
 static LRESULT CALLBACK proc(HWND w, UINT m, WPARAM wp, LPARAM lp)
@@ -219,12 +306,21 @@ static LRESULT CALLBACK proc(HWND w, UINT m, WPARAM wp, LPARAM lp)
         for (int i = 0; i < PARTS; i++)
             SendMessageW(nav, LB_ADDSTRING, 0, (LPARAM)parts[i].name);
         SendMessageW(nav, LB_SETCURSEL, 0, 0);
+        rider = CreateWindowExW(0, L"cb2_rider", L"", WS_CHILD, 0, 0, 10, 10, w, (HMENU)(INT_PTR)RIDER, GetModuleHandleW(NULL), NULL);
         return 0;
     case WM_SIZE:
         GetClientRect(w, &r);
-        MoveWindow(nav, px(16), px(18), px(192), r.bottom - px(36), TRUE);
+        MoveWindow(nav, px(16), px(18), px(192), PARTS * px(38), TRUE);
+        MoveWindow(rider, px(16), rider_top(), px(RIDER_W), px(RIDER_H), TRUE);
+        ShowWindow(rider, rider_shown() ? SW_SHOWNA : SW_HIDE);
         InvalidateRect(w, NULL, FALSE);
         return 0;
+    case WM_SHOWWINDOW: /* the files are only read when the guide is opened */
+        if (wp && !has_rider && (has_rider = rider_load())) {
+            ShowWindow(rider, rider_shown() ? SW_SHOWNA : SW_HIDE);
+            InvalidateRect(w, NULL, FALSE);
+        }
+        break;
     case WM_ERASEBKGND:
         return 1;
     case WM_PAINT: {
@@ -236,6 +332,35 @@ static LRESULT CALLBACK proc(HWND w, UINT m, WPARAM wp, LPARAM lp)
     case WM_PRINTCLIENT:
         paint((HDC)wp);
         return 0;
+    case WM_MOUSEMOVE: {
+        TRACKMOUSEEVENT leave = {sizeof leave, TME_LEAVE, w, 0};
+        TrackMouseEvent(&leave);
+        hover(line_at(GET_X_LPARAM(lp), GET_Y_LPARAM(lp)));
+        return 0;
+    }
+    case WM_MOUSELEAVE:
+        hover(-1);
+        return 0;
+    case WM_SETCURSOR: {
+        POINT p;
+        GetCursorPos(&p);
+        ScreenToClient(w, &p);
+        if ((HWND)wp == w && LOWORD(lp) == HTCLIENT && line_at(p.x, p.y) >= 0) {
+            SetCursor(LoadCursorW(NULL, IDC_HAND));
+            return TRUE;
+        }
+        break;
+    }
+    case WM_LBUTTONDOWN: {
+        int line = line_at(GET_X_LPARAM(lp), GET_Y_LPARAM(lp));
+        if (line >= 0) {
+            chosen[now] = line;
+            since = GetTickCount64();
+            InvalidateRect(w, NULL, FALSE);
+            InvalidateRect(rider, NULL, FALSE);
+        }
+        return 0;
+    }
     case WM_CTLCOLORLISTBOX:
         return (LRESULT)GetSysColorBrush(COLOR_BTNFACE);
     case WM_DRAWITEM:
@@ -246,6 +371,9 @@ static LRESULT CALLBACK proc(HWND w, UINT m, WPARAM wp, LPARAM lp)
         if (LOWORD(wp) == NAV && HIWORD(wp) == LBN_SELCHANGE) {
             LRESULT n = SendMessageW(nav, LB_GETCURSEL, 0, 0);
             now = n < 0 ? now : (int)n;
+            over = -1;
+            since = GetTickCount64();
+            ShowWindow(rider, rider_shown() ? SW_SHOWNA : SW_HIDE);
             InvalidateRect(w, NULL, FALSE);
         }
         return 0;
@@ -268,6 +396,9 @@ HWND guide_page(HWND parent)
     large = CreateFontIndirectW(&metrics.lfMessageFont);
     c.hInstance = GetModuleHandleW(NULL);
     c.hCursor = LoadCursorW(NULL, IDC_ARROW);
+    RegisterClassW(&c);
+    c.lpfnWndProc = rider_proc;
+    c.lpszClassName = L"cb2_rider";
     RegisterClassW(&c);
     return CreateWindowExW(WS_EX_CONTROLPARENT, L"cb2_guide", L"", WS_CHILD | WS_CLIPCHILDREN, 0, 0, 10, 10, parent, NULL,
                            c.hInstance, NULL);

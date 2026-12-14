@@ -76,6 +76,18 @@ int card_boards(const wchar_t *path, Board *out, int max); /* the boards on a PS
 enum { SHOT_TITLE, SHOT_MENU, SHOT_LOADING, SHOTS, SHOT_W = 320, SHOT_H = 240 };
 int shot_make(uint32_t *out, int what, int other, int random);
 
+/* rider.c: a rider who does a trick, from the game's own files. The grabs are the numbers of their movements */
+enum { SHIFTY = 0x17, SHUFFLE_GRAB, MUTE, INDY, METHOD, LIEN, STALEFISH, STIFFIE, NOSEBONE, TWEAK, MELANCHOLY, NOSE_GRAB, TAIL_GRAB };
+enum { TRICK_NONE, TRICK_JUMP, TRICK_BACKSIDE, TRICK_ROUND, TRICK_RAIL, /* backside: to the left when fakie */
+       TRICK_PIPE, TRICK_PIPE_LEFT, TRICK_PIPE_RIGHT };                  /* in the half pipe, on both walls or on one */
+typedef struct {
+    int kind, grab, second;
+    int spin, flip; /* half turns to the right; turns over forwards. In the pipe: half turns more than are needed to
+                       ride down again, < 0 = to the uphill side. There `second` is the grab on the other wall */
+} Trick;
+int rider_load(void); /* 0 = no disc */
+void rider_draw(uint32_t *out, int w, int h, const Trick *trick, int n); /* picture n of 30 a second */
+
 /* preview.c: the board in 3D; turn and tilt in radians. Returns the side that is seen */
 int preview_draw(const Picture *p, uint32_t *out, int w, int h, double turn, double tilt, uint32_t behind);
 

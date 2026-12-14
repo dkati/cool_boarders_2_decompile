@@ -212,6 +212,76 @@ static void check_shots(HWND all, HWND set)
     choose(set, setting_id("killing_session_loading"), 2);
 }
 
+/* the rider of the guide: every trick, and that the rider moves in the window */
+static void check_rider(HWND rider)
+{
+    enum { W = 192, H = 250, TIMES = 120 };
+    static uint32_t p[2][W * H];
+    ULONGLONG start = GetTickCount64();
+    int n = 0;
+    CHECK(rider_load());
+    for (int k = 0; k < 13 + 15; k++) {
+        static const Trick more[15] = {{TRICK_JUMP, 0, 0, 0, 0}, {TRICK_JUMP, 0, 0, 2, 0}, {TRICK_JUMP, 0, 0, 0, -1}, {TRICK_JUMP, 0, 0, 3, 1},
+                                      {TRICK_JUMP, MUTE, METHOD, 0, 0}, {TRICK_BACKSIDE, 0, 0, 1, 0}, {TRICK_ROUND, 0, 0, 0, 0}, {TRICK_RAIL, 0, 0, 0, 0},
+                                      {TRICK_PIPE, 0, 0, 2, 0}, {TRICK_PIPE, 0, 0, 0, 1}, {TRICK_PIPE_LEFT, 0, 0, 2, -1}, {TRICK_PIPE_RIGHT, 0, 0, 2, -1},
+                                      {TRICK_PIPE, 0, 0, -2, 0}, {TRICK_PIPE_LEFT, STALEFISH, 0, 0, 0}, {TRICK_PIPE, INDY, METHOD, 0, 0}};
+        Trick grab = {TRICK_JUMP, SHIFTY + k, 0, 0, 0};
+        for (int i = 0; i < TIMES; i += 7) {
+            rider_draw(p[i / 7 & 1], W, H, k < 13 ? &grab : &more[k - 13], i);
+            CHECK(memcmp(p[0], p[1], sizeof p[0]));
+        }
+    }
+    printf("the rider: %.1f ms for a picture\n", (double)(GetTickCount64() - start) / (28 * (TIMES / 7 + 1)));
+    pump(300);
+    CHECK(IsWindowVisible(rider));
+    uint32_t *a = on_screen(rider, &n), *b;
+    pump(400);
+    b = on_screen(rider, &n);
+    CHECK(a && b && memcmp(a, b, (size_t)n));
+    free(a);
+    free(b);
+}
+
+/* a line of the guide is clicked, the mouse is over another; only lines with a trick have the hand */
+static void check_lines(HWND all, HWND guide)
+{
+    static const struct { int part, x, y, over, hand; const char *picture; } tries[] = {
+        {0, 400, 460, 300, 1, "lines0.bmp"}, {1, 400, 230, 330, 1, "lines1.bmp"}, {2, 400, 330, 170, 1, "lines2.bmp"},
+        {2, 400, 530, 530, 0, NULL}, {3, 400, 330, 170, 1, "lines3.bmp"}, {4, 400, 170, 230, 0, NULL}};
+    int n = 0;
+    for (int i = 0; i < (int)(sizeof tries / sizeof tries[0]); i++) {
+        SendMessageW(GetDlgItem(guide, 10), LB_SETCURSEL, (WPARAM)tries[i].part, 0);
+        SendMessageW(guide, WM_COMMAND, MAKEWPARAM(10, LBN_SELCHANGE), (LPARAM)GetDlgItem(guide, 10));
+        pump(100);
+        uint32_t *before = on_screen(guide, &n), *after;
+        SendMessageW(guide, WM_LBUTTONDOWN, 0, MAKELPARAM(tries[i].x, tries[i].y));
+        InvalidateRect(guide, NULL, FALSE);
+        UpdateWindow(guide);
+        after = on_screen(guide, &n);
+        int same = 1; /* at the right of the list, where the lines are */
+        RECT r;
+        GetClientRect(guide, &r);
+        for (int k = 0; before && after && k < r.right * r.bottom; k++)
+            same &= k % r.right < 232 || before[k] == after[k];
+        CHECK(before && after && same == !tries[i].hand);
+        free(before);
+        SendMessageW(guide, WM_MOUSEMOVE, 0, MAKELPARAM(tries[i].x, tries[i].over));
+        UpdateWindow(guide);
+        before = on_screen(guide, &n);
+        same = 1;
+        for (int k = 0; before && after && k < r.right * r.bottom; k++)
+            same &= k % r.right < 232 || before[k] == after[k];
+        CHECK(same == !tries[i].hand);
+        if (tries[i].picture)
+            window_picture(all, tries[i].picture);
+        SendMessageW(guide, WM_MOUSELEAVE, 0, 0);
+        free(before);
+        free(after);
+    }
+    SendMessageW(GetDlgItem(guide, 10), LB_SETCURSEL, 0, 0);
+    SendMessageW(guide, WM_COMMAND, MAKEWPARAM(10, LBN_SELCHANGE), (LPARAM)GetDlgItem(guide, 10));
+}
+
 static void pages(HWND all)
 {
     HWND set = FindWindowExW(all, NULL, L"cb2_settings", NULL), music = FindWindowExW(set, NULL, L"cb2_music", NULL);
@@ -540,15 +610,18 @@ int main(void)
     pages(all);
     HWND guide = FindWindowExW(all, NULL, L"cb2_guide", NULL);
     workshop_page(GUIDE);
+    check_rider(GetDlgItem(guide, 11));
     CHECK(IsWindowVisible(guide) && SendMessageW(GetDlgItem(guide, 10), LB_GETCOUNT, 0, 0) == 6);
     for (int i = 0; i < 6; i++) {
         char name[40];
         SendMessageW(GetDlgItem(guide, 10), LB_SETCURSEL, (WPARAM)i, 0);
         SendMessageW(guide, WM_COMMAND, MAKEWPARAM(10, LBN_SELCHANGE), (LPARAM)GetDlgItem(guide, 10));
         pump(100);
+        CHECK(!IsWindowVisible(GetDlgItem(guide, 11)) == (i > 3));
         snprintf(name, sizeof name, "guide%d.bmp", i);
         window_picture(all, name);
     }
+    check_lines(all, guide);
     SetWindowPos(all, NULL, 0, 0, 1, 1, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE); /* as small as it can be */
     for (int i = 0; i < 6; i++) {
         char name[40];
