@@ -80,6 +80,7 @@ US version (the `.cue` and all `.bin` files) into the folder `original_rom/usa` 
 | F6 | Smooth textures |
 | F7 | Screen effect |
 | F8 | Widescreen |
+| F9 | Jump to the finish line (for trying things out) |
 | F11 | Full screen |
 | Alt+F4 | Quit |
 

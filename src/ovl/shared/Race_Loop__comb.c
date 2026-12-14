@@ -90,6 +90,7 @@ extern s32 port_pause_choice(s32 line);
 extern s32 g_BoardSurface;
 #define PAUSE_LINES lines
 #define PAUSE_COUNT 8
+#include "ovl/shared/to_finish.h"
 #else
 #define PAUSE_LINES g_PauseLines
 #define PAUSE_COUNT 6
@@ -162,6 +163,11 @@ static void _race_rider(Rider *r, s32 i, s32 *out) {
     s32 saved = 0;
     s32 falls = r->countFalls;
 
+#ifdef PORT
+    if ((r->now.keys & 0xFFFF) == TO_FINISH_KEYS && r->record.finish == 0) {
+        _to_finish(r);
+    }
+#endif
     if (i != 0) {
         saved = g_StartR1Switch;
         g_StartR1Switch = 0;
@@ -326,6 +332,11 @@ s32 Race_Loop(s32 mode, s32 time) {
         } else {
             r->now.keys = pad;
             r2->now.keys = pad2;
+#ifdef PORT
+            if (port_to_finish() && state == 0 && _may_finish(r)) {
+                r->now.keys = (s16)TO_FINISH_KEYS;
+            }
+#endif
         }
 
         _race_darken(g_DrawTable[0], g_ScreenDarkness);

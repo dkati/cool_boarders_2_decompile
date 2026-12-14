@@ -146,6 +146,15 @@ void plat_message(const char *text)
         show_text(WORDS_MESSAGE, wide);
 }
 
+/* For src/ovl/shared/to_finish.h: was F9 pressed just now? (not a while ago in a menu) */
+static volatile DWORD finish_pressed;
+s32 port_to_finish(void)
+{
+    DWORD at = finish_pressed;
+    finish_pressed = 0;
+    return at != 0 && GetTickCount() - at < 300;
+}
+
 /* While the game runs faster: two arrows and how many times */
 static void fast_forward_sign(void)
 {
@@ -172,6 +181,8 @@ static LRESULT CALLBACK wndproc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
     case WM_KEYDOWN:
         if (lp & 1 << 30) /* held down */
             break;
+        if (wp == VK_F9)
+            finish_pressed = GetTickCount();
         if (wp == VK_F11) {
             opt_fullscreen = !opt_fullscreen;
             setting_changed(&opt_fullscreen);
