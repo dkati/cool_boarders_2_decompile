@@ -146,6 +146,8 @@ extern u8 g_LinkReceived[8]; /* link cable receive buffer */
 extern s32 Overlay_Main(GameState *state); /* entry point of the loaded overlay */
 #ifdef PORT
 extern s32 port_run_overlay(GameState *state); /* the same in port/vars.c */
+extern s32 port_state_loading(void); /* port/state.c */
+extern s32 port_state_race(GameState *state);
 /* port/rivals.c: the rival (4 to 6) whom a player has chosen, 0 = none */
 extern s32 port_rival(s32 player);
 extern void port_rival_set(s32 player, s32 rival);
@@ -310,6 +312,14 @@ void main(void) {
 
     /* GCC inserts the __main() call (static constructors) itself */
     next = 6;
+#ifdef PORT
+    if (port_state_loading()) { /* a saved race */
+        next = port_state_race(&state);
+        Pad_StopShake();
+        Screen_RestoreSettings();
+        goto go_on;
+    }
+#endif
     System_Init();
     Sound_Init();
     Music_FindTunes();
@@ -318,6 +328,9 @@ void main(void) {
     g_FileTable[0].pos = *(u32 *)&file.pos;
     g_FileTable[0].size = file.size;
     State_GoInit(&state, 1);
+#ifdef PORT
+go_on:
+#endif
     do {
         state.memory = Overlay_Load(state.mode, state.memory);
         LoadingScreen_Show(next);

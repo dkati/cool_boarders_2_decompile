@@ -81,6 +81,20 @@ extern void Race_MeasureSpeeds();
 extern s32 Run_Finished();
 extern s32 Run_GivenUp(Rider *p);
 
+#ifdef PORT
+#include "../port/state.h"
+extern s32 port_state_loading(void); /* port/state.c */
+extern s32 port_state_point(StateVar *v, s32 count, s32 paused);
+extern void port_pause_lines(u8 **from, u8 **to);
+extern s32 port_pause_choice(s32 line);
+extern s32 g_BoardSurface;
+#define PAUSE_LINES lines
+#define PAUSE_COUNT 8
+#else
+#define PAUSE_LINES g_PauseLines
+#define PAUSE_COUNT 6
+#endif
+
 #ifdef NON_MATCHING
 /* Darken what a table draws to by v */
 static void _race_darken(DrawTable *table, s32 v) {
@@ -214,6 +228,9 @@ s32 Race_Loop(s32 mode, s32 time) {
     s16 wind = 0;
     s32 res = 0;
     s32 i, j;
+#ifdef PORT
+    u8 *lines[PAUSE_COUNT]; /* of the pause menu, with those of port/state.c */
+#endif
 
     for (i = 0; i < RIDERS; i++) {
         late[i] = 150;
@@ -239,6 +256,9 @@ s32 Race_Loop(s32 mode, s32 time) {
     }
     if (g_RaceStage == 2) {
         state = 0;
+#ifdef PORT
+        if (!port_state_loading())
+#endif
         Race_ShowStart(r, r2, 4);
         for (i = 0; i < RIDERS; i++) {
             Rider *o = g_Riders[i];
@@ -268,6 +288,29 @@ s32 Race_Loop(s32 mode, s32 time) {
     }
 
     while (g_RaceEnd == 0) {
+#ifdef PORT
+        {
+            s32 rider = sizeof(Rider), camera = sizeof(Camera), setup = sizeof(ShRace);
+            StateVar vars[] = {
+                {"Rider", &rider, 4, STATE_SIZE}, {"Camera", &camera, 4, STATE_SIZE}, {"ShRace", &setup, 4, STATE_SIZE},
+                STATE_VAR(late), STATE_VAR(state), STATE_VAR(resume), STATE_VAR(playing), STATE_VAR(who),
+                STATE_VAR(last_left), STATE_VAR(slow), STATE_VAR(fade), STATE_VAR(fade_at), STATE_VAR(wind),
+                STATE_VAR(out),
+            };
+
+            if (port_state_loading()) {
+                RaceSound_Pause(); /* of the race that has just begun */
+            }
+            if (port_state_point(vars, sizeof vars / sizeof vars[0], state == 1 || state == 2)) {
+                race = g_Race;
+                r = g_Riders[0];
+                r2 = g_Riders[1];
+                pad = pad2 = -1; /* what is held now has not just been pressed */
+                g_BoardSurface = -1; /* its sound begins again */
+                TextMenu_Reset();
+            }
+        }
+#endif
         Race_StartFrame();
         old_pad = pad;
         pad = RacePads_Read();
@@ -382,17 +425,23 @@ s32 Race_Loop(s32 mode, s32 time) {
             }
             break;
         case 2:
+#ifdef PORT
+            port_pause_lines(g_PauseLines, lines);
+#endif
             Font_SetColorMode(g_BigTextFont, 0, 0x80, 0x80, 0x80);
             Text_DrawInGrid(g_DrawTable[0]->org + 3, g_BigTextFont, g_PauseText, -1, 0xD, 0);
             if (who == -1) {
-                choice = TextMenu_Run(g_DrawTable[0], g_PauseLines, 6, g_PauseX, g_PauseY, pad, old_pad);
+                choice = TextMenu_Run(g_DrawTable[0], PAUSE_LINES, PAUSE_COUNT, g_PauseX, g_PauseY, pad, old_pad);
             } else if (who == 0) {
 #ifdef OVL_VS
-                choice = TextMenu_Run(g_DrawTable[0], g_PauseLines, 6, g_PauseX, g_PauseY, pad2, old_pad2);
+                choice = TextMenu_Run(g_DrawTable[0], PAUSE_LINES, PAUSE_COUNT, g_PauseX, g_PauseY, pad2, old_pad2);
 #else
-                choice = TextMenu_Run(0, g_PauseLines, 6, g_PauseX, g_PauseY, pad2, old_pad2);
+                choice = TextMenu_Run(0, PAUSE_LINES, PAUSE_COUNT, g_PauseX, g_PauseY, pad2, old_pad2);
 #endif
             }
+#ifdef PORT
+            choice = port_pause_choice(choice);
+#endif
             if ((g_PadUnplugged != 0 || g_OtherPadUnplugged != 0) && choice != 3 && choice != 5) {
                 choice = -1; /* no race without a controller */
             }
@@ -632,3 +681,5 @@ INCLUDE_ASM(OVL_ASM_DIR, Race_Loop);
 #undef PACKETS
 #undef SAY_SLOW
 #undef SAY_TEN
+#undef PAUSE_LINES
+#undef PAUSE_COUNT

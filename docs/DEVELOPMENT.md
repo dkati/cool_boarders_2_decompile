@@ -47,10 +47,13 @@ generated files are compiled with warnings off. Things to know when a warning or
   what is where; the format of a board's file is in `port/board_file.h`, and `port/own_boards.c` finds them for the game.
   `sh tools/port/boardtest.sh [PICTURE]` tests all of it without the game and leaves pictures of the window in
   `build/boardtest/`
-- `port/state.c` saves and loads a state: a copy of the game's memory, variables and stack, which are always at the same
-  addresses. A state is only good for the program that made it. In `port/`, a variable that holds an address of Windows or
-  of malloc, an open file or a setting must be `PC_OWN`, or be in a file that `port/build.sh` links behind `state_end.c`;
-  `sh tools/port/statetest.sh` finds the ones that were forgotten
+- `port/state.c` saves and loads a paused race. A state has the PS1's memory and the game's variables when the race's
+  program began and at the pause; loading starts the race again and then puts back the second. It has no address of code,
+  so it stays good when the program changes. It does not when the game's variables or the structures in memory change
+  (`src/`, `include/`): then old states are refused, or raise `STATE_VERSION` if the sizes stay the same. A new variable
+  of `Race_Loop` that lives longer than one picture goes into its list of `STATE_VAR`; a choice that `port/` remembers
+  about the player goes into `state_start`. `sh tools/port/statetest.sh` starts every kind of race without a window,
+  saves, and loads with a second program whose code is at other places
 - `port/rivals.c` makes Jicchi, Nick and Kelly from the files of the competition. The game has each of them as one of its
   first riders, with `port_rival(player)` for the look, name and abilities; `port/rival_clothes.h` paints their new
   clothes; `port/rival_guests.h` does the same for Boss, Gray and Snowman in the competition;

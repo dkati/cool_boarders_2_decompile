@@ -407,7 +407,6 @@ static void game_main_thunk(void)
 /* run f on a stack at 0x6F000000 (inside the PC-memory window) */
 enum { STACK = 16 << 20 };
 static u8 *host_stack;
-u32 host_stack_end(void) { return (u32)(uptr)host_stack + STACK; } /* for state.c */
 
 static void alloc_host_stack(void)
 {
@@ -501,6 +500,22 @@ int main(int argc, char **argv)
 }
 
 void ovr_main(CPU *c); /* main() of src/game.c */
+
+/* For state.c: main() of the game begins again, on empty stacks. What ran until now is left for good */
+static void main_again(void)
+{
+    rt_cpu->r[29] = rt_cpu->r[30] = STACK_TOP;
+    ovr_main(rt_cpu);
+    exit(0);
+}
+
+void rt_start_again(void)
+{
+    static const uptr none[16];
+    extern int rt_crit; /* hw.c */
+    rt_crit = 0;
+    rt_call_on_stack((void *)main_again, none, (u32)(uintptr_t)(host_stack + STACK - 64));
+}
 
 static int game_main(void)
 {

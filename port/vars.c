@@ -69,6 +69,22 @@ void vars_start(const u8 *exe, u32 addr, u32 size)
     fix_pointers(b);
 }
 
+void state_start(const void *main_state); /* state.c */
+
+/* For state.c: memory and variables are those of the moment when this overlay began, and so it begins again */
+s32 vars_run_again(void *state)
+{
+    const OverlayInfo *o = rt_current_overlay();
+    for (int i = 1; o && i < var_block_count; i++)
+        if (!strcmp(var_blocks[i].name, o->name)) {
+            overlay = &var_blocks[i];
+            rt_c_to_c(0x8005AB6Cu);
+            return ((s32 (*)(void *))overlay->entry)(state);
+        }
+    rt_fatal(0, "the saved state has no race in it");
+    return -1;
+}
+
 /* game.c: the overlay that has been loaded takes over (its function at the PS1's 0x8005AB6C) */
 s32 port_run_overlay(void *state)
 {
@@ -79,6 +95,7 @@ s32 port_run_overlay(void *state)
             continue;
         memcpy(b->at, rt_ptr(b->start, 4), b->size);
         fix_pointers(b);
+        state_start(state);
         rt_c_to_c(0x8005AB6Cu);
         return ((s32 (*)(void *))b->entry)(state);
     }

@@ -1,222 +1,336 @@
-/* Save state (F2) and load state (F3): the game as it is at one vertical blank, in saves/state.bin.
+/* Save state and load state: a paused race, in saves/state.bin. The pause menu has both (src/ovl/shared/Race_Loop.c),
+ * also as the keys F2 and F3; loading works from anywhere.
  *
- * The program, the PS1's memory and the stacks are always at the same addresses, so a state is simply a copy of
- * memory: the PS1's, all variables of the game and of the files in port/ that take the PS1's place, and the stack
- * the code runs on. Loading copies it back and goes on from where the saved game was, in the same run of the
- * program or a later one. It has addresses of code, so it is only good for the very same program.
+ * A state must also be good for later versions of this program, so it has no place in the code in it. It is the
+ * game's data at two moments: when the race's program began, and at the pause. To load it, the first is put back
+ * and the race starts as it always does, which also makes ready all that port/ has; when it comes to its main loop,
+ * the second is put back. The loop's own variables are in it by name.
  *
- * What belongs to Windows or to the player's files must not be in it. build.sh links the files that have only such
- * things behind state_end.c; in the other files such a variable is PC_OWN (runtime.h). */
-#include "runtime.h"
+ * The game's data are the PS1's memory and the game's variables (.game, vars.s), which build.sh puts at a fixed
+ * place, so pointers from one to another stay good. What a state depends on is that the variables and the structures
+ * are the same: layout() and the sizes that the race tells. If one of them changes, old states are refused;
+ * STATE_VERSION is for changes that these do not notice. */
+#include "vars.h"
+#include "state.h"
 #include <windows.h>
 #include <direct.h>
 #include <stdio.h>
 #include <stdlib.h>
 
-#define FOLDER "saves"
+enum { STATE_VERSION = 1 };
 enum { NO_RAM = 0x10000, NO_RAM_END = 0x50000 }; /* the main program's place, which nothing may touch (load_exe) */
-enum { STACK_PIECE = 5, PIECES, VIDEO = 3 };
+enum { SOUND_MEMORY = 0x80000, OTHERS = 0x6000, LOOP = 2048 };
 
-extern char state_data_begin[], state_data_end[], state_bss_begin[], state_bss_end[];
-extern char __ImageBase[];
-extern volatile int state_wanted;      /* platform.c: 1 save, 2 load */
+extern volatile int state_wanted;         /* platform.c: 1 save, 2 load */
+extern u16 gpu_vram[512][1024];
 void plat_message(const char *text);
-u32 host_stack_end(void);              /* runtime.c */
-void sound_hold(int on);               /* sound.c */
-void sound_state_loaded(void);
-void video_state(int *v, int loaded);  /* video.c */
-int mc_busy(void);                     /* memcard.c */
+void sound_state(u8 *memory, int loaded); /* sound.c */
+void cd_stop(void);                       /* cdrom.c */
+void video_state(int *v, int loaded);     /* video.c */
+int mc_busy(void);                        /* memcard.c */
+void rt_start_again(void);                /* runtime.c */
+s32 vars_run_again(void *state);          /* vars.c */
+u32 rivals_state(u8 *to, int loaded);     /* what the player has chosen: rivals.c, own_boards.c, killing_session.c */
+u32 boards_state(u8 *to, int loaded);
+u32 other_board_state(u8 *to, int loaded);
+
+#define VARS_SIZE ((u32)(game_stack - main_vars))
+
+/* The data at one moment */
+typedef struct {
+    u8 low[NO_RAM], high[RAM_SIZE - NO_RAM_END], scratch[0x400];
+    u16 vram[512][1024];
+    u8 sound[SOUND_MEMORY];
+    int video[3];
+} Moment;
 
 typedef struct {
     char mark[8];
-    u64 program;      /* which one */
-    u32 at[PIECES], size[PIECES];
-    u32 sp, bytes;    /* of all pieces */
-    int video[VIDEO];
+    u32 version, layout, bytes, vars_size;
+    u32 code, code_end;   /* where the program was that made it */
+    u32 sum;              /* of all that follows */
 } Head;
 
-typedef struct { u64 to, from, size; } Copy; /* as the assembly code below has it */
+typedef struct {
+    u8 main_state[64];    /* GameState of src/game.c */
+    u8 others[OTHERS];
+    char loop[LOOP];      /* the race's: name, size, value */
+    Moment start, pause;
+} Body;                   /* then the variables at the start and at the pause */
 
 static Head head;
-static char path[260], path_new[270];
-static u8 *image; /* the pieces, one after the other */
+static Body *body;          /* of the race that runs: only the start until it is saved */
+static u8 *vars[2];
+static int loading;         /* 1: the race starts again; it will be put to the pause */
+static u32 frames, in_race; /* vertical waits; when the race's loop was last seen */
 
-/* The same for the same code at the same places */
-static u64 program_mark(void)
+static u32 sum(u32 h, const void *p, u32 n)
 {
-    static u64 h;
-    if (h)
-        return h;
-    const IMAGE_NT_HEADERS *nt = (const void *)(__ImageBase + ((const IMAGE_DOS_HEADER *)(const void *)__ImageBase)->e_lfanew);
-    const IMAGE_SECTION_HEADER *s = IMAGE_FIRST_SECTION(nt);
-    h = 0xCBF29CE484222325u;
-    for (int i = 0; i < nt->FileHeader.NumberOfSections; i++)
-        if (!memcmp(s[i].Name, ".text", 6))
-            for (u32 k = 0; k + 8 <= s[i].Misc.VirtualSize; k += 8) {
-                u64 v;
-                memcpy(&v, __ImageBase + s[i].VirtualAddress + k, 8);
-                h = (h ^ v) * 0x100000001B3u;
-                h ^= h >> 29;
-            }
-    const uptr places[] = {(uptr)state_data_begin, (uptr)state_data_end, (uptr)state_bss_begin, (uptr)state_bss_end};
-    for (int i = 0; i < 4; i++)
-        h = (h ^ places[i]) * 0x100000001B3u;
+    const u32 *w = p;
+    for (u32 i = 0; i < n / 4; i++) {
+        h = (h ^ w[i]) * 0x01000193u;
+        h ^= h >> 15;
+    }
     return h;
 }
 
-static void set_places(Head *p, u32 sp)
+/* The places of all the game's variables */
+static u32 layout(void)
 {
-    const u32 from[PIECES] = {0x80000000u, 0x80000000u + NO_RAM_END, 0x1F800000u, (u32)(uptr)state_data_begin,
-                              (u32)(uptr)state_bss_begin, sp};
-    const u32 to[PIECES] = {0x80000000u + NO_RAM, 0x80000000u + RAM_SIZE, 0x1F800400u, (u32)(uptr)state_data_end,
-                            (u32)(uptr)state_bss_end, host_stack_end()};
-    memset(p, 0, sizeof *p);
-    memcpy(p->mark, "CB2STATE", 8);
-    p->program = program_mark();
-    p->sp = sp;
-    for (int i = 0; i < PIECES; i++) {
-        p->at[i] = from[i];
-        p->size[i] = to[i] - from[i];
-        p->bytes += p->size[i];
+    static u32 h;
+    if (h)
+        return h;
+    h = 0x811C9DC5u;
+    for (int i = 0; i < var_block_count; i++) {
+        const VarBlock *b = &var_blocks[i];
+        u32 v[3] = {(u32)(uptr)b->at, b->start, b->size};
+        h = sum(h, v, sizeof v);
+        for (int k = 0; k < b->moved_count; k++) {
+            const MovedVar *m = &b->moved[k];
+            u32 w[3] = {m->addr, m->size, (u32)(uptr)m->at};
+            h = sum(h, w, sizeof w);
+            h = sum(h, m->parts, (u32)m->part_count * sizeof *m->parts);
+        }
     }
+    return h;
 }
 
-/* state_point(way) keeps the registers on the stack and calls state_work; so its return is a place where a saved
- * game can go on: state_go copies the pieces and returns from there, with 1. state_go uses no stack itself, as the
- * stack is one of the pieces */
-int state_point(int way);
-void state_go(const Copy *list, u64 count, u64 sp) __attribute__((noreturn));
-__asm__(".text\n"
-        ".globl state_point\n"
-        "state_point:\n"
-        "    pushq %rbp\n    pushq %rbx\n    pushq %rdi\n    pushq %rsi\n"
-        "    pushq %r12\n    pushq %r13\n    pushq %r14\n    pushq %r15\n"
-        "    subq $168, %rsp\n"
-        "    movaps %xmm6, (%rsp)\n    movaps %xmm7, 16(%rsp)\n    movaps %xmm8, 32(%rsp)\n"
-        "    movaps %xmm9, 48(%rsp)\n    movaps %xmm10, 64(%rsp)\n    movaps %xmm11, 80(%rsp)\n"
-        "    movaps %xmm12, 96(%rsp)\n    movaps %xmm13, 112(%rsp)\n    movaps %xmm14, 128(%rsp)\n"
-        "    movaps %xmm15, 144(%rsp)\n"
-        "    movq %rsp, %rdx\n"
-        "    subq $32, %rsp\n"
-        "    call state_work\n"
-        "    addq $32, %rsp\n"
-        "state_on:\n"
-        "    movaps (%rsp), %xmm6\n    movaps 16(%rsp), %xmm7\n    movaps 32(%rsp), %xmm8\n"
-        "    movaps 48(%rsp), %xmm9\n    movaps 64(%rsp), %xmm10\n    movaps 80(%rsp), %xmm11\n"
-        "    movaps 96(%rsp), %xmm12\n    movaps 112(%rsp), %xmm13\n    movaps 128(%rsp), %xmm14\n"
-        "    movaps 144(%rsp), %xmm15\n"
-        "    addq $168, %rsp\n"
-        "    popq %r15\n    popq %r14\n    popq %r13\n    popq %r12\n"
-        "    popq %rsi\n    popq %rdi\n    popq %rbx\n    popq %rbp\n"
-        "    ret\n"
-        ".globl state_go\n"
-        "state_go:\n"
-        "    movq %rcx, %r9\n"
-        "    cld\n"
-        "1:  movq (%r9), %rdi\n"
-        "    movq 8(%r9), %rsi\n"
-        "    movq 16(%r9), %rcx\n"
-        "    rep movsb\n"
-        "    addq $24, %r9\n"
-        "    decq %rdx\n"
-        "    jnz 1b\n"
-        "    movq %r8, %rsp\n"
-        "    movl $1, %eax\n"
-        "    jmp state_on\n");
-
-__attribute__((used)) int state_work(int way, u64 sp)
+static int make_room(void)
 {
-    static Copy list[PIECES];
-    if (way == 1)
-        set_places(&head, (u32)sp);
-    if (way == 1 && !(image = malloc(head.bytes)))
-        return 0;
-    u32 done = 0;
-    for (int i = 0; i < PIECES; i++) {
-        if (way == 1)
-            memcpy(image + done, (void *)(uptr)head.at[i], head.size[i]);
-        list[i] = (Copy){head.at[i], (uptr)image + done, head.size[i]};
-        done += head.size[i];
-    }
-    if (way == 2)
-        state_go(list, PIECES, head.sp);
-    return 0;
+    if (!body)
+        body = calloc(1, sizeof *body);
+    for (int i = 0; i < 2; i++)
+        if (!vars[i])
+            vars[i] = calloc(1, VARS_SIZE);
+    return body && vars[0] && vars[1];
+}
+
+static u8 *ram(u32 at) { return (u8 *)(uptr)(0x80000000u + at); }
+
+static void keep(Moment *m, u8 *v)
+{
+    memcpy(m->low, ram(0), sizeof m->low);
+    memcpy(m->high, ram(NO_RAM_END), sizeof m->high);
+    memcpy(m->scratch, (void *)0x1F800000u, sizeof m->scratch);
+    memcpy(v, main_vars, VARS_SIZE);
+    memcpy(m->vram, gpu_vram, sizeof m->vram);
+    sound_state(m->sound, 0);
+    video_state(m->video, 0);
+}
+
+/* all = 0: a word that is an address in the old program (something of port/) or on the stack stays as it is: the start
+ * of the race has just made it. (So do a few pixels that look like one, and they are right too) */
+static void put(u8 *to, const u8 *from, u32 size, int all)
+{
+    u32 stack = (u32)(uptr)game_stack;
+    u32 *t = (u32 *)(void *)to;
+    const u32 *f = (const u32 *)(const void *)from;
+    for (u32 i = 0; i < size / 4; i++)
+        if (all || (f[i] - head.code >= head.code_end - head.code && f[i] - stack >= GAME_STACK))
+            t[i] = f[i];
+}
+
+static void put_back(Moment *m, const u8 *v, int all)
+{
+    put(ram(0), m->low, sizeof m->low, all);
+    put(ram(NO_RAM_END), m->high, sizeof m->high, all);
+    put((u8 *)0x1F800000u, m->scratch, sizeof m->scratch, all);
+    put(main_vars, v, VARS_SIZE, all);
+    memcpy(gpu_vram, m->vram, sizeof m->vram);
+    sound_state(m->sound, 1);
+    video_state(m->video, 1);
+}
+
+/* vars.c: the program of a race or menu is about to begin */
+void state_start(const void *main_state)
+{
+    if (loading || !make_room())
+        return;
+    memset(body->others, 0, OTHERS);
+    memcpy(body->main_state, main_state, sizeof body->main_state);
+    u32 n = rivals_state(body->others, 0);
+    n += boards_state(body->others + n, 0);
+    other_board_state(body->others + n, 0);
+    keep(&body->start, vars[0]);
+}
+
+/* ---- the file ------------------------------------------------------------ */
+static const char *file_name(void)
+{
+    const char *e = getenv("CB2_STATE"); /* another file (tests) */
+    return e ? e : "saves/state.bin";
+}
+
+static u32 body_sum(void)
+{
+    return sum(sum(sum(1, body, sizeof *body), vars[0], VARS_SIZE), vars[1], VARS_SIZE);
 }
 
 /* First a file beside it: if the disk is full, the state from before is still there */
 static int write_file(void)
 {
-    _mkdir(FOLDER);
-    snprintf(path_new, sizeof path_new, "%s.new", path);
-    FILE *f = fopen(path_new, "wb");
+    char beside[280];
+    extern char __bss_end__[]; /* the linker's */
+    head = (Head){.mark = "CB2RACE", .version = STATE_VERSION, .layout = layout(), .bytes = sizeof *body,
+                  .vars_size = VARS_SIZE, .code = (u32)(uptr)game_packets + GAME_PACKETS,
+                  .code_end = (u32)(uptr)__bss_end__, .sum = body_sum()};
+    _mkdir("saves");
+    snprintf(beside, sizeof beside, "%s.new", file_name());
+    FILE *f = fopen(beside, "wb");
     if (!f)
         return 0;
-    int good = fwrite(&head, sizeof head, 1, f) == 1 && fwrite(image, 1, head.bytes, f) == head.bytes;
+    int good = fwrite(&head, sizeof head, 1, f) == 1 && fwrite(body, sizeof *body, 1, f) == 1 &&
+               fwrite(vars[0], VARS_SIZE, 1, f) == 1 && fwrite(vars[1], VARS_SIZE, 1, f) == 1;
     good = !fclose(f) && good;
-    good = good && MoveFileExA(path_new, path, MOVEFILE_REPLACE_EXISTING);
+    good = good && MoveFileExA(beside, file_name(), MOVEFILE_REPLACE_EXISTING);
     if (!good)
-        remove(path_new);
+        remove(beside);
     return good;
 }
 
-static const char *read_file(void) /* what is wrong, or NULL */
+static const char *read_file(void) /* what is wrong, or NULL. Nothing has changed then */
 {
-    Head here;
-    FILE *f = fopen(path, "rb");
+    Head h;
+    Body *b = NULL;
+    u8 *v[2] = {NULL, NULL};
+    const char *wrong = NULL;
+    FILE *f = fopen(file_name(), "rb");
     if (!f)
         return "No saved state";
-    int good = fread(&head, sizeof head, 1, f) == 1 && !memcmp(head.mark, "CB2STATE", 8);
-    if (good && head.program != program_mark()) {
-        fclose(f);
-        return "The saved state is from another version of the game";
-    }
-    if (good) {
-        set_places(&here, head.sp);
-        good = head.size[STACK_PIECE] < 16u << 20 && !memcmp(here.at, head.at, sizeof here.at) &&
-               !memcmp(here.size, head.size, sizeof here.size) && here.bytes == head.bytes;
-    }
-    good = good && (image = malloc(head.bytes)) && fread(image, 1, head.bytes, f) == head.bytes && fgetc(f) == EOF;
+    if (fread(&h, sizeof h, 1, f) != 1 || memcmp(h.mark, "CB2RACE", 8) || h.version != STATE_VERSION ||
+        h.layout != layout() || h.bytes != sizeof *b || h.vars_size != VARS_SIZE)
+        wrong = "The saved state does not fit this version of the game";
+    else if (!(b = malloc(sizeof *b)) || !(v[0] = malloc(VARS_SIZE)) || !(v[1] = malloc(VARS_SIZE)) ||
+             fread(b, sizeof *b, 1, f) != 1 || fread(v[0], VARS_SIZE, 1, f) != 1 || fread(v[1], VARS_SIZE, 1, f) != 1 ||
+             sum(sum(sum(1, b, sizeof *b), v[0], VARS_SIZE), v[1], VARS_SIZE) != h.sum)
+        wrong = "The saved state is damaged";
     fclose(f);
-    if (good)
-        return NULL;
-    free(image);
-    image = NULL;
-    return "The saved state is damaged";
+    if (wrong) {
+        free(b), free(v[0]), free(v[1]);
+        return wrong;
+    }
+    free(body), free(vars[0]), free(vars[1]);
+    head = h, body = b, vars[0] = v[0], vars[1] = v[1];
+    return NULL;
 }
 
-/* After each vertical blank (overrides.c). Not from within plat_frame: GCC keeps addresses of Windows' functions in
- * registers there, and those are others after Windows has started again */
-__attribute__((noinline)) void state_frame(void)
+/* ---- the race ------------------------------------------------------------ */
+/* The race's own variables: each as its name, its size and its value */
+static int keep_loop(const StateVar *v, int count)
 {
-    const char *message = NULL;
-    int way = state_wanted;
-    if (!way)
+    char *to = body->loop;
+    memset(to, 0, LOOP);
+    for (int i = 0; i < count; i++) {
+        size_t n = strlen(v[i].name) + 1;
+        if (to + n + 4 + v[i].size > body->loop + LOOP - 1)
+            return 0;
+        memcpy(to, v[i].name, n);
+        memcpy(to + n, &v[i].size, 4);
+        memcpy(to + n + 4, v[i].at, (size_t)v[i].size);
+        to += n + 4 + (size_t)v[i].size;
+    }
+    return 1;
+}
+
+/* One that is not in an old state stays as the start of the race has it. Returns 0 if one has another size */
+static int put_loop(const StateVar *v, int count)
+{
+    for (int i = 0; i < count; i++)
+        for (const char *p = body->loop; *p;) {
+            size_t n = strlen(p) + 1;
+            s32 size;
+            memcpy(&size, p + n, 4);
+            if (!strcmp(p, v[i].name)) {
+                if (size != v[i].size)
+                    return 0;
+                if (v[i].kind == STATE_SIZE && memcmp(v[i].at, p + n + 4, (size_t)size))
+                    return 0;
+                memcpy(v[i].at, p + n + 4, (size_t)size);
+            }
+            p += n + 4 + size;
+        }
+    return 1;
+}
+
+/* Each round of the race's loop begins with this. Returns 1 if the race is now the saved one */
+s32 port_state_point(const StateVar *v, s32 count, s32 paused)
+{
+    in_race = frames;
+    if (loading) {
+        loading = 0;
+        if (!put_loop(v, count)) { /* the race that has just begun is all there is now */
+            plat_message("The saved state does not fit this version of the game");
+            return 0;
+        }
+        put_back(&body->pause, vars[1], 0);
+        plat_message("State loaded");
+        return 1;
+    }
+    if (state_wanted != 1)
+        return 0;
+    state_wanted = 0;
+    if (!paused) {
+        plat_message("Pause the race to save a state");
+        return 0;
+    }
+    if (body && vars[1] && keep_loop(v, count)) {
+        keep(&body->pause, vars[1]);
+        plat_message(write_file() ? "State saved" : "The state could not be saved");
+    }
+    return 0;
+}
+
+s32 port_state_loading(void) { return loading; }
+
+/* The pause menu: two lines more, before the last one */
+enum { SAVE = 5, LOAD, LAST };
+void port_pause_lines(u8 **from, u8 **to)
+{
+    for (int i = 0; i < 5; i++)
+        to[i] = from[i];
+    to[SAVE] = (u8 *)"Save state";
+    to[LOAD] = GetFileAttributesA(file_name()) != INVALID_FILE_ATTRIBUTES ? (u8 *)"Load state" : NULL;
+    to[LAST] = from[5];
+}
+
+/* The line taken, as the game counts them; -1 also after one of the two */
+s32 port_pause_choice(s32 line)
+{
+    if (line == SAVE || line == LOAD)
+        state_wanted = line == SAVE ? 1 : 2;
+    return line == LAST ? 5 : line == SAVE || line == LOAD ? -1 : line;
+}
+
+/* overrides.c: the game waits for the vertical blank. Nothing else runs then, so the game can be left here */
+void state_wait(void)
+{
+    frames++;
+    if (state_wanted == 1 && frames - in_race > 10) {
+        state_wanted = 0;
+        plat_message("Pause a race to save a state");
+    }
+    if (loading)
+        state_wanted = 0;
+    if (state_wanted != 2 || mc_busy()) /* (a file on the card would stay half written) */
         return;
     state_wanted = 0;
-    const char *e = getenv("CB2_STATE"); /* another file (tests) */
-    snprintf(path, sizeof path, "%s", e ? e : FOLDER "/state.bin");
-    if (mc_busy()) /* the file on the card would stay half written */
-        message = "Not while the memory card is in use";
-    else if (way == 2)
-        message = read_file();
-    if (message) {
-        plat_message(message);
+    const char *wrong = read_file();
+    if (wrong) {
+        plat_message(wrong);
         return;
     }
-    int video[VIDEO];
-    video_state(video, 0);
-    sound_hold(1);
-    int loaded = state_point(way); /* from here on the variables on the stack can be those of the saved game */
-    sound_hold(0);
-    if (loaded) {
-        sound_state_loaded();
-        video_state(head.video, 1);
-        message = "State loaded";
-    } else {
-        memcpy(head.video, video, sizeof video);
-        message = image && write_file() ? "State saved" : "The state could not be saved";
-    }
-    free(image);
-    image = NULL;
-    plat_message(message);
+    cd_stop();
+    loading = 1;
+    rt_start_again();
+}
+
+/* main() of src/game.c, which has started again: the race as it began. Returns what comes after it */
+s32 port_state_race(void *main_state)
+{
+    u32 n = rivals_state(body->others, 1);
+    n += boards_state(body->others + n, 1);
+    other_board_state(body->others + n, 1);
+    put_back(&body->start, vars[0], 1);
+    memcpy(main_state, body->main_state, sizeof body->main_state);
+    return vars_run_again(main_state);
 }

@@ -13,7 +13,7 @@ extern int rt_verbose;
 #define RAW 2352
 #define CD_RESULT_ADDR 0x80000E00u /* small result buffer in unused kernel RAM */
 
-PC_OWN static FILE *disc, *second; /* the game's, and that of Killing Session */
+static FILE *disc, *second; /* the game's, and that of Killing Session */
 extern u64 rt_cycles;
 extern u64 rt_next_sector;
 extern int skip_loading;
@@ -32,6 +32,7 @@ static void schedule_next(void);
 
 void sound_music_play(u32 lba, double delay); /* sound.c */
 void sound_music_stop(void);
+void sound_movie(u32 lba, u32 end);
 int sound_music_playing(u32 *lba);
 void sound_cd_volume(s32 left, s32 right);
 
@@ -450,6 +451,17 @@ static void schedule_next(void)
         rt_next_sector = next_report;
     }
     rt_time_changed();
+}
+
+/* For state.c: the game that was loading something is gone */
+void cd_stop(void)
+{
+    sound_music_stop();
+    sound_movie(0, 0);
+    reading = 0;
+    read_left = 0;
+    ready_cb = sync_cb = 0;
+    schedule_next();
 }
 
 /* While music plays, the drive reports its place 7.5 times a second: in turns on the disc and in

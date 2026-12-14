@@ -71,7 +71,7 @@ static u32 vsync_count;
 void cd_frame(void);    /* cdrom.c: is the game loading? */
 void sound_frame(void); /* sound.c */
 void plat_frame(void);  /* platform.c: show the picture, handle the window */
-void state_frame(void); /* state.c: save or load a state */
+void state_wait(void);  /* state.c: save or load a state */
 void rt_wait_vblank(void);
 u32 rt_vblank_count_cycles(void);
 
@@ -83,7 +83,6 @@ void vblank_irq(CPU *c)
     cd_frame();
     sound_frame();
     plat_frame();
-    state_frame();
 }
 
 /* VSync(mode): 0 = wait for the next vblank, n > 1 = wait n vblanks,
@@ -106,6 +105,7 @@ s32 pc_VSync(s32 mode)
     int n = mode == 0 ? 1 : mode;
     for (int i = 0; i < n; i++)
         rt_wait_vblank();
+    state_wait();
     return 0;
 }
 

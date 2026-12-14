@@ -27,13 +27,13 @@ static const struct { u8 track, instead; } other_songs[OTHER_SONGS] = { /* inste
     {EU_TRACK + 14, 15}, {EU_TRACK + 19, 20}, {EU_TRACK + 15, 16},
     {EU_TRACK + 16, 17}, {EU_TRACK + 17, 18}, {EU_TRACK + 18, 19}, /* a finish, the records, the ending */
 };
-PC_OWN static int there;
-PC_OWN static u8 *exe;
+static int there;
+static u8 *exe;
 
 int ks_there(void) { return there; }
 
 /* ---- the discs ----------------------------------------------------------------- */
-PC_OWN static int europe;
+static int europe;
 
 void ks_start(void)
 {
@@ -169,8 +169,8 @@ static int other_board[2]; /* does the player have one of the other disc */
 
 static const u16 *board_file(int other) /* NULL = not there */
 {
-    PC_OWN static u16 *files[2];
-    PC_OWN static int tried[2];
+    static u16 *files[2];
+    static int tried[2];
     enum { MAX = 0x40000 };
     if (!tried[other]++) {
         u8 *p = big_buffer(MAX);
@@ -187,6 +187,12 @@ static const u16 *board_tim(int other, int n) /* from its place in the file, in 
 {
     const u16 *f = board_file(other);
     return f ? f + *(const u32 *)(const void *)(f + (4 + n) * 2) * 2 : NULL;
+}
+
+u32 other_board_state(u8 *to, int loaded) /* for state.c */
+{
+    memcpy(loaded ? (u8 *)other_board : to, loaded ? to : (u8 *)other_board, sizeof other_board);
+    return sizeof other_board;
 }
 
 s32 port_other_boards(void) { return there && board_file(0) && board_file(1); }
@@ -232,8 +238,8 @@ enum { RIDERS = 12, PAGES = 22, SECTOR = 2048, HEAD = 20 / 2 };
    with them at (0, 511). Returns 0 = one of the game's own pictures should come */
 s32 port_other_loading(s32 random)
 {
-    PC_OWN static u8 *file;
-    PC_OWN static int size;
+    static u8 *file;
+    static int size;
     enum { MAX = 0x170000 };
     int all = RIDERS * PAGES;
     if (!there || !opt_ks_loading || (opt_ks_loading == 2 && random % 2))

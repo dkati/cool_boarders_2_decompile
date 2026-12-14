@@ -21,7 +21,9 @@ case $1 in
 esac
 export CLANG
 # PS1 RAM sits at its real address 0x80000000 and the program below it (see port/runtime.h)
-LDFLAGS="-Wl,--image-base=0x60200000 -Wl,--disable-dynamicbase -Wl,--disable-high-entropy-va -Wl,--nxcompat"
+# The game's variables (.game) come first, at a place of their own: saved states (port/state.c) have pointers to them.
+# The code follows (below)
+LDFLAGS="-Wl,--image-base=0x60200000 -Wl,--section-start=.game=0x60201000 -Wl,--disable-dynamicbase -Wl,--disable-high-entropy-va -Wl,--nxcompat"
 # Full optimization and all warnings with GCC; the clang build is only to compare with. The PS1's
 # functions keep all their parameters, needed or not, so that one warning is off.
 if [ -n "$GCC" ]; then
@@ -130,7 +132,7 @@ for f in $(ls build/recomp/*.c | grep -v '/bdedit_') port/*.c $game_srcs; do
         *) o=$O/obj/$(basename "${f%.c}").o; u="" ;;
     esac
     objs="$objs $o"
-    if [ ! -f "$o" ] || [ "$f" -nt "$o" ] || [ port/runtime.h -nt "$o" ] || [ port/lib.h -nt "$o" ] || [ port/native.h -nt "$o" ] || [ port/vars.h -nt "$o" ] || [ port/video.h -nt "$o" ] || [ port/video_shaders.h -nt "$o" ] || [ port/controller.h -nt "$o" ] || [ port/music.h -nt "$o" ] || [ port/killing_session.h -nt "$o" ] || [ port/board_file.h -nt "$o" ] || [ port/rival_heads.h -nt "$o" ] || [ port/rival_names.h -nt "$o" ] || [ port/rival_guests.h -nt "$o" ] || [ port/rival_clothes.h -nt "$o" ] || [ port/rival_pictures.h -nt "$o" ] \
+    if [ ! -f "$o" ] || [ "$f" -nt "$o" ] || [ port/runtime.h -nt "$o" ] || [ port/lib.h -nt "$o" ] || [ port/native.h -nt "$o" ] || [ port/vars.h -nt "$o" ] || [ port/state.h -nt "$o" ] || [ port/video.h -nt "$o" ] || [ port/video_shaders.h -nt "$o" ] || [ port/controller.h -nt "$o" ] || [ port/music.h -nt "$o" ] || [ port/killing_session.h -nt "$o" ] || [ port/board_file.h -nt "$o" ] || [ port/rival_heads.h -nt "$o" ] || [ port/rival_names.h -nt "$o" ] || [ port/rival_guests.h -nt "$o" ] || [ port/rival_clothes.h -nt "$o" ] || [ port/rival_pictures.h -nt "$o" ] \
        || { [ -n "$u" ] && [ $G/${u}_rename.h -nt "$o" ]; }; then
         case $f in
             src/game.c|src/ovl/*) flags="$GAMEFLAGS $GAMEWARN -include $G/${u}_rename.h" ;;
@@ -147,19 +149,14 @@ for f in $(ls build/recomp/*.c | grep -v '/bdedit_') port/*.c $game_srcs; do
 done
 for p in $pids; do wait $p; done
 $CC -c $G/vars.s -o $O/obj/vars_s.o
-# The order: vars_s.o first, as the GPU's links reach 16 MB (link_ptr in runtime.h); then all that is part of a saved
-# state, between state_begin.o and state_end.o (port/state.c); then what belongs to the PC
-own=""
-game=""
-for o in $objs; do
-    case $(basename "$o") in
-        state_begin.o|state_end.o) ;;
-        state.o|platform.o|video.o|music.o|disc.o|controller.o|settings.o|memcard.o) own="$own $o" ;;
-        *) game="$game $o" ;;
-    esac
-done
-objs="$O/obj/state_begin.o $O/obj/vars_s.o $game $O/obj/state_end.o $own"
-$CC $objs -o $O/cb2.exe $LDFLAGS -lgdi32 -luser32 -lwinmm -lhid -lsetupapi
+# Windows wants no gap between two parts of a program: the code begins at the next page after .game
+size=$("$(dirname "$NM")/llvm-objdump" -h $O/obj/vars_s.o | awk '$2 == ".game" { print $3 }')
+[ -n "$size" ] || { echo "no .game in vars_s.o"; exit 1; }
+LDFLAGS="$LDFLAGS -Wl,-Ttext=$(printf '0x%X' $(((0x60201000 + 0x$size + 0xFFF) / 0x1000 * 0x1000)))"
+echo "$LDFLAGS" > $O/ldflags.txt # for tools/port/statetest.sh
+objs="$O/obj/vars_s.o $objs" # first: the GPU's links reach 16 MB (link_ptr in runtime.h)
+# clang's own linker cannot put .game at a place, so GCC links that build too
+${GCC:-${CB2_GCC_DIR:-$HOME/.local/share/winlibs-gcc-16.2.0}/mingw64/bin/gcc.exe} $objs -o $O/cb2.exe $LDFLAGS -lgdi32 -luser32 -lwinmm -lhid -lsetupapi
 # The GPU's links have 24 bits: a variable above 16 MB that is drawn from would be looked for in the wrong
 # place (link_ptr in runtime.h). Large buffers of the PC side: big_buffer.h
 if "$NM" "$O/cb2.exe" | awk '$2 ~ /^[bBdD]$/ && $3 !~ /^\.debug/ {

@@ -47,6 +47,16 @@ s32 port_own_board_use(s32 player, s32 n)
     return 1;
 }
 
+/* For state.c: the boards in use, with their pictures, as the files can be gone later. Returns the size */
+u32 boards_state(u8 *to, int loaded)
+{
+    if (loaded)
+        memcpy(use, to, sizeof use);
+    else
+        memcpy(to, use, sizeof use);
+    return sizeof use;
+}
+
 /* How many there are of a style, and the number of the first of them */
 s32 port_own_boards_of(s32 style) { return count_of[style]; }
 s32 port_own_boards_first(s32 style) { return first_of[style]; }

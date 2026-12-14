@@ -19,7 +19,7 @@ static const char *const boss_clothes[2] = {"\\DATA\\CHR\\FR\\FBD3\\BOSS0.FBD;1"
 /* Clothes of Boss for a race, jacket 1 the skeleton, over those loaded */
 static void boss_wear(int jacket, int x, int cy)
 {
-    PC_OWN static u16 *clothes;
+    static u16 *clothes;
     if (!clothes)
         clothes = big_buffer(GUEST_CLOTHES);
     if (cd_read_file(boss_clothes[jacket == 1], (u8 *)clothes, GUEST_CLOTHES) != GUEST_CLOTHES)
@@ -32,7 +32,7 @@ static void boss_wear(int jacket, int x, int cy)
 static void boss_dress(int jacket, int x)
 {
     enum { SHEET = 0x2C0, SHEET_X = 0x140, FILE_SIZE = 0x14 + SHEET * 512 * 2, W = 64, LINE = 0x1E4 };
-    PC_OWN static u16 (*kept[2])[W]; /* 256 lines, then the colours in four */
+    static u16 (*kept[2])[W]; /* 256 lines, then the colours in four */
     if (!kept[jacket]) {
         static const char *const files[2] = {"\\TITLE\\MAIN_SEL.FBD;1", "\\ENDING\\ENDING.FBD;1"};
         u16 *sheet = malloc(FILE_SIZE), *from = sheet + 10;
@@ -77,7 +77,7 @@ s32 port_guest_size(void) { return chosen[0] == GRAY_RIDER ? 0xC00 : 0x1000; }
    board in column board and its colours in line board_cy. NULL: a file is missing */
 static u8 *guest_model(int r, int x, int cy, int board, int board_cy)
 {
-    PC_OWN static u16 *clothes;
+    static u16 *clothes;
     u8 *m = (u8 *)room[0]; /* a rival's: a player has either */
     const u8 *t = m + 16;
     if (!clothes)
@@ -157,7 +157,7 @@ static const float written_wm[][3] = { /* brushed: no word there has a W or M th
 
 static void draw_plates(void)
 {
-    PC_OWN static u16 (*sheet)[SHEET_W / 4];
+    static u16 (*sheet)[SHEET_W / 4];
     u16 colours[16], out[LETTER_H][PLATES_W / 4];
     int clear = 0;
     if (!sheet)
@@ -225,7 +225,7 @@ u32 *port_guest_award(void)
     enum { AWARD = 0x9000, PICTURE_W = 0x2C0, PICTURE_X = 0x140, PICTURE_SIZE = 0x14 + PICTURE_W * 512 * 2 };
     static const struct { u8 model, waits, waves; s16 x, y, cy; } from[2] = {{42, 40, 41, 0x2C0, 256, 0x1E5}, {45, 43, 44, 0x1C0, 0, 0x1DA}};
     u32 *file = room[1]; /* as in port_guest_moves */
-    PC_OWN static u16 (*points)[64];
+    static u16 (*points)[64];
     u32 at = 8;
     int n = chosen[0] - GRAY_RIDER;
     u8 *picture;
