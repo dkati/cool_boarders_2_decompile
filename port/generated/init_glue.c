@@ -11,6 +11,12 @@ typedef uptr (*CFuncN)(uptr, uptr, uptr, uptr, uptr, uptr, uptr, uptr, uptr, upt
                         uptr, uptr, uptr, uptr);
 
 /* C code -> recompiled code */
+void gm_AutoSave_Start(void);
+uptr init_c_AutoSave_Start(uptr a0, uptr a1, uptr a2, uptr a3, uptr a4, uptr a5, uptr a6, uptr a7, uptr a8, uptr a9, uptr a10, uptr a11, uptr a12, uptr a13, uptr a14, uptr a15)
+{
+    rt_c_to_c(0x80018230u);
+    return ((CFuncN)(void *)gm_AutoSave_Start)(a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15);
+}
 void pc_ClearImage(void);
 uptr init_c_ClearImage(uptr a0, uptr a1, uptr a2, uptr a3, uptr a4, uptr a5, uptr a6, uptr a7,
           uptr a8, uptr a9, uptr a10, uptr a11, uptr a12, uptr a13, uptr a14, uptr a15)

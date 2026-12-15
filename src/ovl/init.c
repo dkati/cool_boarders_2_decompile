@@ -13,6 +13,9 @@ s32 port_own_boards_find(void); /* port/own_boards.c */
 void port_player_name(u8 *name); /* port/player_name.c */
 s32 port_volume(s32 which);      /* the same: 0 music, 1 voices, 2 effects, from cb2.ini */
 void Sound_SetVolumes(s32 effects, s32 voices, s32 cd);
+void port_card_keep_copy(void);  /* port/memcard.c */
+s32 AutoSave_Start(void);
+extern u16 g_AutoSave;
 #endif
 void Warning_Show(void);
 void Setup_SetDefaults(void);
@@ -27,12 +30,25 @@ s32 ovl_init_entry(GameState *state) {
     first = state->file;
     if (first == -1) {
         Setup_SetDefaults();
+#ifdef PORT
+        s32 card = Save_Load(); /* 1 loaded, 0 there is none, -4 could not be read, -1 no card */
+        if (card == -1) {
+            Warning_Show();
+        }
+#else
         if (Save_Load() == first) {
             Warning_Show();
         }
+#endif
 #ifdef PORT
         port_player_name(g_SetupBlock.playerName);
         Sound_SetVolumes(port_volume(2), port_volume(1), port_volume(0)); /* not those of the memory card */
+        if (g_AutoSave == 0) { /* saving is always on: make the save now */
+            if (card != 0) {
+                port_card_keep_copy(); /* a save that could not be read is written over: keep the card as it was */
+            }
+            AutoSave_Start();
+        }
 #endif
         File_InitTable(g_InitFileNames, 0x144);
 #ifdef PORT

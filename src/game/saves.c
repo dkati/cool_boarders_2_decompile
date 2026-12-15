@@ -539,6 +539,9 @@ s32 Save_Write(void) {
         }
     }
     Card_CloseEvents(events);
+#ifdef PORT
+    g_AutoSave = 1; /* on the PC it is always on (there is no switch in the options): an error does not stop it */
+#endif
     return result;
 }
 

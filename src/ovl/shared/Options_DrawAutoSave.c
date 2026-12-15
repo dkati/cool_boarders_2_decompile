@@ -20,20 +20,11 @@ void *Options_DrawAutoSave(DrawTable *ot, void *p, s16 sel) {
     if (sel == 6) {
         MENU_PIC(q, 0, 0x48, 0x68, 0x60, -0x90, -0x68, -0x28, -0x50);
     } else {
-#ifdef PORT
-        MENU_PIC(q, 0, 0x48, 0x68, 0x60, -0x80, 0x28 - OPTIONS_UP, -0x18, 0x40 - OPTIONS_UP);
-#else
         MENU_PIC(q, 0, 0x48, 0x68, 0x60, -0x80, 0x28, -0x18, 0x40);
-#endif
     }
     addPrim(&ot[GsGetActiveBuff()].org[1], q);
-#ifdef PORT
-    p = Options_DrawBigText(ot, q + 1, g_AutoSaveOnText, 0x30, 0xBC - OPTIONS_UP, on && g_AutoSave != 0);
-    return Options_DrawBigText(ot, p, g_AutoSaveOffText, 0x60, 0xBC - OPTIONS_UP, on && g_AutoSave == 0);
-#else
     p = Options_DrawBigText(ot, q + 1, g_AutoSaveOnText, 0x30, 0xBC, on && g_AutoSave != 0);
     return Options_DrawBigText(ot, p, g_AutoSaveOffText, 0x60, 0xBC, on && g_AutoSave == 0);
-#endif
 }
 #else
 INCLUDE_ASM(OVL_ASM_DIR, Options_DrawAutoSave);

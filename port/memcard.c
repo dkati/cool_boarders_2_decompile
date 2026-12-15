@@ -100,6 +100,19 @@ static void load_card(void)
         fprintf(stderr, "memcard: new formatted card %s\n", path);
 }
 
+/* The card as it is now, beside it as .old: before the game writes over a save it could not read */
+void port_card_keep_copy(void)
+{
+    char old[270];
+    load_card();
+    snprintf(old, sizeof old, "%s.old", path);
+    FILE *fp = fopen(old, "wb");
+    if (fp) {
+        fwrite(card, 1, sizeof card, fp);
+        fclose(fp);
+    }
+}
+
 /* ---- directory -------------------------------------------------------------- */
 static u32 rd32(const u8 *p) { return p[0] | p[1] << 8 | p[2] << 16 | (u32)p[3] << 24; }
 static void wr32(u8 *p, u32 v) { p[0] = v, p[1] = v >> 8, p[2] = v >> 16, p[3] = v >> 24; }
