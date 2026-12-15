@@ -189,7 +189,7 @@ extern u16 g_Buttons[16];
 #define SNOW_TRICKS /* the tricks on the snow (port/new_grabs.c); not in the half pipe, where it is all walls */
 #define KEY_SNOW g_Buttons[7]
 #define SNOW_OF(r) ((s8)(r)->who <= 0 ? (PortSnow *)port_snow(r, sizeof(PortSnow)) : NULL)
-enum { SNOW_LEAST = 15, SNOW_MOST = 250, SNOW_TURN = 30 }; /* frames; points; frames for the butter's turn */
+enum { SNOW_LEAST = 15, SNOW_MOST = 125, SNOW_TURN = 30, SNOW_BACK = 8 }; /* frames; points; the butter's turn; back to riding */
 #endif
 
 #ifdef NON_MATCHING
@@ -911,12 +911,17 @@ static void _rider_snow_trick(Rider *r, RiderMoveWork *w) {
     s32 free = AIR == 0 && RAIL == 0 && TURNING == 0 && JUMPING == 0 && FALL_LEFT == 0 && WOBBLE == 0 &&
                WAITING == 0 && !(w->keys & g_Buttons[4]); /* Triangle with Circle changes the view */
     s32 held = w->keys & KEY_SNOW;
+    s32 was;
 
     if (p == NULL) {
         return;
     }
+    if (!free) {
+        p->back = 0;
+    }
     if (p->trick == 0) {
         if (free && held) {
+            p->back = 0;
             p->frames = 0;
             p->turn = 0;
             if (w->keys & KEY_UP) {
@@ -931,6 +936,7 @@ static void _rider_snow_trick(Rider *r, RiderMoveWork *w) {
         return;
     }
     p->frames++;
+    was = p->trick;
     if (p->trick == PORT_SNOW + 2) { /* once round, then it is done */
         p->turn = p->turn < 0 ? -p->frames : p->frames;
         if (!free) {
@@ -947,6 +953,10 @@ static void _rider_snow_trick(Rider *r, RiderMoveWork *w) {
     }
     if (p->trick == 0) {
         p->turn = 0;
+        if (free) { /* the movement backwards, to riding again */
+            p->back = SNOW_BACK;
+            p->move = PORT_GRAB_MOVE + was;
+        }
     }
 }
 
@@ -954,8 +964,21 @@ static void _rider_snow_trick(Rider *r, RiderMoveWork *w) {
 static s32 _rider_snow_pose(Rider *r, RiderMoveWork *w) {
     PortSnow *p = SNOW_OF(r);
 
-    if (p == NULL || p->trick == 0) {
+    if (p == NULL) {
         return 0;
+    }
+    if (p->trick == 0) {
+        if (p->back > 0 && p->back < SNOW_BACK && FRAMES_LEFT == -1) {
+            p->back = 0; /* back at the start */
+        }
+        if (p->back <= 0) {
+            return 0;
+        }
+        p->back--;
+        w->pose = p->move;
+        w->mode = 3;
+        w->to = 0;
+        return 1;
     }
     w->pose = PORT_GRAB_MOVE + p->trick;
     w->mode = 1;

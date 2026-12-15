@@ -49,10 +49,10 @@ static const Part parts[] = {
                      L"let go of X at once. Here for a spin to the right", L"X + Right Left Right", {TRICK_JUMP, 0, 0, 3, 0}},
         {L"Corkscrew", L"A Misty with a wind up. 100 points extra instead of 50", NULL, {TRICK_JUMP, 0, 0, 3, 1}}}},
     {L"On the snow", L"Hold Circle and press a direction as you ride. The points go to your last jump, or to the first one. New: not in the PS1 game. Not in the half pipe", {
-        {L"Nose Press", L"You ride on the front of the board, its back in the air: 60 points for every second you hold it, up to 250", L"Circle + Up",
+        {L"Nose Press", L"You ride on the front of the board, its back in the air: 30 points for every second you hold it, up to 125", L"Circle + Up",
          {TRICK_SNOW, NOSE_PRESS, 0, 0, 0}},
         {L"Tail Press", L"The same on the back of the board", L"Circle + Down", {TRICK_SNOW, TAIL_PRESS, 0, 0, 0}},
-        {L"Butter 360", L"Turns you round once on the front of the board: 150 points",
+        {L"Butter 360", L"Turns you round once on the front of the board: 75 points",
          L"Circle + Left/Right", {TRICK_SNOW, BUTTER_SPIN, 0, 2, 0}}}},
     {L"More tricks", L"These can go together with the grabs, spins and flips", {
         {L"Two grabs in one jump", L"Do a second grab while you still hold the first. The second one gives half as many points again. "

@@ -47,6 +47,8 @@ typedef struct {
     s16 frames; /* held so long */
     s16 turn;   /* Butter 360: how far round, < 0 = to the left */
     s16 shown;  /* its points are on the screen (Hud_Draw) */
+    s16 back;   /* frames left to go back to riding, playing the movement backwards */
+    s16 move;   /* that movement */
     s32 waiting;
     u8 sign[TRICK_SIZE]; /* what the screen shows: only the points */
 } PortSnow;

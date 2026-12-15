@@ -42,9 +42,9 @@ static const struct {
     const wchar_t *keys;
     int tip, body, front;
 } snow[NEW_TRICKS - NEW_PRESS] = {
-    {"Nose Press", 60, L"Circle + Up", 190, -80, 1},
-    {"Tail Press", 60, L"Circle + Down", -210, 90, 0},
-    {"Butter 360", 150, L"Circle + Left/Right", 120, -40, 1},
+    {"Nose Press", 30, L"Circle + Up", 190, -80, 1},
+    {"Tail Press", 30, L"Circle + Down", -210, 90, 0},
+    {"Butter 360", 75, L"Circle + Left/Right", 120, -40, 1},
 };
 
 /* the arms, out for the balance: their turns at the last frame, normal and fakie (made by build/snow_ik.py) */
