@@ -365,7 +365,7 @@ static void check_shots(HWND all, HWND set)
     }
     for (int random = 0; random < 264; random++) /* none is out of the file */
         CHECK(random % 24 || (shot_make(shot[0], SHOT_LOADING, 0, random) && shot_make(shot[1], SHOT_LOADING, 1, random) == second));
-    group(set, 3);
+    group(set, 4); /* Menus and videos, after Volume */
     pump(100);
     uint32_t *before = on_screen(set, &n), *after;
     window_picture(all, "shots0.bmp");
