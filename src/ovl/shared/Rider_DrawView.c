@@ -68,7 +68,13 @@ s32 Rider_DrawView(DrawTable *ot, s32 who, s32 paused, s32 mode, s32 draw) {
     s32 next = run->delay >= 0 ? run->place + 2 : -1;
 #endif
 
+#if defined(PORT) && !defined(OVL_VS)
+    u32 *hud = g_NextPrim;
     Hud_Draw(ot, r, paused, mode);
+    port_hud_wide(hud, g_NextPrim);
+#else
+    Hud_Draw(ot, r, paused, mode);
+#endif
     if (paused == mode && mode != 3) {
         if (r->rail != 0) {
             if (r->lastRail == 0) {

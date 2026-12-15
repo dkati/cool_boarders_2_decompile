@@ -20,6 +20,7 @@ extern void GsSetClip();
 extern void GsSortClear();
 #ifdef PORT
 extern void port_wide_frame(void); /* port/gpu.c */
+extern void port_hud_wide(void *from, void *to); /* port/gpu.c: the panels to the edges of the wide picture */
 #endif
 
 #ifdef NON_MATCHING
@@ -28,7 +29,13 @@ void Race_DrawFrame(s32 paused, s32 mode, s32 draw) {
     s32 view;
     u8 *c;
 
+#ifdef PORT
+    u32 *hud = g_NextPrim;
+#endif
     Hud_DrawSigns(g_DrawTable[0], g_Riders[0], paused, mode);
+#ifdef PORT
+    port_hud_wide(hud, g_NextPrim);
+#endif
     view = Rider_DrawView(g_DrawTable[0], 0, paused, mode, draw);
 #ifndef OVL_BP
     if (paused == mode) {

@@ -25,9 +25,20 @@ s32 State_GoInit(GameState *state, s32 arg1) {
     return 3;
 }
 
+#ifdef PORT
+extern int port_test_ending(void); /* port/platform.c: CB2_ENDING, for tests */
+s32 State_GoEnding(GameState *state, s16 *choice);
+#endif
+
 s32 State_GoMainMenu(GameState *state, s16 arg1) {
     s32 i;
 
+#ifdef PORT
+    if (port_test_ending()) { /* the first three of a competition instead */
+        static s16 three[3] = {0, 1, 2};
+        return State_GoEnding(state, three);
+    }
+#endif
     for (i = 15; i >= 0; i--) {
         ((s32 *)state)[i] = 0;
     }

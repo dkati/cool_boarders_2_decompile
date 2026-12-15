@@ -90,6 +90,9 @@ void Sky_Create(u8 r, u8 g, u8 b, s32 a, s32 el);
 void Sky_Draw();
 void *SmallText_Draw(u_long *ot, void *p, char *text, u16 x, u16 y);
 void End_FinishFrame(DrawTable *ot, s32 white);
+#ifdef PORT
+void port_wide_frame(void);
+#endif
 void End_SetUp(DrawTable *ot);
 void End_SetClothes(void);
 #ifdef PORT
@@ -243,6 +246,9 @@ void End_FinishFrame(DrawTable *ot, s32 white) {
     DrawSync(0);
     t = VSync(g_EndFrameWait);
     GsSwapDispBuff();
+#ifdef PORT
+    port_wide_frame(); /* port/gpu.c: as wide as the window */
+#endif
     GsSortClear(c, c, c, &ot[buf]);
     GsDrawOt(&ot[buf]);
     buf = GsGetActiveBuff();

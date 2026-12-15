@@ -6,7 +6,8 @@
  *       F11 = full screen.
  * Environment: CB2_HEADLESS=1 (no window), CB2_FAST=1 (no 60 fps limit),
  *       CB2_FRAMES=n (stop after n frames), CB2_SHOT=n[,n...] (save frame n as
- *       build/port/shot_n.bmp), CB2_MODERN=1 (with CB2_HEADLESS: those are the modern picture), CB2_WAV=file (sound.c). */
+ *       build/port/shot_n.bmp), CB2_MODERN=1 (with CB2_HEADLESS: those are the modern picture), CB2_WIDE=1 (and a
+ *       16:9 window), CB2_ENDING=1 (to the ending at once), CB2_WAV=file (sound.c). */
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include "vars.h"
@@ -248,8 +249,7 @@ static LRESULT CALLBACK wndproc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
     return DefWindowProcA(h, msg, wp, lp);
 }
 
-enum { UNSEEN_W = 1280, UNSEEN_H = 960 };
-static int unseen;
+static int unseen, unseen_w = 1280, unseen_h = 960; /* CB2_WIDE: 1280 x 720 */
 
 void plat_init(void)
 {
@@ -260,11 +260,13 @@ void plat_init(void)
         CreateThread(NULL, 0, watchdog, NULL, 0, NULL);
     sound_init(headless);
     if (headless && getenv("CB2_MODERN")) { /* a window that nobody sees */
-        HWND w = CreateWindowA("STATIC", "", WS_POPUP, 0, 0, UNSEEN_W, UNSEEN_H, NULL, NULL, GetModuleHandleA(NULL), NULL);
+        if (getenv("CB2_WIDE"))
+            unseen_h = 720;
+        HWND w = CreateWindowA("STATIC", "", WS_POPUP, 0, 0, unseen_w, unseen_h, NULL, NULL, GetModuleHandleA(NULL), NULL);
         unseen = w && video_start(w, 0);
         port_extra_width = unseen ? 128 : 0;
         if (unseen)
-            video_resize(UNSEEN_W, UNSEEN_H);
+            video_resize(unseen_w, unseen_h);
     }
     if (headless)
         return;
@@ -331,6 +333,15 @@ static void scripted_input(void)
             if (names[i][0] && !strcmp(colon + 1, names[i]))
                 rt_pad_buttons[0] &= ~(1u << i);
     }
+}
+
+/* CB2_ENDING=1: the first way to the main menu goes to the ending of a competition (tests) */
+int port_test_ending(void)
+{
+    static int done;
+    if (done || !getenv("CB2_ENDING"))
+        return 0;
+    return done = 1;
 }
 
 /* CB2_POKE=frame:addr=value,... writes a word into the game's memory (tests) */
@@ -481,9 +492,9 @@ void plat_frame(void)
                 char path[64];
                 snprintf(path, sizeof path, "build/port/shot_%u.bmp", frames);
                 if (unseen) {
-                    u32 *all = malloc(UNSEEN_W * UNSEEN_H * 4);
+                    u32 *all = malloc((size_t)unseen_w * unseen_h * 4);
                     video_read_window(all);
-                    save_bmp(path, all, UNSEEN_W, UNSEEN_H);
+                    save_bmp(path, all, unseen_w, unseen_h);
                     free(all);
                 } else {
                     save_bmp(path, pixels, pic_w, pic_h);

@@ -627,6 +627,87 @@ void gpu_gp0(u32 w)
     }
 }
 
+/* ---- the panels at the edges of the wide picture -------------------------------
+   The game draws its panels (time, record, speed) for a screen 320 wide. In the wide picture of a race a panel on the
+   left goes as far to the left as the picture is wider, one on the right as far to the right; what lies across the
+   middle stays. A panel is the primitives one after another that touch or nearly touch. */
+static int xy_at(const u32 *c, int n, int *at) /* the words with corners of a GPU command; returns how many */
+{
+    u32 op = c[0] >> 24;
+    int k = 0;
+    if (op >= 0x20 && op < 0x40) {
+        int gouraud = op & 0x10, corners = op & 8 ? 4 : 3, textured = op & 4, w = 1;
+        for (int i = 0; i < corners; i++) {
+            if (gouraud && i)
+                w++;
+            at[k++] = w++;
+            if (textured)
+                w++;
+        }
+    } else if (op >= 0x40 && op < 0x60) {
+        int gouraud = op & 0x10;
+        for (int w = 1; w < n && k < 32; w += gouraud ? 2 : 1) { /* a polyline ends with 5xxx5xxx */
+            if (w > 2 && ((c[w] & 0xF000F000) == 0x50005000 || (gouraud && (c[w - 1] & 0xF000F000) == 0x50005000)))
+                break;
+            at[k++] = w;
+        }
+    } else if (op >= 0x60 && op < 0x80) {
+        at[k++] = 1;
+    }
+    for (int i = 0; i < k; i++)
+        if (at[i] >= n)
+            return i;
+    return k;
+}
+
+void port_hud_wide(void *from, void *to)
+{
+    enum { MOST = 2048, NEAR = 12 };
+    typedef struct { u32 *c; int n, x0, y0, x1, y1; } Seen;
+    static Seen *at; /* MOST of them, in big_buffer: not among the variables the GPU's links reach */
+    int room = port_side_room(), count = 0, log = getenv("CB2_HUDLOG") != NULL;
+    if (!room)
+        return;
+    if (!at)
+        at = big_buffer(MOST * sizeof *at);
+    for (u32 *p = from; p < (u32 *)to && count < MOST;) {
+        int n = (int)(p[0] >> 24), w[32], k = n ? xy_at(p + 1, n, w) : 0;
+        if (k) {
+            int x0 = 9999, y0 = 9999, x1 = -9999, y1 = -9999;
+            for (int i = 0; i < k; i++) {
+                int x = sx11(p[1 + w[i]]), y = sx11(p[1 + w[i]] >> 16);
+                x0 = x < x0 ? x : x0, x1 = x > x1 ? x : x1, y0 = y < y0 ? y : y0, y1 = y > y1 ? y : y1;
+            }
+            if ((p[1] >> 24) >= 0x60 && (p[1] >> 24) < 0x80) { /* a rectangle: its size */
+                u32 op = p[1] >> 24, size = op >> 3 & 3, wh = size ? 0 : p[1 + 2 + ((op & 4) ? 1 : 0)];
+                x1 += size == 1 ? 1 : size == 2 ? 8 : size == 3 ? 16 : (int)(wh & 0x3FF);
+                y1 += size == 1 ? 1 : size == 2 ? 8 : size == 3 ? 16 : (int)(wh >> 16 & 0x1FF);
+            }
+            at[count++] = (Seen){p + 1, n, x0, y0, x1, y1};
+        }
+        p += n + 1;
+    }
+    for (int i = 0; i < count;) { /* a panel: from i to j */
+        int x0 = at[i].x0, y0 = at[i].y0, x1 = at[i].x1, y1 = at[i].y1, j = i + 1;
+        while (j < count && at[j].x0 <= x1 + NEAR && at[j].x1 >= x0 - NEAR && at[j].y0 <= y1 + NEAR && at[j].y1 >= y0 - NEAR) {
+            x0 = at[j].x0 < x0 ? at[j].x0 : x0, x1 = at[j].x1 > x1 ? at[j].x1 : x1;
+            y0 = at[j].y0 < y0 ? at[j].y0 : y0, y1 = at[j].y1 > y1 ? at[j].y1 : y1;
+            j++;
+        }
+        int dx = x1 < 0 ? -room : x0 > 0 ? room : 0; /* the middle of the screen is 0 */
+        if (log)
+            fprintf(stderr, "hud: %d primitives %d,%d - %d,%d: %+d\n", j - i, x0, y0, x1, y1, dx);
+        for (; dx && i < j; i++) {
+            int w[32], k = xy_at(at[i].c, at[i].n, w);
+            for (int m = 0; m < k; m++) {
+                u32 *c = &at[i].c[w[m]];
+                *c = (*c & 0xFFFF0000u) | (u32)(u16)(sx11(*c) + dx);
+            }
+        }
+        i = j;
+    }
+}
+
 /* ---- direct calls for libgpu.c -------------------------------------------- */
 void gpu_reset(void)
 {
