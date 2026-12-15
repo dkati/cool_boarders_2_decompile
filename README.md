@@ -38,10 +38,11 @@ game shows a window that opens this folder, and begins when the disc is there. [
 - ✅ Customizable UI (Europe/USA titles or Japanese graffiti)
 - ✅ No loading times (optional)
 - ✅ Your own boards, up to 12 on screen for each style. Boards are sharable with other players!
-- 🟡 Your own jackets and pants for ALL RIDERS, also with your own pictures and logos, made in the workshop. They are sharable too ([see the picture](#pictures))
+- ✅ Your own jackets and pants for ALL RIDERS, also with your own pictures and logos, made in the workshop. They are sharable too ([see the picture](#pictures))
 - ✅ Your own music, next to the game's songs
 - ✅ [The workshop](#the-workshop): one program for boards, clothes, music and settings
 - ✅ List of the tricks you made in the half pipe (Green text on latest one. Judges hurt your score for 2 same tricks in the row)
+- ✅ The FAKIE sign in every camera view, at the right side of the screen (the PS1 only had it through the eyes of the rider)
 - ✅ Feet and miles, or metres and kilometres, for courses and speed
 - 🟡 Jicchi, Nick and Kelly as riders: win the competition in hard mode to unlock them
 - ✅ All Riders/boards/outfits at all ride types (Competition,free ride,halfpipe,big air). Master is still Yaggi only
@@ -103,7 +104,7 @@ Top: boots and legs no longer show through the board. Bottom: no more white line
 | Z | Cross |
 | X | Circle |
 | A | Square |
-| S | Triangle |
+| S | Triangle (together with Circle: change the view) |
 | Q / W | L1 / R1 |
 | 1 / 2 | L2 / R2 |
 | Enter | Start |

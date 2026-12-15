@@ -77,7 +77,12 @@ s32 Rider_DrawView(DrawTable *ot, s32 who, s32 paused, s32 mode, s32 draw) {
                     sw = -1;
                 }
             }
+#ifdef PORT /* triangle and circle together, as triangle alone is for tricks */
+        } else if ((r->last.keys & (g_Buttons[4] | g_Buttons[7])) == (g_Buttons[4] | g_Buttons[7]) &&
+                   (r->last2.keys & (g_Buttons[4] | g_Buttons[7])) != (g_Buttons[4] | g_Buttons[7])) {
+#else
         } else if ((((u32)r->last.keys ^ (u32)r->last2.keys) & (u32)r->last.keys & g_Buttons[4]) != 0) {
+#endif
             if (mode == 0 && (u32)(view - 3) >= 2) {
                 sw = -(air == 0);
             }

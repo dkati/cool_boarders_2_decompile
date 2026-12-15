@@ -85,7 +85,11 @@ void Hud_Draw(DrawTable *ot, void *p, s32 paused, s32 mode) {
     if (last < 0) {
         last = 0;
     }
+#ifdef PORT /* in every view, not only through the rider's eyes; 3 and 5 are those of the start and the end */
+    if (course == 1 || g_Race->mode == 6 || (mode != 3 && course != 3 && course != 5)) {
+#else
     if (course == 1 || g_Race->mode == 6) {
+#endif
 #ifdef OVL_VS
         r->fakieSign = Hud_DrawFakieSign(ot, r->fakie, r->fakieSign, low ? 0 : -0x40, low ? 0x1C : -0xA);
 #else
