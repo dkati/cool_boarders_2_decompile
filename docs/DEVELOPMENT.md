@@ -11,11 +11,12 @@ Run every command from the repository's main folder.
 4. [How the port works](#how-the-port-works)
 5. [Rules for the code](#rules-for-the-code)
 6. [Tests](#tests)
-7. [Making a release](#making-a-release)
-8. [Setup for the decompilation](#setup-for-the-decompilation) (PS1 files, only if you decompile)
-9. [Decompiling a function](#decompiling-a-function)
-10. [Giving things real names](#giving-things-real-names)
-11. [Name guide](#name-guide)
+7. [HD pictures](#hd-pictures)
+8. [Making a release](#making-a-release)
+9. [Setup for the decompilation](#setup-for-the-decompilation) (PS1 files, only if you decompile)
+10. [Decompiling a function](#decompiling-a-function)
+11. [Giving things real names](#giving-things-real-names)
+12. [Name guide](#name-guide)
 
 ## Quick start
 
@@ -66,9 +67,10 @@ programs are then in `build/`.
 | `port/` | The PC side: Windows, graphics, sound, discs, and the new features |
 | `port/generated/` | Generated C: function addresses and variable sizes ([below](#the-generated-code)) |
 | `editor/` | The workshop (`cb2workshop.exe`): boards, clothes, settings, controls, guide |
-| `tools/` | Build scripts, the recompiler (`tools/recomp/`), tests (`tools/port/`), decompilation helpers |
+| `tools/` | Build scripts, the recompiler (`tools/recomp/`), tests (`tools/port/`), the HD picture tool (`tools/hd/`), decompilation helpers |
 | `asm/`, `assets/`, `build/` | Made by the build and by splat; not in git |
 | `original_rom/`, `disc/` | Your disc images and their files; never in git |
+| `textures/` | HD pictures made from your discs ([below](#hd-pictures)); never in git |
 
 The main files of `port/`:
 
@@ -205,6 +207,43 @@ while the game runs; the window title names the one pressed last. With two playe
 controller as two (a PS4 pad also as an Xbox pad) confuse this: close them. If the buttons of another kind of pad are
 mixed up, make a file `controller.txt` where you start the game: `show 1` prints the number of each button pressed, and
 lines like `cross 2` set them. A crash writes `crash_log.txt` there.
+
+## HD pictures
+
+The game draws finer versions of its pictures when they are in `textures/` next to it (setting `hd_pictures`, on by
+default). They are made from the player's own discs by an AI, [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN), so
+they are game data: **never commit them or put them into a release**. Only the tool that makes them is in the repository.
+
+```
+pip install -r tools/hd/requirements.txt
+python tools/hd/make_hd.py [menus] [riders] [rivals] [courses] [dump]
+```
+
+Without a part it makes all of them. A picture that is there already is not made again, so it can be stopped and run
+again, and a hand-made picture with the same name wins. The two AI models (85 MB) go into `build/hd/models` the first
+time; the disc's files are extracted into `build/hd/<version>/disc/`.
+
+| File | What it does |
+| --- | --- |
+| `make_hd.py` | The command: finds the discs, skips what is there, runs the parts |
+| `ai.py` | The AI: `anime` model for words, menus and riders, `photo` model for courses and photos |
+| `psx.py` | Discs, VRAM, FBD sheets, TIM pictures, models, and the fingerprints the game uses |
+| `menus.py` | The main menu (`MODE_SEL.FBD`, also the Japanese one) and the race panel (`EFCT_FR.FBD`) → `textures/ai` |
+| `riders.py` | The riders in a race, in the menus, the guests and the podium → `ai riders`, `ai menu riders` |
+| `rivals.py`, `rival_sheets.c` | The rivals' clothes, put together by the game's own code (`port/rivals.c`) → `ai rivals` |
+| `courses.py` | Every course sheet, cut into the pieces the courses use → `ai courses` |
+| `dump.py` | The pictures the game saved in `textures/dump` → `ai dump` |
+
+How the game finds them (`port/hd_pictures.c`, `port/video.c`):
+
+- **Names:** each PNG's name begins with a 16-digit fingerprint (`picture_key` in `video.c`: FNV-1a 64 of the size, the
+  depth and the colours as drawn). The rest of the name is free. A course piece adds `@page_clut_u0_v0_u1_v1` (hex),
+  where it sits on its sheet, so the whole piece is drawn even when a polygon uses only part of it.
+- **Riders and clothes** have their own fingerprint, of the points and the palette in VRAM (`port/own_clothes.c`).
+- **Anything else:** turn on `save_pictures` (the workshop's **Save the game's pictures**) and play. Each new picture the
+  game draws goes into `textures/dump` once, named by its fingerprint; `make_hd.py dump` makes the AI versions. A
+  picture the game builds while running (not from a disc file) can only be found this way.
+- A course's pieces are read while it loads, not when they first come into view, so the race does not stutter.
 
 ## Making a release
 
