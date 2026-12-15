@@ -1,8 +1,3 @@
-typedef struct {
-    s32 count;
-    s32 list;
-} TrackCameras;
-extern TrackCameras g_TrackCameras[]; /* of each course */
 extern u16 g_TrackCameraReplay;
 extern s32 g_TrackCameraCount;
 extern s32 g_TrackCameraList; /* a pointer in 4 bytes, as in the table */

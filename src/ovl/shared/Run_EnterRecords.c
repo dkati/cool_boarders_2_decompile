@@ -24,6 +24,7 @@ extern u32 BoardPanel_Run(s32 kind, void *picture);
 
 #ifdef PORT
 void port_rival_mark(u8 *unused); /* port/rivals.c */
+s32 port_own_course_on(s32 course); /* port/own_course.c: no records on a course of the player's own */
 #endif
 
 #ifdef NON_MATCHING
@@ -52,7 +53,11 @@ s32 Run_EnterRecords(s32 who, u8 board, u8 kind, s32 v0, s32 v1, s32 v2, u32 *ti
     r.vals[0] = v0;
     r.vals[1] = v1;
     r.vals[2] = v2;
+#ifdef PORT
+    if (g_SetupBlock.mirrorMode == 0 && g_SetupBlock.noRecords == 0 && !port_own_course_on(who)) {
+#else
     if (g_SetupBlock.mirrorMode == 0 && g_SetupBlock.noRecords == 0) {
+#endif
         tbl[0] = (RecordEntry *)(rec + 0xC);
         tbl[1] = (RecordEntry *)(rec + 0x30);
         tbl[2] = (RecordEntry *)(rec + 0x54);

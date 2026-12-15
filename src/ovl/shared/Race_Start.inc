@@ -61,7 +61,8 @@ extern u32 *g_CoursePictures;
 
 #ifdef PORT
 /* port/own_course.c: the tables of a course of the player's own */
-void port_own_course_tables(s32 course, s32 *start_x, s32 *start_z, u8 *spots, u8 *times, s32 *progress);
+void port_own_course_tables(s32 course, s32 *start_x, s32 *start_z, u8 *spots, u8 *times, s32 *progress, s16 *talks,
+                            s32 *cameras);
 #endif
 
 /* Everything that starts afresh with a race: state = see Race_Run,
@@ -73,7 +74,14 @@ static void Race_StartCommon(ShRace *race, s32 state, s32 demo, s32 half) {
 
 #ifdef PORT
     port_own_course_tables(mode, &g_StartX.v[0][0], &g_StartZ.v[0][0], (u8 *)g_AllRespawnSpots,
-                           (u8 *)g_AllSectionTimes, &g_ProgressLengths[0].len);
+                           (u8 *)g_AllSectionTimes, &g_ProgressLengths[0].len,
+#if defined(OVL_SBC2)
+                           g_CourseTalks2, NULL); /* no replay cameras */
+#elif defined(OVL_SBC1)
+                           g_CourseTalks, NULL);
+#else
+                           g_CourseTalks, &g_TrackCameras[0].count);
+#endif
 #endif
 #ifdef OVL_TM
     a = 0;

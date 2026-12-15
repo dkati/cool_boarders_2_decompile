@@ -338,10 +338,6 @@ INCLUDE_ASM("asm/nonmatchings/game", RaceFiles_LoadTwo);
  * sums are grouped as course*9 + (...) and table*4 + (rand()%4 + 0xE5), the
  * constant 0xED needs its own variable (kept in s5), and the last switch needs
  * its own variable. Needs RaceSetup / FileIds7 / g_GoofyRiders from src/game.c. */
-#ifdef PORT
-/* port/own_course.c: part 0 (the course) or 1 (its texture sheet) of a course of the player's own, else -1 */
-s32 port_own_course_file(s32 course, s32 part, const void **data);
-#endif
 /* Load the files for a race: course `course`, the rider and mode in `setup` */
 void RaceFiles_Load(GameState *state, RaceSetup *setup, s32 course) {
     s32 rider;
@@ -366,23 +362,7 @@ void RaceFiles_Load(GameState *state, RaceSetup *setup, s32 course) {
     extra = Clothes_File(0, rider, u4, u6);
 #endif
     variant = g_GoofyRiders[rider] * 4 + (rand() % 4 + 0xE5);
-#ifdef PORT
-    {
-        const void *own;
-        s32 n = port_own_course_file(course, 1, &own);
-        u16 *img = n > 0 ? Heap_AllocHigh(n) : NULL;
-        if (img) {
-            __builtin_memcpy(img, own, n);
-            Image_Load(img);
-            DrawSync(0);
-            Heap_Free(img);
-        } else {
-            File_Read(id, 0, NULL, 0x104);
-        }
-    }
-#else
     File_Read(id, 0, NULL, 0x104);
-#endif
     base = 0xED;
     switch (setup->mode) {
         case 5:
@@ -402,21 +382,7 @@ void RaceFiles_Load(GameState *state, RaceSetup *setup, s32 course) {
             File_Read(0x129, 0, NULL, 0x104);
             break;
     }
-#ifdef PORT
-    {
-        const void *own;
-        s32 n = port_own_course_file(course, 0, &own);
-        void *at = n > 0 ? Heap_Alloc(n) : NULL;
-        if (at) {
-            __builtin_memcpy(at, own, n);
-            state->files[0] = TO32(at);
-        } else {
-            File_Read(courseFile, 0, &state->files[0], 1);
-        }
-    }
-#else
     File_Read(courseFile, 0, &state->files[0], 1);
-#endif
     File_Read(tbl.v[rider], 0, &state->files[1], 1);
     switch (setup->mode) {
         case 6:

@@ -125,6 +125,13 @@ typedef struct {
 } ProgressLength;
 extern ProgressLength g_ProgressLengths[10];
 
+/* the cameras beside the course of each course, for replays (TrackCamera_Start) */
+typedef struct {
+    s32 count;
+    s32 list;
+} TrackCameras;
+extern TrackCameras g_TrackCameras[];
+
 /* 8 coloured entries of 0x34 bytes */
 typedef struct {
     u8 pad0[4];
