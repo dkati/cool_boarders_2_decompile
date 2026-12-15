@@ -1,3 +1,8 @@
+typedef struct {
+    s32 len;
+    s32 div;
+} ProgressLength;
+extern ProgressLength g_ProgressLengths[10];
 extern s32 Course_Progress5();
 extern s32 Course_Progress6();
 extern s32 Course_Progress8();

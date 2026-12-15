@@ -5,6 +5,7 @@
  * 8th holds sound (sound.c plays it). A picture is 320 x 240 in blocks of 16 x 16, each 6 pieces of
  * 8 x 8: two for colour at half size, four for brightness, stored like in MPEG-1. */
 #include "runtime.h"
+#include "big_buffer.h"
 #include <math.h>
 #include <stdio.h>
 
@@ -42,7 +43,7 @@ static const struct { u8 len, count; u16 top; u8 mean[32][2]; } groups[] = {
     {16, 16, 31, {{27, 1}, {28, 1}, {29, 1}, {30, 1}, {31, 1}, {11, 2}, {12, 2}, {13, 2},
                   {14, 2}, {15, 2}, {16, 2}, {6, 3}, {1, 15}, {1, 16}, {1, 17}, {1, 18}}},
 };
-static u16 codes[0x10000]; /* by the next 16 bits: length << 11 | zeros << 6 | value; 0 = not a code */
+static u16 *codes; /* [0x10000] by the next 16 bits: length << 11 | zeros << 6 | value; 0 = not a code */
 
 static u32 bit_pos, bit_end;
 
@@ -76,6 +77,7 @@ static void init_tables(void)
     int n = 0;
     if (cosines[0][0] != 0)
         return;
+    codes = big_buffer(0x10000 * sizeof *codes); /* not among the variables: big_buffer.h */
     for (int d = 0; d < 15; d++)
         for (int i = 0; i <= d; i++) {
             int x = d & 1 ? d - i : i, y = d - x;

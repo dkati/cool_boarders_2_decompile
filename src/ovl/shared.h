@@ -116,21 +116,6 @@ typedef struct {
     u8 b[0xC];
 } ShSet12;
 extern ShSet12 *g_SectionTimes;
-extern ShSet12 g_AllSectionTimes[10];
-
-/* how far along the course: piece * 255 / div up to piece len (Course_Progress) */
-typedef struct {
-    s32 len;
-    s32 div;
-} ProgressLength;
-extern ProgressLength g_ProgressLengths[10];
-
-/* the cameras beside the course of each course, for replays (TrackCamera_Start) */
-typedef struct {
-    s32 count;
-    s32 list;
-} TrackCameras;
-extern TrackCameras g_TrackCameras[];
 
 /* 8 coloured entries of 0x34 bytes */
 typedef struct {

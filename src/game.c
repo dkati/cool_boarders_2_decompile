@@ -912,23 +912,6 @@ void File_Seek(s32 index) {
     CdControlF(CdlSeekL, (u_char *)&g_FileTable[index]);
 }
 
-#ifdef PORT
-/* port/own_course.c: disc file `index` when a course of the player's own takes the place of the one it belongs
-   to: its size and bytes, else -1 */
-s32 port_own_course_disc_file(s32 index, const void **data);
-
-/* the size of file `index`: that of the course of the player's own in its place, or on the disc */
-static s32 File_Size(s32 index) {
-    const void *own;
-    s32 n = port_own_course_disc_file(index, &own);
-
-    return n >= 0 ? n : (s32)g_FileTable[index].size;
-}
-#define FILE_SIZE(index) File_Size(index)
-#else
-#define FILE_SIZE(index) g_FileTable[index].size
-#endif
-
 /* Queue a read of file `index` into dest: takes the next of the 20 request
    slots, -1 if it is still busy, else returns the file's size */
 s32 File_Read(s32 index, void *dest, void *arg2, s32 flags) {
@@ -940,11 +923,11 @@ s32 File_Read(s32 index, void *dest, void *arg2, s32 flags) {
     }
     g_FileQueue[next].flags = flags | 1;
     g_FileQueue[next].index = index;
-    g_FileQueue[next].size = FILE_SIZE(index);
+    g_FileQueue[next].size = g_FileTable[index].size;
     g_FileLastQueued = next;
     g_FileQueue[next].dest = dest;
     g_FileQueue[next].arg2 = arg2;
-    return FILE_SIZE(index);
+    return g_FileTable[index].size;
 }
 
 /* Retry until the drive accepts double speed, whole-sector mode */
@@ -989,10 +972,10 @@ s32 File_UpdateQueue(void) {
         if (g_FileQueue[count].dest == NULL) {
             if (g_FileQueue[count].flags & 0x106) {
                 g_FileQueue[g_FileReading].dest = g_FileQueue[g_FileReading].cur =
-                    Heap_AllocHigh(FILE_SIZE(g_FileQueue[count].index));
+                    Heap_AllocHigh(g_FileTable[g_FileQueue[count].index].size);
             } else {
                 g_FileQueue[g_FileReading].dest = g_FileQueue[g_FileReading].cur =
-                    Heap_Alloc(FILE_SIZE(g_FileQueue[count].index));
+                    Heap_Alloc(g_FileTable[g_FileQueue[count].index].size);
             }
             if (g_FileQueue[g_FileReading].dest == NULL) {
                 return -2;
@@ -1001,22 +984,7 @@ s32 File_UpdateQueue(void) {
         if (g_FileQueue[g_FileReading].arg2 != NULL) {
             *(s32 *)g_FileQueue[g_FileReading].arg2 = TO32(g_FileQueue[g_FileReading].dest);
         }
-#ifdef PORT
-        {
-            const void *own;
-            s32 n = port_own_course_disc_file(g_FileQueue[g_FileReading].index, &own);
-
-            if (n >= 0) { /* no reading from the disc: it is there at once */
-                __builtin_memcpy(g_FileQueue[g_FileReading].dest, own, n);
-                g_FileQueue[g_FileReading].remaining = 0;
-                g_FileQueue[g_FileReading].flags &= 0xFFFE;
-            } else {
-                File_StartRead(g_FileReading);
-            }
-        }
-#else
         File_StartRead(g_FileReading);
-#endif
     } else {
         count = VSync(-1) - g_FileSectorTime;
         if (g_FileNextSector != 0 && count >= 0xB5) {
