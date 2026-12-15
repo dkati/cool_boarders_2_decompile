@@ -216,6 +216,7 @@
 #define Model_Mirror hp_c_Model_Mirror
 #define Model_SetUpPackets hp_c_Model_SetUpPackets
 #define MoveImage hp_c_MoveImage
+#define MulMatrix2 hp_c_MulMatrix2
 #define Music_FadeOut hp_c_Music_FadeOut
 #define Music_Pause hp_c_Music_Pause
 #define Music_Play hp_c_Music_Play

@@ -51,6 +51,14 @@ s32 Trick_GetName(ShTrick *t, char *s, s32 part) {
             sprintf(num, g_PipeDegreesFormat, n * 180);
             strcat(s, num);
         }
+#ifdef PORT /* a Rodeo or Cork (port/new_grabs.c) */
+        if (t->pad9 != 0) {
+            if (s[0] != 0) {
+                strcat(s, " ");
+            }
+            strcat(s, port_air_name(t->pad9, t->pad12));
+        }
+#endif
     } else {
         side = t->backside != 0;
         n = t->grab1;

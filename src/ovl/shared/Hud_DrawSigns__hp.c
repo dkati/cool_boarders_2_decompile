@@ -13,9 +13,9 @@ extern int strlen(), sprintf();
 #define TRICK_LINES 14 /* in the list, one for each trick */
 #define TRICK_NAME 64
 
-/* Write what t is for the list: flip and spin, then the grabs; nothing for a fall or
-   only a jump. The sides and alley-oops are not named: the judges do not look at them
-   when they compare a jump with the one before. */
+/* Write what t is for the list: FS or BS for a spin, flip and spin, a Rodeo or Cork,
+   then the grabs; nothing for a fall or only a jump. The way a spin turns is the wall's
+   side, the other way for an alley-oop (up the wall). Alley-oops are not named. */
 static void _trick_line(ShTrick *t, char *s) {
     s32 turns = t->halfTurns < 0 ? -t->halfTurns : t->halfTurns;
     s32 side = t->backside != 0;
@@ -25,11 +25,18 @@ static void _trick_line(ShTrick *t, char *s) {
     if (t->made == 0) {
         return;
     }
+    if (turns >= 2) { /* half a turn is only the way back */
+        strcat(s, (t->backside != 0) != (t->alleyoop != 0) ? "BS " : "FS ");
+    }
     if (t->flips != 0) {
         strcat(s, g_PipeFlipNames[(t->flips < 0) + (t->halfTurns == 0 ? 0 : t->halfTurns < 0 ? 4 : 2)]);
     }
-    if (turns >= 2) { /* half a turn is only the way back */
+    if (turns >= 2) {
         sprintf(s + strlen(s), "%d ", turns * 180);
+    }
+    if (t->pad9 != 0) { /* a Rodeo or Cork (port/new_grabs.c) */
+        strcat(s, port_air_name(t->pad9, t->pad12));
+        strcat(s, " ");
     }
     if (t->grab1 >= 0 && t->grab1 < 13) {
         strcat(s, g_PipeGrabNames[side][t->grab1]);

@@ -92,6 +92,11 @@ static const Part parts[] = {
         {L"McTwist", L"A flip backwards with a spin to the right", L"X + Down + Right", {TRICK_PIPE_LEFT, 0, 0, 2, -1}},
         {L"Crippler", L"A flip backwards with a spin to the left", L"X + Down + Left", {TRICK_PIPE_RIGHT, 0, 0, 2, -1}},
         {L"JohanTwist", L"A flip forwards with a spin to either side", L"X + Up + Left/Right", {TRICK_PIPE, 0, 0, 2, 1}},
+        {L"Rodeo and Cork", L"The same as in big air, also here: X + Circle + Down or Left/Right in the crouch. The judges count a "
+                            L"Rodeo as a flip and a Cork as a spin. The walls are short jumps: crouch long, from the flat, "
+                            L"to turn fast enough", L"X + Circle + Down", {TRICK_PIPE, 0, 0, 3, -1}},
+        {L"FS and BS in the list", L"The list of your tricks at the left names a spin FS (frontside) or BS (backside), "
+                                   L"so the two are different tricks there", NULL, {TRICK_PIPE, 0, 0, 2, 0}},
         {L"Alley_Oop", L"A spin of 360 degrees or more to the uphill side: left on one wall, right on the other. 30 points extra", NULL, {TRICK_PIPE, 0, 0, -2, 0}},
         {L"Freshfish", L"A Stalefish that is done backside", L"Down R2", {TRICK_PIPE_LEFT, STALEFISH, 0, 0, 0}},
         {L"Change your grabs", L"The same grab as in the jump before gives only 80 percent of the points", NULL, {TRICK_PIPE, INDY, METHOD, 0, 0}}}},

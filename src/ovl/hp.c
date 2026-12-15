@@ -404,6 +404,18 @@ void Judges_RecordJump(u8 *v, HpJudge *j, u8 *prev) {
     s32 spin0 = *(s16 *)(prev + TRICK_SPIN);
     s32 flip0 = *(s16 *)(prev + TRICK_FLIP);
 
+#ifdef PORT /* a Rodeo counts as a flip, a Cork as a spin, also when the judges compare it with the jump before */
+    if ((v[TRICK_PORT_AIR] & 3) == PORT_RODEO) {
+        flip += port_air_points(v[TRICK_PORT_AIR], *(s16 *)(v + TRICK_PORT_COUNT));
+    } else {
+        spin += port_air_points(v[TRICK_PORT_AIR], *(s16 *)(v + TRICK_PORT_COUNT));
+    }
+    if ((prev[TRICK_PORT_AIR] & 3) == PORT_RODEO) {
+        flip0 += port_air_points(prev[TRICK_PORT_AIR], *(s16 *)(prev + TRICK_PORT_COUNT));
+    } else {
+        spin0 += port_air_points(prev[TRICK_PORT_AIR], *(s16 *)(prev + TRICK_PORT_COUNT));
+    }
+#endif
     Judges_Clear(j);
     if (spin == 0 && flip == 0) {
         j->plain = 1;

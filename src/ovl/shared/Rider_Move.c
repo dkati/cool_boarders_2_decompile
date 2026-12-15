@@ -185,8 +185,11 @@ extern u16 g_Buttons[16];
 /* heard: the rider of a person, and not in a replay */
 #define HEARD (w->demo == 0 && w->pad != 0)
 
-#if defined(PORT) && !defined(OVL_HP)
-#define SNOW_TRICKS /* the tricks on the snow (port/new_grabs.c); not in the half pipe, where it is all walls */
+#ifdef PORT
+#define AIR_TRICKS /* Rodeo and Cork (port/new_grabs.c), everywhere */
+#ifndef OVL_HP
+#define SNOW_TRICKS /* the tricks on the snow; not in the half pipe, where it is all walls */
+#endif
 #define KEY_SNOW g_Buttons[7]
 #define SNOW_OF(r) ((s8)(r)->who <= 0 ? (PortSnow *)port_snow(r, sizeof(PortSnow)) : NULL)
 enum { SNOW_LEAST = 15, SNOW_MOST = 125, SNOW_TURN = 30, SNOW_BACK = 8 }; /* frames; points; the butter's turn; back to riding */
@@ -194,8 +197,6 @@ enum { AIR_WIND_1 = 15, AIR_WIND_2 = 30 }; /* frames held in the crouch for a Ro
 extern MATRIX *MulMatrix2(MATRIX *m0, MATRIX *m1);
 static s32 _rider_air_crash(Rider *r);
 #define AIR_CRASH(r) _rider_air_crash(r)
-#elif defined(PORT)
-#define AIR_CRASH(r) 0
 #endif
 
 #ifdef NON_MATCHING
@@ -458,7 +459,7 @@ static void _rider_scores(Rider *r, RiderMoveWork *w) {
 
     if (FALL_LEFT != 0) {
         r->jumpResult = -1;
-#ifdef SNOW_TRICKS /* a Rodeo or Cork counts too */
+#ifdef AIR_TRICKS /* a Rodeo or Cork counts too */
     } else if (*((u8 *)t + TRICK_GRABS) != 0 || *(s16 *)((u8 *)t + TRICK_SPIN) != 0 || *(s16 *)((u8 *)t + TRICK_FLIP) != 0 ||
                t[TRICK_PORT_AIR] != 0) {
 #else
@@ -696,7 +697,7 @@ static void _rider_takes_off(Rider *r, RiderMoveWork *w) {
     *(s32 *)((u8 *)t + TRICK_FROM_Z) = r->now.pos[2];
 #endif
     *((u8 *)t + TRICK_FAKIE) = SWITCH != r->startSwitched ? 0x28 : 0;
-#ifdef SNOW_TRICKS
+#ifdef AIR_TRICKS
     *((u8 *)t + TRICK_PORT_AIR) = 0;
     *(s16 *)((u8 *)t + TRICK_PORT_COUNT) = 0;
 #endif
@@ -1001,6 +1002,9 @@ static s32 _rider_snow_pose(Rider *r, RiderMoveWork *w) {
     return 1;
 }
 
+#endif
+
+#ifdef AIR_TRICKS
 /* 0 at a, 0x1000 at b, smooth in between: a < b, all from 0 to 0x1000 */
 static s32 _rider_ease(s32 a, s32 b, s32 x) {
     if (x <= a) {
@@ -1166,6 +1170,9 @@ static void _rider_air_draw(Rider *r) {
     r->boardCoord.flag = 0;
 }
 
+#endif
+
+#ifdef SNOW_TRICKS
 /* How far the Butter 360 has turned him */
 static s32 _rider_snow_turn(Rider *r) {
     PortSnow *p = SNOW_OF(r);
@@ -1385,6 +1392,8 @@ s32 Rider_Move(Rider *r, s32 pad, s32 scale) {
     w->grab = CHOOSE_TRICK(r);
 #ifdef SNOW_TRICKS
     _rider_snow_trick(r, w);
+#endif
+#ifdef AIR_TRICKS
     _rider_air_trick(r, w);
 #endif
     r->fakie = -(SWITCH != r->startSwitched);
@@ -1402,14 +1411,14 @@ s32 Rider_Move(Rider *r, s32 pad, s32 scale) {
         }
     }
     COLLIDE(r);
-#ifdef SNOW_TRICKS
+#ifdef AIR_TRICKS
     if (AIR == 0 && WAS_AIR != 0) {
         _rider_air_land(r); /* before the landing below looks at the way he faces */
     }
 #endif
     Rider_WindSpins(r, 0);
     if (JUMPING == 2 && (w->keys & KEY_JUMP)
-#ifdef SNOW_TRICKS
+#ifdef AIR_TRICKS
         && !_rider_air_wind(r, w) /* with Circle: a Rodeo or Cork */
 #endif
     ) {
@@ -1661,10 +1670,12 @@ s32 Rider_Move(Rider *r, s32 pad, s32 scale) {
         YAW = WRAP(YAW + _rider_snow_turn(r));
         DRAW_LEAN(r);
         YAW = keep;
-        _rider_air_draw(r);
     }
 #else
     DRAW_LEAN(r);
+#endif
+#ifdef AIR_TRICKS
+    _rider_air_draw(r);
 #endif
     r->turn.vx = show_roll;
     r->turn.vz = show_pitch;
