@@ -173,6 +173,11 @@ void port_soft(void *prim, int what, int n)
     w[9] = (w[9] & 0xFFFF) | (u32)soft_sum(w[2], w[3], w[5], w[8], mark) << 16;
 }
 
+int port_soft_on(void) /* are they soft: the modern picture is shown */
+{
+    return video_renders;
+}
+
 static int soft_of(const u32 *w) /* a quad with flat colour and a texture, as it comes to gpu_gp0 */
 {
     u32 mark = w[6] >> 16, what = mark >> 8;

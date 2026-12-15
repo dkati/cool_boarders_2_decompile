@@ -4,6 +4,7 @@ extern void GsGetLs();
 extern void SetTransMatrix();
 #ifdef PORT
 extern void port_soft(void *prim, int what, int n); /* port/gpu.c: drawn soft */
+extern int port_soft_on(void);                       /* port/gpu.c: the modern picture */
 #endif
 
 #ifdef OVL_VS
@@ -78,9 +79,11 @@ void SnowSpray_Draw(DrawTable *ot, SnowSpray *tr, void *coord) {
         ww = (w * sz) >> 8;
         hh = (h * sz) >> 8;
 #ifdef PORT
-        /* each puff a little larger or smaller than the next: 7/8 to 9/8 */
-        ww = ww * (28 + (a * 5 + 3) % 9) / 32;
-        hh = hh * (28 + (a * 7 + 1) % 9) / 32;
+        /* larger, as the soft edge takes some of it away, and each puff a little larger or smaller than the next */
+        if (port_soft_on()) {
+            ww = ww * (38 + (a * 5 + 3) % 11) / 32;
+            hh = hh * (38 + (a * 7 + 1) % 11) / 32;
+        }
 #endif
         x = sxy[0] - ww / 2;
         p->x0 = x;

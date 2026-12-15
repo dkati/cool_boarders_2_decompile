@@ -3,6 +3,7 @@ extern POLY_FT4 g_ShadowPicture; /* the shadow, set up by Shadow_Init */
 extern long RotTransPers4();
 #ifdef PORT
 extern void port_soft(void *prim, int what, int n); /* port/gpu.c: drawn soft */
+extern int port_soft_on(void);                       /* port/gpu.c: the modern picture */
 #endif
 
 #ifdef NON_MATCHING
@@ -19,6 +20,12 @@ void Shadow_Draw(DrawTable *w, Rider *r, s32 shift) {
     for (i = 0; i < 4; i++) {
         v[i].vx = i < 2 ? 0x60 : -0x60;
         v[i].vz = i & 1 ? -0x60 : 0x60;
+#ifdef PORT
+        if (port_soft_on()) { /* larger, as the blurred edge takes some of it away */
+            v[i].vx = v[i].vx * 17 / 12;
+            v[i].vz = v[i].vz * 17 / 12;
+        }
+#endif
     }
     PushMatrix();
     SetRotMatrix(&g_GsViewMatrix);

@@ -87,18 +87,30 @@ LINE(O draw_ps(P p) {
         semi = semi && (t & 0x8000);
         float2 low = float2(p.edge.x & 0xFFFF, p.edge.y);
         float2 at = (p.uv - low) / (float2(p.edge.zw) + 1 - low);   /* 0-1 across the quad */
-        if (flags & 128) {   /* a puff of snow: round and soft, its edge as cloudy as its picture, with grains */
+        if (flags & 128) {   /* a puff of powder: a round cloud, shaded blue where its picture is dark, with flakes */
             float life = ((flags >> 20) & 15) / 15.0;                /* 1 = new */
+            float lum = max(q.r, max(q.g, q.b));
             float r = length((at - float2(0.5, 0.56)) * 2);
-            float m = saturate((1 - r) * 1.7 + (max(q.r, max(q.g, q.b)) - 0.45) * 1.1);
+            float m = saturate((1 - r) * 1.6 + (lum - 0.4) * 1.3);
             m = m * m * (3 - 2 * m);
-            float2 g = at * 18;
-            float h = frac(sin(dot(floor(g) + ((flags >> 16) & 15) * 7.31, float2(12.9898, 78.233))) * 43758.5453);
-            float2 to = frac(g) - (0.3 + 0.4 * frac(h * float2(7.13, 3.71)));
-            float grain = step(0.84, h) * saturate(1 - length(to) * 3.5) * saturate(1.25 - r);
-            soft = saturate(m + grain * 0.7) * (0.3 + 0.7 * life);
-        } else if (flags & 256) {   /* a shadow: dark in the middle, nothing at the edge */
-            soft = 1 - smoothstep(0.2, 0.97, length((at - 0.5) * 2));
+            float flake = 0;
+            float2 big = abs(ddx(at)) + abs(ddy(at));                  /* of the quad in one pixel */
+            for (int k = 0; k < 2; k++) {                             /* large and small flakes */
+                float n = k ? 24 : 11;
+                float2 g = at * n + ((flags >> 16) & 15) * 3.17 + k * 5.3;
+                float h = frac(sin(dot(floor(g), float2(12.9898, 78.233))) * 43758.5453);
+                float2 to = (frac(g) - (0.25 + 0.5 * frac(h * float2(7.13, 3.71)))) * (k ? 3.5 : 2.8);
+                float px = 1 / max(max(big.x, big.y) * n, 1e-4);      /* pixels across a flake's cell */
+                flake = max(flake, step(k ? 0.7 : 0.8, h) * exp(-4 * dot(to, to)) * saturate(2 - px / 28));
+            }
+            flake *= saturate(1.3 - r);
+            c = lerp(float3(0.58, 0.66, 0.84), 1, saturate(lum * 1.5 - 0.15));
+            c = lerp(c, 1, flake);
+            soft = saturate(m * 0.9 + flake) * (0.25 + 0.75 * life);
+        } else if (flags & 256) {   /* a shadow: blurred, dark in the middle and nothing at the edge */
+            float r = length((at - 0.5) * 2);
+            soft = r < 1 ? (exp(-3 * r * r) - exp(-3.0)) / (1 - exp(-3.0)) : 0;
+            c = 0.68;
         }
     }
     if (PASS == 1 && semi) discard;
@@ -110,9 +122,12 @@ LINE(O draw_ps(P p) {
         o.c.rgb *= kind == 0 ? 0.5 : kind == 3 ? 0.25 : 1;
         o.keep = kind == 0 ? 0.5 : 1;
     }
-    if (flags & 384) {   /* soft: as much less of it, and more of what is behind */
+    if (flags & 128) {   /* powder: over what is behind, not added to it, so that it is seen on white snow too */
+        o.c.rgb = c * soft;
+        o.keep = 1 - soft;
+    } else if (flags & 256) {   /* a shadow takes away as much as it is dark */
+        o.c.rgb = c * soft;
         o.keep = semi ? (kind == 0 ? 1 - 0.5 * soft : 1) : 1 - soft;
-        o.c.rgb *= soft;
     }
     return o;
 });
