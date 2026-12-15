@@ -21,6 +21,7 @@ typedef struct {
 typedef struct {
     int base;     /* the game's movement */
     Turn turns[16];
+    int16_t move[3]; /* the board's joint moved, as far at the last frame */
 } Design;
 
 static const struct {
@@ -175,7 +176,7 @@ uint8_t *new_grab_make(const uint8_t *base, int moved, int n, void *(*alloc)(siz
     int fakie = n >= NEW_GRAB_MOVE + NEW_GRAB_FAKIE, k = n - NEW_GRAB_MOVE - (fakie ? NEW_GRAB_FAKIE : 0);
     if (k >= NEW_PRESS && k < NEW_MOVES)
         return press_make(base, moved, k, fakie, alloc);
-    int frames = (int)get4(base + 4), human = 0, turn[JOINTS][3], add[JOINTS][3] = {{0}}, any[JOINTS] = {0}, used = 0;
+    int frames = (int)get4(base + 4), human = 0, turn[JOINTS][3], add[JOINTS][3] = {{0}}, any[JOINTS] = {0}, used = 0, moves = 0;
     if (k < 0 || k >= NEW_GRABS || frames < 1 || frames > MOST_FRAMES)
         return NULL;
     const Design *d = fakie ? &grabs[k].fakie : &grabs[k].normal;
@@ -187,11 +188,12 @@ uint8_t *new_grab_make(const uint8_t *base, int moved, int n, void *(*alloc)(siz
         any[j] = 1;
         used++;
     }
+    moves = human && (d->move[0] || d->move[1] || d->move[2]);
     /* each frame after the first: its own keys, then ours */
     size_t size = 8 + 4 * (size_t)frames;
     for (int i = 0; i < frames; i++) {
         const uint8_t *q = frame_at(base, moved, i);
-        size += (q[0] | q[1] << 8) * 4u + (i ? used * 16u : 0);
+        size += (q[0] | q[1] << 8) * 4u + (i ? used * 16u + moves * 16u : 0);
     }
     uint8_t *out = alloc(size), *p = out + 8 + 4 * frames;
     if (!out)
@@ -203,7 +205,7 @@ uint8_t *new_grab_make(const uint8_t *base, int moved, int n, void *(*alloc)(siz
         int words = q[0] | q[1] << 8, keys = q[2] | q[3] << 8;
         put4(out + 8 + 4 * i, (uint32_t)(p - out));
         memcpy(p, q, words * 4u);
-        if (i && used) {
+        if (i && (used || moves)) {
             uint8_t *w = p + words * 4;
             for (int j = 0; j < JOINTS; j++) {
                 if (!any[j])
@@ -215,9 +217,16 @@ uint8_t *new_grab_make(const uint8_t *base, int moved, int n, void *(*alloc)(siz
                 }
                 w += 16;
             }
-            p[0] = (uint8_t)(words + used * 4);
-            p[1] = (uint8_t)((words + used * 4) >> 8);
-            keys += used;
+            if (moves) { /* the board's place, spread evenly too */
+                put4(w, 8u | MOVE_KIND << 16 | (PLACE | MORE) << 20 | 4u << 24);
+                for (int a = 0; a < 3; a++)
+                    put4(w + 4 + 4 * a, (uint32_t)(d->move[a] * i / (frames - 1) - d->move[a] * (i - 1) / (frames - 1)));
+                w += 16;
+            }
+            int all = used + moves;
+            p[0] = (uint8_t)(words + all * 4);
+            p[1] = (uint8_t)((words + all * 4) >> 8);
+            keys += all;
             p[2] = (uint8_t)keys;
             p[3] = (uint8_t)(keys >> 8);
             p = w;
