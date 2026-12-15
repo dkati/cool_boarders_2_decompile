@@ -201,6 +201,7 @@
 #define Model_Mirror tm_c_Model_Mirror
 #define Model_SetUpPackets tm_c_Model_SetUpPackets
 #define MoveImage tm_c_MoveImage
+#define MulMatrix2 tm_c_MulMatrix2
 #define Music_FadeOut tm_c_Music_FadeOut
 #define Music_Pause tm_c_Music_Pause
 #define Music_Play tm_c_Music_Play

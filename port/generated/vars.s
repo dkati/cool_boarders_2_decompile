@@ -2627,6 +2627,8 @@ game_packets:
     .set g_TunesEndEarly, main_vars+228620
     .globl g_NextPrim
     .set g_NextPrim, main_at_80058ACC
+    .globl init_c_g_AutoSave
+    .set init_c_g_AutoSave, main_vars+228624
     .globl init_c_g_DefaultBigAir
     .set init_c_g_DefaultBigAir, init_vars+9768
     .globl init_c_g_DefaultBigAirTricks

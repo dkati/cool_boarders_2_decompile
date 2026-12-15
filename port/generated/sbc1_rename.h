@@ -203,6 +203,7 @@
 #define Model_Mirror sbc1_c_Model_Mirror
 #define Model_SetUpPackets sbc1_c_Model_SetUpPackets
 #define MoveImage sbc1_c_MoveImage
+#define MulMatrix2 sbc1_c_MulMatrix2
 #define Music_FadeOut sbc1_c_Music_FadeOut
 #define Music_Pause sbc1_c_Music_Pause
 #define Music_Play sbc1_c_Music_Play

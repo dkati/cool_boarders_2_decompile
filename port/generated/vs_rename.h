@@ -223,6 +223,7 @@
 #define Model_Mirror vs_c_Model_Mirror
 #define Model_SetUpPackets vs_c_Model_SetUpPackets
 #define MoveImage vs_c_MoveImage
+#define MulMatrix2 vs_c_MulMatrix2
 #define Music_FadeOut vs_c_Music_FadeOut
 #define Music_Pause vs_c_Music_Pause
 #define Music_Play vs_c_Music_Play

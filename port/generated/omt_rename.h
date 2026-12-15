@@ -209,6 +209,7 @@
 #define Model_Mirror omt_c_Model_Mirror
 #define Model_SetUpPackets omt_c_Model_SetUpPackets
 #define MoveImage omt_c_MoveImage
+#define MulMatrix2 omt_c_MulMatrix2
 #define Music_FadeOut omt_c_Music_FadeOut
 #define Music_Pause omt_c_Music_Pause
 #define Music_Play omt_c_Music_Play

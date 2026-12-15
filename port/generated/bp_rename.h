@@ -218,6 +218,7 @@
 #define Model_Mirror bp_c_Model_Mirror
 #define Model_SetUpPackets bp_c_Model_SetUpPackets
 #define MoveImage bp_c_MoveImage
+#define MulMatrix2 bp_c_MulMatrix2
 #define Music_FadeOut bp_c_Music_FadeOut
 #define Music_Pause bp_c_Music_Pause
 #define Music_Play bp_c_Music_Play

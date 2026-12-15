@@ -222,6 +222,7 @@
 #define Model_ScaleColours free_c_Model_ScaleColours
 #define Model_SetUpPackets free_c_Model_SetUpPackets
 #define MoveImage free_c_MoveImage
+#define MulMatrix2 free_c_MulMatrix2
 #define Music_FadeOut free_c_Music_FadeOut
 #define Music_Pause free_c_Music_Pause
 #define Music_Play free_c_Music_Play

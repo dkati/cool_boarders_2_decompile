@@ -453,6 +453,13 @@ uptr sbc1_c_MoveImage(uptr a0, uptr a1, uptr a2, uptr a3, uptr a4, uptr a5, uptr
     uptr a[16] = {a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15};
     return rt_c_to_pc((void *)pc_MoveImage, 0x80029B74u, a);
 }
+void pc_MulMatrix2(void);
+uptr sbc1_c_MulMatrix2(uptr a0, uptr a1, uptr a2, uptr a3, uptr a4, uptr a5, uptr a6, uptr a7,
+          uptr a8, uptr a9, uptr a10, uptr a11, uptr a12, uptr a13, uptr a14, uptr a15)
+{
+    uptr a[16] = {a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15};
+    return rt_c_to_pc((void *)pc_MulMatrix2, 0x8002EB60u, a);
+}
 void gm_Music_FadeOut(void);
 uptr sbc1_c_Music_FadeOut(uptr a0, uptr a1, uptr a2, uptr a3, uptr a4, uptr a5, uptr a6, uptr a7, uptr a8, uptr a9, uptr a10, uptr a11, uptr a12, uptr a13, uptr a14, uptr a15)
 {
