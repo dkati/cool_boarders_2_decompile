@@ -45,7 +45,7 @@ game shows a window that opens this folder, and begins when the disc is there. [
 - ✅ The FAKIE sign in every camera view, at the right side of the screen (the PS1 only had it through the eyes of the rider)
 - 🟡 Four new grabs for every rider, in races, big air and the half pipe: Japan Air (Up L1), Rocket Air (Up L2), Roast Beef (Down L1) and Crail (Up Up R2). The workshop's Guide shows them
 - 🟡 Tricks on the snow with Circle: Nose Press (Circle + Up), Tail Press (Circle + Down) and Butter 360 (Circle + Left/Right). Not in the half pipe
-- 🟡 Big air tricks prepared in the crouch like the Misty: Rodeo 540 (X + Circle + Down) and Cork 720 (X + Circle + Left/Right). As with the game's flips, the crouch sets how fast they turn and you must land upright: Double and Triple Rodeo, Cork 540 to Double Cork; grabs while turning multiply the points. Not in the half pipe
+- ✅ Big air tricks prepared in the crouch like the Misty: Rodeo 540 (X + Circle + Down) and Cork 720 (X + Circle + Left/Right). As with the game's flips, the crouch sets how fast they turn and you must land upright: Double and Triple Rodeo, Cork 540 to Double Cork; grabs while turning multiply the points. Not in the half pipe ([see the picture](#pictures))
 - ✅ Feet and miles, or metres and kilometres, for courses and speed
 - 🟡 Jicchi, Nick and Kelly as riders: win the competition in hard mode to unlock them
 - ✅ All Riders/boards/outfits at all ride types (Competition,free ride,halfpipe,big air). Master is still Yaggi only
@@ -68,6 +68,12 @@ game shows a window that opens this folder, and begins when the disc is there. [
 | --- | --- |
 | ![Gray wins](images/podium_gray_wins.png) | ![The ceremony](images/podium_riders_waiting.png) |
 | Secret riders can ride in the competition too, here with Boss in the skeleton suit | The first three of the competition, about to step up |
+
+**A Cork 720 wins the Big Air contest**
+
+![A Cork 720 wins the Big Air contest](images/cork.png)
+
+Held in the crouch with X + Circle + Left/Right, landed upright, with a Shifty to Mute Grab while it turned: 1072 points.
 
 **The workshop**
 
