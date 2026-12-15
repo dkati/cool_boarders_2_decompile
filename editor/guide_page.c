@@ -48,10 +48,12 @@ static const Part parts[] = {
         {L"Wind up", L"Turns you half as much again. Hold X and one side, tap the other side, press the first side again and "
                      L"let go of X at once. Here for a spin to the right", L"X + Right Left Right", {TRICK_JUMP, 0, 0, 3, 0}},
         {L"Corkscrew", L"A Misty with a wind up. 100 points extra instead of 50", NULL, {TRICK_JUMP, 0, 0, 3, 1}},
-        {L"Rodeo 540", L"In the air, without a spin or flip: a flip backwards with one and a half turns, so you land the other way round. "
+        {L"Rodeo 540", L"In the air, without a spin or flip: a flip backwards, the board over your head, with one and a half turns, so you "
+                       L"land the other way round. "
                        L"Left or Right with it chooses the side. 450 points. Land before it is over and you fall. New: not in the PS1 game",
          L"Triangle + Down", {TRICK_JUMP, 0, 0, 3, -1}},
-        {L"Cork 720", L"In the air: two turns on a leaned over axis, upside down halfway. 400 points. Grabs go with both. "
+        {L"Cork 720", L"In the air: two turns while you lean over to one side, head below your feet at the first 360, upright again "
+                      L"to see the landing. 400 points. Grabs go with both. "
                       L"New: not in the PS1 game", L"Triangle + Left/Right", {TRICK_JUMP, 0, 0, 4, 0}}}},
     {L"On the snow", L"Hold Circle and press a direction as you ride. The points go to your last jump, or to the first one. New: not in the PS1 game. Not in the half pipe", {
         {L"Nose Press", L"You ride on the front of the board, its back in the air: 30 points for every second you hold it, up to 125", L"Circle + Up",

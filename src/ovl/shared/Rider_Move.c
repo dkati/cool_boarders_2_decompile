@@ -1049,12 +1049,26 @@ static s32 _rider_air_turning(Rider *r) {
     return p != NULL && p->air != 0;
 }
 
-/* The board's frame turned by the Rodeo or Cork, round the same place as the game's flips. The Rodeo is a flip backwards
- * with one and a half turns; the Cork two turns on the upright leaned over by 45 degrees. Faster in the middle */
+/* 0 at a, 0x1000 at b, smooth in between: a < b, all from 0 to 0x1000 */
+static s32 _rider_ease(s32 a, s32 b, s32 x) {
+    if (x <= a) {
+        return 0;
+    }
+    if (x >= b) {
+        return 0x1000;
+    }
+    x = (x - a) * 0x1000 / (b - a);
+    return (x * x / 0x1000) * (0x3000 - 2 * x) / 0x1000;
+}
+
+/* The board's frame turned by the Rodeo or Cork, round the same place as the game's flips. Faster in the middle.
+ * Rodeo: a flip backwards, fully upside down halfway with the board over his head, and one and a half turns that lag
+ * behind it, so he sees the landing late. Cork: two turns on his own upright while it leans over to one side, his head
+ * 45 degrees below his hips at the first 360, and back upright by 540 to see the landing early */
 static void _rider_air_draw(Rider *r) {
     PortSnow *p = SNOW_OF(r);
     MATRIX q = g_IdentityMatrix;
-    s32 n, e;
+    s32 n, e, lean;
 
     if (p == NULL || p->air == 0) {
         return;
@@ -1064,11 +1078,11 @@ static void _rider_air_draw(Rider *r) {
     e = (e + (e * e / 0x1000) * (0x3000 - 2 * e) / 0x1000) / 2;      /* half even, half smooth */
     if (p->air == PORT_RODEO) {
         RotMatrixX(p->airBack * e, &q);                              /* once over, backwards */
-        RotMatrixY(p->airSide * e * 3 / 2, &q);                      /* 540 degrees */
+        RotMatrixY(p->airSide * (e + e * e / 0x1000) * 3 / 4, &q);   /* 540 degrees, late */
     } else {
-        RotMatrixX(-0x200, &q);
         RotMatrixY(p->airSide * e * 2, &q);                          /* 720 degrees */
-        RotMatrixX(0x200, &q);
+        lean = _rider_ease(0, 0x800, e) - _rider_ease(0x800, 0xC00, e);
+        RotMatrixZ(p->airSide * lean * 0x600 / 0x1000, &q);          /* over to 135 degrees and back */
     }
     MulMatrix2(&q, &r->boardCoord.coord); /* the board's frame turned by q; its place stays */
     r->boardCoord.flag = 0;
