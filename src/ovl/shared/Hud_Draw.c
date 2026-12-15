@@ -162,11 +162,27 @@ void Hud_Draw(DrawTable *ot, void *p, s32 paused, s32 mode) {
 #else
     SCORE(ot, r->record.splits, r->checkpoint, (u8 *)r->tricks, r->trickCount, 0, 0, -1, k);
 #endif
-#if defined(OVL_COMB) || defined(OVL_FREE)
+#if defined(PORT) && (defined(OVL_COMB) || defined(OVL_FREE) || defined(OVL_VS))
+    { /* a trick on the snow has no place in the list: its own points (Rider_Move.c) */
+        PortSnow *snow = (s8)r->who <= 0 ? port_snow(r, sizeof(PortSnow)) : NULL;
+        u8 *shown = (u8 *)r->tricks + last * TRICK_SIZE;
+
+        if (snow != NULL && snow->shown && r->jumpResult == 1) {
+            shown = snow->sign;
+        }
+#ifdef OVL_VS
+        Hud_DrawJumpPoints(ot, shown, &r->jumpPoints, r->jumpResult, on, g_SplitKind);
+#else
+        Hud_DrawJumpPoints(ot, shown, &r->jumpPoints, r->jumpResult, on, 0);
+#endif
+    }
+#elif defined(OVL_COMB) || defined(OVL_FREE)
     Hud_DrawJumpPoints(ot, (u8 *)r->tricks + last * TRICK_SIZE, &r->jumpPoints, r->jumpResult, on, 0);
 #endif
 #ifdef OVL_VS
+#ifndef PORT
     Hud_DrawJumpPoints(ot, (u8 *)r->tricks + last * TRICK_SIZE, &r->jumpPoints, r->jumpResult, on, g_SplitKind);
+#endif
     Hud_DrawPlace(ot, r->place, 1, low ? -8 : 0x48, low ? -0x28 : 0x10);
 #endif
 #ifdef OVL_COMB

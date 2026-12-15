@@ -185,6 +185,13 @@ extern u16 g_Buttons[16];
 /* heard: the rider of a person, and not in a replay */
 #define HEARD (w->demo == 0 && w->pad != 0)
 
+#if defined(PORT) && !defined(OVL_HP)
+#define SNOW_TRICKS /* the tricks on the snow (port/new_grabs.c); not in the half pipe, where it is all walls */
+#define KEY_SNOW g_Buttons[7]
+#define SNOW_OF(r) ((s8)(r)->who <= 0 ? (PortSnow *)port_snow(r, sizeof(PortSnow)) : NULL)
+enum { SNOW_LEAST = 15, SNOW_MOST = 250, SNOW_TURN = 30 }; /* frames; points; frames for the butter's turn */
+#endif
+
 #ifdef NON_MATCHING
 typedef struct { s32 w[13]; } TrickWords;
 /* what the parts of Rider_Move share */
@@ -454,6 +461,13 @@ static void _rider_scores(Rider *r, RiderMoveWork *w) {
         tune = TUNE_POINTS + (n < 0x258 ? 0 : n < 0x2BC ? 1 : n < 0x320 ? 2 : n < 0x384 ? 3 : 4);
 #endif
         r->jumpResult = 1;
+#ifdef SNOW_TRICKS /* the points of the tricks on the snow before it */
+        if (SNOW_OF(r) != NULL) {
+            *(s32 *)((u8 *)t + TRICK_TOTAL) += SNOW_OF(r)->waiting;
+            SNOW_OF(r)->waiting = 0;
+            SNOW_OF(r)->shown = 0;
+        }
+#endif
     } else {
 #ifdef TUNE_POINTS
         tune = TUNE_POINTS + 5;
@@ -860,6 +874,98 @@ static void _rider_air_pose(Rider *r, RiderMoveWork *w) {
     }
 }
 
+#ifdef SNOW_TRICKS
+
+/* The trick is over: its points go to the last jump, or wait for the first. The screen shows them at once */
+static void _rider_snow_scores(Rider *r, PortSnow *p) {
+    s32 points = port_grab_points(p->trick);
+    u8 *t;
+
+    if (p->trick != PORT_SNOW + 2) {
+        points = p->frames * points / 30;
+    }
+    if (points > SNOW_MOST) {
+        points = SNOW_MOST;
+    }
+    if (r->trickCount > 0 && r->tricks != 0) {
+        t = (u8 *)r->tricks + (r->trickCount - 1) * TRICK_SIZE;
+        *(s32 *)(t + TRICK_TOTAL) += points;
+        r->bonus += points;
+    } else {
+        p->waiting += points;
+    }
+    *(s32 *)(p->sign + TRICK_TOTAL) = points;
+    p->shown = 1;
+    r->jumpPoints = 0;
+    r->jumpResult = 1;
+}
+
+/* Each frame: a trick on the snow starts, goes on, or is over. Only the riders of people do them */
+static void _rider_snow_trick(Rider *r, RiderMoveWork *w) {
+    PortSnow *p = SNOW_OF(r);
+    s32 free = AIR == 0 && RAIL == 0 && TURNING == 0 && JUMPING == 0 && FALL_LEFT == 0 && WOBBLE == 0 &&
+               WAITING == 0 && !(w->keys & g_Buttons[4]); /* Triangle with Circle changes the view */
+    s32 held = w->keys & KEY_SNOW;
+
+    if (p == NULL) {
+        return;
+    }
+    if (p->trick == 0) {
+        if (free && held) {
+            p->frames = 0;
+            p->turn = 0;
+            if (w->keys & KEY_UP) {
+                p->trick = PORT_SNOW;
+            } else if (w->keys & KEY_DOWN) {
+                p->trick = PORT_SNOW + 1;
+            } else if (w->hit & (KEY_LEFT | KEY_RIGHT)) {
+                p->trick = PORT_SNOW + 2;
+                p->turn = w->hit & KEY_LEFT ? -1 : 1;
+            }
+        }
+        return;
+    }
+    p->frames++;
+    if (p->trick == PORT_SNOW + 2) { /* once round, then it is done */
+        p->turn = p->turn < 0 ? -p->frames : p->frames;
+        if (!free) {
+            p->trick = 0; /* not made */
+        } else if (p->frames >= SNOW_TURN) {
+            _rider_snow_scores(r, p);
+            p->trick = 0;
+        }
+    } else if (!free || !held || !(w->keys & (p->trick == PORT_SNOW ? KEY_UP : KEY_DOWN))) {
+        if (FALL_LEFT == 0 && p->frames >= SNOW_LEAST) {
+            _rider_snow_scores(r, p);
+        }
+        p->trick = 0;
+    }
+    if (p->trick == 0) {
+        p->turn = 0;
+    }
+}
+
+/* The pose of the trick on the snow; 0 = none */
+static s32 _rider_snow_pose(Rider *r, RiderMoveWork *w) {
+    PortSnow *p = SNOW_OF(r);
+
+    if (p == NULL || p->trick == 0) {
+        return 0;
+    }
+    w->pose = PORT_GRAB_MOVE + (p->trick == PORT_SNOW + 1 ? PORT_SNOW + 1 : PORT_SNOW);
+    w->mode = 1;
+    w->to = 0;
+    return 1;
+}
+
+/* How far the Butter 360 has turned him */
+static s32 _rider_snow_turn(Rider *r) {
+    PortSnow *p = SNOW_OF(r);
+
+    return p == NULL ? 0 : p->turn * 0x1000 / SNOW_TURN;
+}
+#endif
+
 /* The pose on the ground. */
 static void _rider_ground_pose(Rider *r, RiderMoveWork *w) {
     s32 lean;
@@ -886,6 +992,11 @@ static void _rider_ground_pose(Rider *r, RiderMoveWork *w) {
         w->pose = 3;
         return;
     }
+#ifdef SNOW_TRICKS
+    if (_rider_snow_pose(r, w)) {
+        return;
+    }
+#endif
     lean = r->lean;
     if (lean != 0) {
         w->pose = lean > 0 ? 0x2A : 0x2B;
@@ -1050,7 +1161,7 @@ s32 Rider_Move(Rider *r, s32 pad, s32 scale) {
     World_SetTurn(&r->turn);
     w->now = POSE;
 #ifdef PORT /* the new grabs: 101 on, and 42 further on when fakie (port/new_grabs.c) */
-    if (w->now >= 0x2C && !IS_PORT_GRAB(w->now)) {
+    if (w->now >= 0x2C && !IS_PORT_MOVE(w->now)) {
 #else
     if (w->now >= 0x2C) {
 #endif
@@ -1059,11 +1170,14 @@ s32 Rider_Move(Rider *r, s32 pad, s32 scale) {
     w->high = (w->now - 0x26) / 2;
     w->low = w->now - 0x26 - w->high * 2;
 #ifdef PORT
-    if (IS_PORT_GRAB(w->now)) {
+    if (IS_PORT_MOVE(w->now)) {
         w->high = w->low = -1;
     }
 #endif
     w->grab = CHOOSE_TRICK(r);
+#ifdef SNOW_TRICKS
+    _rider_snow_trick(r, w);
+#endif
     r->fakie = -(SWITCH != r->startSwitched);
 
     _rider_jump(r, w);
@@ -1284,7 +1398,7 @@ s32 Rider_Move(Rider *r, s32 pad, s32 scale) {
         w->to = 0;
     }
 #ifdef PORT
-    if (((u32)(w->pose - 2) < 0x2A || IS_PORT_GRAB(w->pose)) && !(w->mode == 3 && w->pose == 0x16)) {
+    if (((u32)(w->pose - 2) < 0x2A || IS_PORT_MOVE(w->pose)) && !(w->mode == 3 && w->pose == 0x16)) {
 #else
     if ((u32)(w->pose - 2) < 0x2A && !(w->mode == 3 && w->pose == 0x16)) {
 #endif
@@ -1323,7 +1437,16 @@ s32 Rider_Move(Rider *r, s32 pad, s32 scale) {
     r->turn.vx = (s16)show_roll / 2;
     r->turn.vz = (s16)show_pitch / 2;
 #endif
+#ifdef SNOW_TRICKS /* Butter 360: only the body is turned round, not the way he rides */
+    {
+        s32 keep = YAW;
+        YAW = WRAP(YAW + _rider_snow_turn(r));
+        DRAW_LEAN(r);
+        YAW = keep;
+    }
+#else
     DRAW_LEAN(r);
+#endif
     r->turn.vx = show_roll;
     r->turn.vz = show_pitch;
 

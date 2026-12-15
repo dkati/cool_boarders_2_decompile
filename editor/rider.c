@@ -78,9 +78,9 @@ static Joint joints[JOINTS];
 static const uint8_t *game_move(int n) { return moves + get4(moves + 4 * n) * 4; }
 static const uint8_t *move_at(int n) /* after the game's, the new grabs (port/new_grabs.c), made once for each set */
 {
-    static struct { const uint8_t *set; uint8_t *made; } done[2][2 * NEW_GRABS];
-    int i = n - NEW_GRAB_MOVE, fakie = i >= NEW_GRAB_FAKIE, k = i - (fakie ? NEW_GRAB_FAKIE : 0), slot = k + fakie * NEW_GRABS;
-    if (i < 0 || k < 0 || k >= NEW_GRABS)
+    static struct { const uint8_t *set; uint8_t *made; } done[2][2 * NEW_MOVES];
+    int i = n - NEW_GRAB_MOVE, fakie = i >= NEW_GRAB_FAKIE, k = i - (fakie ? NEW_GRAB_FAKIE : 0), slot = k + fakie * NEW_MOVES;
+    if (i < 0 || k < 0 || k >= NEW_MOVES)
         return game_move(n);
     for (int s = 0; s < 2; s++)
         if (done[s][slot].set == moves && done[s][slot].made)
@@ -420,6 +420,24 @@ static void jump(const Trick *k, int n, Moment *m)
     }
 }
 
+/* A trick on the snow: riding, the press and holding it (turning round once for the butter), and back to riding.
+   Then the same again in fakie */
+static void on_snow(const Trick *k, int n, Moment *m)
+{
+    enum { HOLD = 40, TURN = 30 };
+    int press = length(k->grab), hold = k->spin ? TURN : HOLD, all = RIDE + press + hold + press;
+    int fakie = n / all & 1, t = (n %= all) - RIDE;
+    m->yaw = fakie ? 2048 : 0;
+    if (t < 0)
+        pose(RIDES, n + 1, fakie);
+    else if (t < press + hold) {
+        pose(k->grab, t < press ? t + 1 : press, fakie);
+        if (k->spin && t >= press)
+            m->yaw += (t - press + 1) * 4096.0 / TURN * (k->spin < 0 ? -1 : 1);
+    } else
+        pose(k->grab, press - (t - press - hold), fakie);
+}
+
 /* ---- the half pipe ---------------------------------------------------------------------- */
 /* Seen from its end it is a floor and two quarters of a circle: x to the right, y down, z the way it goes. Our own,
    with sizes that let one fall back as fast as one went up. The walls and the turns are as the game counts them in
@@ -641,6 +659,8 @@ void rider_draw(uint32_t *out, int w, int h, const Trick *trick, int n)
     }
     if (trick->kind == TRICK_RAIL)
         rail_slide(n, &m);
+    else if (trick->kind == TRICK_SNOW)
+        on_snow(trick, n, &m);
     else
         jump(trick, n, &m);
     /* as Rider_SetMatrices; the rider goes to -z */

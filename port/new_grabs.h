@@ -10,10 +10,14 @@
 /* The movements are numbered after the game's 100: 101 to 104, and 42 further on when the rider rides fakie */
 enum { NEW_GRABS = 4, NEW_GRAB_MOVE = 101, NEW_GRAB_FAKIE = 0x2A, GAME_MOVES = 101, GAME_GRABS = 13 };
 
-const char *new_grab_name(int k);      /* k: 0 to NEW_GRABS - 1 */
+/* Tricks on the snow, after the grabs: the presses have movements (105 and 106), the butter has the Nose Press's.
+ * Front and back are those of the way he rides, so in fakie the Nose Press stands on the board's tail */
+enum { NEW_PRESS = NEW_GRABS, NEW_NOSE_PRESS = NEW_PRESS, NEW_TAIL_PRESS, NEW_BUTTER, NEW_MOVES = NEW_BUTTER, NEW_TRICKS };
+
+const char *new_grab_name(int k);      /* k: 0 to NEW_TRICKS - 1 */
 int new_grab_points(int k);
 const wchar_t *new_grab_keys(int k);   /* the buttons, for the guide */
-int new_grab_base(int k, int fakie);   /* the game's movement it is made from */
+int new_grab_base(int k, int fakie);   /* the game's movement it is made from; k < NEW_MOVES */
 
 /* The movement n (NEW_GRAB_MOVE...) made from the game's movement `base` (Sony's TOD, as in the files: a header,
  * the number of frames and their places from its start, or, moved: their places in the memory). Snowman's body is

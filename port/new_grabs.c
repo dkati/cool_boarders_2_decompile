@@ -7,9 +7,11 @@
  * are those of the joints at that last frame; 4096 = once round. They were found with the hands put on the board
  * and the rest of the body in the way that the trick is known for. */
 #include "new_grabs.h"
+#include <math.h>
 #include <string.h>
 
-enum { TURN = 2, MORE = 1, MOVE_KIND = 1, MOST_FRAMES = 64, JOINTS = 32 };
+enum { TURN = 2, MORE = 1, PLACE = 8, MOVE_KIND = 1, MOST_FRAMES = 64, JOINTS = 32 };
+#define PI2 6.283185307179586
 
 typedef struct {
     uint8_t joint;
@@ -30,10 +32,39 @@ static const struct {
 #include "new_grabs_poses.h"
 };
 
-const char *new_grab_name(int k) { return k >= 0 && k < NEW_GRABS ? grabs[k].name : ""; }
-int new_grab_points(int k) { return k >= 0 && k < NEW_GRABS ? grabs[k].points : 0; }
-const wchar_t *new_grab_keys(int k) { return k >= 0 && k < NEW_GRABS ? grabs[k].keys : L""; }
-int new_grab_base(int k, int fakie) { return fakie ? grabs[k].fakie.base + NEW_GRAB_FAKIE : grabs[k].normal.base; }
+/* The tricks on the snow. A press tips the board up onto its front or back, as far as `tip` (4096 = once round), round
+ * the place where that end stands on the snow, and turns the body back by `body` so that he leans over that end. Their
+ * points are for each second he holds it; the butter's for once */
+enum { PRESS_FRAMES = 8, BOARD_JOINT = 8, FEET_JOINT = 20, RIDE = 0x24, PRESS_Y = 975, PRESS_Z = 760, BOARD_SIZE = 0x2B8 }; /* the board's joint is that small */
+static const struct {
+    const char *name;
+    int points;
+    const wchar_t *keys;
+    int tip, body, front;
+} snow[NEW_TRICKS - NEW_PRESS] = {
+    {"Nose Press", 60, L"Circle + Up", 190, -80, 1},
+    {"Tail Press", 60, L"Circle + Down", -210, 90, 0},
+    {"Butter 360", 150, L"Circle + Left/Right", 0, 0, 1},
+};
+
+const char *new_grab_name(int k)
+{
+    return k >= 0 && k < NEW_GRABS ? grabs[k].name : k >= NEW_PRESS && k < NEW_TRICKS ? snow[k - NEW_PRESS].name : "";
+}
+int new_grab_points(int k)
+{
+    return k >= 0 && k < NEW_GRABS ? grabs[k].points : k >= NEW_PRESS && k < NEW_TRICKS ? snow[k - NEW_PRESS].points : 0;
+}
+const wchar_t *new_grab_keys(int k)
+{
+    return k >= 0 && k < NEW_GRABS ? grabs[k].keys : k >= NEW_PRESS && k < NEW_TRICKS ? snow[k - NEW_PRESS].keys : L"";
+}
+int new_grab_base(int k, int fakie)
+{
+    if (k >= NEW_PRESS)
+        return fakie ? RIDE + NEW_GRAB_FAKIE : RIDE; /* riding straight: the first frame of leaning */
+    return fakie ? grabs[k].fakie.base + NEW_GRAB_FAKIE : grabs[k].normal.base;
+}
 
 static uint32_t get4(const uint8_t *p) { return p[0] | p[1] << 8 | p[2] << 16 | (uint32_t)p[3] << 24; }
 static void put4(uint8_t *p, uint32_t v)
@@ -68,9 +99,66 @@ static void turns_at(const uint8_t *m, int moved, int last, int turn[JOINTS][3],
     }
 }
 
+/* A press: the first frame of riding, then frames that tip the board round the end on the snow. The board's joint
+ * turns round its own place, high above the board, so it is moved as well: so that that end stays where it was */
+static uint8_t *press_make(const uint8_t *base, int moved, int k, int fakie, void *(*alloc)(size_t))
+{
+    const uint8_t *q = frame_at(base, moved, 0);
+    int words = q[0] | q[1] << 8, human = 0, turn[JOINTS][3];
+    turns_at(base, moved, 0, turn, &human);
+    size_t size = 8 + 4 * PRESS_FRAMES + words * 4u + (PRESS_FRAMES - 1) * (2 + 7 + 4) * 4u;
+    uint8_t *out = alloc(size), *p = out + 8 + 4 * PRESS_FRAMES;
+    if (!out)
+        return NULL;
+    memcpy(out, base, 4);
+    out[1] = 2;
+    put4(out + 4, PRESS_FRAMES);
+    put4(out + 8, (uint32_t)(p - out));
+    memcpy(p, q, words * 4u);
+    put4(p + 4, 0);
+    p += words * 4;
+    /* in fakie he rides the other way: his front is the board's back */
+    int tip = human ? snow[k - NEW_PRESS].tip : 0, body = human ? snow[k - NEW_PRESS].body : 0;
+    int front = snow[k - NEW_PRESS].front != fakie, z = front ? -PRESS_Z : PRESS_Z;
+    if (fakie) {
+        tip = -tip;
+        body = -body;
+    }
+    double was_y, was_z;
+    for (int i = 1; i < PRESS_FRAMES; i++) {
+        int a0 = tip * (i - 1) / (PRESS_FRAMES - 1), a1 = tip * i / (PRESS_FRAMES - 1);
+        int b0 = body * (i - 1) / (PRESS_FRAMES - 1), b1 = body * i / (PRESS_FRAMES - 1);
+        /* where the end would go when turned a1 round x, against where it is (turned a0): move back by that much */
+        double c = cos(a1 * PI2 / 4096), s = sin(a1 * PI2 / 4096);
+        double y = c * PRESS_Y - s * z, zz = s * PRESS_Y + c * z;
+        double c0 = cos(a0 * PI2 / 4096), s0 = sin(a0 * PI2 / 4096);
+        was_y = c0 * PRESS_Y - s0 * z;
+        was_z = s0 * PRESS_Y + c0 * z;
+        put4(out + 8 + 4 * i, (uint32_t)(p - out));
+        put4(p, (2 + 7 + 4) | 2u << 16);
+        put4(p + 4, (uint32_t)i);
+        put4(p + 8, BOARD_JOINT | MOVE_KIND << 16 | (MORE | TURN | PLACE) << 20 | 7u << 24);
+        put4(p + 12, (uint32_t)((a1 - a0) * 360));
+        put4(p + 16, 0);
+        put4(p + 20, 0);
+        put4(p + 24, 0);
+        put4(p + 28, (uint32_t)(int32_t)lround((was_y - y) * BOARD_SIZE / 4096));
+        put4(p + 32, (uint32_t)(int32_t)lround((was_z - zz) * BOARD_SIZE / 4096));
+        put4(p + 36, FEET_JOINT | MOVE_KIND << 16 | (MORE | TURN) << 20 | 4u << 24);
+        put4(p + 40, (uint32_t)((b1 - b0) * 360));
+        put4(p + 44, 0);
+        put4(p + 48, 0);
+        p += (2 + 7 + 4) * 4;
+    }
+    (void)turn;
+    return out;
+}
+
 uint8_t *new_grab_make(const uint8_t *base, int moved, int n, void *(*alloc)(size_t))
 {
     int fakie = n >= NEW_GRAB_MOVE + NEW_GRAB_FAKIE, k = n - NEW_GRAB_MOVE - (fakie ? NEW_GRAB_FAKIE : 0);
+    if (k >= NEW_PRESS && k < NEW_MOVES)
+        return press_make(base, moved, k, fakie, alloc);
     int frames = (int)get4(base + 4), human = 0, turn[JOINTS][3], add[JOINTS][3] = {{0}}, any[JOINTS] = {0}, used = 0;
     if (k < 0 || k >= NEW_GRABS || frames < 1 || frames > MOST_FRAMES)
         return NULL;

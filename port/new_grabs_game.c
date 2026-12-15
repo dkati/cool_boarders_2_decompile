@@ -28,7 +28,7 @@ s32 *port_grab_move(s32 **lists, s32 move)
     static struct { const uint8_t *base; uint32_t sum; s32 move; int there; } done[MADE];
     static int next;
     int fakie = move >= NEW_GRAB_MOVE + NEW_GRAB_FAKIE, k = move - NEW_GRAB_MOVE - (fakie ? NEW_GRAB_FAKIE : 0);
-    if (k < 0 || k >= NEW_GRABS)
+    if (k < 0 || k >= NEW_MOVES)
         return NULL;
     const uint8_t *base = (const uint8_t *)lists[new_grab_base(k, fakie)] - 8;
     uint32_t sum = sum_of(base);
@@ -66,6 +66,22 @@ void *port_grab_commands(const void *rider, s32 size)
             riders[i].rider = rider;
             riders[i].room = calloc(1, (size_t)size);
             return riders[i].room;
+        }
+    return NULL;
+}
+
+/* the tricks on the snow, by rider (src/ovl/rider.h) */
+void *port_snow(const void *rider, s32 size)
+{
+    static struct { const void *rider; void *snow; } riders[RIDERS];
+    for (int i = 0; i < RIDERS; i++)
+        if (riders[i].rider == rider)
+            return riders[i].snow;
+    for (int i = 0; i < RIDERS; i++)
+        if (!riders[i].rider) {
+            riders[i].rider = rider;
+            riders[i].snow = calloc(1, (size_t)size);
+            return riders[i].snow;
         }
     return NULL;
 }

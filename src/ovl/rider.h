@@ -36,6 +36,21 @@
 #define PORT_GRAB_MOVE 101
 #define GAME_GRABS 13
 #define IS_PORT_GRAB(move) ((u32)((move) - PORT_GRAB_MOVE) < PORT_GRABS)
+/* Tricks on the snow, with Circle: Nose Press and Tail Press (movements 105 and 106), Butter 360 */
+#define PORT_SNOW 4             /* the first, after the grabs */
+#define PORT_MOVES 6            /* the new movements */
+#define IS_PORT_MOVE(move) ((u32)((move) - PORT_GRAB_MOVE) < PORT_MOVES)
+/* The run keeps one trick for each jump of the course (Rider.tricks, 6 of them), so a trick on the snow has none of
+   its own: its points go to the jump before it, or wait for the first jump */
+typedef struct {
+    s16 trick;  /* 0 = none, else PORT_SNOW... */
+    s16 frames; /* held so long */
+    s16 turn;   /* Butter 360: how far round, < 0 = to the left */
+    s16 shown;  /* its points are on the screen (Hud_Draw) */
+    s32 waiting;
+    u8 sign[TRICK_SIZE]; /* what the screen shows: only the points */
+} PortSnow;
+PortSnow *port_snow(const void *rider, s32 size);
 void *port_grab_commands(const void *rider, s32 size); /* room for their button sequences, by rider */
 s32 *port_grab_move(s32 **lists, s32 move);             /* the movement for a figure with these lists */
 const char *port_grab_name(s32 k);
