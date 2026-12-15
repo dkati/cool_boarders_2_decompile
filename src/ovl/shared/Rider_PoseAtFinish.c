@@ -413,7 +413,7 @@ s32 Rider_PoseAtFinish(Rider *r, Rider *r2) {
         score[0] = t[TRICK_SPEED];
         score[1] = *(s16 *)(t + TRICK_SPIN) + *(s16 *)(t + TRICK_FLIP) + t[TRICK_BACKSIDE] + *(s16 *)(t + TRICK_BOTH);
 #if defined(PORT) && !defined(OVL_HP) /* a Rodeo or Cork (port/new_grabs.c) */
-        score[1] += port_air_points(t[TRICK_PORT_AIR]);
+        score[1] += port_air_points(t[TRICK_PORT_AIR], *(s16 *)(t + TRICK_PORT_COUNT));
 #endif
         score[2] = t[TRICK_FAKIE];
         score[3] = t[TRICK_GRABS] + t[TRICK_GRABS + 1] + t[TRICK_HOLD];

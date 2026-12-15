@@ -192,10 +192,10 @@ extern u16 g_Buttons[16];
 enum { SNOW_LEAST = 15, SNOW_MOST = 125, SNOW_TURN = 30, SNOW_BACK = 8 }; /* frames; points; the butter's turn; back to riding */
 enum { AIR_WIND_1 = 15, AIR_WIND_2 = 30 }; /* frames held in the crouch for a Rodeo or Cork with one or two turns more */
 extern MATRIX *MulMatrix2(MATRIX *m0, MATRIX *m1);
-static s32 _rider_air_turning(Rider *r);
-#define AIR_TURNING(r) _rider_air_turning(r)
+static s32 _rider_air_crash(Rider *r);
+#define AIR_CRASH(r) _rider_air_crash(r)
 #elif defined(PORT)
-#define AIR_TURNING(r) 0
+#define AIR_CRASH(r) 0
 #endif
 
 #ifdef NON_MATCHING
@@ -548,7 +548,7 @@ static void _rider_lands(Rider *r, RiderMoveWork *w, s32 off, s32 way) {
     *(s32 *)(TRACK + TRICK_FROM_Z) = WRAP(n - i);
 #endif
 #ifdef PORT
-    if (PLAY != 3 && ((u32)(w->now - 0x17) < 0xD || IS_PORT_GRAB(w->now) || AIR_TURNING(r))) { /* still in a trick */
+    if (PLAY != 3 && ((u32)(w->now - 0x17) < 0xD || IS_PORT_GRAB(w->now) || AIR_CRASH(r))) { /* still in a trick */
 #else
     if (PLAY != 3 && (u32)(w->now - 0x17) < 0xD) { /* still holding a trick */
 #endif
@@ -698,6 +698,7 @@ static void _rider_takes_off(Rider *r, RiderMoveWork *w) {
     *((u8 *)t + TRICK_FAKIE) = SWITCH != r->startSwitched ? 0x28 : 0;
 #ifdef SNOW_TRICKS
     *((u8 *)t + TRICK_PORT_AIR) = 0;
+    *(s16 *)((u8 *)t + TRICK_PORT_COUNT) = 0;
 #endif
 }
 
@@ -1000,11 +1001,31 @@ static s32 _rider_snow_pose(Rider *r, RiderMoveWork *w) {
     return 1;
 }
 
-/* Each frame: a Rodeo or Cork prepared in the crouch (_rider_air_wind) starts as he takes off, turns him, and is done. One
- * a jump. Grabs while it turns multiply its points. At its end he faces where he faced, or the other way after a Rodeo */
+/* 0 at a, 0x1000 at b, smooth in between: a < b, all from 0 to 0x1000 */
+static s32 _rider_ease(s32 a, s32 b, s32 x) {
+    if (x <= a) {
+        return 0;
+    }
+    if (x >= b) {
+        return 0x1000;
+    }
+    x = (x - a) * 0x1000 / (b - a);
+    return (x * x / 0x1000) * (0x3000 - 2 * x) / 0x1000;
+}
+
+/* The lean of a Cork at the turn s: over to 135 degrees and back up in every 720 */
+static s32 _rider_cork_lean(s32 s) {
+    s32 x = (s & 0x1FFF) / 2; /* 0 to 0x1000 in each 720 */
+
+    return (_rider_ease(0, 0x800, x) - _rider_ease(0x800, 0x1000, x)) * 0x600 / 0x1000;
+}
+
+/* Each frame in the air: a Rodeo or Cork prepared in the crouch (_rider_air_wind) starts as he takes off and goes on
+ * until he lands, as fast as the game's flips and spins after a crouch as long: the Rodeo turns over as a flip does,
+ * one and a half times round for each flip; the Cork turns as a spin does. Grabs while it turns multiply its points */
 static void _rider_air_trick(Rider *r, RiderMoveWork *w) {
     PortSnow *p = SNOW_OF(r);
-    u8 *t = TRACK;
+    s32 n;
 
     if (p == NULL) {
         return;
@@ -1017,8 +1038,6 @@ static void _rider_air_trick(Rider *r, RiderMoveWork *w) {
         return;
     }
     if (p->air != 0) {
-        s32 n, left;
-
         if ((u32)(w->now - 0x17) < 0xD || IS_PORT_GRAB(w->now)) { /* a grab: two different ones count */
             if (p->airGrabs == 0) {
                 p->airGrabs = 1;
@@ -1027,41 +1046,76 @@ static void _rider_air_trick(Rider *r, RiderMoveWork *w) {
                 p->airGrabs = 2;
             }
         }
-        n = port_air_frames(p->air, p->airMore);
-        left = n - p->airFrame;
-        /* round to the end evenly from where it is, so that a turn added does not make it jump */
-        p->airSpin += ((p->air == PORT_RODEO ? 0x1800 : 0x2000) + p->airMore * 0x1000 - p->airSpin) / left;
-        p->airFlip += (0x1000 - p->airFlip) / left;
-        if (++p->airFrame >= n) {
-            if (p->air == PORT_RODEO) {
-                YAW = WRAP(YAW + p->airSide * 0x800);
-            }
-            t[TRICK_PORT_AIR] = (u8)(p->air | p->airMore << 2 | p->airGrabs << 4);
-            p->air = 0;
-        }
+        n = SquareRoot0(p->wind) * *(s32 *)((u8 *)BOARD + 4) / 0x1000;
+        p->airSpin += p->air == PORT_RODEO ? n * 12 : n * 7 * 4; /* as _rider_turn does for flips and spins */
         return;
     }
-    if (p->windKind == 0 || p->wind <= 0 || t[TRICK_PORT_AIR] != 0 || WOBBLE != 0 || RAIL != 0) {
+    if (p->windKind == 0 || p->wind <= 0 || WOBBLE != 0 || RAIL != 0) {
         p->windKind = 0;
         return;
     }
     p->air = p->windKind;
     p->windKind = 0;
-    p->airFrame = 0;
-    p->airMore = p->wind >= AIR_WIND_2 ? 2 : p->wind >= AIR_WIND_1 ? 1 : 0; /* held longer: more turns */
     p->airGrabs = 0;
     p->airSpin = 0;
-    p->airFlip = 0;
     p->airSide = p->windSide;
     p->airBack = SWITCH != 0 ? 1 : -1;
+    p->crash = 0;
     if (HEARD) {
         SAY(g_SpinVoices[rand() % 3], w->voice);
     }
 }
 
+/* He has just landed: upright, within 90 degrees as after the game's flips, the Rodeo or Cork counts for the flips or
+ * half turns made, and he faces the way they leave him. Else he falls (_rider_lands) */
+static void _rider_air_land(Rider *r) {
+    PortSnow *p = SNOW_OF(r);
+    u8 *t = TRACK;
+    s32 n, s;
+
+    if (p == NULL || p->air == 0) {
+        return;
+    }
+    s = p->airSpin;
+    if (p->air == PORT_RODEO) {
+        n = (s + 0x800) >> 12;                            /* flips */
+        if (s - n * 0x1000 > 0x400 || n * 0x1000 - s > 0x400) {
+            p->crash = 1;                                 /* upside down */
+        } else if (n > 0) {
+            YAW = WRAP(YAW + (n & 1) * 0x800);            /* one and a half turns a flip */
+        }
+    } else {
+        n = (s + 0x400) >> 11;                            /* half turns */
+        if (_rider_cork_lean(s) >= 0x400) {
+            p->crash = 1;                                 /* on his side or upside down */
+        } else {
+            YAW = WRAP(YAW + p->airSide * n * 0x800);
+            if (n < 2) {
+                n = 0;                                    /* less than a 360: no Cork */
+            }
+        }
+    }
+    if (p->crash == 0 && n > 0) {
+        t[TRICK_PORT_AIR] = (u8)(p->air | p->airGrabs << 4);
+        *(s16 *)(t + TRICK_PORT_COUNT) = (s16)n;
+    }
+    p->air = 0;
+}
+
+/* He lands with a Rodeo or Cork not upright: he falls. Once */
+static s32 _rider_air_crash(Rider *r) {
+    PortSnow *p = SNOW_OF(r);
+
+    if (p == NULL || p->crash == 0) {
+        return 0;
+    }
+    p->crash = 0;
+    return 1;
+}
+
 /* In the crouch, with X held: Circle too prepares a Rodeo (Down, with Left or Right for the side) or a Cork (Left or
  * Right) instead of the game's spin or flip. As with those, it winds only while he rides fast enough, and the longer it
- * is held the more he turns. Returns 0 without Circle: the game's spins and flips */
+ * is held the faster he turns. Returns 0 without Circle: the game's spins and flips */
 static s32 _rider_air_wind(Rider *r, RiderMoveWork *w) {
     PortSnow *p = SNOW_OF(r);
     s32 kind;
@@ -1091,45 +1145,22 @@ static s32 _rider_air_wind(Rider *r, RiderMoveWork *w) {
     return -1;
 }
 
-/* A Rodeo or Cork is still turning him */
-static s32 _rider_air_turning(Rider *r) {
-    PortSnow *p = SNOW_OF(r);
-
-    return p != NULL && p->air != 0;
-}
-
-/* 0 at a, 0x1000 at b, smooth in between: a < b, all from 0 to 0x1000 */
-static s32 _rider_ease(s32 a, s32 b, s32 x) {
-    if (x <= a) {
-        return 0;
-    }
-    if (x >= b) {
-        return 0x1000;
-    }
-    x = (x - a) * 0x1000 / (b - a);
-    return (x * x / 0x1000) * (0x3000 - 2 * x) / 0x1000;
-}
-
-/* The board's frame turned by the Rodeo or Cork, round the same place as the game's flips, with the turns added.
- * Rodeo: a flip backwards, fully upside down halfway with the board over his head, while he turns one and a half times.
- * Cork: he turns on his own upright while it leans over to one side, his head 45 degrees below his hips halfway, and
- * back upright for the last quarter to see the landing */
+/* The board's frame turned by the Rodeo or Cork, round the same place as the game's flips. Rodeo: a flip backwards,
+ * upside down halfway with the board over his head, while he turns one and a half times. Cork: he turns on his own
+ * upright while it leans over to one side, his head 45 degrees below his hips at 360, and back up by 720 */
 static void _rider_air_draw(Rider *r) {
     PortSnow *p = SNOW_OF(r);
     MATRIX q = g_IdentityMatrix;
-    s32 e, lean;
 
     if (p == NULL || p->air == 0) {
         return;
     }
-    e = p->airFlip;                                                  /* 0 to 0x1000 */
     if (p->air == PORT_RODEO) {
-        RotMatrixX(p->airBack * _rider_ease(0, 0x1000, e), &q);      /* once over, backwards */
-        RotMatrixY(p->airSide * p->airSpin, &q);                     /* 540 degrees and the turns added */
+        RotMatrixX(p->airBack * p->airSpin, &q);
+        RotMatrixY(p->airSide * p->airSpin * 3 / 2, &q);
     } else {
-        RotMatrixY(p->airSide * p->airSpin, &q);                     /* 720 degrees and the turns added */
-        lean = _rider_ease(0, 0x800, e) - _rider_ease(0x800, 0xC00, e);
-        RotMatrixZ(p->airSide * lean * 0x600 / 0x1000, &q);          /* over to 135 degrees and back */
+        RotMatrixY(p->airSide * p->airSpin, &q);
+        RotMatrixZ(p->airSide * _rider_cork_lean(p->airSpin), &q);
     }
     MulMatrix2(&q, &r->boardCoord.coord); /* the board's frame turned by q; its place stays */
     r->boardCoord.flag = 0;
@@ -1371,6 +1402,11 @@ s32 Rider_Move(Rider *r, s32 pad, s32 scale) {
         }
     }
     COLLIDE(r);
+#ifdef SNOW_TRICKS
+    if (AIR == 0 && WAS_AIR != 0) {
+        _rider_air_land(r); /* before the landing below looks at the way he faces */
+    }
+#endif
     Rider_WindSpins(r, 0);
     if (JUMPING == 2 && (w->keys & KEY_JUMP)
 #ifdef SNOW_TRICKS

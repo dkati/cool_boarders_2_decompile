@@ -55,22 +55,22 @@ typedef struct {
     s16 airFrame;        /* how far */
     s16 airSide;         /* 1 = to the right, -1 to the left */
     s16 airBack;         /* the sign of a flip backwards: the other way when he rides fakie */
-    s16 airMore;         /* turns of 360 added with Triangle */
+    s16 crash;           /* landed with it not upright: he falls */
     s16 airGrabs;        /* grabs held while it turned: 0 to 2 */
     s16 airGrab;         /* the first of them */
-    s16 airFlip;         /* how far over: 0 to 0x1000 */
-    s32 airSpin;         /* how far round */
-    s16 wind;            /* frames X and Circle were held with the direction in the crouch: more turns */
+    s16 pad;
+    s32 airSpin;         /* how far: the Rodeo's flip, the Cork's spin; 0x1000 = once round */
+    s16 wind;            /* frames X and Circle were held with the direction in the crouch: the faster it turns */
     s16 windKind;        /* the trick they prepare: PORT_RODEO or PORT_CORK, 0 = none */
     s16 windSide;        /* 1 = to the right, -1 to the left */
 } PortSnow;
 /* Big air tricks with Triangle (port/new_grabs.c): the one of the jump is in a byte the game does not use */
-#define TRICK_PORT_AIR 0x9 /* [u8] 0 = none; + 4 x turns added, + 16 x grabs held */
+#define TRICK_PORT_AIR 0x9 /* [u8] 0 = none; + 16 x grabs held while it turned */
+#define TRICK_PORT_COUNT 0x12 /* [s16] its flips (Rodeo) or half turns (Cork) */
 #define PORT_RODEO 1
 #define PORT_CORK 2
-const char *port_air_name(s32 k);
-s32 port_air_points(s32 k);
-s32 port_air_frames(s32 k, s32 more);
+const char *port_air_name(s32 k, s32 count);
+s32 port_air_points(s32 k, s32 count);
 PortSnow *port_snow(const void *rider, s32 size);
 void *port_grab_commands(const void *rider, s32 size); /* room for their button sequences, by rider */
 s32 *port_grab_move(s32 **lists, s32 move);             /* the movement for a figure with these lists */

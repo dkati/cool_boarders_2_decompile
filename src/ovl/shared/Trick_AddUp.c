@@ -5,7 +5,7 @@ s32 Trick_AddUp(ShTrick *s) {
 #ifdef OVL_HP
            s->alleyoop +
 #elif defined(PORT) /* a Rodeo or Cork (port/new_grabs.c) */
-           port_air_points(s->pad9) +
+           port_air_points(s->pad9, s->pad12) +
 #endif
            s->spin + s->flip + s->both + s->length;
 }

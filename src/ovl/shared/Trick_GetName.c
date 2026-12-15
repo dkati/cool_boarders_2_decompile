@@ -62,7 +62,7 @@ s32 Trick_GetName(ShTrick *t, char *s, s32 part) {
             if (s[0] != 0) {
                 strcat(s, " ");
             }
-            strcat(s, port_air_name(t->pad9));
+            strcat(s, port_air_name(t->pad9, t->pad12));
         }
 #endif
     } else {

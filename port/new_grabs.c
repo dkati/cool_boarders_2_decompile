@@ -55,40 +55,33 @@ static const Turn snow_arms[NEW_TRICKS - NEW_PRESS][2][ARMS] = {
 #include "new_snow_poses.h"
 };
 
-static const struct {
-    const char *name;
-    int degrees, points, frames, more; /* more: the frames of each turn added */
-    const wchar_t *keys;
-} airs[NEW_AIRS] = {
-    {"Rodeo", 540, 450, 12, 8, L"X + Circle + Down"},
-    {"Cork", 720, 400, 12, 6, L"X + Circle + Left/Right"},
-};
-#define AIR_OF(v) ((v) & 3)
-#define MORE_OF(v) ((v) >> 2 & 3)
-#define GRABS_OF(v) ((v) >> 4 & 3)
+/* Rodeo: count = flips, 540 degrees round and 450 points each. Cork: count = half turns, 100 points each; upside down
+ * once in every 720 */
+static const wchar_t *air_keys[NEW_AIRS] = {L"X + Circle + Down", L"X + Circle + Left/Right"};
+static const char *times[] = {"", "", "Double ", "Triple "};
 
-const char *new_air_name(int v)
+const char *new_air_name(int v, int count)
 {
-    static char name[32];
-    int k = AIR_OF(v);
+    static char name[40];
+    int k = v & 3, over = k == NEW_AIR_RODEO ? count : (count + 2) / 4;
 
-    if (k < 1 || k > NEW_AIRS)
+    if (k < 1 || k > NEW_AIRS || count <= 0)
         return "";
-    snprintf(name, sizeof name, "%s %d", airs[k - 1].name, airs[k - 1].degrees + 360 * MORE_OF(v));
+    snprintf(name, sizeof name, "%s%s %d", over < 4 ? times[over] : "", k == NEW_AIR_RODEO ? "Rodeo" : "Cork",
+             k == NEW_AIR_RODEO ? 540 * count : 180 * count);
     return name;
 }
 
-int new_air_points(int v)
+int new_air_points(int v, int count)
 {
-    int k = AIR_OF(v);
+    int k = v & 3, grabs = v >> 4 & 3;
 
-    if (k < 1 || k > NEW_AIRS)
+    if (k < 1 || k > NEW_AIRS || count <= 0)
         return 0;
-    return (airs[k - 1].points + NEW_AIR_TURN_POINTS * MORE_OF(v)) * (2 + GRABS_OF(v)) / 2;
+    return (k == NEW_AIR_RODEO ? 450 * count : 100 * count) * (2 + grabs) / 2;
 }
 
-const wchar_t *new_air_keys(int k) { return k >= 1 && k <= NEW_AIRS ? airs[k - 1].keys : L""; }
-int new_air_frames(int k, int more) { return k >= 1 && k <= NEW_AIRS ? airs[k - 1].frames + airs[k - 1].more * more : 1; }
+const wchar_t *new_air_keys(int k) { return k >= 1 && k <= NEW_AIRS ? air_keys[k - 1] : L""; }
 
 const char *new_grab_name(int k)
 {
