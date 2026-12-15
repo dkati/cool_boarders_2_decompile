@@ -522,7 +522,11 @@ static void _rider_lands(Rider *r, RiderMoveWork *w, s32 off, s32 way) {
     i = i != 0 ? ratan2(r->velocity[1], -i) : 0x400;
     *(s32 *)(TRACK + TRICK_FROM_Z) = WRAP(n - i);
 #endif
+#ifdef PORT
+    if (PLAY != 3 && ((u32)(w->now - 0x17) < 0xD || IS_PORT_GRAB(w->now))) { /* still holding a trick */
+#else
     if (PLAY != 3 && (u32)(w->now - 0x17) < 0xD) { /* still holding a trick */
+#endif
         YAW = way;
         r->arrowLeft = 0x3C;
         if (w->fell == 0) {
@@ -1045,11 +1049,20 @@ s32 Rider_Move(Rider *r, s32 pad, s32 scale) {
     r->turn.vz = 0;
     World_SetTurn(&r->turn);
     w->now = POSE;
+#ifdef PORT /* the new grabs: 101 on, and 42 further on when fakie (port/new_grabs.c) */
+    if (w->now >= 0x2C && !IS_PORT_GRAB(w->now)) {
+#else
     if (w->now >= 0x2C) {
+#endif
         w->now -= 0x2A;
     }
     w->high = (w->now - 0x26) / 2;
     w->low = w->now - 0x26 - w->high * 2;
+#ifdef PORT
+    if (IS_PORT_GRAB(w->now)) {
+        w->high = w->low = -1;
+    }
+#endif
     w->grab = CHOOSE_TRICK(r);
     r->fakie = -(SWITCH != r->startSwitched);
 
@@ -1270,7 +1283,11 @@ s32 Rider_Move(Rider *r, s32 pad, s32 scale) {
     if ((u32)(w->pose - 0x26) >= 4 && (u32)(RAIL - 1) >= 2) {
         w->to = 0;
     }
+#ifdef PORT
+    if (((u32)(w->pose - 2) < 0x2A || IS_PORT_GRAB(w->pose)) && !(w->mode == 3 && w->pose == 0x16)) {
+#else
     if ((u32)(w->pose - 2) < 0x2A && !(w->mode == 3 && w->pose == 0x16)) {
+#endif
         w->pose += SWITCH;
     }
     if (JUMPING == 0 && AIR == 0 && RAIL == 3 && FALL_LEFT == 0 && WOBBLE == 0) {

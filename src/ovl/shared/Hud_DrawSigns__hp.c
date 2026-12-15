@@ -34,10 +34,21 @@ static void _trick_line(ShTrick *t, char *s) {
     if (t->grab1 >= 0 && t->grab1 < 13) {
         strcat(s, g_PipeGrabNames[side][t->grab1]);
     }
+#ifdef PORT /* the new grabs (port/new_grabs.c) */
+    else if (t->grab1 >= GAME_GRABS && t->grab1 < GAME_GRABS + PORT_GRABS) {
+        strcat(s, port_grab_name(t->grab1 - GAME_GRABS));
+    }
+#endif
     if (t->grab2 >= 0 && t->grab2 < 13) {
         strcat(s, " to ");
         strcat(s, g_PipeGrabNames[side][t->grab2]);
     }
+#ifdef PORT
+    else if (t->grab2 >= GAME_GRABS && t->grab2 < GAME_GRABS + PORT_GRABS) {
+        strcat(s, " to ");
+        strcat(s, port_grab_name(t->grab2 - GAME_GRABS));
+    }
+#endif
     for (n = strlen(s); n != 0 && s[n - 1] == ' ';) {
         s[--n] = 0;
     }

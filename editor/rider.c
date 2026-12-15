@@ -5,6 +5,7 @@
  * src/ovl/shared/Anim_DoKey.c carries them out. The numbers of the movements are those of Rider_Move.c */
 #include "editor.h"
 #include "../port/clothes.h"
+#include "../port/new_grabs.h"
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -74,7 +75,22 @@ typedef struct {
 } Joint;
 static Joint joints[JOINTS];
 
-static const uint8_t *move_at(int n) { return moves + get4(moves + 4 * n) * 4; }
+static const uint8_t *game_move(int n) { return moves + get4(moves + 4 * n) * 4; }
+static const uint8_t *move_at(int n) /* after the game's, the new grabs (port/new_grabs.c), made once for each set */
+{
+    static struct { const uint8_t *set; uint8_t *made; } done[2][2 * NEW_GRABS];
+    int i = n - NEW_GRAB_MOVE, fakie = i >= NEW_GRAB_FAKIE, k = i - (fakie ? NEW_GRAB_FAKIE : 0), slot = k + fakie * NEW_GRABS;
+    if (i < 0 || k < 0 || k >= NEW_GRABS)
+        return game_move(n);
+    for (int s = 0; s < 2; s++)
+        if (done[s][slot].set == moves && done[s][slot].made)
+            return done[s][slot].made;
+    int s = done[0][slot].set && done[0][slot].set != moves;
+    free(done[s][slot].made);
+    done[s][slot].set = moves;
+    done[s][slot].made = new_grab_make(game_move(new_grab_base(k, fakie)), 0, n, malloc);
+    return done[s][slot].made ? done[s][slot].made : game_move(new_grab_base(k, fakie));
+}
 static int length(int n) { return (int)get4(move_at(n) + 4); }
 
 static void key(const uint8_t *q, int first)

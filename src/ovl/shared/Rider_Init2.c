@@ -10,6 +10,7 @@ extern s32 Rider_PutOnGround();
 extern void Camera_SetView();
 extern void Rider_ClearState2();
 
+#include "ovl/shared/new_grabs.inc"
 #ifdef NON_MATCHING
 /* Set up a rider at the start of a run: coordinate systems,
    the 3 body parts, the start place (x and z) for the course
@@ -262,6 +263,9 @@ void Rider_Init2(Rider *r, Camera *cam, s32 back, s16 a3, s32 side, s32 b5) {
     r->lastCheckpoint = 0;
     *(s32 *)&r->start = 0;
     r->startSwitched = r->switched;
+#ifdef PORT
+    NewGrabs_SetUp(r);
+#endif
     Rider_ClearState2(r, back); /* the original also passes two unused values */
 
 }

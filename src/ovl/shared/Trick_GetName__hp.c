@@ -55,12 +55,20 @@ s32 Trick_GetName(ShTrick *t, char *s, s32 part) {
         side = t->backside != 0;
         n = t->grab1;
         if (n >= 0) {
+#ifdef PORT
+            strcpy(s, n >= GAME_GRABS ? port_grab_name(n - GAME_GRABS) : g_PipeGrabNames[side][n]);
+#else
             strcpy(s, g_PipeGrabNames[side][n]);
+#endif
         }
         n = t->grab2;
         if (n >= 0) {
             strcat(s, g_PipeToWord);
+#ifdef PORT
+            strcat(s, n >= GAME_GRABS ? port_grab_name(n - GAME_GRABS) : g_PipeGrabNames[side][n]);
+#else
             strcat(s, g_PipeGrabNames[side][n]);
+#endif
         }
         if (t->made != 0 && t->toFakie != 0) {
             strcat(s, g_PipeToFakieWord);

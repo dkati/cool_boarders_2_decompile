@@ -39,6 +39,12 @@ s32 Trick_CountPoints2(Rider *r, u8 *v) {
                     break;
                 }
             }
+#ifdef PORT /* the new grabs (port/new_grabs.c) */
+            if (k == GAME_GRABS && IS_PORT_GRAB(s)) {
+                *(s16 *)(v + TRICK_GRAB1 + i * 2) = GAME_GRABS + s - PORT_GRAB_MOVE;
+                s = port_grab_points(s - PORT_GRAB_MOVE);
+            } else
+#endif
             s = g_GrabPoints2[k];
             if (i != 0) {
                 v[TRICK_GRABS + i] = s + s / 2;

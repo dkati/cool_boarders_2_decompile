@@ -29,4 +29,17 @@
 #define TRICK_LIP 0x30          /* [s16] half pipe: which wall */
 #define TRICK_SIZE 0x34
 
+#ifdef PORT
+/* Grabs that the PS1 game does not have (port/new_grabs.c): their movements are 101 to 104, and 42 further on for
+   one who rides fakie. Their numbers in TRICK_GRAB1 and 2 come after the game's 13 */
+#define PORT_GRABS 4
+#define PORT_GRAB_MOVE 101
+#define GAME_GRABS 13
+#define IS_PORT_GRAB(move) ((u32)((move) - PORT_GRAB_MOVE) < PORT_GRABS)
+void *port_grab_commands(const void *rider, s32 size); /* room for their button sequences, by rider */
+s32 *port_grab_move(s32 **lists, s32 move);             /* the movement for a figure with these lists */
+const char *port_grab_name(s32 k);
+s32 port_grab_points(s32 k);
+#endif
+
 #endif /* OVL_RIDER_H */

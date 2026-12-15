@@ -17,7 +17,7 @@ enum { RIDER_W = 192, RIDER_H = 250 };
 /* keys: the controller's buttons with spaces between them; + is drawn as it is. The keyboard's are found with them */
 /* trick: what the rider shows when the line is clicked */
 typedef struct { const wchar_t *text, *hint, *keys; Trick trick; } Line;
-typedef struct { const wchar_t *name, *about; Line line[14]; } Part;
+typedef struct { const wchar_t *name, *about; Line line[17]; } Part;
 static const Part parts[] = {
     {L"Grabs", L"In the air, press these quickly one after the other and hold the last one. Let go before you land, or you fall", {
         {L"Shifty", L"50 points", L"L1", {TRICK_JUMP, SHIFTY, 0, 0, 0}},
@@ -32,7 +32,11 @@ static const Part parts[] = {
         {L"Tweak", L"150 points", L"Down R1 L1", {TRICK_JUMP, TWEAK, 0, 0, 0}},
         {L"Melancholy", L"135 points", L"Down R1 L2", {TRICK_JUMP, MELANCHOLY, 0, 0, 0}},
         {L"Nose Grab", L"130 points", L"Up Up R1", {TRICK_JUMP, NOSE_GRAB, 0, 0, 0}},
-        {L"Tail Grab", L"125 points", L"Down Down R2", {TRICK_JUMP, TAIL_GRAB, 0, 0, 0}}}},
+        {L"Tail Grab", L"125 points", L"Down Down R2", {TRICK_JUMP, TAIL_GRAB, 0, 0, 0}},
+        {L"Japan Air", L"110 points. New: not in the PS1 game", L"Up L1", {TRICK_JUMP, JAPAN_AIR, 0, 0, 0}},
+        {L"Rocket Air", L"120 points. New: not in the PS1 game", L"Up L2", {TRICK_JUMP, ROCKET_AIR, 0, 0, 0}},
+        {L"Roast Beef", L"110 points. New: not in the PS1 game", L"Down L1", {TRICK_JUMP, ROAST_BEEF, 0, 0, 0}},
+        {L"Crail", L"130 points. New: not in the PS1 game", L"Up Up R2", {TRICK_JUMP, CRAIL, 0, 0, 0}}}},
     {L"Spins and flips", L"You prepare them on the snow, before the jump. They only work when you ride fast enough", {
         {L"Jump", L"Hold it to crouch, let go to jump", L"X", {TRICK_JUMP, 0, 0, 0, 0}},
         {L"Spin", L"Hold both, then let go of X. The longer you hold them, the more you turn. 50 points for every 180 degrees",

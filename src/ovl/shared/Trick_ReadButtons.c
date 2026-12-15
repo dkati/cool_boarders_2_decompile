@@ -1,5 +1,6 @@
 extern s16 g_GrabPairs[]; /* pairs: finished trick, trick that may still run */
 
+#include "ovl/shared/new_grabs.inc"
 #ifdef NON_MATCHING
 /* Trick button combos: step each of the 13 command entries (0x48 bytes
    at commands: timer, window, step, length, state, trick id, key list)
@@ -13,14 +14,23 @@ s16 Trick_ReadButtons(Rider *r) {
     s16 hit = 0;
     s32 i, k, n, key, shoulder;
     RiderCommand *e;
+#ifdef PORT
+    RiderCommand *more = NewGrabs_Commands(r);
+    s32 all = more != NULL ? GAME_GRABS + PORT_GRABS : GAME_GRABS;
+#endif
 
     for (i = 3; i >= 0; i--) {
         keep[i] = -1;
     }
     if (done == 0) {
         pressed = (cur ^ r->last.keys) & cur;
+#ifdef PORT /* the new grabs come after the game's: one of them wins over the shorter Shifty */
+        for (i = 0; i < all; i++) {
+            e = i < GAME_GRABS ? &r->commands[i] : &more[i - GAME_GRABS];
+#else
         for (i = 0; i < 13; i++) {
             e = &r->commands[i];
+#endif
         again:
             key = (u32)e->keys[e->step];
             if (e->step < e->count && (pressed & key)) {
@@ -67,8 +77,13 @@ s16 Trick_ReadButtons(Rider *r) {
             return hit;
         }
     }
+#ifdef PORT
+    for (i = 0; i < all; i++) {
+        e = i < GAME_GRABS ? &r->commands[i] : &more[i - GAME_GRABS];
+#else
     for (i = 0; i < 13; i++) {
         e = &r->commands[i];
+#endif
         for (k = 0; k < 4; k++) {
             if (e->trick == keep[k]) {
                 break;

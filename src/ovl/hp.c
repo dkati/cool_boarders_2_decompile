@@ -258,6 +258,12 @@ s32 Trick_CountPoints2(Rider *r, u8 *v) {
                     break;
                 }
             }
+#ifdef PORT /* the new grabs (port/new_grabs.c) */
+            if (k == GAME_GRABS && IS_PORT_GRAB(s)) {
+                *(s16 *)(v + TRICK_GRAB1 + i * 2) = GAME_GRABS + s - PORT_GRAB_MOVE;
+                s = port_grab_points(s - PORT_GRAB_MOVE);
+            } else
+#endif
             s = g_PipeGrabPoints[k];
             v[TRICK_GRABS + i] = i != 0 ? s + s / 2 : s;
         }
@@ -366,10 +372,20 @@ void Trick_SayName(ShTrick *t) {
         }
     }
     grab = t->grab1;
+#ifdef PORT /* the new grabs have no voice: the announcer says the rest */
+    if (grab >= GAME_GRABS) {
+        grab = -1;
+    }
+#endif
     if (grab >= 0) {
         Speech_Say(grab == 5 && t->backside != 0 ? 7 : g_VoiceOfGrab[grab]);
     }
     grab = t->grab2;
+#ifdef PORT
+    if (grab >= GAME_GRABS) {
+        grab = -1;
+    }
+#endif
     if (grab >= 0) {
         Speech_Say(0x37); /* "to" */
         Speech_Say(grab == 5 && t->backside != 0 ? 7 : g_VoiceOfGrab[grab]);
