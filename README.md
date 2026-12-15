@@ -45,7 +45,7 @@ game shows a window that opens this folder, and begins when the disc is there. [
 - ✅ The FAKIE sign in every camera view, at the right side of the screen (the PS1 only had it through the eyes of the rider)
 - 🟡 Four new grabs for every rider, in races, big air and the half pipe: Japan Air (Up L1), Rocket Air (Up L2), Roast Beef (Down L1) and Crail (Up Up R2). The workshop's Guide shows them
 - 🟡 Tricks on the snow with Circle: Nose Press (Circle + Up), Tail Press (Circle + Down) and Butter 360 (Circle + Left/Right). Not in the half pipe
-- 🟡 Big air tricks with Triangle: Rodeo 540 (Triangle + Down) and Cork 720 (Triangle + Left/Right). Not in the half pipe
+- 🟡 Big air tricks with Triangle: Rodeo 540 (Triangle + Down) and Cork 720 (Triangle + Left/Right). Triangle again adds turns, up to Rodeo 1260 and Cork 1440, and grabs while turning multiply the points. Not in the half pipe
 - ✅ Feet and miles, or metres and kilometres, for courses and speed
 - 🟡 Jicchi, Nick and Kelly as riders: win the competition in hard mode to unlock them
 - ✅ All Riders/boards/outfits at all ride types (Competition,free ride,halfpipe,big air). Master is still Yaggi only

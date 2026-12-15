@@ -421,8 +421,8 @@ static void check_rider(HWND rider)
 static void check_lines(HWND all, HWND guide)
 {
     static const struct { int part, x, y, over, hand; const char *picture; } tries[] = {
-        {0, 400, 460, 300, 1, "lines0.bmp"}, {1, 400, 230, 330, 1, "lines1.bmp"}, {3, 400, 330, 170, 1, "lines2.bmp"},
-        {2, 400, 190, 240, 1, NULL}, {3, 400, 530, 530, 0, NULL}, {4, 400, 330, 170, 1, "lines3.bmp"}, {5, 400, 170, 230, 0, NULL}};
+        {0, 400, 460, 300, 1, "lines0.bmp"}, {1, 400, 230, 330, 1, "lines1.bmp"}, {4, 400, 330, 170, 1, "lines2.bmp"},
+        {3, 400, 190, 240, 1, NULL}, {4, 400, 530, 530, 0, NULL}, {5, 400, 330, 170, 1, "lines3.bmp"}, {6, 400, 170, 230, 0, NULL}};
     int n = 0;
     for (int i = 0; i < (int)(sizeof tries / sizeof tries[0]); i++) {
         SendMessageW(GetDlgItem(guide, 10), LB_SETCURSEL, (WPARAM)tries[i].part, 0);
@@ -1038,13 +1038,13 @@ int main(void)
     HWND guide = FindWindowExW(all, NULL, L"cb2_guide", NULL);
     workshop_page(GUIDE);
     check_rider(GetDlgItem(guide, 11));
-    CHECK(IsWindowVisible(guide) && SendMessageW(GetDlgItem(guide, 10), LB_GETCOUNT, 0, 0) == 7);
-    for (int i = 0; i < 7; i++) {
+    CHECK(IsWindowVisible(guide) && SendMessageW(GetDlgItem(guide, 10), LB_GETCOUNT, 0, 0) == 8);
+    for (int i = 0; i < 8; i++) {
         char name[40];
         SendMessageW(GetDlgItem(guide, 10), LB_SETCURSEL, (WPARAM)i, 0);
         SendMessageW(guide, WM_COMMAND, MAKEWPARAM(10, LBN_SELCHANGE), (LPARAM)GetDlgItem(guide, 10));
         pump(100);
-        CHECK(!IsWindowVisible(GetDlgItem(guide, 11)) == (i > 4));
+        CHECK(!IsWindowVisible(GetDlgItem(guide, 11)) == (i > 5));
         snprintf(name, sizeof name, "guide%d.bmp", i);
         window_picture(all, name);
     }

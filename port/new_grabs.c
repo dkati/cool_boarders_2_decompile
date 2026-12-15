@@ -8,6 +8,7 @@
  * and the rest of the body in the way that the trick is known for. */
 #include "new_grabs.h"
 #include <math.h>
+#include <stdio.h>
 #include <string.h>
 
 enum { TURN = 2, MORE = 1, PLACE = 8, MOVE_KIND = 1, MOST_FRAMES = 64, JOINTS = 32 };
@@ -56,16 +57,38 @@ static const Turn snow_arms[NEW_TRICKS - NEW_PRESS][2][ARMS] = {
 
 static const struct {
     const char *name;
-    int points, frames;
+    int degrees, points, frames, more; /* more: the frames of each turn added */
     const wchar_t *keys;
 } airs[NEW_AIRS] = {
-    {"Rodeo 540", 450, 12, L"Triangle + Down"},
-    {"Cork 720", 400, 12, L"Triangle + Left/Right"},
+    {"Rodeo", 540, 450, 12, 8, L"Triangle + Down"},
+    {"Cork", 720, 400, 12, 6, L"Triangle + Left/Right"},
 };
-const char *new_air_name(int k) { return k >= 1 && k <= NEW_AIRS ? airs[k - 1].name : ""; }
-int new_air_points(int k) { return k >= 1 && k <= NEW_AIRS ? airs[k - 1].points : 0; }
+#define AIR_OF(v) ((v) & 3)
+#define MORE_OF(v) ((v) >> 2 & 3)
+#define GRABS_OF(v) ((v) >> 4 & 3)
+
+const char *new_air_name(int v)
+{
+    static char name[32];
+    int k = AIR_OF(v);
+
+    if (k < 1 || k > NEW_AIRS)
+        return "";
+    snprintf(name, sizeof name, "%s %d", airs[k - 1].name, airs[k - 1].degrees + 360 * MORE_OF(v));
+    return name;
+}
+
+int new_air_points(int v)
+{
+    int k = AIR_OF(v);
+
+    if (k < 1 || k > NEW_AIRS)
+        return 0;
+    return (airs[k - 1].points + NEW_AIR_TURN_POINTS * MORE_OF(v)) * (2 + GRABS_OF(v)) / 2;
+}
+
 const wchar_t *new_air_keys(int k) { return k >= 1 && k <= NEW_AIRS ? airs[k - 1].keys : L""; }
-int new_air_frames(int k) { return k >= 1 && k <= NEW_AIRS ? airs[k - 1].frames : 1; }
+int new_air_frames(int k, int more) { return k >= 1 && k <= NEW_AIRS ? airs[k - 1].frames + airs[k - 1].more * more : 1; }
 
 const char *new_grab_name(int k)
 {

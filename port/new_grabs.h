@@ -28,8 +28,11 @@ uint8_t *new_grab_make(const uint8_t *base, int moved, int n, void *(*alloc)(siz
  * go on. The Rodeo is a flip backwards with one and a half turns, so he lands the other way round; the Cork two turns
  * on an axis leaned over by 45 degrees. 1 and 2 in the jump's record (TRICK_PORT_AIR in src/ovl/rider.h) */
 enum { NEW_AIR_RODEO = 1, NEW_AIR_CORK, NEW_AIRS = NEW_AIR_CORK };
-const char *new_air_name(int k);      /* k: 1 to NEW_AIRS; "" else */
-int new_air_points(int k);
-const wchar_t *new_air_keys(int k);
-int new_air_frames(int k);            /* how long it turns: frames of 1/30 s */
+/* Triangle again while it turns adds a turn of 360 degrees, up to NEW_AIR_MORE; grabs held while it turns multiply its
+ * points: 1.5 times with one, twice with two. The record's byte: the trick, + 4 x the turns added, + 16 x the grabs */
+enum { NEW_AIR_MORE = 2, NEW_AIR_TURN_POINTS = 300 };
+const char *new_air_name(int v);      /* "Rodeo 900"; "" if none */
+int new_air_points(int v);
+const wchar_t *new_air_keys(int k);   /* k: 1 to NEW_AIRS */
+int new_air_frames(int k, int more);  /* how long it turns: frames of 1/30 s */
 #endif

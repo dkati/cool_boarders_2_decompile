@@ -47,14 +47,28 @@ static const Part parts[] = {
          L"X + Up/Down + Left/Right", {TRICK_JUMP, 0, 0, 2, 1}},
         {L"Wind up", L"Turns you half as much again. Hold X and one side, tap the other side, press the first side again and "
                      L"let go of X at once. Here for a spin to the right", L"X + Right Left Right", {TRICK_JUMP, 0, 0, 3, 0}},
-        {L"Corkscrew", L"A Misty with a wind up. 100 points extra instead of 50", NULL, {TRICK_JUMP, 0, 0, 3, 1}},
-        {L"Rodeo 540", L"In the air, without a spin or flip: a flip backwards, the board over your head, with one and a half turns, so you "
-                       L"land the other way round. "
-                       L"Left or Right with it chooses the side. 450 points. Land before it is over and you fall. New: not in the PS1 game",
-         L"Triangle + Down", {TRICK_JUMP, 0, 0, 3, -1}},
-        {L"Cork 720", L"In the air: two turns while you lean over to one side, head below your feet at the first 360, upright again "
-                      L"to see the landing. 400 points. Grabs go with both. "
-                      L"New: not in the PS1 game", L"Triangle + Left/Right", {TRICK_JUMP, 0, 0, 4, 0}}}},
+        {L"Corkscrew", L"A Misty with a wind up. 100 points extra instead of 50", NULL, {TRICK_JUMP, 0, 0, 3, 1}}}},
+    {L"Big air tricks", L"Started in the air with Triangle, not prepared on the snow like the spins and flips. Take off without a spin or "
+                       L"flip of the game's own (no X + direction held), then press Triangle with a direction while you fly. One a "
+                       L"jump. New: not in the PS1 game. Not in the half pipe", {
+        {L"Rodeo 540", L"Hold Down and press Triangle in the air. You flip over backwards, fully upside down with the board over "
+                       L"your head, while you turn one and a half times, and land riding the other way (fakie). Hold Left or Right "
+                       L"with Down to choose the side; Down alone turns to the right. 450 points", L"Triangle + Down",
+         {TRICK_JUMP, 0, 0, 3, -1}},
+        {L"Cork 720", L"Hold Left or Right and press Triangle in the air. You turn twice to that side while you lean over, your "
+                      L"head below your feet halfway, then come back upright to see the landing, in the stance you took off in. "
+                      L"400 points", L"Triangle + Left/Right", {TRICK_JUMP, 0, 0, 4, 0}},
+        {L"More turns", L"While a Rodeo or Cork still turns, press Triangle again: another 360 degrees and 300 points. Twice at "
+                        L"most: Rodeo 900 and 1260, Cork 1080 and 1440. Each turn makes it last longer (a quarter of a second "
+                        L"for the Rodeo, a fifth for the Cork), so start it early and on a big jump", L"Triangle",
+         {TRICK_JUMP, 0, 0, 4, 0}},
+        {L"Grabs multiply", L"Hold any grab while it turns and its points are 1.5 times; change to a second, different grab "
+                            L"while it still turns and they are doubled. The grabs' own points are added on top. Example: a "
+                            L"Rodeo 1260 with two grabs is (450 + 300 + 300) x 2 = 2100 points", NULL,
+         {TRICK_JUMP, ROCKET_AIR, 0, 3, -1}},
+        {L"Landing", L"A Rodeo or Cork takes 0.4 seconds, more with turns added. Land before it is over, or still holding a "
+                     L"grab, and you fall and lose the points. In the Big Air contest its points are under SPIN", NULL,
+         {TRICK_JUMP, 0, 0, 3, -1}}}},
     {L"On the snow", L"Hold Circle and press a direction as you ride. The points go to your last jump, or to the first one. New: not in the PS1 game. Not in the half pipe", {
         {L"Nose Press", L"You ride on the front of the board, its back in the air: 30 points for every second you hold it, up to 125", L"Circle + Up",
          {TRICK_SNOW, NOSE_PRESS, 0, 0, 0}},
