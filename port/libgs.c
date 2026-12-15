@@ -6,6 +6,8 @@
 #include <stdio.h>
 #include <string.h>
 
+void gpu_note_depth(u32 packet, const u32 *xy, const u16 *z, int n); /* gpu.c */
+
 /* the library's variables */
 #define GS_LIGHT_WS MAIN_VAR(0x80058B30u) /* GsLIGHTWSMATRIX: directions of the 3 lights */
 #define GS_LIGHT_COLOR MAIN_VAR(0x80058C20u) /* their colours */
@@ -595,14 +597,23 @@ static void sort_faces(u32 group, u32 corners, u32 ot, u32 shift, int second, in
             if (both_sides ? area == 0 : area <= 0)
                 continue;
         }
-        for (int i = 0; i < 3; i++)
-            MEM_SW(packet + 8 + step[kind] * i, gte_read_data((CPU *)0, 12 + i));
+        u32 xy[4];
+        u16 z[4];
+        for (int i = 0; i < 3; i++) {
+            xy[i] = gte_read_data((CPU *)0, 12 + i);
+            z[i] = (u16)gte_read_data((CPU *)0, 17 + i);
+            MEM_SW(packet + 8 + step[kind] * i, xy[i]);
+        }
         if (n == 4) {
             gte_write_data((CPU *)0, 0, MEM_LW(at[3]));
             gte_write_data((CPU *)0, 1, MEM_LW(at[3] + 4));
             gte_command((CPU *)0, 0x0180001); /* RTPS */
-            MEM_SW(packet + 8 + step[kind] * 3, gte_read_data((CPU *)0, 14));
+            xy[3] = gte_read_data((CPU *)0, 14);
+            z[3] = (u16)gte_read_data((CPU *)0, 19);
+            MEM_SW(packet + 8 + step[kind] * 3, xy[3]);
         }
+        if (rider.what) /* for the depth test in the modern picture */
+            gpu_note_depth(packet, xy, z, (int)n);
         gte_command((CPU *)0, n == 4 ? 0x168002E : 0x158002D); /* average depth */
         place = (u32)((s32)gte_read_data((CPU *)0, 7) >> (shift & 31));
         if (rider.what == 3 && rider.nearest != ~0u) {

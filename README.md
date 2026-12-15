@@ -26,7 +26,8 @@ game shows a window that opens this folder, and begins when the disc is there. [
 - ✅ High resolution, widescreen and full screen
 - ✅ Smooth textures and old television effects
 - ✅ The original PS1 look, one key away
-- 🟡 Soft snow spray and soft shadows: clouds of powder with flakes that fade away instead of white blocks, and a bigger, blurred shadow
+- ✅ Soft snow spray and soft shadows: clouds of powder with flakes that fade away instead of white blocks, and a bigger, blurred shadow
+- 🟡 Correct overlap: parts of a rider no longer show through each other, such as an arm through a jacket. The PlayStation only guesses what is in front
 - ✅ Fix white lines spamming across sprites 
 - ✅ Fix wrong blending of boots and board when you see the board from the bottom ([see the picture](#pictures))
 

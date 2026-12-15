@@ -32,7 +32,7 @@ int video_renders;
 
 /* ---- what is waiting to be drawn ------------------------------------------- */
 typedef struct {
-    float x, y, w;
+    float x, y, w, z; /* z: depth, see VideoPrim */
     u32 rgb;
     float u, v;
     u32 texpage, clut, window, flags;
@@ -41,9 +41,11 @@ typedef struct {
 enum { F_TEXTURE = 1, F_RAW = 2, F_SEMI = 4, F_KIND = 3 /* shift */, F_COPY = 32, F_CLOTHES = 64,
        F_SPRAY = 128, F_SHADOW = 256, F_NUMBER = 16 /* shift: of a soft one, 0-255 */ };
 enum { ADD, MINUS, MINUS_TEXTURE }; /* kind 2 takes the colour away, which needs another blend state */
+enum { NO_DEPTH, DEPTH, DEPTH_SEEN }; /* a face of a rider; one that is see-through only looks at the depth */
 typedef struct {
     int first, count, how, clothes; /* clothes: which, -1 = none */
     RECT area;
+    int depth;
 } Run;
 
 static Vtx *vtx; /* MAX_VTX of them */
@@ -88,6 +90,9 @@ static ID3D11VertexShader *draw_vs, *show_vs;
 static ID3D11PixelShader *draw_ps[3], *show_ps;
 static ID3D11InputLayout *layout;
 static ID3D11BlendState *blend_add, *blend_minus;
+static ID3D11Texture2D *depth;
+static ID3D11DepthStencilView *depth_view;
+static ID3D11DepthStencilState *depth_states[3];
 static ID3D11RasterizerState *raster;
 static ID3D11SamplerState *sampler, *sharp_sampler;
 enum { PLAIN_W = 640, PLAIN_H = 480 };
@@ -166,7 +171,7 @@ static int texture(int w, int h, DXGI_FORMAT format, UINT bind, ID3D11Texture2D 
 static int make_shaders(void)
 {
     static const D3D11_INPUT_ELEMENT_DESC in[] = {
-        {"POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, offsetof(Vtx, x), D3D11_INPUT_PER_VERTEX_DATA, 0},
+        {"POSITION", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, offsetof(Vtx, x), D3D11_INPUT_PER_VERTEX_DATA, 0},
         {"COLOR", 0, DXGI_FORMAT_R8G8B8A8_UNORM, 0, offsetof(Vtx, rgb), D3D11_INPUT_PER_VERTEX_DATA, 0},
         {"TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0, offsetof(Vtx, u), D3D11_INPUT_PER_VERTEX_DATA, 0},
         {"TEXCOORD", 1, DXGI_FORMAT_R32G32B32A32_UINT, 0, offsetof(Vtx, texpage), D3D11_INPUT_PER_VERTEX_DATA, 0},
@@ -207,6 +212,14 @@ static int make_states(void)
     t->BlendOp = D3D11_BLEND_OP_REV_SUBTRACT;
     if (FAILED(ID3D11Device_CreateBlendState(dev, &b, &blend_minus)))
         return 0;
+    for (int i = 0; i < 3; i++) {
+        D3D11_DEPTH_STENCIL_DESC d = {0};
+        d.DepthEnable = i != NO_DEPTH;
+        d.DepthWriteMask = i == DEPTH ? D3D11_DEPTH_WRITE_MASK_ALL : D3D11_DEPTH_WRITE_MASK_ZERO;
+        d.DepthFunc = D3D11_COMPARISON_LESS_EQUAL;
+        if (FAILED(ID3D11Device_CreateDepthStencilState(dev, &d, &depth_states[i])))
+            return 0;
+    }
     D3D11_RASTERIZER_DESC r = {0};
     r.FillMode = D3D11_FILL_SOLID;
     r.CullMode = D3D11_CULL_NONE;
@@ -287,7 +300,7 @@ static void draw_job(void)
     D3D11_VIEWPORT vp = {0, 0, (float)(WIDE * scale), (float)(HIGH * scale), 0, 1};
     ID3D11ShaderResourceView *none = NULL;
     ID3D11DeviceContext_PSSetShaderResources(ctx, 1, 1, &none);
-    ID3D11DeviceContext_OMSetRenderTargets(ctx, 1, &screen_rt, NULL);
+    ID3D11DeviceContext_OMSetRenderTargets(ctx, 1, &screen_rt, depth_view);
     ID3D11DeviceContext_RSSetViewports(ctx, 1, &vp);
     ID3D11DeviceContext_RSSetState(ctx, raster);
     ID3D11DeviceContext_IASetInputLayout(ctx, layout);
@@ -302,6 +315,7 @@ static void draw_job(void)
             ID3D11DeviceContext_PSSetShaderResources(ctx, 2, 1, &sheets[r->clothes].view);
         RECT a = {(r->area.left - LEFT) * scale, r->area.top * scale, (r->area.right - LEFT) * scale, r->area.bottom * scale};
         ID3D11DeviceContext_RSSetScissorRects(ctx, 1, &a);
+        ID3D11DeviceContext_OMSetDepthStencilState(ctx, depth_states[depth_view ? r->depth : NO_DEPTH], 0);
         if (r->how != MINUS) { /* all, or only what is not see-through */
             ID3D11DeviceContext_OMSetBlendState(ctx, blend_add, NULL, ~0u);
             ID3D11DeviceContext_PSSetShader(ctx, draw_ps[r->how == ADD ? 0 : 1], NULL, 0);
@@ -401,16 +415,17 @@ static int clothes_for(int x, int y, int depth, const u32 *edge)
     return -1;
 }
 
-static Vtx *room(int n, int how, int clothes, const RECT *area) /* for n corners */
+static Vtx *room(int n, int how, int clothes, const RECT *area, int depth) /* for n corners */
 {
     if (!vtx)
         vtx = big_buffer(MAX_VTX * sizeof(Vtx));
     if (vtx_count + n > MAX_VTX || run_count == MAX_RUNS)
         flush();
     Run *r = run_count ? &runs[run_count - 1] : NULL;
-    if (!r || r->how != how || (clothes >= 0 && r->clothes != clothes) || how == MINUS_TEXTURE || memcmp(&r->area, area, sizeof *area)) {
+    if (!r || r->how != how || (clothes >= 0 && r->clothes != clothes) || how == MINUS_TEXTURE || r->depth != depth ||
+        memcmp(&r->area, area, sizeof *area)) {
         r = &runs[run_count++];
-        *r = (Run){vtx_count, 0, how, clothes, *area};
+        *r = (Run){vtx_count, 0, how, clothes, *area, depth};
     }
     Vtx *v = &vtx[vtx_count];
     vtx_count += n;
@@ -424,10 +439,20 @@ void video_wide(int y) /* the frame that is drawn from now on, into the picture 
     wide_pic[y >= HIGH / 2 - 16] = (u8)wide_now;
 }
 
+static void clear_depth_job(void)
+{
+    if (depth_view)
+        ID3D11DeviceContext_ClearDepthStencilView(ctx, depth_view, D3D11_CLEAR_DEPTH, 1, 0);
+}
+
 void video_frame_done(void)
 {
     wide_now = 0;
     view_shift = 0;
+    if (video_renders) { /* the next frame's riders start with nothing in front of them */
+        flush();
+        run_job(clear_depth_job);
+    }
 }
 
 static void not_wide(int y0, int y1)
@@ -566,9 +591,10 @@ static void corners(const VideoVtx *v, int n, const VideoPrim *p)
         flags |= F_SEMI | kind << F_KIND;
     if (p->textured && p->soft)
         flags |= (p->soft >> 8 == VIDEO_SOFT_SPRAY ? F_SPRAY : F_SHADOW) | (u32)(p->soft & 255) << F_NUMBER;
-    Vtx *o = room(n, !p->semi || kind != 2 ? ADD : p->textured ? MINUS_TEXTURE : MINUS, clothes, &area);
+    Vtx *o = room(n, !p->semi || kind != 2 ? ADD : p->textured ? MINUS_TEXTURE : MINUS, clothes, &area,
+                  !p->depth ? NO_DEPTH : p->semi ? DEPTH_SEEN : DEPTH);
     for (int i = 0; i < n; i++, o++) {
-        *o = (Vtx){v[i].x, v[i].y, v[i].w, v[i].rgb, v[i].u + add_u, v[i].v + add_v, p->texpage, p->clut, p->window, flags, {0}};
+        *o = (Vtx){v[i].x, v[i].y, v[i].w, v[i].z, v[i].rgb, v[i].u + add_u, v[i].v + add_v, p->texpage, p->clut, p->window, flags, {0}};
         memcpy(o->edge, edge, sizeof edge);
     }
     if (p->grow && n == 3 && wide_now && !p->semi && scale > 1)
@@ -598,10 +624,10 @@ static void block(int x, int y, int w, int h, u32 rgb, int sx, int sy, int copy)
         x -= ROOM, w += 2 * ROOM;
     if (copy)
         need(sx, sy, sx + w - 1, sy + h - 1);
-    Vtx *o = room(6, ADD, -1, &all);
+    Vtx *o = room(6, ADD, -1, &all, NO_DEPTH);
     for (int i = 0; i < 6; i++) {
         int right = i == 1 || i == 3 || i == 5, low = i == 2 || i >= 4;
-        o[i] = (Vtx){(float)(x + right * w), (float)(y + low * h), 1, rgb, (float)(sx + right * w), (float)(sy + low * h),
+        o[i] = (Vtx){(float)(x + right * w), (float)(y + low * h), 1, 0, rgb, (float)(sx + right * w), (float)(sy + low * h),
                      0, 0, 0, copy ? F_TEXTURE | F_RAW | F_COPY : 0, {0, 0, 1023, 511}};
     }
 }
@@ -698,6 +724,8 @@ static void screen_job(void)
     DROP(screen_view);
     DROP(screen);
     DROP(spare);
+    DROP(depth_view);
+    DROP(depth);
     scale = want_scale;
     if (!texture(WIDE * scale, HIGH * scale, DXGI_FORMAT_R8G8B8A8_UNORM, D3D11_BIND_SHADER_RESOURCE | D3D11_BIND_RENDER_TARGET,
                  &screen, &screen_view) ||
@@ -708,6 +736,11 @@ static void screen_job(void)
     }
     static const float black[4] = {0, 0, 0, 1};
     ID3D11DeviceContext_ClearRenderTargetView(ctx, screen_rt, black);
+    /* without it, everything is drawn as without the depth test */
+    if (texture(WIDE * scale, HIGH * scale, DXGI_FORMAT_D32_FLOAT, D3D11_BIND_DEPTH_STENCIL, &depth, NULL) &&
+        FAILED(ID3D11Device_CreateDepthStencilView(dev, (ID3D11Resource *)depth, NULL, &depth_view)))
+        depth_view = NULL;
+    clear_depth_job();
 }
 
 /* Start again from what is in VRAM, for pictures that are drawn only once */

@@ -13,7 +13,7 @@ LINE(Texture2D<uint> vram : register(t0);)
 LINE(Texture2D clothes : register(t2);)      /* the player's own, 128 x 256 points as vram has them, but finer */
 LINE(SamplerState sharp : register(s1);)
 LINE(struct V {
-    float3 pos : POSITION; float4 col : COLOR; float2 uv : TEXCOORD0;
+    float4 pos : POSITION; float4 col : COLOR; float2 uv : TEXCOORD0;   /* pos: x, y, distance, depth */
     uint4 page : TEXCOORD1;  /* texpage, clut, window, flags */
     uint4 edge : TEXCOORD2;  /* smallest u, v, largest u, v */
 };)
@@ -24,7 +24,7 @@ LINE(struct P {
 LINE(P draw_vs(V v) {
     P o;
     float2 at = float2((v.pos.x + size.w - size.x) / size.y * 2 - 1, 1 - (v.pos.y + size.w) / size.z * 2);
-    o.pos = float4(at, 0, 1) * v.pos.z;
+    o.pos = float4(at, v.pos.w, 1) * v.pos.z;
     o.col = v.col; o.uv = v.uv; o.page = v.page; o.edge = v.edge;
     return o;
 })

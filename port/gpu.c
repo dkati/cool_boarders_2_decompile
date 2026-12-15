@@ -136,7 +136,7 @@ static VideoPrim video_prim(int textured, int raw, int semi, u32 tpage, int clut
 {
     u32 window = (u32)g.tw_mask_x | (u32)g.tw_mask_y << 5 | (u32)g.tw_off_x << 10 | (u32)g.tw_off_y << 15;
     return (VideoPrim){g.area_x0, g.area_y0, g.area_x1, g.area_y1, textured != 0, raw != 0, semi != 0, tpage,
-                       (u32)(clut_x / 16) | (u32)clut_y << 6, window, 0, 0};
+                       (u32)(clut_x / 16) | (u32)clut_y << 6, window, 0, 0, 0};
 }
 
 /* Drawn between these corners, as far as the drawing area goes */
@@ -191,10 +191,51 @@ typedef struct {
     int x, y;
     int r, g, b;
     int u, v;
+    float z; /* depth for video.c, 0 = none */
 } Vtx;
 
+/* ---- the depth of a rider's faces -------------------------------------------
+   The PS1 draws them in the order of the middle of each face, and so an arm can show through a jacket. libgs.c tells
+   where the corners of each face are on the screen and how far away (gpu_note_depth); when libgpu.c sends that face
+   (gpu_depth_for) and its corners are still there, video.c draws it with the depth test. */
+enum { NOTES = 1 << 14 };
+typedef struct {
+    u32 at; /* the face's packet */
+    u32 xy[4];
+    float z[4];
+} Note;
+static Note *notes; /* NOTES of them, in big_buffer: not among the variables the GPU's links reach */
+static int depth_now = -1; /* the note of the face that is being sent */
+
+static u32 note_of(u32 packet)
+{
+    packet &= 0xFFFFFF;
+    return (packet >> 2) * 0x9E3779B1u >> (32 - 14);
+}
+
+void gpu_note_depth(u32 packet, const u32 *xy, const u16 *z, int n)
+{
+    if (!video_renders)
+        return;
+    if (!notes)
+        notes = big_buffer(NOTES * sizeof *notes);
+    u32 i = note_of(packet);
+    notes[i].at = packet & 0xFFFFFF;
+    for (int k = 0; k < 4; k++) {
+        notes[i].xy[k] = xy[k < n ? k : n - 1];
+        /* 1/z changes evenly over the screen, z does not */
+        notes[i].z[k] = 1 - 64.0f / ((float)z[k < n ? k : n - 1] + 64);
+    }
+}
+
+void gpu_depth_for(u32 packet) /* ~0: none */
+{
+    u32 i = note_of(packet);
+    depth_now = notes && packet != ~0u && notes[i].at == (packet & 0xFFFFFF) ? (int)i : -1;
+}
+
 static void triangle(const Vtx *a, const Vtx *b, const Vtx *c, int textured, int raw, int gouraud,
-                     int semi, u32 tpage, int clut_x, int clut_y, int soft)
+                     int semi, u32 tpage, int clut_x, int clut_y, int soft, int depth)
 {
     int semi_mode = (tpage >> 5) & 3;
     /* PS1 skips polygons bigger than 1023x511 */
@@ -220,10 +261,11 @@ static void triangle(const Vtx *a, const Vtx *b, const Vtx *c, int textured, int
             const Vtx *s = from[gouraud ? i : 0];
             t[i] = (VideoVtx){(float)from[i]->x, (float)from[i]->y, 1,
                               0xFF000000u | (u32)s->r | (u32)s->g << 8 | (u32)s->b << 16,
-                              (float)from[i]->u, (float)from[i]->v};
+                              (float)from[i]->u, (float)from[i]->v, from[i]->z};
         }
         p.grow = gpu_race_list;
         p.soft = soft;
+        p.depth = depth;
         video_triangle(t, &p);
     }
     if (area < 0) { /* make it counter-clockwise */
@@ -297,6 +339,7 @@ static void polygon(const u32 *w)
         v[i].x = sx11(xy) + g.off_x;
         v[i].y = sx11(xy >> 16) + g.off_y;
         v[i].u = v[i].v = 0;
+        v[i].z = depth_now >= 0 && notes[depth_now].xy[i] == xy ? notes[depth_now].z[i] : -1;
         if (textured) {
             u32 uv = w[k++];
             v[i].u = uv & 255;
@@ -311,9 +354,14 @@ static void polygon(const u32 *w)
         }
     }
     int soft = quad && textured && !gouraud ? soft_of(w) : 0;
-    triangle(&v[0], &v[1], &v[2], textured, raw, gouraud, semi, tpage, clut_x, clut_y, soft);
+    int depth = 1;
+    for (int i = 0; i < n; i++)
+        depth &= v[i].z >= 0;
+    for (int i = 0; i < n; i++)
+        v[i].z = depth ? v[i].z : 0;
+    triangle(&v[0], &v[1], &v[2], textured, raw, gouraud, semi, tpage, clut_x, clut_y, soft, depth);
     if (quad)
-        triangle(&v[1], &v[2], &v[3], textured, raw, gouraud, semi, tpage, clut_x, clut_y, soft);
+        triangle(&v[1], &v[2], &v[3], textured, raw, gouraud, semi, tpage, clut_x, clut_y, soft, depth);
 }
 
 /* ---- lines and rectangles -------------------------------------------------- */
@@ -329,8 +377,8 @@ static void line(int x0, int y0, u32 c0, int x1, int y1, u32 c1, int gouraud, in
         float xb = (float)(turn ? x0 : x1) + (float)wide, yb = (float)(turn ? y0 : y1) + (float)!wide;
         u32 ca = 0xFF000000u | (turn && gouraud ? c1 : c0), cb = 0xFF000000u | (turn || !gouraud ? c0 : c1);
         VideoPrim p = video_prim(0, 0, semi, g.texpage, 0, 0);
-        VideoVtx q[4] = {{xa, ya, 1, ca, 0, 0}, {xb, yb, 1, cb, 0, 0},
-                         {xa + (float)!wide, ya + (float)wide, 1, ca, 0, 0}, {xb + (float)!wide, yb + (float)wide, 1, cb, 0, 0}};
+        VideoVtx q[4] = {{xa, ya, 1, ca, 0, 0, 0}, {xb, yb, 1, cb, 0, 0, 0},
+                         {xa + (float)!wide, ya + (float)wide, 1, ca, 0, 0, 0}, {xb + (float)!wide, yb + (float)wide, 1, cb, 0, 0, 0}};
         video_quad(q, &p);
         touched(x0 < x1 ? x0 : x1, y0 < y1 ? y0 : y1, x0 > x1 ? x0 : x1, y0 > y1 ? y0 : y1);
     }
@@ -382,7 +430,7 @@ static void rect(const u32 *w)
         float ua = (float)u0 + (flip_x ? 1 - 1 / 256.0f : 0), va = (float)v0 + (flip_y ? 1 - 1 / 256.0f : 0);
         float ub = ua + (float)(flip_x ? -ww : ww), vb = va + (float)(flip_y ? -hh : hh);
         u32 c = w[0] | 0xFF000000u;
-        VideoVtx q[4] = {{xa, ya, 1, c, ua, va}, {xb, ya, 1, c, ub, va}, {xa, yb, 1, c, ua, vb}, {xb, yb, 1, c, ub, vb}};
+        VideoVtx q[4] = {{xa, ya, 1, c, ua, va, 0}, {xb, ya, 1, c, ub, va, 0}, {xa, yb, 1, c, ua, vb, 0}, {xb, yb, 1, c, ub, vb, 0}};
         video_quad(q, &p);
         touched(x0, y0, x0 + ww - 1, y0 + hh - 1);
     }
