@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """HD pictures for port/hd_pictures.c, made by an AI from the player's own discs (nothing of the game is in the repo):
 
-    python tools/hd/make_hd.py [menus] [riders] [rivals] [courses]
+    python tools/hd/make_hd.py [menus] [riders] [rivals] [courses] [dump]
 
-Without a part it makes all four. The discs are found by what is on them in original_rom (the American one is needed,
-the Japanese one adds its menu). The pictures go into textures\\ai, ai riders, ai menu riders, ai rivals and ai courses;
+Without a part it makes all of them. The discs are found by what is on them in original_rom (the American one is
+needed, the Japanese one adds its menu). dump makes the pictures the game saved in textures\\dump while it was played
+with the workshop's setting "Save the game's pictures" on: what the other parts cannot make from the disc. The pictures
+go into textures\\ai, ai riders, ai menu riders, ai rivals, ai courses and ai dump;
 one that is there already is not made again, so it can be stopped and run again. Needs Python with numpy, pillow,
 opencv-python and torch (tools/hd/requirements.txt); the two AI models (about 85 MB) are downloaded on the first run.
 Run it from the repo's folder; rivals also builds a small program with the GCC of port/build.sh."""
@@ -15,7 +17,7 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import psx  # noqa: E402
 
-PARTS = ['menus', 'riders', 'rivals', 'courses']
+PARTS = ['menus', 'riders', 'rivals', 'courses', 'dump']
 
 
 def main():

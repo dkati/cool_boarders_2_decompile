@@ -38,6 +38,8 @@ void rt_io_write(u32 a, u32 v, int size) { (void)a, (void)v, (void)size; abort()
 /* in place of own_clothes.c */
 void port_own_clothes_race(s32 player, s32 x, s32 cy) { (void)player, (void)x, (void)cy; }
 void port_own_clothes_racer(void) {}
+void port_own_clothes_competition(void) {}
+void port_own_clothes_guest(s32 x, s32 y, s32 line) { (void)x, (void)y, (void)line; }
 void port_own_clothes_rival(s32 rival, s32 jacket, s32 trousers, s32 x, s32 cy) { (void)rival, (void)jacket, (void)trousers, (void)x, (void)cy; }
 
 /* in place of movie.c: the drawings' picture is grey, then there is none */

@@ -4,7 +4,10 @@
  * A file's name begins with its fingerprint; what follows is free, for the player's own words. Folders in textures are
  * looked into too, but not textures\dump: there the game puts the pictures it shows (save_pictures), for the player to
  * make finer ones from. Windows' own decoders (WIC) read and write them; they are loaded when the game starts using
- * them, so that the game needs nothing more to start. */
+ * them, so that the game needs nothing more to start.
+ * A picture of the course (on the ground and things in 3D) is a piece of a texture page; its name says which, after an @:
+ * page, palette, and the smallest and largest u and v, in hex with _ between ("@19_7a3e_0_0_7f_3f"). Its fingerprint is
+ * that of the whole piece, so it fits only where the game has those pictures. */
 #define INITGUID
 #define COBJMACROS
 #include <windows.h>
@@ -24,6 +27,12 @@ typedef struct {
 } Found;
 static Found *found;
 static int found_count, found_room, looked;
+typedef struct {
+    u32 at;          /* page << 16 | palette */
+    u8 edge[4];
+} Place;
+static Place *places;
+static int place_count, place_room;
 
 static IWICImagingFactory *factory(void)
 {
@@ -61,6 +70,24 @@ static void add(u64 key, const wchar_t *path)
     found[found_count++] = (Found){key, _wcsdup(path), 0};
 }
 
+/* A place in the name (after @), if there is one */
+static void add_place(const wchar_t *name)
+{
+    const wchar_t *at = wcschr(name, L'@');
+    unsigned n[6];
+    if (!at || swscanf(at + 1, L"%x_%x_%x_%x_%x_%x", &n[0], &n[1], &n[2], &n[3], &n[4], &n[5]) != 6 || n[0] > 0x1FF || n[1] > 0xFFFF ||
+        n[2] > n[4] || n[3] > n[5] || n[4] > 255 || n[5] > 255)
+        return;
+    if (place_count == place_room) {
+        int room = place_room ? place_room * 2 : 256;
+        Place *more = realloc(places, (size_t)room * sizeof *places);
+        if (!more)
+            return;
+        places = more, place_room = room;
+    }
+    places[place_count++] = (Place){n[0] << 16 | n[1], {(u8)n[2], (u8)n[3], (u8)n[4], (u8)n[5]}};
+}
+
 static void look_in(const wchar_t *dir, int depth)
 {
     wchar_t pattern[MAX_PATH], path[MAX_PATH];
@@ -85,10 +112,18 @@ static void look_in(const wchar_t *dir, int depth)
         int i = 0;
         for (; i < VIDEO_KEY_DIGITS && hex(d.cFileName[i]) >= 0; i++)
             key = key << 4 | (u64)hex(d.cFileName[i]);
-        if (i == VIDEO_KEY_DIGITS && hex(d.cFileName[i]) < 0)
+        if (i == VIDEO_KEY_DIGITS && hex(d.cFileName[i]) < 0) {
             add(key, path);
+            add_place(d.cFileName + i);
+        }
     } while (FindNextFileW(h, &d));
     FindClose(h);
+}
+
+static int by_place(const void *a, const void *b)
+{
+    u32 x = ((const Place *)a)->at, y = ((const Place *)b)->at;
+    return x < y ? -1 : x > y;
 }
 
 static int by_key(const void *a, const void *b)
@@ -102,10 +137,11 @@ void hd_look(void)
 {
     for (int i = 0; i < found_count; i++)
         free(found[i].path);
-    found_count = 0;
+    found_count = place_count = 0;
     looked = 1;
     look_in(FOLDER, 0);
     qsort(found, (size_t)found_count, sizeof *found, by_key);
+    qsort(places, (size_t)place_count, sizeof *places, by_place);
     if (found_count)
         fprintf(stderr, "hd pictures: %d in textures\n", found_count);
 }
@@ -132,6 +168,43 @@ int hd_any(void)
     if (!looked)
         hd_look();
     return found_count > 0;
+}
+
+int hd_place(u32 page, u32 clut, const u32 *edge, u32 *piece)
+{
+    if (!looked)
+        hd_look();
+    u32 at = page << 16 | (clut & 0xFFFF);
+    int lo = 0, hi = place_count;
+    while (lo < hi) {
+        int mid = (lo + hi) / 2;
+        if (places[mid].at < at)
+            lo = mid + 1;
+        else
+            hi = mid;
+    }
+    for (; lo < place_count && places[lo].at == at; lo++) {
+        const u8 *e = places[lo].edge;
+        if ((edge[0] & 0xFFFF) >= e[0] && edge[1] >= e[1] && edge[2] <= e[2] && edge[3] <= e[3]) {
+            for (int i = 0; i < 4; i++)
+                piece[i] = e[i];
+            return 1;
+        }
+    }
+    return 0;
+}
+
+int hd_place_at(int i, u32 *page, u32 *clut, u32 *edge)
+{
+    if (!looked)
+        hd_look();
+    if (i < 0 || i >= place_count)
+        return 0;
+    *page = places[i].at >> 16;
+    *clut = places[i].at & 0xFFFF;
+    for (int k = 0; k < 4; k++)
+        edge[k] = places[i].edge[k];
+    return 1;
 }
 
 int hd_known(u64 key)
@@ -172,6 +245,28 @@ u8 *hd_load(u64 key, int *w, int *h)
     return p;
 }
 
+/* The points in the order the PNG writer takes: as they are, or blue and red swapped (some Windows take no RGBA);
+   NULL = in neither */
+static const u8 *in_order(const u8 *rgba, int n, const WICPixelFormatGUID *format)
+{
+    static u8 *swapped;
+    static int room;
+    if (IsEqualGUID(format, &GUID_WICPixelFormat32bppRGBA))
+        return rgba;
+    if (!IsEqualGUID(format, &GUID_WICPixelFormat32bppBGRA))
+        return NULL;
+    if (n > room) {
+        u8 *more = realloc(swapped, (size_t)n * 4);
+        if (!more)
+            return NULL;
+        swapped = more, room = n;
+    }
+    for (int i = 0; i < n * 4; i += 4) {
+        swapped[i] = rgba[i + 2], swapped[i + 1] = rgba[i + 1], swapped[i + 2] = rgba[i], swapped[i + 3] = rgba[i + 3];
+    }
+    return swapped;
+}
+
 /* Keep a picture the game shows in textures\dump, once: rgba w x h, see-through where it is 0 */
 void hd_dump(u64 key, const u8 *rgba, int w, int h)
 {
@@ -192,7 +287,7 @@ void hd_dump(u64 key, const u8 *rgba, int w, int h)
                SUCCEEDED(IWICBitmapEncoder_Initialize(png, (IStream *)file, WICBitmapEncoderNoCache)) &&
                SUCCEEDED(IWICBitmapEncoder_CreateNewFrame(png, &frame, NULL)) && SUCCEEDED(IWICBitmapFrameEncode_Initialize(frame, NULL)) &&
                SUCCEEDED(IWICBitmapFrameEncode_SetSize(frame, (UINT)w, (UINT)h)) &&
-               SUCCEEDED(IWICBitmapFrameEncode_SetPixelFormat(frame, &format)) && IsEqualGUID(&format, &GUID_WICPixelFormat32bppRGBA) &&
+               SUCCEEDED(IWICBitmapFrameEncode_SetPixelFormat(frame, &format)) && (rgba = in_order(rgba, w * h, &format)) != NULL &&
                SUCCEEDED(IWICBitmapFrameEncode_WritePixels(frame, (UINT)h, (UINT)w * 4, (UINT)(w * h * 4), (BYTE *)rgba)) &&
                SUCCEEDED(IWICBitmapFrameEncode_Commit(frame)) && SUCCEEDED(IWICBitmapEncoder_Commit(png));
     RELEASE(IWICBitmapFrameEncode, frame);

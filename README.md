@@ -200,8 +200,12 @@ python tools/hd/make_hd.py
 
 An AI ([Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN)) makes the menus, the race screen and the riders sharp,
 and the snow and rock of the courses finer. It takes about half an hour; its two models (85 MB) are downloaded the first
-time. `python tools/hd/make_hd.py courses` makes only one part (`menus`, `riders`, `rivals`, `courses`); pictures that are
+time. `python tools/hd/make_hd.py courses` makes only one part (`menus`, `riders`, `rivals`, `courses`, `dump`); pictures that are
 there already are kept, so you can stop it and go on later, or put your own in their place.
+
+The rest of the game's pictures (the menus before a race, the pause menu, the words of the tricks, the riders' faces)
+are made from what you have seen: turn on **Save the game's pictures** in the workshop, play a while, turn it off, then
+run `python tools/hd/make_hd.py dump`.
 
 </details>
 

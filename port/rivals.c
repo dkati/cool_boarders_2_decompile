@@ -14,6 +14,7 @@ int cd_read_file(const char *name, u8 *out, u32 max);    /* cdrom.c: size, or -1
 const u8 *movie_still(const char *name, u32 n);          /* movie.c */
 void gpu_load(int x, int y, int w, int h, const u16 *p); /* gpu.c */
 void gpu_store(int x, int y, int w, int h, u16 *p);
+void port_own_clothes_guest(s32 x, s32 y, s32 line); /* own_clothes.c */
 void port_own_clothes_race(s32 player, s32 x, s32 cy); /* own_clothes.c */
 void port_own_clothes_racer(void);
 void port_own_clothes_rival(s32 rival, s32 jacket, s32 trousers, s32 x, s32 cy);
@@ -862,8 +863,11 @@ static int racers(s32 *models)
     return r;
 }
 
+void port_own_clothes_competition(void); /* own_clothes.c */
+
 void port_rival_racers(s32 *models)
 {
+    port_own_clothes_competition();
     int place = racers(models);
     if (place < 0)
         port_own_clothes_racer();

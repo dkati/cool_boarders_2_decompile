@@ -11,6 +11,8 @@
 #define port_own_clothes_race no_race
 #define port_own_clothes_racer no_racer
 #define port_own_clothes_rival no_rival
+#define port_own_clothes_competition no_competition
+#define port_own_clothes_guest no_guest
 #include "../port/rivals.c"
 
 int read_for_rivals(const char *name, u8 *out, u32 max) /* \FOLDER\NAME;1, all of it */
@@ -37,6 +39,8 @@ void gpu_store(int x, int y, int w, int h, u16 *p) { (void)x, (void)y, memset(p,
 void port_own_clothes_race(s32 player, s32 x, s32 cy) { (void)player, (void)x, (void)cy; }
 void port_own_clothes_racer(void) {}
 void port_own_clothes_rival(s32 rival, s32 jacket, s32 trousers, s32 x, s32 cy) { (void)rival, (void)jacket, (void)trousers, (void)x, (void)cy; }
+void port_own_clothes_competition(void) {}
+void port_own_clothes_guest(s32 x, s32 y, s32 line) { (void)x, (void)y, (void)line; }
 
 int rival_clothes(int n, int jacket, int trousers, uint16_t *points, uint16_t *colours)
 {

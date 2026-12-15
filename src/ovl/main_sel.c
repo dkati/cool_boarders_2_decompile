@@ -60,6 +60,7 @@ s32 port_own_boards_find(void);
 void port_own_clothes_find(s16 *sel);
 s32 port_own_clothes_of(s32 who, s32 kind); /* 0 jackets, 1 trousers */
 void port_own_clothes_show(s32 who, s32 jacket, s32 trousers);
+void port_own_clothes_menu(s16 k, s32 suit);
 #define IS_SUIT(jacket) ((jacket) >= 3 && (jacket) < 6)
 #define OWN_CLOTHES(who, kind) port_own_clothes_of(who, kind)
 #define ANY_OWN(who) (OWN_CLOTHES(who, 0) + OWN_CLOTHES(who, 1) != 0)
@@ -2094,6 +2095,8 @@ void RiderSelect_Dress(s16 *sel, s16 k) {
         if (port_suit(k, sel[0] - 3, &upper, &lower, &g_SuitModel)) {
             Menu_LoadTim(upper);
             Menu_LoadTim(lower);
+            DrawSync(0);
+            port_own_clothes_menu(k, 1); /* HD pictures */
         }
         return;
     }
@@ -2110,7 +2113,9 @@ void RiderSelect_Dress(s16 *sel, s16 k) {
 
     Menu_LoadTim(g_JacketTims[k][sel[0]]);
     Menu_LoadTim(g_TrousersTims[k][sel[1]]);
-#ifndef PORT
+#ifdef PORT
+    port_own_clothes_menu(k, 0); /* HD pictures */
+#else
     if (g_Setup->extraClothes != 0 && g_Setup->mode != 0 && (k == 2 || k == 3)) {
         return;
     }

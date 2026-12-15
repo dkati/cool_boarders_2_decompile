@@ -138,12 +138,47 @@ void port_own_clothes_wear(s32 player, s32 rider, s32 *jacket, s32 *trousers)
         race[player].own[PANTS] = 0;
 }
 
-/* The same in full colours and finer, for the graphics card. The picture itself must be in its place already */
-static void sharpen(int who, int worn, const Clothes *jacket, const Clothes *trousers, int menu, int x, int y)
+static u64 fingerprint(const u16 *p, int n)
 {
-    u8 *p = video_has_clothes() ? malloc((size_t)(CLOTHES_W * SHARP * WEAR_H * SHARP) * 4) : NULL;
+    u64 key = 14695981039346656037ull;
+    for (int i = 0; i < n; i++)
+        key = (key ^ p[i]) * 1099511628211ull;
+    return key;
+}
+
+/* An HD picture (hd_pictures.c) of a rider's own picture in the race, as it is now at x, 0 with its colours in line cy:
+   SHARP times as fine, RGBA premultiplied, to free(); NULL = there is none. It is known by a fingerprint of the points
+   and colours of the file the picture came from */
+static u8 *hd_rider(s32 x, s32 cy)
+{
+    static u16 *points;
+    if (!opt_hd_pictures || !video_has_clothes() || !hd_any())
+        return NULL;
+    if (!points)
+        points = big_buffer((WEAR_W * WEAR_H + WEAR_COLOURS) * 2);
+    gpu_store(x, 0, WEAR_W, WEAR_H, points);
+    gpu_store(0x300, cy, 256, 2, points + WEAR_W * WEAR_H);
+    u64 key = fingerprint(points, WEAR_W * WEAR_H + WEAR_COLOURS);
+    int w, h;
+    u8 *p = hd_known(key) ? hd_load(key, &w, &h) : NULL;
+    if (p && (w != CLOTHES_W * SHARP || h != WEAR_H * SHARP)) {
+        free(p);
+        p = NULL;
+    }
+    return p;
+}
+
+/* The same in full colours and finer, for the graphics card. The picture itself must be in its place already.
+   hd: an HD picture of the rider's own, under them, or NULL */
+static void sharpen(int who, int worn, const Clothes *jacket, const Clothes *trousers, int menu, int x, int y, const u8 *hd)
+{
+    size_t n = (size_t)(CLOTHES_W * SHARP * WEAR_H * SHARP);
+    u8 *p = video_has_clothes() ? malloc(n * 4) : NULL;
     if (p) {
         clothes_sharp(who, worn, jacket, trousers, menu, SHARP, p);
+        for (size_t i = 0; hd && i < n; i++)
+            if (!p[i * 4 + 3])
+                memcpy(p + i * 4, hd + i * 4, 4);
         video_clothes(x, y, menu, p);
     }
     free(p);
@@ -153,8 +188,13 @@ static void sharpen(int who, int worn, const Clothes *jacket, const Clothes *tro
 static void paint_at(int who, int worn, const Clothes *jacket, const Clothes *trousers, s32 x, s32 cy)
 {
     static u16 *points, *colours;
-    if ((!jacket && !trousers) || !folds_there())
+    u8 *hd = hd_rider(x, cy); /* of the picture as the game loaded it */
+    if ((!jacket && !trousers) || !folds_there()) {
+        if (hd)
+            video_clothes(x, 0, 0, hd);
+        free(hd);
         return;
+    }
     if (!points) {
         points = big_buffer(WEAR_W * WEAR_H * 2);
         colours = big_buffer(WEAR_COLOURS * 2);
@@ -164,7 +204,8 @@ static void paint_at(int who, int worn, const Clothes *jacket, const Clothes *tr
     clothes_dress(who, worn, jacket, trousers, points, colours);
     gpu_load(x, 0, WEAR_W, WEAR_H, points);
     gpu_load(0x300, cy, 256, 2, colours);
-    sharpen(who, worn, jacket, trousers, 0, x, 0);
+    sharpen(who, worn, jacket, trousers, 0, x, 0, hd);
+    free(hd);
 }
 
 void port_own_clothes_race(s32 player, s32 x, s32 cy)
@@ -185,6 +226,107 @@ void port_own_clothes_rival(s32 rival, s32 jacket, s32 trousers, s32 x, s32 cy)
 {
     int who = rival - 4 + R_JICCHI;
     paint_at(who, 0, clothes_of(who, JACKET, jacket), clothes_of(who, PANTS, trousers), x, cy);
+}
+
+/* The rider select menu: an HD picture of the rider's picture at x, 0 (TITLE/CHR.DAT), just loaded. Its top (144 lines,
+   colours in line cy) and bottom (112 lines, colours in line cy + 1, or cy) are known apart, as they are worn apart.
+   The small jackets beside the rider turn round in the bottom, so there it keeps the game's own. It is kept for show */
+enum { MENU_TOP = 144, MENU_WIDE = 64, TURNING_W = 0x30 * 2, TURNING_Y = 0xA0 };
+static u8 *menu_hd;
+static s32 menu_hd_x = -1, menu_hd_y;
+
+/* turning: the small jackets turn there, so it keeps the game's own (not with a suit) */
+static void menu_at(s32 x, s32 cy, int turning)
+{
+    static u16 *points;
+    static const int top[2] = {0, MENU_TOP}, high[2] = {MENU_TOP, WEAR_H - MENU_TOP};
+    size_t row = (size_t)CLOTHES_W * SHARP * 4;
+    free(menu_hd);
+    menu_hd = NULL;
+    menu_hd_x = x, menu_hd_y = 0;
+    if (!opt_hd_pictures || !video_has_clothes() || !hd_any())
+        return;
+    if (!points)
+        points = big_buffer((MENU_WIDE * MENU_TOP + 256) * 2);
+    for (int half = 0; half < 2; half++)
+        for (s32 line = cy + half; line >= cy; line--) {
+            gpu_store(x, top[half], MENU_WIDE, high[half], points);
+            gpu_store(0x300, line, 256, 1, points + MENU_WIDE * high[half]);
+            u64 key = fingerprint(points, MENU_WIDE * high[half] + 256);
+            int w, h;
+            u8 *p = hd_known(key) ? hd_load(key, &w, &h) : NULL;
+            if (p && w == CLOTHES_W * SHARP && h == high[half] * SHARP && (menu_hd || (menu_hd = calloc(WEAR_H * SHARP, row)))) {
+                memcpy(menu_hd + top[half] * SHARP * row, p, (size_t)h * row);
+                free(p);
+                break;
+            }
+            free(p);
+        }
+    for (int y = TURNING_Y * SHARP; turning && menu_hd && y < WEAR_H * SHARP; y++)
+        memset(menu_hd + y * row, 0, (size_t)TURNING_W * SHARP * 4);
+    if (menu_hd)
+        video_clothes(x, 0, 1, menu_hd);
+}
+
+void port_own_clothes_menu(s16 k, s32 suit) { menu_at(0x200 + k * 0x40, 0x1DC + k * 2, !suit); }
+
+/* The same for the awards, where the picture of the player's rider (ENDING/M_CHR) is that of the menu, at another place */
+void port_own_clothes_award_hd(s32 rider, s32 suit)
+{
+    static const s16 x[4] = {0x200, 0x240, 0x180, 0x1C0};
+    if (rider >= 0 && rider < 4)
+        menu_at(x[rider], 0x1DC + rider * 2, !suit);
+}
+
+/* The same for Boss, Gray and Snowman, whose picture in the menu is one, 64 x 256 at x, y with its colours in line
+   (rival_guests.h) */
+static u8 *hd_whole(s32 x, s32 y, s32 line)
+{
+    static u16 *points;
+    if (!opt_hd_pictures || !video_has_clothes() || !hd_any())
+        return NULL;
+    if (!points)
+        points = big_buffer((MENU_WIDE * WEAR_H + 256) * 2);
+    gpu_store(x, y, MENU_WIDE, WEAR_H, points);
+    gpu_store(0x300, line, 256, 1, points + MENU_WIDE * WEAR_H);
+    u64 key = fingerprint(points, MENU_WIDE * WEAR_H + 256);
+    int w, h;
+    u8 *p = hd_known(key) ? hd_load(key, &w, &h) : NULL;
+    if (p && (w != CLOTHES_W * SHARP || h != WEAR_H * SHARP)) {
+        free(p);
+        p = NULL;
+    }
+    if (p)
+        video_clothes(x, y, 1, p);
+    return p;
+}
+
+void port_own_clothes_guest(s32 x, s32 y, s32 line)
+{
+    free(menu_hd);
+    menu_hd_x = x, menu_hd_y = y;
+    menu_hd = hd_whole(x, y, line);
+}
+
+/* The riders beside the player on the podium (ENDING/S_CHR): their pictures are in ENDING.FBD, 64 x 256 at x, 256 */
+void port_own_clothes_podium(void)
+{
+    static const s16 x[4] = {0x2C0, 0x200, 0x240, 0x280};
+    for (int n = 0; n < 4; n++)
+        free(hd_whole(x[n], 256, 0x1E4 + n));
+}
+
+/* The competition: the riders' pictures as the race has them (DATA/CHR/ENEMY1.FBD, ENEMY2.FBD), each in HD if there is one */
+void port_own_clothes_competition(void)
+{
+    static const u16 x[8] = {0x200, 0x220, 0x240, 0x260, 0x180, 0x1A0, 0x1C0, 0x1E0};
+    static const u16 cy[8] = {0x1ED, 0x1EF, 0x1F1, 0x1F3, 0x1F7, 0x1F9, 0x1FB, 0x1F5};
+    for (int k = 0; k < 8; k++) {
+        u8 *hd = hd_rider(x[k], cy[k]);
+        if (hd)
+            video_clothes(x[k], 0, 0, hd);
+        free(hd);
+    }
 }
 
 /* The menu and the awards have the picture of rider who at x, y, in the original clothes where he or she has no own ones,
@@ -221,7 +363,7 @@ static void show(int who, int jacket, int trousers, int x, int y, int cy, int aw
     clothes_to_menu(who, points, colours + WEAR_HEAD / 2, new_jacket, new_trousers, (u8 *)menu, menu_colours);
     gpu_load(x, y, 64, 256, menu);
     gpu_load(0x300, cy, 256, 2, menu_colours);
-    sharpen(who, jacket, j, t, 1, x, y);
+    sharpen(who, jacket, j, t, 1, x, y, x == menu_hd_x && y == menu_hd_y ? menu_hd : NULL);
 }
 
 void port_own_clothes_show(s32 who, s32 jacket, s32 trousers)

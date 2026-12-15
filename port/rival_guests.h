@@ -50,6 +50,7 @@ static void guest_dress(int n, int x)
     }
     gpu_load(x, from_of[n].y, W, 256, kept[n][0]);
     gpu_load(0x300, from_of[n].line, 256, 1, kept[n][256]);
+    port_own_clothes_guest(x, from_of[n].y, from_of[n].line); /* HD pictures */
 }
 
 /* who: 4 Boss, 5 Gray, 6 Snowman */

@@ -44,7 +44,7 @@ static const struct { const char *name; int group; const wchar_t *text, *choices
      L"Makes the picture look like on a television of the nineties. Key: F7"},
     {"fullscreen", PICTURE, L"Full screen", NULL, L"The game fills the whole screen when it starts. Key: F11"},
     {"hd_pictures", PICTURE, L"HD pictures", NULL,
-     L"Your own sharper menus, words and race screen, from the folder textures next to the game"},
+     L"Sharper menus, race screen, riders and courses, from the folder textures next to the game. Make them with tools/hd/make_hd.py"},
     {"save_pictures", PICTURE, L"Save the game's pictures", NULL,
      L"Each menu and race screen picture the game shows goes into textures\\dump, to make HD versions from"},
     {"units", GAME, L"Units", L"Feet and miles per hour|Metres and km/h", L"For the length of a course and your speed in a race"},

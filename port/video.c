@@ -620,8 +620,28 @@ static void clear_depth_job(void)
         ID3D11DeviceContext_ClearDepthStencilView(ctx, depth_view, D3D11_CLEAR_DEPTH, 1, 0);
 }
 
+/* How much was loaded into the right half of VRAM, where the courses' pictures are, since the last frame */
+static u32 loaded_right;
+
+/* A course's pictures were loaded (a sheet of DATA/CRSFBD is 512 x 512): its HD pieces are read now, while the game
+   loads, and not when each first comes into view in the race, which would make it miss pictures */
+static void hd_course_early(void)
+{
+    u32 page, clut, edge[4];
+    int ready = 0;
+    for (int i = 0; hd_place_at(i, &page, &clut, edge); i++) {
+        int depth = (int)(page >> 7 & 3);
+        ready += hd_for((int)(page & 15) * 64, (int)(page >> 4 & 1) * 256, depth, clut, edge) >= 0;
+    }
+    if (ready)
+        fprintf(stderr, "hd pictures: %d of the course ready\n", ready);
+}
+
 void video_frame_done(void)
 {
+    if (loaded_right >= 256 * 256 && video_renders && opt_hd_pictures && !opt_save_pictures && hd_any())
+        hd_course_early();
+    loaded_right = 0;
     wide_now = 0;
     view_shift = 0;
     if (video_renders) { /* the next frame's riders start with nothing in front of them */
@@ -720,6 +740,8 @@ static void corners(const VideoVtx *v, int n, const VideoPrim *p)
         }
     }
     u32 flags = 0, edge[4] = {0, 0, 255, 255}, kind = p->texpage >> 5 & 3;
+    u32 piece[4];
+    int course = 0;
     int clothes = -1, hd = -1;
     float add_u = 0, add_v = 0; /* so that mirrored ones stay above 0 */
     if (p->textured) {
@@ -754,10 +776,15 @@ static void corners(const VideoVtx *v, int n, const VideoPrim *p)
             if (clothes >= 0) { /* and how far the page is to the right of them */
                 edge[0] |= (u32)(1024 + (tx - sheets[clothes].x) * (depth ? 2 : 4)) << 16;
                 flags |= F_CLOTHES;
-            } else if (!p->depth && !p->soft && flat_picture(v, n)) {
-                hd = hd_for(tx, ty, depth, p->clut, edge);
-                if (hd >= 0)
+            } else if (!p->soft && ((course = opt_hd_pictures && hd_any() && hd_place(p->texpage & 0x19F, depth < 2 ? p->clut : 0, edge, piece)) ||
+                                    (!p->depth && flat_picture(v, n)))) {
+                /* in a piece of a course picture: the whole piece; a flat picture as it is */
+                const u32 *at = course ? piece : edge;
+                hd = hd_for(tx, ty, depth, p->clut, at);
+                if (hd >= 0) {
                     flags |= F_HD;
+                    memcpy(edge, at, sizeof edge);
+                }
             }
         }
         if (shift) {
@@ -819,6 +846,8 @@ void video_fill(int x, int y, int w, int h, u32 rgb)
 
 void video_loaded(int x, int y, int w, int h)
 {
+    if (x >= 512 && w > 0 && h > 0)
+        loaded_right += (u32)w * (u32)h;
     if (video_renders)
         block(x, y, w, h, 0, x, y, 1);
 }

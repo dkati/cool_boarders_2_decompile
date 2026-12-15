@@ -102,6 +102,8 @@ void port_boss_award(s32 jacket);
 void port_guest_award_place(s16 (*m)[3], s32 *t);
 static EndRider *g_EndGuest;
 void port_own_clothes_award(s32 rider, s32 jacket, s32 trousers); /* port/own_clothes.c */
+void port_own_clothes_award_hd(s32 rider, s32 suit);
+void port_own_clothes_podium(void);
 s32 port_suit_ending(s32 who, s32 n, u32 *tmd, u32 **upper, u32 **lower); /* port/suits.c */
 #endif
 void End_ShowAwards(DrawTable *ot, CoursePiece *scene, EndRider *rider);
@@ -149,6 +151,9 @@ s32 ovl_ending_entry(GameState *state) {
         EndRider_Create(&rider[i], FROM32(u32 *, state->files[1 + i]));
     }
     pictures = FROM32(u32 *, state->files[0]);
+#ifdef PORT
+    port_own_clothes_podium(); /* HD pictures */
+#endif
 #ifdef PORT /* a rival has more clothes than the rider in whose place he or she is (port/rivals.c) */
     if (port_rival(0) != 0) {
         port_boss_award(g_Setup->sel[0].v[2]);
@@ -169,12 +174,17 @@ s32 ovl_ending_entry(GameState *state) {
             Menu_LoadTim(upper);
             Menu_LoadTim(lower);
             DrawSync(0);
+            port_own_clothes_award_hd(g_Setup->sel[0].v[0], 1); /* HD pictures */
         }
     } else
 #endif
     {
         Menu_LoadTim(_file_part(pictures, 1 + g_Setup->sel[0].v[2] * 2));
         Menu_LoadTim(_file_part(pictures, 2 + g_Setup->sel[0].v[3] * 2));
+#ifdef PORT
+        DrawSync(0);
+        port_own_clothes_award_hd(g_Setup->sel[0].v[0], 0); /* HD pictures */
+#endif
         End_SetClothes();
     }
 #ifdef PORT /* Gray and Snowman, with the models of the menu */
