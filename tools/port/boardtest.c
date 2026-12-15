@@ -457,6 +457,30 @@ static void check_lines(HWND all, HWND guide)
     SendMessageW(guide, WM_COMMAND, MAKEWPARAM(10, LBN_SELCHANGE), (LPARAM)GetDlgItem(guide, 10));
 }
 
+/* The window has one size; the grabs are longer than the page, which scrolls to the last of them */
+static void check_scroll(HWND all, HWND guide)
+{
+    int n = 0, m = 0, same = 1;
+    InvalidateRect(guide, NULL, FALSE);
+    pump(100); /* the page sets its scroll bar after it is painted */
+    CHECK(!(GetWindowLongW(all, GWL_STYLE) & (WS_THICKFRAME | WS_MAXIMIZEBOX)));
+    SCROLLINFO i = {sizeof i, SIF_ALL, 0, 0, 0, 0, 0};
+    CHECK(GetScrollInfo(guide, SB_VERT, &i) && i.nMax + 1 > (int)i.nPage);
+    uint32_t *top = on_screen(guide, &n), *end;
+    SendMessageW(guide, WM_VSCROLL, SB_BOTTOM, 0);
+    UpdateWindow(guide);
+    end = on_screen(guide, &m);
+    for (int k = 0; top && end && n == m && k < n / 4; k++)
+        same &= top[k] == end[k];
+    CHECK(top && end && !same && GetScrollPos(guide, SB_VERT) > 0);
+    window_picture(all, "guide_end.bmp");
+    SendMessageW(guide, WM_VSCROLL, SB_TOP, 0);
+    UpdateWindow(guide);
+    CHECK(GetScrollPos(guide, SB_VERT) == 0);
+    free(top);
+    free(end);
+}
+
 /* Saves in the box that asks for a board's name */
 static int dialogs;
 static void CALLBACK say_yes(HWND w, UINT m, UINT_PTR id, DWORD t)
@@ -1025,6 +1049,7 @@ int main(void)
         window_picture(all, name);
     }
     check_lines(all, guide);
+    check_scroll(all, guide);
     SetWindowPos(all, NULL, 0, 0, 1, 1, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE); /* as small as it can be */
     for (int i = 0; i < 7; i++) {
         char name[40];

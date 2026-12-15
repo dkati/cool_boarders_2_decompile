@@ -33,6 +33,9 @@ void workshop_title(const wchar_t *text)
     title();
 }
 
+/* One size: what is longer than the window has its own scroll bar */
+#define STYLE (WS_OVERLAPPEDWINDOW & ~(WS_THICKFRAME | WS_MAXIMIZEBOX))
+
 static void layout(void)
 {
     RECT r;
@@ -173,13 +176,13 @@ HWND workshop_open(const wchar_t *file)
     RegisterClassW(&c);
 
     RECT r = {0, 0, px(1032), px(821)}, desk;
-    AdjustWindowRect(&r, WS_OVERLAPPEDWINDOW, TRUE);
+    AdjustWindowRect(&r, STYLE, TRUE);
     SystemParametersInfoW(SPI_GETWORKAREA, 0, &desk, 0);
     int w = r.right - r.left, h = r.bottom - r.top, desk_w = desk.right - desk.left, desk_h = desk.bottom - desk.top;
     w = w > desk_w ? desk_w : w;
     h = h > desk_h ? desk_h : h;
     menu = board_menu();
-    frame = CreateWindowExW(0, L"cb2_workshop", L"", WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN, desk.left + (desk_w - w) / 2,
+    frame = CreateWindowExW(0, L"cb2_workshop", L"", STYLE | WS_CLIPCHILDREN, desk.left + (desk_w - w) / 2,
                             desk.top + (desk_h - h) / 2, w, h, NULL, menu, c.hInstance, NULL);
     if (!frame)
         return NULL;

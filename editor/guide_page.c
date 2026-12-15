@@ -117,6 +117,7 @@ static int chosen[PARTS], over = -1; /* lines: the one that is shown of each par
 static ULONGLONG since;              /* when the trick that is shown began */
 static RECT card;                    /* where the lines were drawn last, */
 static int lines[MOST + 1];          /* and where each begins */
+static int scroll, length;           /* how far the page is moved up, and how long it is */
 
 static int px(int n) { return MulDiv(n, dpi, 96); }
 
@@ -173,7 +174,7 @@ static void paint(HDC to)
     Canvas c;
     RECT all, r;
     const Part *p = &parts[now];
-    int wide = 0, top = px(80), count = 0, short_lines = 1;
+    int wide = 0, top = px(80) - scroll, count = 0, short_lines = 1;
     GetClientRect(win, &all);
     if (!canvas_begin(&c, to, all))
         return;
@@ -191,15 +192,15 @@ static void paint(HDC to)
     }
     wide = wide && wide < px(90) ? px(90) : wide;
     int second = right - px(16) - wide, first = second - px(24) - wide; /* the two columns of buttons */
-    r = (RECT){left, px(18), right, px(48)};
+    r = (RECT){left, px(18) - scroll, right, px(48) - scroll};
     words(&c, p->name, r, large, GetSysColor(COLOR_WINDOWTEXT), DT_SINGLELINE);
-    r = (RECT){left, px(48), right, px(70)};
+    r = (RECT){left, px(48) - scroll, right, px(70) - scroll};
     words(&c, p->about, r, font, quiet(), DT_SINGLELINE | DT_END_ELLIPSIS);
     if (wide) {
         top += px(20);
-        r = (RECT){first, px(76), second, top};
+        r = (RECT){first, px(76) - scroll, second, top};
         words(&c, L"Controller", r, font, quiet(), DT_SINGLELINE);
-        r = (RECT){second, px(76), right, top};
+        r = (RECT){second, px(76) - scroll, right, top};
         words(&c, L"Keyboard", r, font, quiet(), DT_SINGLELINE);
     }
 
@@ -251,6 +252,10 @@ static void paint(HDC to)
         words(&c, parts[now].line[chosen[now]].text, r, bold, GetSysColor(COLOR_WINDOWTEXT), DT_SINGLELINE | DT_CENTER);
     }
     canvas_end(&c);
+    if (y[count] + px(wide ? 46 : 24) + scroll != length) { /* the scroll bar, after the painting */
+        length = y[count] + px(wide ? 46 : 24) + scroll;
+        PostMessageW(win, WM_APP, 0, 0);
+    }
 }
 
 /* ---- the rider under the list, who does a trick again and again ---- */
@@ -305,6 +310,22 @@ static int line_at(int x, int y)
     return -1;
 }
 
+/* The scroll bar as long as the page; n: where the page is to be */
+static void scroll_to(int n)
+{
+    RECT r;
+    GetClientRect(win, &r);
+    n = n > length - r.bottom ? length - r.bottom : n;
+    n = n < 0 ? 0 : n;
+    SCROLLINFO i = {sizeof i, SIF_RANGE | SIF_PAGE | SIF_POS, 0, length - 1, (UINT)r.bottom, n, 0};
+    SetScrollInfo(win, SB_VERT, &i, TRUE);
+    if (n != scroll) {
+        scroll = n;
+        over = -1;
+        InvalidateRect(win, NULL, FALSE);
+    }
+}
+
 static void hover(int line)
 {
     if (line != over) {
@@ -328,8 +349,30 @@ static LRESULT CALLBACK proc(HWND w, UINT m, WPARAM wp, LPARAM lp)
         SendMessageW(nav, LB_SETCURSEL, 0, 0);
         rider = CreateWindowExW(0, L"cb2_rider", L"", WS_CHILD, 0, 0, 10, 10, w, (HMENU)(INT_PTR)RIDER, GetModuleHandleW(NULL), NULL);
         return 0;
+    case WM_APP:
+        scroll_to(scroll);
+        return 0;
+    case WM_VSCROLL: {
+        SCROLLINFO i = {sizeof i, SIF_ALL, 0, 0, 0, 0, 0};
+        GetScrollInfo(w, SB_VERT, &i);
+        GetClientRect(w, &r);
+        switch (LOWORD(wp)) {
+        case SB_LINEUP: scroll_to(scroll - px(40)); break;
+        case SB_LINEDOWN: scroll_to(scroll + px(40)); break;
+        case SB_PAGEUP: scroll_to(scroll - r.bottom + px(40)); break;
+        case SB_PAGEDOWN: scroll_to(scroll + r.bottom - px(40)); break;
+        case SB_TOP: scroll_to(0); break;
+        case SB_BOTTOM: scroll_to(length); break;
+        case SB_THUMBTRACK: scroll_to(i.nTrackPos); break;
+        }
+        return 0;
+    }
+    case WM_MOUSEWHEEL:
+        scroll_to(scroll - GET_WHEEL_DELTA_WPARAM(wp) * px(40) * 3 / WHEEL_DELTA);
+        return 0;
     case WM_SIZE:
         GetClientRect(w, &r);
+        scroll_to(scroll);
         MoveWindow(nav, px(16), px(18), px(192), PARTS * px(38), TRUE);
         MoveWindow(rider, px(16), rider_top(), px(RIDER_W), px(RIDER_H), TRUE);
         ShowWindow(rider, rider_shown() ? SW_SHOWNA : SW_HIDE);
@@ -392,6 +435,7 @@ static LRESULT CALLBACK proc(HWND w, UINT m, WPARAM wp, LPARAM lp)
             LRESULT n = SendMessageW(nav, LB_GETCURSEL, 0, 0);
             now = n < 0 ? now : (int)n;
             over = -1;
+            scroll_to(0);
             since = GetTickCount64();
             ShowWindow(rider, rider_shown() ? SW_SHOWNA : SW_HIDE);
             InvalidateRect(w, NULL, FALSE);
