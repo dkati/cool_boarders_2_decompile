@@ -1,6 +1,9 @@
 /* for: bp comb free hp omt sbc1 sbc2 tm vs */
 extern s32 g_PiecesDrawnCount;  /* pieces drawn this frame */
 extern void *g_PiecesDrawn; /* their list */
+#ifdef PORT
+s32 *port_pieces_drawn(void); /* port/vars.c: a longer list */
+#endif
 extern s32 g_MainPiece;  /* the piece it starts from */
 extern s32 g_CourseFog;
 extern s32 g_DepthShift;
@@ -29,7 +32,13 @@ extern VECTOR *ApplyMatrixLV(MATRIX *m, VECTOR *v0, VECTOR *v1);
    up to `hi` steps its objects get the lit/highlight attribute. */
 void Course_DrawPiece(DrawTable *ot, Camera *cam, s32 *off, s32 piece, s32 from, s32 depth, s32 maxd, s32 near, s32 hi) {
     CoursePiece *t = &g_CoursePieces[piece];
+#ifdef PORT
+    s32 *list = port_pieces_drawn();
+#define PIECES_MOST 48 /* PORT_PIECES_MOST */
+#else
     s32 *list = (s32 *)g_PiecesDrawn;
+#define PIECES_MOST 20
+#endif
     s32 shift = 3;
     s32 i, vis, a, b, close;
     Coord2 *co;
@@ -132,7 +141,7 @@ void Course_DrawPiece(DrawTable *ot, Camera *cam, s32 *off, s32 piece, s32 from,
     if (depth < maxd - 1) {
         for (i = 0; i < 3; i++) {
             s16 nb = t->next[i];
-            if (nb != from && nb != -1 && g_PiecesDrawnCount < 20) {
+            if (nb != from && nb != -1 && g_PiecesDrawnCount < PIECES_MOST) {
                 Course_DrawPiece(ot, cam, off, nb, piece, depth + 1,
                                 t->next[2] == -1 ? maxd : maxd - 1, near, hi);
             }

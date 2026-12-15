@@ -574,11 +574,19 @@ static FaceLayout face_layout(int kind, int corners)
     return l;
 }
 
+/* The place in ordering table ot for depth z. One that is further than the table reaches goes into its last place: on
+   the PS1 nothing is drawn that far, on the PC the course is drawn further (port_pieces_ahead) */
+static u32 ot_place(u32 ot, u32 z, int shift)
+{
+    u32 i = ((z - MEM_LW(ot + OT_OFFSET)) >> (shift & 31)) & 0xFFFF, last = (1u << (MEM_LW(ot + OT_LENGTH) & 15)) - 1;
+    return MEM_LW(ot + OT_ORG) + 4 * (i < last ? i : last);
+}
+
 static u32 tmd_faces(int kind, int corners, u32 face, u32 verts, u32 norms, u32 out, u32 n, int shift, u32 ot)
 {
     int lit = kind & LIT, smooth = kind & SMOOTH, tex = kind & TEX;
     u32 light1 = kind & FOG ? NCDS : NCCS, light3 = kind & FOG ? NCDT : NCCT;
-    u32 table = MEM_LW(ot + OT_ORG), z_start = MEM_LW(ot + OT_OFFSET), semi = MEM_LW(GS_SEMI_TRANS);
+    u32 semi = MEM_LW(GS_SEMI_TRANS);
     FaceLayout l = face_layout(kind, corners);
     /* where things are in the packet */
     int xy_step = 4 + (smooth ? 4 : 0) + (tex ? 4 : 0);
@@ -644,7 +652,7 @@ static u32 tmd_faces(int kind, int corners, u32 face, u32 verts, u32 norms, u32 
                 MEM_SW(out + 4 + i * xy_step, MEM_LW(face + l.color_at + 4 * i));
         }
 
-        link = table + 4 * (((z - z_start) >> (shift & 31)) & 0xFFFF);
+        link = ot_place(ot, z, shift);
         z = MEM_LW(link);
         MEM_SW(out, (u32)(size / 4 - 1) << 24 | (z & 0xFFFFFF));
         MEM_SW(link, (z & 0xFF000000) | (out & 0xFFFFFF));
@@ -1119,7 +1127,7 @@ static u32 tmd_divided(int kind, int corners, u32 face, u32 verts, u32 norms, u3
             continue;
         for (int i = 0; i < corners; i++)
             store(v[i] + DV_Z, SZ3 + 1 - corners + i);
-        MEM_SW(d + DIV_LINK, MEM_LW(ot + OT_ORG) + 4 * (((get(OTZ) & 0xFFFF) - MEM_LW(ot + OT_OFFSET)) >> (shift & 31)));
+        MEM_SW(d + DIV_LINK, ot_place(ot, get(OTZ) & 0xFFFF, shift));
         if (!lit && !smooth)
             MEM_SW(d + DIV_RGB, MEM_LW(face + l.color_at));
         for (int i = 0; i < corners && !lit && smooth; i++)

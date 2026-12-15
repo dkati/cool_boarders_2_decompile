@@ -13,6 +13,7 @@ extern u8 *g_PauseLines[6];
 extern s16 g_ShowTrickNames;      /* pressed: the names of the tricks show */
 extern s32 g_SnowFalls;      /* draw the snow particles */
 extern s32 g_PiecesAhead;     /* how many triangles ahead are drawn */
+s32 port_pieces_ahead(s32 ps1); /* port/vars.c */
 extern u8 g_NearScale[], g_FarScale[]; /* screen scales near / far */
 extern void *g_Camera;   /* the camera in use */
 extern s32 g_ScreenWidth, g_ScreenHeight;
@@ -152,6 +153,9 @@ void Race_SetUp(s32 mode, s32 back, s16 trickNames, s32 snow, s32 play) {
     g_ShowTrickNames = trickNames;
     g_SnowFalls = snow;
     g_PiecesAhead = mode == 2 ? 6 : mode == 8 ? 0xA : 0xC;
+#ifdef PORT
+    g_PiecesAhead = port_pieces_ahead(g_PiecesAhead);
+#endif
     for (i = 0; i < 3; i++) {
         ((s16 *)g_NearScale)[i] = 0x1000;
         ((s16 *)g_FarScale)[i] = 0x1000 >> g_DepthShift;

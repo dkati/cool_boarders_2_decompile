@@ -103,6 +103,17 @@ s32 port_run_overlay(void *state)
     return -1;
 }
 
+/* How many pieces of the course a race draws ahead of the rider: twice as many as on the PS1, so that the course,
+ * its trees and its signs come into view further away. The pieces drawn in a frame are listed here, not in the game's
+ * memory, where there is room for 20 (src/ovl/shared/Course_Draw.c, Course_DrawPiece.c). */
+s32 port_pieces_ahead(s32 ps1) { return ps1 * 2; }
+
+s32 *port_pieces_drawn(void)
+{
+    static s32 list[PORT_PIECES_MOST];
+    return list;
+}
+
 /* Where a race puts what it draws in a frame. The game's own buffers are only as large as the PS1
  * needed: the wide picture shows more, so these are larger. */
 void *port_packets(s32 buf)

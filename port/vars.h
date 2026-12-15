@@ -42,6 +42,9 @@ extern u8 g_NextPrim[]; /* libgs: GsOUT_PACKET_P, where the next packet goes */
 extern u8 game_stack[];
 extern u8 game_packets[]; /* what a race draws: two buffers (port_packets in vars.c) */
 enum { GAME_STACK = 0x80000, GAME_PACKETS = 0x80000 }; /* as in gen_vars.py */
+enum { PORT_PIECES_MOST = 48 }; /* pieces of a course drawn in a frame, at most (port_pieces_drawn) */
+s32 port_pieces_ahead(s32 ps1);
+s32 *port_pieces_drawn(void);
 
 void vars_start(const u8 *exe, u32 addr, u32 size); /* starting values from the disc's program */
 u32 vars_find(u32 addr);        /* where the variable at a PS1 address is now (debugging) */

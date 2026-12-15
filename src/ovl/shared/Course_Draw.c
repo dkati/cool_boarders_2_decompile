@@ -22,9 +22,11 @@ void Course_Draw(DrawTable *ot, Camera *cam, s32 *off, s32 near, s32 idx) {
     }
 #endif
     g_PiecesDrawnCount = 0;
+#ifndef PORT /* port_pieces_drawn: only the first g_PiecesDrawnCount count */
     for (i = 19; i >= 0; i--) {
         ((s32 *)g_PiecesDrawn)[i] = -1;
     }
+#endif
     GsSetLightMatrix(&g_IdentityMatrix);
     g_MainPiece = -1;
     for (i = 0; i < 3; i++) {
