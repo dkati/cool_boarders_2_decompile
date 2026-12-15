@@ -26,6 +26,7 @@ game shows a window that opens this folder, and begins when the disc is there. [
 - ✅ High resolution, widescreen and full screen
 - ✅ Widescreen everywhere: time, speed and the other race panels at the real screen edges, and the award scenes of the ending wide too
 - ✅ Smooth textures and old television effects
+- 🟡 HD pictures, made by an AI from your own disc: menus, race screen, riders and courses ([how](#hd-pictures))
 - ✅ The original PS1 look, one key away
 - ✅ Soft snow spray and soft shadows: clouds of powder with flakes that fade away instead of white blocks, and a bigger, blurred shadow
 - ✅ Correct overlap: parts of a rider no longer show through each other, such as an arm through a jacket. The PlayStation only guesses what is in front
@@ -184,6 +185,26 @@ screen of each version is under **Menus and videos**.
 
 </details>
 
+<a name="hd-pictures"></a>
+<details>
+<summary><b>HD pictures</b></summary>
+
+The game uses finer versions of its pictures when they are in the folder `textures` next to it (setting **HD pictures**
+in the workshop). They are made from your own disc, so they are not in the download: with
+[Python](https://www.python.org/) and the disc images in `original_rom`, run in the repo's folder
+
+```
+pip install -r tools/hd/requirements.txt
+python tools/hd/make_hd.py
+```
+
+An AI ([Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN)) makes the menus, the race screen and the riders sharp,
+and the snow and rock of the courses finer. It takes about half an hour; its two models (85 MB) are downloaded the first
+time. `python tools/hd/make_hd.py courses` makes only one part (`menus`, `riders`, `rivals`, `courses`); pictures that are
+there already are kept, so you can stop it and go on later, or put your own in their place.
+
+</details>
+
 ## Problems?
 
 If the game crashes, it writes `crash_log.txt` in its folder. Please send it to me: open an
@@ -207,3 +228,5 @@ More about building, and about decompiling: [docs/DEVELOPMENT.md](docs/DEVELOPME
 
 - `port/libgte_atan.h`: arc tangent table from [PsyCross](https://github.com/OpenDriver2/PsyCross)
   (MIT licence, copyright 2020 REDRIVER2 Project; the notice is in the file).
+- `tools/hd/ai.py`: the network of [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN) (BSD 3-clause licence, copyright
+  2021 Xintao Wang); its models are downloaded from there, not kept here.
