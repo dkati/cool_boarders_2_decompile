@@ -330,6 +330,7 @@ static void polygon(const u32 *w)
     int n = quad ? 4 : 3;
     Vtx v[4];
     int k = 0, exact = 0;
+    u32 xys[4];
     u32 tpage = g.texpage;
     int clut_x = 0, clut_y = 0;
     for (int i = 0; i < n; i++) {
@@ -343,7 +344,7 @@ static void polygon(const u32 *w)
         v[i].x = sx11(xy) + g.off_x;
         v[i].y = sx11(xy >> 16) + g.off_y;
         v[i].fx = (float)v[i].x, v[i].fy = (float)v[i].y;
-        exact += video_renders && gte_exact(xy, &v[i].fx, &v[i].fy, &v[i].dist);
+        xys[i] = xy;
         v[i].u = v[i].v = 0;
         v[i].z = depth_now >= 0 && notes[depth_now].xy[i] == xy ? notes[depth_now].z[i] : -1;
         if (textured) {
@@ -358,6 +359,12 @@ static void polygon(const u32 *w)
                 g.texpage = (g.texpage & ~0x9FFu) | tpage;
             }
         }
+    }
+    float fx[4], fy[4], dist[4];
+    if (video_renders && gte_exact_polygon(n, xys, fx, fy, dist)) {
+        exact = n;
+        for (int i = 0; i < n; i++)
+            v[i].fx = fx[i], v[i].fy = fy[i], v[i].dist = dist[i];
     }
     for (int i = 0; i < n; i++) { /* exact only if all corners are from the 3D maths: not pictures and menus */
         v[i].shape = exact == n;

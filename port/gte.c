@@ -214,17 +214,24 @@ static u32 gte_divide(u32 h, u32 sz3)
 /* ---- exact positions on the screen --------------------------------------------
    The GTE rounds a projected point down to a whole dot of the PS1's screen, and so shapes shake as they move. Each
    projection's exact position is kept here, found by its rounded one; the GPU's polygons hold the rounded one (the game
-   copies it there), and video.c draws at the exact position. Two points that round to the same dot share one. Its
-   distance is kept too, so that textures are laid on in perspective and do not bend. */
-enum { EXACT = 1 << 17, EXACT_TRIES = 8 };
+   copies it there), and video.c draws at the exact position. Its distance is kept too, so that textures are laid on in
+   perspective and do not bend. Every point in front of the camera is kept, also when the PS1 cuts it off at the edge of
+   its numbers: else a big polygon reaching past the screen would jump between the two ways of drawing.
+   Different points can round to the same dot (a near and a far one, or many cut off at the same edge), and one point is
+   often projected again for each polygon it is a corner of. So each point of a frame has a place of its own, with the
+   numbers of its last projections, and a polygon takes for its corners the points that were projected closest
+   together: one polygon's corners are projected one after the other. */
+enum { EXACT = 1 << 17, EXACT_TRIES = 32, EXACT_CHOICES = 8, EXACT_SEQS = 8 };
 typedef struct {
     u32 key;   /* the rounded x, y as in a polygon: 11 bits each */
-    u32 frame; /* when it was made */
+    u32 frame; /* when it was made; 0 = never */
     float x, y;
-    float dist; /* distance (SZ), more than 0 */
+    float dist;          /* distance (SZ), more than 0 */
+    u32 seqs;            /* how many projections of it there were */
+    u32 seq[EXACT_SEQS]; /* the last ones' numbers: the how-manieth projection */
 } Exact;
 static Exact *exacts;
-static u32 exact_frame = 1;
+static u32 exact_frame = 1, exact_seq;
 
 static u32 exact_key(u32 xy) { return (xy & 0x7FF) | (xy >> 16 & 0x7FF) << 16; }
 
@@ -233,28 +240,78 @@ static void keep_exact(u32 xy, double x, double y, double dist)
     if (!exacts && !(exacts = calloc(EXACT, sizeof *exacts)))
         return;
     u32 key = exact_key(xy), at = key * 2654435761u >> 15;
+    float fx = (float)x, fy = (float)y, fd = (float)dist;
+    Exact *free_place = NULL;
+    exact_seq++;
     for (int i = 0; i < EXACT_TRIES; i++) {
         Exact *e = &exacts[(at + (u32)i) & (EXACT - 1)];
-        if (e->key == key || e->frame + 1 < exact_frame) {
-            *e = (Exact){key, exact_frame, (float)x, (float)y, (float)dist};
+        if (e->frame == exact_frame && e->key == key && e->x == fx && e->y == fy && e->dist == fd) {
+            e->seq[e->seqs++ % EXACT_SEQS] = exact_seq; /* the same point again */
             return;
         }
+        if (!free_place && e->frame + 1 < exact_frame) /* free, or of the frame before last */
+            free_place = e;
+    }
+    if (free_place) {
+        *free_place = (Exact){key, exact_frame, fx, fy, fd, 1, {exact_seq}};
     }
 }
 
-int gte_exact(u32 xy, float *x, float *y, float *dist)
+typedef struct {
+    u32 seq;
+    int corner;
+    const Exact *e;
+} ExactChoice;
+
+static int by_seq(const void *a, const void *b)
 {
-    if (!exacts)
+    u32 x = ((const ExactChoice *)a)->seq, y = ((const ExactChoice *)b)->seq;
+    return x < y ? -1 : x > y;
+}
+
+int gte_exact_polygon(int n, const u32 *xy, float *x, float *y, float *dist)
+{
+    static ExactChoice all[4 * EXACT_CHOICES * EXACT_SEQS];
+    int count = 0;
+    if (!exacts || n < 1 || n > 4)
         return 0;
-    u32 key = exact_key(xy), at = key * 2654435761u >> 15;
-    for (int i = 0; i < EXACT_TRIES; i++) {
-        const Exact *e = &exacts[(at + (u32)i) & (EXACT - 1)];
-        if (e->key == key && e->frame + 1 >= exact_frame) {
-            *x = e->x, *y = e->y, *dist = e->dist;
-            return 1;
+    for (int k = 0; k < n; k++) {
+        u32 key = exact_key(xy[k]), at = key * 2654435761u >> 15;
+        int found = 0;
+        for (int i = 0; i < EXACT_TRIES && found < EXACT_CHOICES; i++) {
+            const Exact *e = &exacts[(at + (u32)i) & (EXACT - 1)];
+            if (e->frame && e->key == key && e->frame + 1 >= exact_frame) {
+                u32 seqs = e->seqs < EXACT_SEQS ? e->seqs : EXACT_SEQS;
+                for (u32 j = 0; j < seqs; j++)
+                    all[count++] = (ExactChoice){e->seq[j], k, e};
+                found++;
+            }
+        }
+        if (!found)
+            return 0;
+    }
+    /* the shortest run of projection numbers that holds every corner */
+    qsort(all, (size_t)count, sizeof *all, by_seq);
+    int have[4] = {0}, inside = 0, from = 0, best_from = -1, best_to = 0;
+    u32 best = 0xFFFFFFFFu;
+    for (int to = 0; to < count; to++) {
+        if (have[all[to].corner]++ == 0)
+            inside++;
+        while (inside == n) {
+            if (all[to].seq - all[from].seq < best)
+                best = all[to].seq - all[from].seq, best_from = from, best_to = to;
+            if (--have[all[from].corner] == 0)
+                inside--;
+            from++;
         }
     }
-    return 0;
+    if (best_from < 0)
+        return 0;
+    for (int i = best_to; i >= best_from; i--) { /* in that run: each corner's last */
+        int k = all[i].corner;
+        x[k] = all[i].e->x, y[k] = all[i].e->y, dist[k] = all[i].e->dist;
+    }
+    return 1;
 }
 
 void gte_exact_frame(void) { exact_frame++; } /* those of the frame before last are forgotten */
@@ -283,21 +340,16 @@ static void rtp(int n, int last)
         set_ir(3, m3 < lo ? lo : m3 > 0x7FFF ? 0x7FFF : m3);
     }
     push_z(sat_z(raw3 >> 12));
-    u32 flag = FLAG; /* the flags of this projection alone, to know whether it was exact */
-    FLAG = 0;
     u32 q = gte_divide(H, SZ(3));
     s64 sx = mac0_check((s64)q * IR1 + OFX);
     s64 sy = mac0_check((s64)q * IR2 + OFY);
-    s32 px = sat_sxy((s32)(sx >> 16), 14), py = sat_sxy((s32)(sy >> 16), 13);
-    push_sxy(px, py);
-    if (!(FLAG & (1u << 16 | 1u << 15 | 1u << 14 | 1u << 13 | 1u << 17)) && raw3 > 0 && IR1 == (s32)(raw1 >> sf) && IR2 == (s32)(raw2 >> sf)) {
-        /* as the GTE, but without rounding: H / depth * IR + OFX, in dots */
+    push_sxy(sat_sxy((s32)(sx >> 16), 14), sat_sxy((s32)(sy >> 16), 13));
+    if (raw3 > (s64)16 << 12) { /* in front of the camera */
+        /* as the GTE, but without rounding or cutting off: H / depth * the sum + OFX, in dots */
         double per = (double)H * 4096.0 / (double)raw3 * (sf ? 1.0 / 4096.0 : 1.0);
         double ex = per * (double)raw1 + OFX / 65536.0, ey = per * (double)raw2 + OFY / 65536.0;
-        if (ex > px - 0.5 && ex < px + 1.5 && ey > py - 0.5 && ey < py + 1.5)
-            keep_exact(d[14], ex, ey, (double)raw3 / 4096.0);
+        keep_exact(d[14], ex, ey, (double)raw3 / 4096.0);
     }
-    FLAG |= flag;
     if (last) {
         s64 dq = mac0_check((s64)q * DQA + DQB);
         set_mac(0, (s32)dq);
