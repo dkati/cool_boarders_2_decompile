@@ -102,6 +102,11 @@ Left: the Clothes tab of the workshop. Right: the same jacket and pants on Snowm
 
 Top: boots and legs no longer show through the board. Bottom: no more white lines between the rocks and the snow.
 
+| A leg in front of the body | An arm in front of the shirt |
+| --- | --- |
+| ![A leg in front of the body](images/fix_graphics_1.png) | ![An arm in front of the shirt](images/fix_graphics_2.png) |
+| Left: before. Right: the rider's parts now overlap in the right order, with soft snow spray and shadows | Left: before. Right: the arm stays in front instead of being cut by the shirt |
+
 ---
 
 <a name="keyboard"></a>
