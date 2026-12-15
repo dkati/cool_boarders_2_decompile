@@ -2,7 +2,7 @@ typedef struct {
     u16 pad0[2];
     s16 count;
     u16 pad6;
-    u32 offset; /* of count entries of 0x20 bytes */
+    u32 offset; /* of count points of 8 bytes: s32 x, z */
 } CourseWalls;
 
 #ifdef NON_MATCHING
@@ -16,7 +16,7 @@ void Course_MirrorWalls(CourseWalls *t) {
         p = (s32 *)t + (t->offset >> 2);
         for (i = 0; i < n; i++) {
             *p = -*p;
-            p += 8;
+            p += 2; /* the next point: 8 bytes on */
         }
     }
 }
