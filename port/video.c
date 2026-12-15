@@ -38,7 +38,8 @@ typedef struct {
     u32 texpage, clut, window, flags;
     u32 edge[4];
 } Vtx;
-enum { F_TEXTURE = 1, F_RAW = 2, F_SEMI = 4, F_KIND = 3 /* shift */, F_COPY = 32, F_CLOTHES = 64 };
+enum { F_TEXTURE = 1, F_RAW = 2, F_SEMI = 4, F_KIND = 3 /* shift */, F_COPY = 32, F_CLOTHES = 64,
+       F_SPRAY = 128, F_SHADOW = 256, F_NUMBER = 16 /* shift: of a soft one, 0-255 */ };
 enum { ADD, MINUS, MINUS_TEXTURE }; /* kind 2 takes the colour away, which needs another blend state */
 typedef struct {
     int first, count, how, clothes; /* clothes: which, -1 = none */
@@ -563,6 +564,8 @@ static void corners(const VideoVtx *v, int n, const VideoPrim *p)
     }
     if (p->semi)
         flags |= F_SEMI | kind << F_KIND;
+    if (p->textured && p->soft)
+        flags |= (p->soft >> 8 == VIDEO_SOFT_SPRAY ? F_SPRAY : F_SHADOW) | (u32)(p->soft & 255) << F_NUMBER;
     Vtx *o = room(n, !p->semi || kind != 2 ? ADD : p->textured ? MINUS_TEXTURE : MINUS, clothes, &area);
     for (int i = 0; i < n; i++, o++) {
         *o = (Vtx){v[i].x, v[i].y, v[i].w, v[i].rgb, v[i].u + add_u, v[i].v + add_v, p->texpage, p->clut, p->window, flags, {0}};

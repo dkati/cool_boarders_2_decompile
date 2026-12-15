@@ -1,6 +1,9 @@
 extern MATRIX g_GsViewMatrix;
 extern POLY_FT4 g_ShadowPicture; /* the shadow, set up by Shadow_Init */
 extern long RotTransPers4();
+#ifdef PORT
+extern void port_soft(void *prim, int what, int n); /* port/gpu.c: drawn soft */
+#endif
 
 #ifdef NON_MATCHING
 /* Draw the shadow flat on the ground under the rider r (the rider's own
@@ -33,6 +36,9 @@ void Shadow_Draw(DrawTable *w, Rider *r, s32 shift) {
     otz = RotTransPers4(&v[0], &v[1], &v[2], &v[3], &p->x0, &p->x1, &p->x2, &p->x3, &depth, &flag);
     if (flag >= 0) {
         setSemiTrans(p, 1);
+#ifdef PORT
+        port_soft(p, 0x5B, 0); /* VIDEO_SOFT_SHADOW */
+#endif
         addPrim((u32 *)w->org + (otz >> shift), p);
         p++;
     }

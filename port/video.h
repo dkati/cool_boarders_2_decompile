@@ -15,7 +15,9 @@ typedef struct {                /* how a primitive is drawn */
     int textured, raw, semi;    /* semi: half transparent, with texpage's kind */
     u32 texpage, clut, window;  /* as in the GPU's commands */
     int grow;                   /* a triangle of a course: close the gaps to its neighbours */
+    int soft;                   /* VIDEO_SOFT_... << 8 | its number, or 0 (gpu.c, port_soft) */
 } VideoPrim;
+enum { VIDEO_SOFT_SPRAY = 0x5A, VIDEO_SOFT_SHADOW = 0x5B }; /* a puff of snow, a rider's shadow: soft edges */
 
 extern int video_renders; /* the primitives are wanted */
 

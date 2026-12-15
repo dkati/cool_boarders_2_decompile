@@ -136,7 +136,7 @@ static VideoPrim video_prim(int textured, int raw, int semi, u32 tpage, int clut
 {
     u32 window = (u32)g.tw_mask_x | (u32)g.tw_mask_y << 5 | (u32)g.tw_off_x << 10 | (u32)g.tw_off_y << 15;
     return (VideoPrim){g.area_x0, g.area_y0, g.area_x1, g.area_y1, textured != 0, raw != 0, semi != 0, tpage,
-                       (u32)(clut_x / 16) | (u32)clut_y << 6, window, 0};
+                       (u32)(clut_x / 16) | (u32)clut_y << 6, window, 0, 0};
 }
 
 /* Drawn between these corners, as far as the drawing area goes */
@@ -150,6 +150,37 @@ static void touched(int x0, int y0, int x1, int y1)
         video_touch(x0, y0, x1 - x0 + 1, y1 - y0 + 1);
 }
 
+/* ---- soft snow spray and shadows -------------------------------------------
+   The game marks a POLY_FT4 in the halves of its last two words that the PS1's GPU leaves alone: pad1 says what it
+   is, pad2 is a sum over its corners and picture. What else comes into that memory later has another sum, so an old
+   mark is not taken for a new one. Only video.c's picture is soft; graphics=ps1 stays as it was. */
+static u16 soft_sum(u32 xy0, u32 clut_uv, u32 page_uv, u32 xy3, u32 mark)
+{
+    u32 h = 0x9E37u;
+    const u32 all[5] = {xy0, clut_uv >> 16, page_uv >> 16, xy3, mark};
+    for (int i = 0; i < 5; i++)
+        h = (h ^ all[i]) * 0x01000193u, h ^= h >> 15;
+    return (u16)(h | 1);
+}
+
+/* For src/ovl/shared/SnowSpray_Draw.c and Shadow_Draw.c: what (VIDEO_SOFT_SPRAY, _SHADOW) with a number
+   0-255 (spray: how new the puff is) */
+void port_soft(void *prim, int what, int n)
+{
+    u32 *w = prim; /* tag, colour, xy0, uv0 clut, xy1, uv1 page, xy2, uv2 pad1, xy3, uv3 pad2 */
+    u32 mark = (u32)(what << 8 | (n & 255));
+    w[7] = (w[7] & 0xFFFF) | mark << 16;
+    w[9] = (w[9] & 0xFFFF) | (u32)soft_sum(w[2], w[3], w[5], w[8], mark) << 16;
+}
+
+static int soft_of(const u32 *w) /* a quad with flat colour and a texture, as it comes to gpu_gp0 */
+{
+    u32 mark = w[6] >> 16, what = mark >> 8;
+    if ((what != VIDEO_SOFT_SPRAY && what != VIDEO_SOFT_SHADOW) || w[8] >> 16 != soft_sum(w[1], w[2], w[4], w[7], mark))
+        return 0;
+    return (int)mark;
+}
+
 /* ---- triangles ----------------------------------------------------------- */
 typedef struct {
     int x, y;
@@ -158,7 +189,7 @@ typedef struct {
 } Vtx;
 
 static void triangle(const Vtx *a, const Vtx *b, const Vtx *c, int textured, int raw, int gouraud,
-                     int semi, u32 tpage, int clut_x, int clut_y)
+                     int semi, u32 tpage, int clut_x, int clut_y, int soft)
 {
     int semi_mode = (tpage >> 5) & 3;
     /* PS1 skips polygons bigger than 1023x511 */
@@ -187,6 +218,7 @@ static void triangle(const Vtx *a, const Vtx *b, const Vtx *c, int textured, int
                               (float)from[i]->u, (float)from[i]->v};
         }
         p.grow = gpu_race_list;
+        p.soft = soft;
         video_triangle(t, &p);
     }
     if (area < 0) { /* make it counter-clockwise */
@@ -273,9 +305,10 @@ static void polygon(const u32 *w)
             }
         }
     }
-    triangle(&v[0], &v[1], &v[2], textured, raw, gouraud, semi, tpage, clut_x, clut_y);
+    int soft = quad && textured && !gouraud ? soft_of(w) : 0;
+    triangle(&v[0], &v[1], &v[2], textured, raw, gouraud, semi, tpage, clut_x, clut_y, soft);
     if (quad)
-        triangle(&v[1], &v[2], &v[3], textured, raw, gouraud, semi, tpage, clut_x, clut_y);
+        triangle(&v[1], &v[2], &v[3], textured, raw, gouraud, semi, tpage, clut_x, clut_y, soft);
 }
 
 /* ---- lines and rectangles -------------------------------------------------- */

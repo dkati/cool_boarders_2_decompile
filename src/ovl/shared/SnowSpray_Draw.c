@@ -2,6 +2,9 @@
 extern MATRIX g_GsViewMatrix;
 extern void GsGetLs();
 extern void SetTransMatrix();
+#ifdef PORT
+extern void port_soft(void *prim, int what, int n); /* port/gpu.c: drawn soft */
+#endif
 
 #ifdef OVL_VS
 #define SPRAY_CLEAR 0
@@ -74,6 +77,11 @@ void SnowSpray_Draw(DrawTable *ot, SnowSpray *tr, void *coord) {
         sz = *(s32 *)(pts + i * 0x14 + 0x10);
         ww = (w * sz) >> 8;
         hh = (h * sz) >> 8;
+#ifdef PORT
+        /* each puff a little larger or smaller than the next: 7/8 to 9/8 */
+        ww = ww * (28 + (a * 5 + 3) % 9) / 32;
+        hh = hh * (28 + (a * 7 + 1) % 9) / 32;
+#endif
         x = sxy[0] - ww / 2;
         p->x0 = x;
         p->y0 = sxy[1] - hh;
@@ -86,6 +94,9 @@ void SnowSpray_Draw(DrawTable *ot, SnowSpray *tr, void *coord) {
         setRGB0(p, 0x40, 0x40, 0x40);
         p->clut = 0x7435;
         p->tpage = 0x36;
+#ifdef PORT
+        port_soft(p, 0x5A, (i * 15 / (n - 2 > 0 ? n - 2 : 1)) << 4 | (a & 15)); /* VIDEO_SOFT_SPRAY: how new, which */
+#endif
         addPrim((u_long *)ot->org + (otz >> 4), p);
         p++;
     }

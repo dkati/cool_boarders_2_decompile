@@ -52,6 +52,7 @@ LINE(O draw_ps(P p) {
     bool semi = (flags & 4) != 0;
     float2 dx = ddx(p.uv);
     float2 dy = ddy(p.uv);
+    float soft = 1;
     if (flags & 1) {
         uint t = fetch(int2(floor(p.uv + 1.0 / 512)), p);
         float3 q;
@@ -84,6 +85,21 @@ LINE(O draw_ps(P p) {
         }
         c = flags & 2 ? q : min(q * c * (255.0 / 128), 1);
         semi = semi && (t & 0x8000);
+        float2 low = float2(p.edge.x & 0xFFFF, p.edge.y);
+        float2 at = (p.uv - low) / (float2(p.edge.zw) + 1 - low);   /* 0-1 across the quad */
+        if (flags & 128) {   /* a puff of snow: round and soft, its edge as cloudy as its picture, with grains */
+            float life = ((flags >> 20) & 15) / 15.0;                /* 1 = new */
+            float r = length((at - float2(0.5, 0.56)) * 2);
+            float m = saturate((1 - r) * 1.7 + (max(q.r, max(q.g, q.b)) - 0.45) * 1.1);
+            m = m * m * (3 - 2 * m);
+            float2 g = at * 18;
+            float h = frac(sin(dot(floor(g) + ((flags >> 16) & 15) * 7.31, float2(12.9898, 78.233))) * 43758.5453);
+            float2 to = frac(g) - (0.3 + 0.4 * frac(h * float2(7.13, 3.71)));
+            float grain = step(0.84, h) * saturate(1 - length(to) * 3.5) * saturate(1.25 - r);
+            soft = saturate(m + grain * 0.7) * (0.3 + 0.7 * life);
+        } else if (flags & 256) {   /* a shadow: dark in the middle, nothing at the edge */
+            soft = 1 - smoothstep(0.2, 0.97, length((at - 0.5) * 2));
+        }
     }
     if (PASS == 1 && semi) discard;
     if (PASS == 2 && !semi) discard;
@@ -93,6 +109,10 @@ LINE(O draw_ps(P p) {
     if (semi) {
         o.c.rgb *= kind == 0 ? 0.5 : kind == 3 ? 0.25 : 1;
         o.keep = kind == 0 ? 0.5 : 1;
+    }
+    if (flags & 384) {   /* soft: as much less of it, and more of what is behind */
+        o.keep = semi ? (kind == 0 ? 1 - 0.5 * soft : 1) : 1 - soft;
+        o.c.rgb *= soft;
     }
     return o;
 });
