@@ -45,6 +45,33 @@ LINE(uint fetch(int2 c, P p) {
     return vram.Load(int3(((p.page.y & 63) * 16 + i) & 1023, (p.page.y >> 6) & 511, 0));
 })
 LINE(float3 rgb(uint t) { return float3(t & 31, (t >> 5) & 31, (t >> 10) & 31) / 31.0; })
+/* the texture at uv: smooth (between the 4 nearest points) or as one point; its colour and how much of it is there */
+LINE(float4 texture_at(float2 uv, P p, bool smooth) {
+    if (!smooth) {
+        uint t = fetch(int2(floor(uv + 1.0 / 512)), p);
+        return float4(rgb(t), t != 0);
+    }
+    float2 a = uv - 0.5;
+    float2 f = frac(a);
+    int2 i = int2(floor(a));
+    uint t0 = fetch(i, p), t1 = fetch(i + int2(1, 0), p), t2 = fetch(i + int2(0, 1), p), t3 = fetch(i + int2(1, 1), p);
+    float4 k = float4((1 - f.x) * (1 - f.y), f.x * (1 - f.y), (1 - f.x) * f.y, f.x * f.y);
+    k *= float4(t0 != 0, t1 != 0, t2 != 0, t3 != 0);   /* transparent ones do not count */
+    float sum = k.x + k.y + k.z + k.w;
+    return float4(sum > 0 ? (rgb(t0) * k.x + rgb(t1) * k.y + rgb(t2) * k.z + rgb(t3) * k.w) / sum : 0, sum);
+})
+/* Far away a dot of the screen covers several of the texture: 4 of them across it, so that it does not flicker */
+LINE(float4 far_texture(float2 uv, float2 dx, float2 dy, P p, bool smooth, inout uint t) {
+    float4 s = 0;
+    float2 g[4] = {float2(-0.125, -0.375), float2(0.375, -0.125), float2(0.125, 0.375), float2(-0.375, 0.125)};
+    [unroll] for (int k = 0; k < 4; k++) {
+        float2 u = uv + dx * g[k].x + dy * g[k].y;
+        float4 a = texture_at(u, p, smooth);
+        s += float4(a.rgb * a.a, a.a);
+        if (t == 0) t = fetch(int2(floor(u + 1.0 / 512)), p);
+    }
+    return float4(s.a > 0 ? s.rgb / s.a : 0, s.a / 4);
+})
 LINE(struct O { float4 c : SV_Target0; float4 keep : SV_Target1; };)
 LINE(O draw_ps(P p) {
     O o;
@@ -64,20 +91,20 @@ LINE(O draw_ps(P p) {
             q = f.rgb / f.a;
             solid = f.a;
             if (t == 0) t = 0x8000; /* outside the old picture's edge: see-through as the picture is drawn */
+        } else if (!(flags & 32) && size.w == 0 && max(dot(dx, dx), dot(dy, dy)) > 1) {   /* far away, finer than the PS1 */
+            float4 f = far_texture(p.uv, dx, dy, p, look.x != 0, t);
+            if (f.a < 0.5) discard;
+            q = f.rgb;
         } else if (look.x != 0 && !(flags & 32)) {
             float2 a = p.uv - 0.5;
-            float2 f = frac(a);
             int2 i = int2(floor(a));
-            uint t0 = fetch(i, p);
-            uint t1 = fetch(i + int2(1, 0), p);
-            uint t2 = fetch(i + int2(0, 1), p);
-            uint t3 = fetch(i + int2(1, 1), p);
-            float4 k = float4((1 - f.x) * (1 - f.y), f.x * (1 - f.y), (1 - f.x) * f.y, f.x * f.y);
-            k *= float4(t0 != 0, t1 != 0, t2 != 0, t3 != 0);   /* transparent ones do not count */
-            float sum = k.x + k.y + k.z + k.w;
-            if (sum < 0.5) discard;
-            q = (rgb(t0) * k.x + rgb(t1) * k.y + rgb(t2) * k.z + rgb(t3) * k.w) / sum;
-            if (t == 0) t = t0 ? t0 : t1 ? t1 : t2 ? t2 : t3;
+            float4 f = texture_at(p.uv, p, true);
+            if (f.a < 0.5) discard;
+            q = f.rgb;
+            if (t == 0) {
+                uint t0 = fetch(i, p), t1 = fetch(i + int2(1, 0), p), t2 = fetch(i + int2(0, 1), p), t3 = fetch(i + int2(1, 1), p);
+                t = t0 ? t0 : t1 ? t1 : t2 ? t2 : t3;
+            }
         } else {
             if (t == 0 && !(flags & 32)) discard;
             q = rgb(t);
@@ -139,6 +166,7 @@ LINE(O draw_ps(P p) {
     }
     o.c.rgb *= solid;                        /* the soft edges of an HD picture */
     o.keep = o.keep * solid + (1 - solid);
+    o.c.a = (flags & 1024) ? 1 : 0;          /* from the 3D maths: show_ps smooths its edges */
     return o;
 });
 
@@ -171,7 +199,29 @@ LINE(float4 show_ps(S s) : SV_Target {
     float2 m = floor(t - 0.5) + 0.5;
     t = m + saturate((t - m - 0.5) * grow + 0.5);
     float2 side = 0.5 / texels.xy;
-    float3 c = picture.SampleLevel(blur, clamp(t / texels.xy, from.xy + side, from.zw - side), 0).rgb;
+    float2 uv = clamp(t / texels.xy, from.xy + side, from.zw - side);
+    float3 c = picture.SampleLevel(blur, uv, 0).rgb;
+    if (look.w > 0) {                            /* smooth edges (FXAA), only where all around is from the 3D maths */
+        float2 r = 1 / texels.xy;
+        float4 nw = picture.SampleLevel(blur, uv - r, 0), se = picture.SampleLevel(blur, uv + r, 0);
+        float4 ne = picture.SampleLevel(blur, uv + float2(r.x, -r.y), 0), sw = picture.SampleLevel(blur, uv + float2(-r.x, r.y), 0);
+        float4 m = picture.SampleLevel(blur, uv, 0);
+        if (min(min(m.a, nw.a), min(min(ne.a, sw.a), se.a)) > 0.5) {
+            float3 w = float3(0.299, 0.587, 0.114);
+            float lnw = dot(nw.rgb, w), lne = dot(ne.rgb, w), lsw = dot(sw.rgb, w), lse = dot(se.rgb, w), lm = dot(m.rgb, w);
+            float low = min(lm, min(min(lnw, lne), min(lsw, lse))), high = max(lm, max(max(lnw, lne), max(lsw, lse)));
+            float2 dir = float2(-((lnw + lne) - (lsw + lse)), (lnw + lsw) - (lne + lse));
+            float reduce = max((lnw + lne + lsw + lse) * (0.25 / 8), 1.0 / 128);
+            dir = clamp(dir / (min(abs(dir.x), abs(dir.y)) + reduce), -3, 3) * r;
+            float3 a = 0.5 * (picture.SampleLevel(blur, uv + dir * (1.0 / 3 - 0.5), 0).rgb +
+                              picture.SampleLevel(blur, uv + dir * (2.0 / 3 - 0.5), 0).rgb);
+            float3 b = a * 0.5 + 0.25 * (picture.SampleLevel(blur, uv - dir * 0.5, 0).rgb +
+                                         picture.SampleLevel(blur, uv + dir * 0.5, 0).rgb);
+            float lb = dot(b, w);
+            if (high - low > max(0.2, high / 3))        /* a strong edge, an outline: not the inside of a texture */
+                c = lerp(c, lb < low || lb > high ? a : b, 0.5); /* half way: softer steps, still crisp */
+        }
+    }
     if (look.y >= 1) {
         float beam = 0.5 - 0.5 * cos(at.y * look.z * 6.2831853);
         float light = max(c.r, max(c.g, c.b));

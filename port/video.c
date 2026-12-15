@@ -39,7 +39,7 @@ typedef struct {
     u32 edge[4];
 } Vtx;
 enum { F_TEXTURE = 1, F_RAW = 2, F_SEMI = 4, F_KIND = 3 /* shift */, F_COPY = 32, F_CLOTHES = 64,
-       F_SPRAY = 128, F_SHADOW = 256, F_HD = 512, F_NUMBER = 16 /* shift: of a soft one, 0-255 */ };
+       F_SPRAY = 128, F_SHADOW = 256, F_HD = 512, F_SHAPE = 1024, F_NUMBER = 16 /* shift: of a soft one, 0-255 */ };
 enum { ADD, MINUS, MINUS_TEXTURE }; /* kind 2 takes the colour away, which needs another blend state */
 enum { NO_DEPTH, DEPTH, DEPTH_SEEN }; /* a face of a rider; one that is see-through only looks at the depth */
 typedef struct {
@@ -639,6 +639,7 @@ static void hd_course_early(void)
 
 void video_frame_done(void)
 {
+    gte_exact_frame();
     if (loaded_right >= 256 * 256 && video_renders && opt_hd_pictures && !opt_save_pictures && hd_any())
         hd_course_early();
     loaded_right = 0;
@@ -739,7 +740,7 @@ static void corners(const VideoVtx *v, int n, const VideoPrim *p)
             v = wider;
         }
     }
-    u32 flags = 0, edge[4] = {0, 0, 255, 255}, kind = p->texpage >> 5 & 3;
+    u32 flags = p->shape ? F_SHAPE : 0, edge[4] = {0, 0, 255, 255}, kind = p->texpage >> 5 & 3;
     u32 piece[4];
     int course = 0;
     int clothes = -1, hd = -1;
@@ -1105,7 +1106,7 @@ static void show_job(void)
     RECT all = {0, 0, win_w, win_h};
     Consts c = {
         .from = {x / tex_w, y / tex_h, (x + (float)show_w * unit) / tex_w, (y + (float)show_h * unit) / tex_h},
-        .look = {0, (float)opt_effect, 240},
+        .look = {0, (float)opt_effect, 240, (float)(opt_smooth_edges && !show_pixels)},
         .texels = {tex_w, tex_h, w, h},
     };
     set_consts(&c);

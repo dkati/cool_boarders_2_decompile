@@ -12,6 +12,7 @@
  * cop2r32-63). */
 #include "runtime.h"
 #include <stdio.h>
+#include <stdlib.h>
 
 static u32 d[32]; /* data registers */
 static u32 k[32]; /* control registers */
@@ -210,6 +211,54 @@ static u32 gte_divide(u32 h, u32 sz3)
     return q > 0x1FFFF ? 0x1FFFF : (u32)q;
 }
 
+/* ---- exact positions on the screen --------------------------------------------
+   The GTE rounds a projected point down to a whole dot of the PS1's screen, and so shapes shake as they move. Each
+   projection's exact position is kept here, found by its rounded one; the GPU's polygons hold the rounded one (the game
+   copies it there), and video.c draws at the exact position. Two points that round to the same dot share one. Its
+   distance is kept too, so that textures are laid on in perspective and do not bend. */
+enum { EXACT = 1 << 17, EXACT_TRIES = 8 };
+typedef struct {
+    u32 key;   /* the rounded x, y as in a polygon: 11 bits each */
+    u32 frame; /* when it was made */
+    float x, y;
+    float dist; /* distance (SZ), more than 0 */
+} Exact;
+static Exact *exacts;
+static u32 exact_frame = 1;
+
+static u32 exact_key(u32 xy) { return (xy & 0x7FF) | (xy >> 16 & 0x7FF) << 16; }
+
+static void keep_exact(u32 xy, double x, double y, double dist)
+{
+    if (!exacts && !(exacts = calloc(EXACT, sizeof *exacts)))
+        return;
+    u32 key = exact_key(xy), at = key * 2654435761u >> 15;
+    for (int i = 0; i < EXACT_TRIES; i++) {
+        Exact *e = &exacts[(at + (u32)i) & (EXACT - 1)];
+        if (e->key == key || e->frame + 1 < exact_frame) {
+            *e = (Exact){key, exact_frame, (float)x, (float)y, (float)dist};
+            return;
+        }
+    }
+}
+
+int gte_exact(u32 xy, float *x, float *y, float *dist)
+{
+    if (!exacts)
+        return 0;
+    u32 key = exact_key(xy), at = key * 2654435761u >> 15;
+    for (int i = 0; i < EXACT_TRIES; i++) {
+        const Exact *e = &exacts[(at + (u32)i) & (EXACT - 1)];
+        if (e->key == key && e->frame + 1 >= exact_frame) {
+            *x = e->x, *y = e->y, *dist = e->dist;
+            return 1;
+        }
+    }
+    return 0;
+}
+
+void gte_exact_frame(void) { exact_frame++; } /* those of the frame before last are forgotten */
+
 /* ---- commands ---------------------------------------------------------------- */
 /* transform vector n by the rotation matrix, project it */
 static void rtp(int n, int last)
@@ -218,6 +267,8 @@ static void rtp(int n, int last)
     s32 m1 = mac_set(1, ((s64)TRX << 12) + M(0, 0, 0) * x + M(0, 0, 1) * y + M(0, 0, 2) * z);
     s32 m2 = mac_set(2, ((s64)TRY << 12) + M(0, 1, 0) * x + M(0, 1, 1) * y + M(0, 1, 2) * z);
     s64 raw3 = mac_check(3, ((s64)TRZ << 12) + M(0, 2, 0) * x + M(0, 2, 1) * y + M(0, 2, 2) * z);
+    s64 raw1 = ((s64)TRX << 12) + M(0, 0, 0) * x + M(0, 0, 1) * y + M(0, 0, 2) * z;
+    s64 raw2 = ((s64)TRY << 12) + M(0, 1, 0) * x + M(0, 1, 1) * y + M(0, 1, 2) * z;
     s32 m3 = (s32)(raw3 >> sf);
     set_mac(3, m3);
     set_ir(1, ir_sat(1, m1, lm));
@@ -232,10 +283,21 @@ static void rtp(int n, int last)
         set_ir(3, m3 < lo ? lo : m3 > 0x7FFF ? 0x7FFF : m3);
     }
     push_z(sat_z(raw3 >> 12));
+    u32 flag = FLAG; /* the flags of this projection alone, to know whether it was exact */
+    FLAG = 0;
     u32 q = gte_divide(H, SZ(3));
     s64 sx = mac0_check((s64)q * IR1 + OFX);
     s64 sy = mac0_check((s64)q * IR2 + OFY);
-    push_sxy(sat_sxy((s32)(sx >> 16), 14), sat_sxy((s32)(sy >> 16), 13));
+    s32 px = sat_sxy((s32)(sx >> 16), 14), py = sat_sxy((s32)(sy >> 16), 13);
+    push_sxy(px, py);
+    if (!(FLAG & (1u << 16 | 1u << 15 | 1u << 14 | 1u << 13 | 1u << 17)) && raw3 > 0 && IR1 == (s32)(raw1 >> sf) && IR2 == (s32)(raw2 >> sf)) {
+        /* as the GTE, but without rounding: H / depth * IR + OFX, in dots */
+        double per = (double)H * 4096.0 / (double)raw3 * (sf ? 1.0 / 4096.0 : 1.0);
+        double ex = per * (double)raw1 + OFX / 65536.0, ey = per * (double)raw2 + OFY / 65536.0;
+        if (ex > px - 0.5 && ex < px + 1.5 && ey > py - 0.5 && ey < py + 1.5)
+            keep_exact(d[14], ex, ey, (double)raw3 / 4096.0);
+    }
+    FLAG |= flag;
     if (last) {
         s64 dq = mac0_check((s64)q * DQA + DQB);
         set_mac(0, (s32)dq);

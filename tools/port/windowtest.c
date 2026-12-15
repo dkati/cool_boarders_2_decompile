@@ -140,3 +140,7 @@ int main(int argc, char **argv)
     fflush(stdout);
     TerminateProcess(GetCurrentProcess(), wrong != 0);
 }
+
+/* no 3D maths here (gte.c): no exact positions */
+int gte_exact(u32 xy, float *x, float *y, float *dist) { (void)xy, (void)x, (void)y, (void)dist; return 0; }
+void gte_exact_frame(void) {}

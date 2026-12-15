@@ -62,6 +62,7 @@ static const char *ini_value(char *line, const char *name)
 
 /* The settings' values: these are the standard ones */
 int opt_graphics, opt_resolution, opt_smooth = 1, opt_effect, opt_fullscreen, opt_wide = 1; /* video.c */
+int opt_smooth_edges = 1;                                   /* the same */
 int opt_hd_pictures = 1, opt_save_pictures;                 /* the same, and hd_pictures.c */
 int opt_fast_forward = 4;                                   /* platform.c: how many times faster, less 2 */
 int opt_playlist, opt_playlist_menus, opt_playlist_mix;     /* music.c */
@@ -95,6 +96,7 @@ Setting settings[] = {
     {"graphics", &opt_graphics, "modern,ps1", 0, 0},
     {"resolution", &opt_resolution, "auto,1,2,3,4,5,6,7,8,9,10,11,12", 0, 0},
     {"smooth_textures", &opt_smooth, yes_no, 0, 0},
+    {"smooth_edges", &opt_smooth_edges, yes_no, 0, 0},
     {"screen_effect", &opt_effect, "none,scanlines,crt", 0, 0},
     {"widescreen", &opt_wide, yes_no, 0, 0},
     {"fullscreen", &opt_fullscreen, yes_no, 0, 0},

@@ -743,7 +743,7 @@ static void pages(HWND all)
     for (int i = 0; i < setting_count; i++) { /* each is somewhere, and none has become two */
         char s[64];
         int n = 0;
-        if ((i < 7 || i > 9) && !is_control(i))
+        if (strncmp(settings[i].name, "playlist", 8) && !is_control(i)) /* the playlist's are in its own window */
             CHECK(GetDlgItem(set, 100 + i) != NULL);
         if ((f = fopen("cb2.ini", "r"))) {
             for (char line[2000]; fgets(line, sizeof line, f);)
@@ -1062,3 +1062,8 @@ int main(void)
     printf("%d wrong\n", wrong);
     return wrong != 0;
 }
+
+/* no HD pictures in the workshop's test (hd_pictures.c): own_clothes.c finds none */
+int hd_any(void) { return 0; }
+int hd_known(uint64_t key) { (void)key; return 0; }
+uint8_t *hd_load(uint64_t key, int *w, int *h) { (void)key, (void)w, (void)h; return NULL; }

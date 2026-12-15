@@ -257,3 +257,6 @@ u32 gte_read_ctrl(CPU *c, int reg);
 void gte_write_data(CPU *c, int reg, u32 v);
 void gte_write_ctrl(CPU *c, int reg, u32 v);
 void gte_command(CPU *c, u32 op);
+int gte_exact(u32 xy, float *x, float *y, float *dist); /* the exact position and distance of a projected point with
+                                                          this rounded x, y; 0 = none */
+void gte_exact_frame(void);                /* a frame is done */

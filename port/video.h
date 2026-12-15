@@ -18,13 +18,14 @@ typedef struct {                /* how a primitive is drawn */
     int grow;                   /* a triangle of a course: close the gaps to its neighbours */
     int soft;                   /* VIDEO_SOFT_... << 8 | its number, or 0 (gpu.c, port_soft) */
     int depth;                  /* a face of a rider: drawn where nothing of a rider is nearer (z of the corners) */
+    int shape;                  /* from the 3D maths (a course, a rider): its edges are smoothed */
 } VideoPrim;
 enum { VIDEO_SOFT_SPRAY = 0x5A, VIDEO_SOFT_SHADOW = 0x5B }; /* a puff of snow, a rider's shadow: soft edges */
 
 extern int video_renders; /* the primitives are wanted */
 
 /* cb2.ini (settings.c) */
-extern int opt_graphics, opt_resolution, opt_smooth, opt_effect, opt_fullscreen, opt_wide;
+extern int opt_graphics, opt_resolution, opt_smooth, opt_smooth_edges, opt_effect, opt_fullscreen, opt_wide;
 enum { GRAPHICS_MODERN, GRAPHICS_PS1 };
 enum { EFFECT_NONE, EFFECT_SCANLINES, EFFECT_CRT };
 

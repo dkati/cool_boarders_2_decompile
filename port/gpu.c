@@ -136,7 +136,7 @@ static VideoPrim video_prim(int textured, int raw, int semi, u32 tpage, int clut
 {
     u32 window = (u32)g.tw_mask_x | (u32)g.tw_mask_y << 5 | (u32)g.tw_off_x << 10 | (u32)g.tw_off_y << 15;
     return (VideoPrim){g.area_x0, g.area_y0, g.area_x1, g.area_y1, textured != 0, raw != 0, semi != 0, tpage,
-                       (u32)(clut_x / 16) | (u32)clut_y << 6, window, 0, 0, 0};
+                       (u32)(clut_x / 16) | (u32)clut_y << 6, window, 0, 0, 0, 0};
 }
 
 /* Drawn between these corners, as far as the drawing area goes */
@@ -191,7 +191,10 @@ typedef struct {
     int x, y;
     int r, g, b;
     int u, v;
-    float z; /* depth for video.c, 0 = none */
+    float z;      /* depth for video.c, 0 = none */
+    float fx, fy; /* x, y for video.c: exact, if the GTE made them */
+    float dist;    /* and the distance, for textures in perspective; 1 = flat */
+    int shape;     /* all corners are from the 3D maths */
 } Vtx;
 
 /* ---- the depth of a rider's faces -------------------------------------------
@@ -259,13 +262,14 @@ static void triangle(const Vtx *a, const Vtx *b, const Vtx *c, int textured, int
         VideoVtx t[3];
         for (int i = 0; i < 3; i++) {
             const Vtx *s = from[gouraud ? i : 0];
-            t[i] = (VideoVtx){(float)from[i]->x, (float)from[i]->y, 1,
+            t[i] = (VideoVtx){from[i]->fx, from[i]->fy, from[i]->dist,
                               0xFF000000u | (u32)s->r | (u32)s->g << 8 | (u32)s->b << 16,
                               (float)from[i]->u, (float)from[i]->v, from[i]->z};
         }
         p.grow = gpu_race_list;
         p.soft = soft;
         p.depth = depth;
+        p.shape = a->shape;
         video_triangle(t, &p);
     }
     if (area < 0) { /* make it counter-clockwise */
@@ -325,7 +329,7 @@ static void polygon(const u32 *w)
     int gouraud = op & 0x10, quad = op & 0x08, textured = op & 0x04, semi = op & 0x02, raw = op & 0x01;
     int n = quad ? 4 : 3;
     Vtx v[4];
-    int k = 0;
+    int k = 0, exact = 0;
     u32 tpage = g.texpage;
     int clut_x = 0, clut_y = 0;
     for (int i = 0; i < n; i++) {
@@ -338,6 +342,8 @@ static void polygon(const u32 *w)
         v[i].b = (col >> 16) & 255;
         v[i].x = sx11(xy) + g.off_x;
         v[i].y = sx11(xy >> 16) + g.off_y;
+        v[i].fx = (float)v[i].x, v[i].fy = (float)v[i].y;
+        exact += video_renders && gte_exact(xy, &v[i].fx, &v[i].fy, &v[i].dist);
         v[i].u = v[i].v = 0;
         v[i].z = depth_now >= 0 && notes[depth_now].xy[i] == xy ? notes[depth_now].z[i] : -1;
         if (textured) {
@@ -352,6 +358,13 @@ static void polygon(const u32 *w)
                 g.texpage = (g.texpage & ~0x9FFu) | tpage;
             }
         }
+    }
+    for (int i = 0; i < n; i++) { /* exact only if all corners are from the 3D maths: not pictures and menus */
+        v[i].shape = exact == n;
+        if (exact == n)
+            v[i].fx += (float)g.off_x, v[i].fy += (float)g.off_y;
+        else
+            v[i].fx = (float)v[i].x, v[i].fy = (float)v[i].y, v[i].dist = 1;
     }
     int soft = quad && textured && !gouraud ? soft_of(w) : 0;
     int depth = 1;

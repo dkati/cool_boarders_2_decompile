@@ -38,6 +38,8 @@ static const struct { const char *name; int group; const wchar_t *text, *choices
      L"More is sharper, but also more work for your graphics card"},
     {"smooth_textures", PICTURE, L"Smooth textures", NULL,
      L"Softens the square pixels on the snow, the riders and the boards. Key: F6"},
+    {"smooth_edges", PICTURE, L"Smooth edges", NULL,
+     L"No stair steps on the edges of riders, boards, rails and trees. Menus and words stay sharp"},
     {"widescreen", PICTURE, L"Widescreen", NULL,
      L"Shows more of the course at the left and the right in a race. Key: F8"},
     {"screen_effect", PICTURE, L"Old television effect", L"Off|Dark lines|Dark lines and bent glass",
@@ -143,7 +145,8 @@ static int usable(int i) /* can this setting do anything now? */
         return second;
     if (!strcmp(name, "title_screen"))
         return second || europe;
-    if (!strcmp(name, "resolution") || !strcmp(name, "smooth_textures") || !strcmp(name, "widescreen") || !strcmp(name, "hd_pictures") ||
+    if (!strcmp(name, "resolution") || !strcmp(name, "smooth_textures") || !strcmp(name, "smooth_edges") || !strcmp(name, "widescreen") ||
+        !strcmp(name, "hd_pictures") ||
         !strcmp(name, "save_pictures"))
         return !opt_graphics;
     return 1;
