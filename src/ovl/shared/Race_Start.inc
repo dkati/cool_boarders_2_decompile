@@ -59,6 +59,11 @@ extern u32 *g_CoursePictures;
 #endif
 #include "ovl/shared/race_calls.inc"
 
+#ifdef PORT
+/* port/own_course.c: the tables of a course of the player's own */
+void port_own_course_tables(s32 course, s32 *start_x, s32 *start_z, u8 *spots, u8 *times, s32 *progress);
+#endif
+
 /* Everything that starts afresh with a race: state = see Race_Run,
    demo = nobody plays, half = one-lane course. */
 static void Race_StartCommon(ShRace *race, s32 state, s32 demo, s32 half) {
@@ -66,6 +71,10 @@ static void Race_StartCommon(ShRace *race, s32 state, s32 demo, s32 half) {
     s16 mode = race->course;
     s32 a, b, i, play = -1;
 
+#ifdef PORT
+    port_own_course_tables(mode, &g_StartX.v[0][0], &g_StartZ.v[0][0], (u8 *)g_AllRespawnSpots,
+                           (u8 *)g_AllSectionTimes, &g_ProgressLengths[0].len);
+#endif
 #ifdef OVL_TM
     a = 0;
 #else

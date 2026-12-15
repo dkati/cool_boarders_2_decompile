@@ -35,3 +35,4 @@ controller.txt
 
 # HD pictures made from the game (hd_pictures.c): game data, never in the repo
 textures/
+courses/
