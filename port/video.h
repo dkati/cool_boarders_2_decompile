@@ -45,6 +45,16 @@ enum { SHARP = 8 };
 int video_has_clothes(void); /* can they be shown? */
 void video_clothes(int x, int y, int deep, const u8 *rgba);
 
+/* HD pictures (hd_pictures.c): finer versions of the game's flat pictures (menus, the race screen), each known by a
+   fingerprint of the colours it shows. cb2.ini: hd_pictures (use them), save_pictures (keep the game's in textures\dump) */
+extern int opt_hd_pictures, opt_save_pictures;
+enum { VIDEO_KEY_DIGITS = 16 };
+void hd_look(void);                                  /* look into the folder again */
+int hd_any(void);                                    /* is there one at all? */
+int hd_known(u64 key);                               /* is there one for this fingerprint? */
+u8 *hd_load(u64 key, int *w, int *h);                /* its points, RGBA premultiplied; free() them */
+void hd_dump(u64 key, const u8 *rgba, int w, int h); /* keep the game's picture */
+
 void video_wide(int y);
 void video_frame_done(void);
 int port_side_room(void);

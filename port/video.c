@@ -39,11 +39,11 @@ typedef struct {
     u32 edge[4];
 } Vtx;
 enum { F_TEXTURE = 1, F_RAW = 2, F_SEMI = 4, F_KIND = 3 /* shift */, F_COPY = 32, F_CLOTHES = 64,
-       F_SPRAY = 128, F_SHADOW = 256, F_NUMBER = 16 /* shift: of a soft one, 0-255 */ };
+       F_SPRAY = 128, F_SHADOW = 256, F_HD = 512, F_NUMBER = 16 /* shift: of a soft one, 0-255 */ };
 enum { ADD, MINUS, MINUS_TEXTURE }; /* kind 2 takes the colour away, which needs another blend state */
 enum { NO_DEPTH, DEPTH, DEPTH_SEEN }; /* a face of a rider; one that is see-through only looks at the depth */
 typedef struct {
-    int first, count, how, clothes; /* clothes: which, -1 = none */
+    int first, count, how, clothes, hd; /* clothes, hd: which, -1 = none */
     RECT area;
     int depth;
 } Run;
@@ -76,6 +76,27 @@ typedef struct {
     ID3D11ShaderResourceView *view;
 } Sheet;
 static Sheet sheets[SHEETS];
+
+/* ---- HD pictures (hd_pictures.c) ----
+   A flat picture (a sprite, or a quad whose picture is not turned or bent: menus, the race screen, words) is known by a
+   fingerprint of the colours it shows. Working it out takes a while, so it is kept (Memo) until that part of VRAM or its
+   palette changes: video_touch notes when each tile last did */
+enum { MEMOS = 2048, HDS = 512, MOST_POINTS = 256 * 256 };
+typedef struct {
+    u32 page, clut, rect, stamp; /* stamp: when it was worked out */
+    u64 key;
+    int hd, used;                /* hd: in hds; -1 not there yet, -2 there is none */
+} Memo;
+static Memo *memos; /* MEMOS of them (big_buffer) */
+static u32 touch_clock = 1, tile_stamp[TILE_ROWS][16];
+typedef struct {
+    u64 key;
+    u32 used;
+    ID3D11Texture2D *texture;
+    ID3D11ShaderResourceView *view;
+} Hd;
+static Hd hds[HDS];
+static u32 hd_clock;
 
 /* ---- Direct3D -------------------------------------------------------------- */
 static ID3D11Device *dev;
@@ -313,6 +334,8 @@ static void draw_job(void)
         const Run *r = &runs[i];
         if (r->clothes >= 0)
             ID3D11DeviceContext_PSSetShaderResources(ctx, 2, 1, &sheets[r->clothes].view);
+        if (r->hd >= 0)
+            ID3D11DeviceContext_PSSetShaderResources(ctx, 3, 1, &hds[r->hd].view);
         RECT a = {(r->area.left - LEFT) * scale, r->area.top * scale, (r->area.right - LEFT) * scale, r->area.bottom * scale};
         ID3D11DeviceContext_RSSetScissorRects(ctx, 1, &a);
         ID3D11DeviceContext_OMSetDepthStencilState(ctx, depth_states[depth_view ? r->depth : NO_DEPTH], 0);
@@ -390,8 +413,160 @@ void video_touch(int x, int y, int w, int h)
     for (Sheet *s = sheets; s < sheets + SHEETS; s++)
         if (x0 < s->x + s->w && x1 >= s->x && y0 < s->y + SHEET_H && y1 >= s->y)
             s->known = 0;
-    for (int row = y0 / TILE_H; row <= y1 / TILE_H; row++)
+    touch_clock++;
+    for (int row = y0 / TILE_H; row <= y1 / TILE_H; row++) {
         stale[row] |= (u16)((2u << x1 / TILE_W) - (1u << x0 / TILE_W));
+        for (int col = x0 / TILE_W; col <= x1 / TILE_W; col++)
+            tile_stamp[row][col] = touch_clock;
+    }
+}
+
+/* Has VRAM between these corners changed since `stamp`? x may go on at the left */
+static int touched_since(int x0, int y0, int x1, int y1, u32 stamp)
+{
+    if (x1 > 1023 && touched_since(0, y0, x1 - 1024, y1, stamp))
+        return 1;
+    clip_tiles(&x0, &y0, &x1, &y1);
+    for (int row = y0 / TILE_H; row <= y1 / TILE_H; row++)
+        for (int col = x0 / TILE_W; col <= x1 / TILE_W; col++)
+            if (tile_stamp[row][col] > stamp)
+                return 1;
+    return 0;
+}
+
+/* Is it a flat picture: along the screen's x only u changes, along y only v? */
+static int flat_picture(const VideoVtx *v, int n)
+{
+    int across = 0, down = 0;
+    for (int i = 0; i < n; i++)
+        for (int j = i + 1; j < n; j++) {
+            if (v[i].x == v[j].x && v[i].y == v[j].y) /* the same corner twice, in a quad */
+                continue;
+            if (v[i].y == v[j].y) {
+                if (v[i].v != v[j].v)
+                    return 0;
+                across = 1;
+            }
+            if (v[i].x == v[j].x) {
+                if (v[i].u != v[j].u)
+                    return 0;
+                down = 1;
+            }
+        }
+    return across && down;
+}
+
+/* The fingerprint of the picture between edge's corners of the page at tx, ty, with this palette; and its points into
+   rgba, if it is not NULL */
+static u64 picture_key(int tx, int ty, int depth, u32 clut, const u32 *edge, u8 *rgba)
+{
+    int cx = (int)(clut & 63) * 16, cy = (int)(clut >> 6 & 511);
+    int w = (int)(edge[2] - edge[0]) + 1, h = (int)(edge[3] - edge[1]) + 1;
+    u64 k = 14695981039346656037ull;
+    k = (k ^ (u64)((u32)w | (u32)h << 12 | (u32)depth << 24)) * 1099511628211ull;
+    for (int v = (int)edge[1]; v <= (int)edge[3]; v++) {
+        const u16 *row = gpu_vram[(ty + v) & 511];
+        for (int u = (int)edge[0]; u <= (int)edge[2]; u++) {
+            u16 c = depth == 0 ? gpu_vram[cy][(cx + (row[(tx + u / 4) & 1023] >> (u % 4 * 4) & 15)) & 1023]
+                    : depth == 1 ? gpu_vram[cy][(cx + (row[(tx + u / 2) & 1023] >> (u % 2 * 8) & 255)) & 1023]
+                                 : row[(tx + u) & 1023];
+            k = (k ^ c) * 1099511628211ull;
+            if (rgba) {
+                *rgba++ = (u8)((c & 31) * 255 / 31);
+                *rgba++ = (u8)((c >> 5 & 31) * 255 / 31);
+                *rgba++ = (u8)((c >> 10 & 31) * 255 / 31);
+                *rgba++ = c ? 255 : 0;
+            }
+        }
+    }
+    return k;
+}
+
+static Hd *new_hd;
+static const u8 *hd_pixels;
+static int hd_w, hd_h;
+
+static void hd_job(void)
+{
+    Hd *s = new_hd;
+    D3D11_TEXTURE2D_DESC d = {.Width = (UINT)hd_w, .Height = (UINT)hd_h, .MipLevels = 0, .ArraySize = 1, .Format = DXGI_FORMAT_R8G8B8A8_UNORM,
+                              .SampleDesc = {1, 0}, .BindFlags = D3D11_BIND_SHADER_RESOURCE | D3D11_BIND_RENDER_TARGET,
+                              .MiscFlags = D3D11_RESOURCE_MISC_GENERATE_MIPS};
+    if (FAILED(ID3D11Device_CreateTexture2D(dev, &d, NULL, &s->texture)) ||
+        FAILED(ID3D11Device_CreateShaderResourceView(dev, (ID3D11Resource *)s->texture, NULL, &s->view))) {
+        DROP(s->texture);
+        return;
+    }
+    ID3D11DeviceContext_UpdateSubresource(ctx, (ID3D11Resource *)s->texture, 0, NULL, hd_pixels, (UINT)hd_w * 4, 0);
+    ID3D11DeviceContext_GenerateMips(ctx, s->view);
+}
+
+/* The HD picture with this fingerprint on the card: its place in hds, -1 = none */
+static int hd_texture(u64 key)
+{
+    Hd *s = hds;
+    for (int i = 0; i < HDS; i++) {
+        if (hds[i].view && hds[i].key == key) {
+            hds[i].used = ++hd_clock;
+            return i;
+        }
+        if (!s->view ? 0 : !hds[i].view || hds[i].used < s->used)
+            s = &hds[i];
+    }
+    u8 *p = hd_load(key, &hd_w, &hd_h);
+    if (!p)
+        return -1;
+    if (s->view) { /* the one not seen for longest makes room: what waits to be drawn may still need it */
+        flush();
+        DROP(s->view);
+        DROP(s->texture);
+    }
+    new_hd = s;
+    hd_pixels = p;
+    run_job(hd_job);
+    free(p);
+    s->key = key;
+    s->used = ++hd_clock;
+    return s->view ? (int)(s - hds) : -1;
+}
+
+/* The HD picture for what is drawn from between edge's corners of the page at tx, ty: its place in hds, -1 = none.
+   Each new one that is seen is kept in textures\dump if save_pictures is on */
+static int hd_for(int tx, int ty, int depth, u32 clut, const u32 *edge)
+{
+    static u8 *points; /* of a picture that is kept */
+    if ((!opt_save_pictures && (!opt_hd_pictures || !hd_any())) || edge[2] < edge[0] || edge[3] < edge[1])
+        return -1;
+    int shift = depth == 0 ? 2 : depth == 1 ? 1 : 0;
+    u32 page = (u32)tx | (u32)ty << 10 | (u32)depth << 20, c = depth < 2 ? clut : 0;
+    u32 rect = edge[0] | edge[1] << 8 | edge[2] << 16 | edge[3] << 24;
+    u32 at = (page * 2654435761u ^ rect * 40503u ^ c * 2246822519u) % MEMOS;
+    if (!memos) {
+        memos = big_buffer(MEMOS * sizeof *memos);
+        points = big_buffer(MOST_POINTS * 4);
+    }
+    Memo *m = &memos[at];
+    int x0 = tx + ((int)edge[0] >> shift), x1 = tx + ((int)edge[2] >> shift), cx = (int)(c & 63) * 16, cy = (int)(c >> 6 & 511);
+    if (!m->used || m->page != page || m->rect != rect || m->clut != c || touched_since(x0, ty + (int)edge[1], x1, ty + (int)edge[3], m->stamp) ||
+        (depth < 2 && touched_since(cx, cy, cx + (depth ? 255 : 15), cy, m->stamp))) {
+        int w = (int)(edge[2] - edge[0]) + 1, h = (int)(edge[3] - edge[1]) + 1;
+        int save = opt_save_pictures && w * h <= MOST_POINTS;
+        *m = (Memo){page, c, rect, touch_clock, picture_key(tx, ty, depth, clut, edge, save ? points : NULL), -1, 1};
+        if (save)
+            hd_dump(m->key, points, w, h);
+        if (!hd_known(m->key))
+            m->hd = -2;
+    }
+    if (m->hd == -2 || !opt_hd_pictures)
+        return -1;
+    if (m->hd < 0 || hds[m->hd].key != m->key || !hds[m->hd].view)
+        m->hd = hd_texture(m->key);
+    if (m->hd < 0) {
+        m->hd = -2; /* it cannot be read: not again until it changes */
+        return -1;
+    }
+    hds[m->hd].used = ++hd_clock;
+    return m->hd;
 }
 
 /* The clothes for what has these points (edge) of the page at x, y; -1 = none */
@@ -415,17 +590,17 @@ static int clothes_for(int x, int y, int depth, const u32 *edge)
     return -1;
 }
 
-static Vtx *room(int n, int how, int clothes, const RECT *area, int depth) /* for n corners */
+static Vtx *room(int n, int how, int clothes, int hd, const RECT *area, int depth) /* for n corners */
 {
     if (!vtx)
         vtx = big_buffer(MAX_VTX * sizeof(Vtx));
     if (vtx_count + n > MAX_VTX || run_count == MAX_RUNS)
         flush();
     Run *r = run_count ? &runs[run_count - 1] : NULL;
-    if (!r || r->how != how || (clothes >= 0 && r->clothes != clothes) || how == MINUS_TEXTURE || r->depth != depth ||
-        memcmp(&r->area, area, sizeof *area)) {
+    if (!r || r->how != how || (clothes >= 0 && r->clothes != clothes) || (hd >= 0 && r->hd != hd) || how == MINUS_TEXTURE ||
+        r->depth != depth || memcmp(&r->area, area, sizeof *area)) {
         r = &runs[run_count++];
-        *r = (Run){vtx_count, 0, how, clothes, *area, depth};
+        *r = (Run){vtx_count, 0, how, clothes, hd, *area, depth};
     }
     Vtx *v = &vtx[vtx_count];
     vtx_count += n;
@@ -545,7 +720,7 @@ static void corners(const VideoVtx *v, int n, const VideoPrim *p)
         }
     }
     u32 flags = 0, edge[4] = {0, 0, 255, 255}, kind = p->texpage >> 5 & 3;
-    int clothes = -1;
+    int clothes = -1, hd = -1;
     float add_u = 0, add_v = 0; /* so that mirrored ones stay above 0 */
     if (p->textured) {
         float u0 = v[0].u, u1 = u0, v0 = v[0].v, v1 = v0;
@@ -579,6 +754,10 @@ static void corners(const VideoVtx *v, int n, const VideoPrim *p)
             if (clothes >= 0) { /* and how far the page is to the right of them */
                 edge[0] |= (u32)(1024 + (tx - sheets[clothes].x) * (depth ? 2 : 4)) << 16;
                 flags |= F_CLOTHES;
+            } else if (!p->depth && !p->soft && flat_picture(v, n)) {
+                hd = hd_for(tx, ty, depth, p->clut, edge);
+                if (hd >= 0)
+                    flags |= F_HD;
             }
         }
         if (shift) {
@@ -591,7 +770,7 @@ static void corners(const VideoVtx *v, int n, const VideoPrim *p)
         flags |= F_SEMI | kind << F_KIND;
     if (p->textured && p->soft)
         flags |= (p->soft >> 8 == VIDEO_SOFT_SPRAY ? F_SPRAY : F_SHADOW) | (u32)(p->soft & 255) << F_NUMBER;
-    Vtx *o = room(n, !p->semi || kind != 2 ? ADD : p->textured ? MINUS_TEXTURE : MINUS, clothes, &area,
+    Vtx *o = room(n, !p->semi || kind != 2 ? ADD : p->textured ? MINUS_TEXTURE : MINUS, clothes, hd, &area,
                   !p->depth ? NO_DEPTH : p->semi ? DEPTH_SEEN : DEPTH);
     for (int i = 0; i < n; i++, o++) {
         *o = (Vtx){v[i].x, v[i].y, v[i].w, v[i].z, v[i].rgb, v[i].u + add_u, v[i].v + add_v, p->texpage, p->clut, p->window, flags, {0}};
@@ -624,7 +803,7 @@ static void block(int x, int y, int w, int h, u32 rgb, int sx, int sy, int copy)
         x -= ROOM, w += 2 * ROOM;
     if (copy)
         need(sx, sy, sx + w - 1, sy + h - 1);
-    Vtx *o = room(6, ADD, -1, &all, NO_DEPTH);
+    Vtx *o = room(6, ADD, -1, -1, &all, NO_DEPTH);
     for (int i = 0; i < 6; i++) {
         int right = i == 1 || i == 3 || i == 5, low = i == 2 || i >= 4;
         o[i] = (Vtx){(float)(x + right * w), (float)(y + low * h), 1, 0, rgb, (float)(sx + right * w), (float)(sy + low * h),
@@ -750,6 +929,8 @@ static void start_over(void)
     memset(stale, 0xFF, sizeof stale);
     for (int i = 0; i < SHEETS; i++)
         sheets[i].known = 0;
+    if (memos)
+        memset(memos, 0, MEMOS * sizeof *memos);
     video_loaded(0, 0, shown_w, HIGH);
 }
 

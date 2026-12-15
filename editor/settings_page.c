@@ -43,6 +43,10 @@ static const struct { const char *name; int group; const wchar_t *text, *choices
     {"screen_effect", PICTURE, L"Old television effect", L"Off|Dark lines|Dark lines and bent glass",
      L"Makes the picture look like on a television of the nineties. Key: F7"},
     {"fullscreen", PICTURE, L"Full screen", NULL, L"The game fills the whole screen when it starts. Key: F11"},
+    {"hd_pictures", PICTURE, L"HD pictures", NULL,
+     L"Your own sharper menus, words and race screen, from the folder textures next to the game"},
+    {"save_pictures", PICTURE, L"Save the game's pictures", NULL,
+     L"Each menu and race screen picture the game shows goes into textures\\dump, to make HD versions from"},
     {"units", GAME, L"Units", L"Feet and miles per hour|Metres and km/h", L"For the length of a course and your speed in a race"},
     {"fast_forward", GAME, L"Fast forward speed", L"2 times|3 times|4 times|5 times|6 times",
      L"How fast the game runs while you hold Tab, the touchpad button or the right stick's button"},
@@ -139,7 +143,8 @@ static int usable(int i) /* can this setting do anything now? */
         return second;
     if (!strcmp(name, "title_screen"))
         return second || europe;
-    if (!strcmp(name, "resolution") || !strcmp(name, "smooth_textures") || !strcmp(name, "widescreen"))
+    if (!strcmp(name, "resolution") || !strcmp(name, "smooth_textures") || !strcmp(name, "widescreen") || !strcmp(name, "hd_pictures") ||
+        !strcmp(name, "save_pictures"))
         return !opt_graphics;
     return 1;
 }

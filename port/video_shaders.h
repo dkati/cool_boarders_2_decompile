@@ -11,6 +11,7 @@ LINE(cbuffer C : register(b0) {
 };)
 LINE(Texture2D<uint> vram : register(t0);)
 LINE(Texture2D clothes : register(t2);)      /* the player's own, 128 x 256 points as vram has them, but finer */
+LINE(Texture2D hd : register(t3);)           /* an HD picture of the player's in place of the game's (hd_pictures.c) */
 LINE(SamplerState sharp : register(s1);)
 LINE(struct V {
     float4 pos : POSITION; float4 col : COLOR; float2 uv : TEXCOORD0;   /* pos: x, y, distance, depth */
@@ -52,11 +53,18 @@ LINE(O draw_ps(P p) {
     bool semi = (flags & 4) != 0;
     float2 dx = ddx(p.uv);
     float2 dy = ddy(p.uv);
-    float soft = 1;
+    float soft = 1, solid = 1;
     if (flags & 1) {
         uint t = fetch(int2(floor(p.uv + 1.0 / 512)), p);
         float3 q;
-        if (look.x != 0 && !(flags & 32)) {
+        if (flags & 512) {   /* an HD picture: its own colours, and its own edges, which may be soft */
+            float2 low = float2(p.edge.x & 0xFFFF, p.edge.y);
+            float4 f = hd.Sample(sharp, (p.uv - low) / (float2(p.edge.zw) + 1 - low));
+            if (f.a < 0.004) discard;
+            q = f.rgb / f.a;
+            solid = f.a;
+            if (t == 0) t = 0x8000; /* outside the old picture's edge: see-through as the picture is drawn */
+        } else if (look.x != 0 && !(flags & 32)) {
             float2 a = p.uv - 0.5;
             float2 f = frac(a);
             int2 i = int2(floor(a));
@@ -129,6 +137,8 @@ LINE(O draw_ps(P p) {
         o.c.rgb = c * soft;
         o.keep = semi ? (kind == 0 ? 1 - 0.5 * soft : 1) : 1 - soft;
     }
+    o.c.rgb *= solid;                        /* the soft edges of an HD picture */
+    o.keep = o.keep * solid + (1 - solid);
     return o;
 });
 
