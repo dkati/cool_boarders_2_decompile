@@ -11,6 +11,8 @@ int port_extra_clothes(void);
 int port_skip_sony_presents(void);
 s32 port_own_boards_find(void); /* port/own_boards.c */
 void port_player_name(u8 *name); /* port/player_name.c */
+s32 port_volume(s32 which);      /* the same: 0 music, 1 voices, 2 effects, from cb2.ini */
+void Sound_SetVolumes(s32 effects, s32 voices, s32 cd);
 #endif
 void Warning_Show(void);
 void Setup_SetDefaults(void);
@@ -30,6 +32,7 @@ s32 ovl_init_entry(GameState *state) {
         }
 #ifdef PORT
         port_player_name(g_SetupBlock.playerName);
+        Sound_SetVolumes(port_volume(2), port_volume(1), port_volume(0)); /* not those of the memory card */
 #endif
         File_InitTable(g_InitFileNames, 0x144);
 #ifdef PORT

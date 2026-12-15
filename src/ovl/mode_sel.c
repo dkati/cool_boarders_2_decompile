@@ -1,6 +1,9 @@
 #define OVL_MODE_SEL
 #include "ovl/shared.h"
 #define OVL_ASM_DIR "asm/ovl/mode_sel/nonmatchings/mode_sel"
+#ifdef PORT
+#define OPTIONS_UP 0x19 /* the options are moved up this much: there is no sound at the top (editor/ has the volumes) */
+#endif
 
 /* The mode menu: the title, the choice of what to ride, the options, the records.
    Items: 0 competition, 1 big air, 2 half pipe, 3 free style, 4 board park,
@@ -1333,10 +1336,14 @@ INCLUDE_ASM(OVL_ASM_DIR, MainMenu_LoadTimAt);
 #ifdef NON_MATCHING
 /* The options over the dark menu: 0 sound, 1 the board editor, 2 records, 3 name,
    4 saving without asking, 5 the demonstrations. Returns 2, 3 for 1 and 5, else 0, 1.
-   On the PC the board editor and the name are in a program of their own (editor/) and there is no 1 and no 3 */
+   On the PC the volumes, the board editor and the name are in a program of their own (editor/): there is no 0, 1 or 3 */
 s16 Options_Run(DrawTable *ot) {
     s16 card = 0;
+#ifdef PORT
+    s16 sel = 2;
+#else
     s16 sel = 0;
+#endif
     s32 ret = 0;
     s32 after_movie = 0;
 
@@ -1383,10 +1390,10 @@ s16 Options_Run(DrawTable *ot) {
         }
         sel &= 0xF;
         switch (sel) {
+#ifndef PORT
         case 0:
             SoundOptions_Run(ot);
             break;
-#ifndef PORT
         case 1:
             if (g_AutoSave != 0) {
                 card = 2;
@@ -1427,8 +1434,8 @@ INCLUDE_ASM(OVL_ASM_DIR, Options_Run);
 void *Options_Draw(DrawTable *ot, void *p, s16 sel) {
     p = Menu_DrawTitleOrMark(ot, p);
     p = Options_DrawAutoSave(ot, p, sel);
-    p = Options_DrawSound(ot, p, sel);
 #ifndef PORT
+    p = Options_DrawSound(ot, p, sel);
     p = Options_DrawBoardEditor(ot, p, sel);
 #endif
     p = Options_DrawRecords(ot, p, sel);
@@ -1493,7 +1500,11 @@ INCLUDE_ASM(OVL_ASM_DIR, Options_DrawBoardEditor);
 /* Option 2, records */
 void *Options_DrawRecords(DrawTable *ot, void *p, s16 sel) {
     static const ModePic t[2] = {
+#ifdef PORT /* moved up: there is no sound above it, and the two are in the middle */
+        {0, 0, 0x280, 0, 0x330, 0x1C9, 0xB8, 0x60, 0xFF, 0x77, -0x80, -0xA - OPTIONS_UP, -0x38, 0xE - OPTIONS_UP},
+#else
         {0, 0, 0x280, 0, 0x330, 0x1C9, 0xB8, 0x60, 0xFF, 0x77, -0x80, -0xA, -0x38, 0xE},
+#endif
         {0, 0, 0x280, 0, 0x330, 0x1C9, 0xB8, 0x60, 0xFF, 0x77, -0x90, -0x68, -0x48, -0x50},
     };
 
@@ -1521,10 +1532,8 @@ s16 Options_Input(s16 sel) {
         return sel | 0x8000;
     }
 #ifdef PORT
-    if (press & 0x1000) { /* 0, 2 and 4 below each other */
-        n = sel == 0 ? 4 : sel - 2;
-    } else if (press & 0x4000) {
-        n = sel == 4 ? 0 : sel + 2;
+    if (press & 0x5000) { /* records and saving without asking, below each other */
+        n = sel == 2 ? 4 : 2;
     }
 #else
     if (press & 0x1000) {

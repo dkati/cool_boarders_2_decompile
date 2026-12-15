@@ -2,7 +2,7 @@
  * themselves are in port/settings.c; one that has no text here is shown with its name.
  *
  * At the left is a list of groups, at the right the settings of the one that is chosen, each with what it does
- * and at its right end a switch or a list. The switches are ordinary check boxes that are drawn here.
+ * and at its right end a switch, a list or a slider (the volumes). The switches are ordinary check boxes that are drawn here.
  * Below the settings of the menu and the loading pictures is how they look in the game (shots.c) */
 #define UNICODE
 #include <windows.h>
@@ -19,11 +19,12 @@
 extern int opt_graphics, opt_playlist, opt_playlist_menus, opt_menu_music, opt_race_music, opt_ks_menus, opt_ks_loading, opt_title; /* port/settings.c */
 
 enum { NAV = 10, FIRST = 100, DISC_PICK = 400, STANDARD, DISC_CHECK, NAME_BOX, MOST = 40 };
-enum { PICTURE, GAME, SOUND, LOOKS, START, DISCS, OTHER, GROUPS };
+enum { PICTURE, GAME, SOUND, VOLUME, LOOKS, START, DISCS, OTHER, GROUPS };
 static const struct { const wchar_t *name, *about; } groups[GROUPS] = {
     {L"Picture", L"How the game looks on your screen. The keys change it while you play"},
     {L"Gameplay", L"Riders, clothes and how the game plays"},
     {L"Music and voices", L"Choose \"My playlist\" to hear your own songs"},
+    {L"Volume", L"How loud the game is. On the PS1 this was in the options"},
     {L"Menus and videos", L"Pictures and videos of the other versions"},
     {L"Starting up", L"What to skip, so that you ride sooner"},
     {L"Game discs", L"Your own disc images, which the game reads everything from"},
@@ -55,6 +56,9 @@ static const struct { const char *name; int group; const wchar_t *text, *choices
     {"race_music", SOUND, L"Music in races", NULL, L"What plays while you ride"},
     {"killing_session_voices", SOUND, L"Announcer calls more tricks", NULL,
      L"Names tricks at which the American version is silent, with the Japanese version's lines"},
+    {"music_volume", VOLUME, L"Music", NULL, L"The songs in the menus and in races, your playlist too, and the videos"},
+    {"voice_volume", VOLUME, L"Announcer", NULL, L"The voice that calls out your tricks"},
+    {"effect_volume", VOLUME, L"Sound effects", NULL, L"The board on the snow, landings, falls, the crowd and the menus' clicks"},
     {"title_screen", LOOKS, L"Title screen", NULL, L"The first picture of the game, with its name"},
     {"killing_session_menus", LOOKS, L"Japanese menu pictures", NULL, L"The menus get the graffiti pictures of the Japanese version"},
     {"killing_session_loading", LOOKS, L"Loading pictures", L"American|Japanese|Both, at random",
@@ -109,6 +113,7 @@ static int shot_high;             /* on the page */
 static int px(int n) { return MulDiv(n, dpi, 96); }
 static HWND item(int id) { return GetDlgItem(win, id); }
 static int is_switch(int i) { return settings[i].choices == yes_no; }
+static int is_slider(int i) { return settings[i].choices == volume_steps; }
 
 static int *list_switch(int i) /* for a setting of the music: does the playlist play there; else NULL */
 {
@@ -237,6 +242,14 @@ static void paint(HDC to)
         words(&c, q->hint, r, font, on ? quiet() : GetSysColor(COLOR_GRAYTEXT), q->path ? DT_SINGLELINE | DT_PATH_ELLIPSIS : DT_WORDBREAK);
         if (has_shots(q->setting) && shot_high)
             draw_shots(&c, q);
+        if (q->setting >= 0 && is_slider(q->setting)) {
+            wchar_t n[16];
+            int v = *settings[q->setting].value * 100 / VOLUME_STEPS;
+            _snwprintf(n, 16, v ? L"%d %%" : L"Off", v);
+            n[15] = 0;
+            r = (RECT){q->at.right - px(16) - px(48), q->at.top, q->at.right - px(16), q->at.bottom};
+            words(&c, n, r, bold, GetSysColor(COLOR_WINDOWTEXT), DT_SINGLELINE | DT_VCENTER | DT_RIGHT);
+        }
         if (q->disc) {
             DiscState state;
             const wchar_t *s = disc_state(q->disc - 1, &state);
@@ -309,7 +322,11 @@ static void create(void)
             name[63] = 0;
             if (is_switch(i))
                 make(L"BUTTON", FIRST + i, own < 0 ? name : texts[own].text, BS_AUTOCHECKBOX | WS_TABSTOP);
-            else if (by_disc(i))
+            else if (is_slider(i)) {
+                HWND s = make(TRACKBAR_CLASSW, FIRST + i, L"", TBS_HORZ | TBS_NOTICKS | WS_TABSTOP);
+                SendMessageW(s, TBM_SETRANGE, FALSE, MAKELPARAM(0, VOLUME_STEPS));
+                SendMessageW(s, TBM_SETPAGESIZE, 0, 2);
+            } else if (by_disc(i))
                 make(L"COMBOBOX", FIRST + i, L"", CBS_DROPDOWNLIST | WS_TABSTOP | WS_VSCROLL); /* show_choices fills it */
             else
                 fill(make(L"COMBOBOX", FIRST + i, L"", CBS_DROPDOWNLIST | WS_TABSTOP | WS_VSCROLL),
@@ -402,6 +419,8 @@ static void layout(void)
         rows[i].at = (RECT){left, y, right, y + high};
         if (s >= 0 && is_switch(s))
             MoveWindow(item(FIRST + s), right - px(16) - px(96), y + (high - px(28)) / 2, px(96), px(28), TRUE);
+        else if (s >= 0 && is_slider(s)) /* the percent at its right */
+            MoveWindow(item(FIRST + s), right - px(16) - px(204), y + (high - px(30)) / 2, px(204) - px(52), px(30), TRUE);
         else if (s >= 0)
             MoveWindow(item(FIRST + s), right - px(16) - px(204), y + (high - px(24)) / 2, px(204), px(340), TRUE);
         if (s == THE_NAME)
@@ -457,6 +476,8 @@ static void show_values(void)
             continue;
         if (is_switch(i))
             Button_SetCheck(item(FIRST + i), *settings[i].value ? BST_CHECKED : BST_UNCHECKED);
+        else if (is_slider(i))
+            SendMessageW(item(FIRST + i), TBM_SETPOS, TRUE, *settings[i].value);
         else if (by_disc(i))
             show_choices(i);
         else
@@ -572,12 +593,24 @@ static LRESULT CALLBACK proc(HWND w, UINT m, WPARAM wp, LPARAM lp)
         return TRUE;
     case WM_NOTIFY: {
         const NMHDR *n = (const NMHDR *)lp;
-        if (n->code == NM_CUSTOMDRAW && n->idFrom >= FIRST && n->idFrom < FIRST + MOST) {
+        if (n->code == NM_CUSTOMDRAW && n->idFrom >= FIRST && n->idFrom < FIRST + MOST && is_switch((int)n->idFrom - FIRST)) {
             if (((const NMCUSTOMDRAW *)lp)->dwDrawStage == CDDS_PREERASE || ((const NMCUSTOMDRAW *)lp)->dwDrawStage == CDDS_PREPAINT)
                 draw_switch((const NMCUSTOMDRAW *)lp, font);
             return CDRF_SKIPDEFAULT;
         }
         break;
+    }
+    case WM_HSCROLL: { /* a slider: kept at once, so that the file is right whenever the game starts */
+        int s = GetDlgCtrlID((HWND)lp) - FIRST;
+        if (!lp || s < 0 || s >= setting_count || s >= MOST || !is_slider(s))
+            break;
+        new_value = (int)SendMessageW((HWND)lp, TBM_GETPOS, 0, 0);
+        if (new_value != *settings[s].value) {
+            *settings[s].value = new_value;
+            setting_changed(settings[s].value);
+            InvalidateRect(win, NULL, FALSE); /* its percent */
+        }
+        return 0;
     }
     case WM_LBUTTONDOWN: /* a switch can be pressed anywhere in its line */
         for (int k = 0; k < row_count; k++) {

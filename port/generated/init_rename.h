@@ -28,6 +28,7 @@
 #define Setup_SetDefaults init_c_Setup_SetDefaults
 #define Sound_LoadFromMemory init_c_Sound_LoadFromMemory
 #define Sound_PlayPhraseOn init_c_Sound_PlayPhraseOn
+#define Sound_SetVolumes init_c_Sound_SetVolumes
 #define SpuSetKey init_c_SpuSetKey
 #define State_GoMainMenu init_c_State_GoMainMenu
 #define StoreImage init_c_StoreImage

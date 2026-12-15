@@ -163,6 +163,12 @@ uptr init_c_Sound_PlayPhraseOn(uptr a0, uptr a1, uptr a2, uptr a3, uptr a4, uptr
     rt_c_to_c(0x80015E18u);
     return ((CFuncN)(void *)gm_Sound_PlayPhraseOn)(a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15);
 }
+void gm_Sound_SetVolumes(void);
+uptr init_c_Sound_SetVolumes(uptr a0, uptr a1, uptr a2, uptr a3, uptr a4, uptr a5, uptr a6, uptr a7, uptr a8, uptr a9, uptr a10, uptr a11, uptr a12, uptr a13, uptr a14, uptr a15)
+{
+    rt_c_to_c(0x80015EC8u);
+    return ((CFuncN)(void *)gm_Sound_SetVolumes)(a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15);
+}
 void pc_SpuSetKey(void);
 uptr init_c_SpuSetKey(uptr a0, uptr a1, uptr a2, uptr a3, uptr a4, uptr a5, uptr a6, uptr a7,
           uptr a8, uptr a9, uptr a10, uptr a11, uptr a12, uptr a13, uptr a14, uptr a15)

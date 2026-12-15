@@ -68,6 +68,7 @@ int opt_menu_music = 1, opt_race_music = 3, opt_ks_voices = 1, opt_ks_loading = 
 int opt_title;                                              /* the same: the disc that the title screen is from */
 int opt_metres = 1;                                         /* units.c */
 int skip_loading = 1;                                       /* cdrom.c: 1 = do not wait for the drive */
+int opt_music_volume = 15, opt_voice_volume = 15, opt_effect_volume = 15; /* player_name.c: 5 percent each, so 75 % */
 static int skip_intro = 1, skip_uep_systems = 1, skip_sony_presents = 1, unlock_players, unlock_boards, extra_clothes = 1;
 int port_extra_clothes(void) { return extra_clothes; }       /* for src/ovl/init.c and mode_sel.c */
 int port_unlock_players(void) { return unlock_players; }     /* for src/ovl/main_sel.c */
@@ -88,6 +89,7 @@ const char key_names[] = "none" KEY_LIST(KEY_NAME), pad_names[] = "none" PAD_LIS
 
 const char yes_no[] = "false,true";
 #define WHICH_DISC "cool_boarders_2,killing_session,both"
+const char volume_steps[] = "0,5,10,15,20,25,30,35,40,45,50,55,60,65,70,75,80,85,90,95,100"; /* percent */
 Setting settings[] = {
     {"graphics", &opt_graphics, "modern,ps1", 0, 0},
     {"resolution", &opt_resolution, "auto,1,2,3,4,5,6,7,8,9,10,11,12", 0, 0},
@@ -114,6 +116,9 @@ Setting settings[] = {
     {"skip_intro", &skip_intro, yes_no, 0, 0},
     {"skip_uep_systems", &skip_uep_systems, yes_no, 0, 0},
     {"skip_sony_presents", &skip_sony_presents, yes_no, 0, 0},
+    {"music_volume", &opt_music_volume, volume_steps, 0, 0},
+    {"voice_volume", &opt_voice_volume, volume_steps, 0, 0},
+    {"effect_volume", &opt_effect_volume, volume_steps, 0, 0},
 #define KEY_SETTING(name, bit, key) {"key_" #name, &opt_keys[CONTROL_##name], key_names, 0, 0},
 #define PAD_SETTING(name, bit, key) {"pad_" #name, &opt_pads[CONTROL_##name], pad_names, 0, 0},
     CONTROL_LIST(KEY_SETTING)

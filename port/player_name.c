@@ -1,5 +1,5 @@
-/* The player's name, which the game fills in for a new record. On the PS1 it was typed in the options and kept on the memory
- * card; here it is in cb2.ini, and the workshop changes it. */
+/* The player's name, which the game fills in for a new record, and the three volumes. On the PS1 they were set in the
+ * options and kept on the memory card; here they are in cb2.ini, and the workshop changes them. */
 #include "runtime.h"
 #include "settings.h"
 #include <string.h>
@@ -16,4 +16,22 @@ void port_player_name(u8 *name)
             s[i] = name[i] == '@' || !name[i] ? '?' : (char)name[i];
         settings_name(s);
     }
+}
+
+extern int opt_music_volume, opt_voice_volume, opt_effect_volume; /* settings.c: steps of 5 percent */
+
+/* The volume as the game has it, 0-255: 0 music, 1 voices, 2 effects. For src/ovl/init.c, after the memory card was read */
+s32 port_volume(s32 which)
+{
+    int v = which == 0 ? opt_music_volume : which == 1 ? opt_voice_volume : opt_effect_volume;
+    v = v < 0 ? 0 : v > VOLUME_STEPS ? VOLUME_STEPS : v;
+    return v * 255 / VOLUME_STEPS;
+}
+
+/* After a saved state: the volumes of now, not of then. volumes: g_SetupBlock.cdVolume and the three after it */
+void port_volumes_put(s16 *volumes)
+{
+    volumes[0] = volumes[3] = (s16)port_volume(0); /* the CD and the music */
+    volumes[1] = (s16)port_volume(1);
+    volumes[2] = (s16)port_volume(2);
 }

@@ -13,6 +13,8 @@ typedef struct {
 extern Setting settings[];
 extern const int setting_count;
 extern const char yes_no[]; /* the choices of a setting that is on or off */
+extern const char volume_steps[]; /* those of a volume: 0 to 100 percent in steps of 5 */
+enum { VOLUME_STEPS = 20 };
 
 void find_folder(void);            /* go to the folder with the player's files */
 int settings_read(wchar_t *disc);  /* PATH_LONG characters; 1 = cb2.ini names a disc image */
