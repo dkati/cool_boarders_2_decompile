@@ -62,8 +62,13 @@ void *Records_DrawRow(u_long *ot, void *p, s32 x, s32 y, s32 place, u8 *e, s32 s
 #endif
     p = Draw_Sprite16(ot, p, x + 0xA2, y, &boards.w[e[8]], 0x80);
     p = Draw_TexturePage(ot, p, pages.h[e[8]]);
+#ifdef PORT /* Gray and Snowman too, with the kinds they have in the competition (port_guest_board) */
+    if (e[8] < 7 && (e[8] >= 5 || e[9] < 12)) {
+        k = &kinds.c[e[8] == 5 ? 3 : e[8] == 6 ? 11 : e[9]];
+#else
     if (e[8] < 5) {
         k = &kinds.c[e[9]];
+#endif
         p = Draw_Sprite(ot, p, x + 0xB6, y - 3, k, 0x80);
         p = Draw_TexturePage(ot, p, k->tpage);
     }
