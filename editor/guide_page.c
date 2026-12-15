@@ -37,7 +37,9 @@ static const Part parts[] = {
         {L"Rocket Air", L"120 points. New: not in the PS1 game", L"Up L2", {TRICK_JUMP, ROCKET_AIR, 0, 0, 0}},
         {L"Roast Beef", L"110 points. New: not in the PS1 game", L"Down L1", {TRICK_JUMP, ROAST_BEEF, 0, 0, 0}},
         {L"Crail", L"130 points. New: not in the PS1 game", L"Up Up R2", {TRICK_JUMP, CRAIL, 0, 0, 0}}}},
-    {L"Spins and flips", L"You prepare them on the snow, before the jump. They only work when you ride fast enough", {
+    {L"Spins and flips", L"You prepare them on the snow, before the jump. They only work when you ride fast enough. Hold Circle "
+                        L"too for a Rodeo or Cork (new: not in the PS1 game, not in the half pipe); then the game's own spin or "
+                        L"flip is not prepared", {
         {L"Jump", L"Hold it to crouch, let go to jump", L"X", {TRICK_JUMP, 0, 0, 0, 0}},
         {L"Spin", L"Hold both, then let go of X. The longer you hold them, the more you turn. 50 points for every 180 degrees",
          L"X + Left/Right", {TRICK_JUMP, 0, 0, 2, 0}},
@@ -47,29 +49,24 @@ static const Part parts[] = {
          L"X + Up/Down + Left/Right", {TRICK_JUMP, 0, 0, 2, 1}},
         {L"Wind up", L"Turns you half as much again. Hold X and one side, tap the other side, press the first side again and "
                      L"let go of X at once. Here for a spin to the right", L"X + Right Left Right", {TRICK_JUMP, 0, 0, 3, 0}},
-        {L"Corkscrew", L"A Misty with a wind up. 100 points extra instead of 50", NULL, {TRICK_JUMP, 0, 0, 3, 1}}}},
-    {L"Big air tricks", L"Prepared on the snow like the Misty: crouch with X and hold Circle too, with a direction. Let go of X to "
-                       L"jump: the trick starts as you take off and goes on until you land. As with the spins and flips, it only "
-                       L"winds up while you ride fast enough, and the longer you hold, the faster you turn. Land upright or you "
-                       L"fall. With Circle held the game's own spin or flip is not prepared. New: not in the PS1 game. Not in the "
-                       L"half pipe", {
-        {L"Rodeo", L"Hold X, Circle and Down (with Left or Right for the side; Down alone turns to the right), then let go of X. "
-                   L"You flip over backwards, as fast as the game's flips, and turn one and a half times round for each flip. "
+        {L"Corkscrew", L"A Misty with a wind up. 100 points extra instead of 50", NULL, {TRICK_JUMP, 0, 0, 3, 1}},
+        {L"Rodeo", L"Like the Misty, with Circle: hold X, Circle and Down (with Left or Right for the side; Down alone turns to the right), then let "
+                   L"go of X. It starts as you take off and goes on until you land. You flip over backwards, as fast as the game's flips, and turn one and a half times round for each flip. "
                    L"Land after one flip: Rodeo 540, 450 points, riding the other way (fakie). After two: Double Rodeo 1080, "
                    L"900 points; three: Triple Rodeo 1620", L"X + Circle + Down", {TRICK_JUMP, 0, 0, 3, -1}},
-        {L"Cork", L"Hold X, Circle and Left or Right, then let go of X. You spin to that side, as fast as the game's spins, "
+        {L"Cork", L"Like the Spin, with Circle: hold X, Circle and Left or Right, then let go of X. You spin to that side, as fast as the game's spins, "
                   L"while you lean over: your head below your feet at 360, upright again by 720, and so on. 100 points for "
                   L"every 180 degrees: Cork 540 is 300, Cork 720 is 400. Two times over is a Double Cork",
          L"X + Circle + Left/Right", {TRICK_JUMP, 0, 0, 4, 0}},
-        {L"Timing", L"How long you crouch sets how fast you turn, and the jump how long you fly: hold just long enough to be "
+        {L"Rodeo and Cork timing", L"How long you crouch sets how fast you turn, and the jump how long you fly: hold just long enough to be "
                     L"upright again when you land. A Rodeo lands within a quarter turn of a whole flip, a Cork when it leans "
                     L"less than 90 degrees, so a Cork 1080 (on its side) falls. A short hold on a big jump: a slow Rodeo 540", NULL,
          {TRICK_JUMP, 0, 0, 3, -1}},
-        {L"Grabs multiply", L"While it turns, grab as usual. Hold any grab while it turns and its points are 1.5 times; change "
+        {L"Grabs in a Rodeo or Cork", L"While it turns, grab as usual. Hold any grab while it turns and its points are 1.5 times; change "
                             L"to a second, different grab while it still turns and they are doubled. The grabs' own points are "
                             L"added on top. Example: a Double Rodeo 1080 with two grabs is 900 x 2 = 1800 points", NULL,
          {TRICK_JUMP, ROCKET_AIR, 0, 3, -1}},
-        {L"Landing", L"Let go of the grab before you land, as always. Land on your side or upside down and you fall and lose "
+        {L"Landing a Rodeo or Cork", L"Let go of the grab before you land, as always. Land on your side or upside down and you fall and lose "
                      L"the points. In the Big Air contest its points are under SPIN", NULL, {TRICK_JUMP, 0, 0, 3, -1}}}},
     {L"On the snow", L"Hold Circle and press a direction as you ride. The points go to your last jump, or to the first one. New: not in the PS1 game. Not in the half pipe", {
         {L"Nose Press", L"You ride on the front of the board, its back in the air: 30 points for every second you hold it, up to 125", L"Circle + Up",
