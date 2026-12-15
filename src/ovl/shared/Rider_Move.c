@@ -190,7 +190,7 @@ extern u16 g_Buttons[16];
 #define KEY_SNOW g_Buttons[7]
 #define SNOW_OF(r) ((s8)(r)->who <= 0 ? (PortSnow *)port_snow(r, sizeof(PortSnow)) : NULL)
 enum { SNOW_LEAST = 15, SNOW_MOST = 125, SNOW_TURN = 30, SNOW_BACK = 8 }; /* frames; points; the butter's turn; back to riding */
-#define KEY_AIR g_Buttons[4] /* Triangle: the big air tricks */
+enum { AIR_WIND_1 = 15, AIR_WIND_2 = 30 }; /* frames held in the crouch for a Rodeo or Cork with one or two turns more */
 extern MATRIX *MulMatrix2(MATRIX *m0, MATRIX *m1);
 static s32 _rider_air_turning(Rider *r);
 #define AIR_TURNING(r) _rider_air_turning(r)
@@ -1000,8 +1000,8 @@ static s32 _rider_snow_pose(Rider *r, RiderMoveWork *w) {
     return 1;
 }
 
-/* Each frame in the air: a Rodeo or Cork starts with Triangle and a direction, turns him, and is done. One a jump, and
- * not with a spin or flip of the game's own. At its end he faces where he faced, or the other way after a Rodeo */
+/* Each frame: a Rodeo or Cork prepared in the crouch (_rider_air_wind) starts as he takes off, turns him, and is done. One
+ * a jump. Grabs while it turns multiply its points. At its end he faces where he faced, or the other way after a Rodeo */
 static void _rider_air_trick(Rider *r, RiderMoveWork *w) {
     PortSnow *p = SNOW_OF(r);
     u8 *t = TRACK;
@@ -1011,14 +1011,14 @@ static void _rider_air_trick(Rider *r, RiderMoveWork *w) {
     }
     if (AIR == 0 || FALL_LEFT != 0) {
         p->air = 0;
+        if (JUMPING == 0 || FALL_LEFT != 0) {
+            p->windKind = 0; /* not crouching: nothing prepared */
+        }
         return;
     }
     if (p->air != 0) {
         s32 n, left;
 
-        if ((w->hit & KEY_AIR) && !(w->keys & KEY_SNOW) && p->airMore < 2) {
-            p->airMore++; /* another turn */
-        }
         if ((u32)(w->now - 0x17) < 0xD || IS_PORT_GRAB(w->now)) { /* a grab: two different ones count */
             if (p->airGrabs == 0) {
                 p->airGrabs = 1;
@@ -1041,27 +1041,54 @@ static void _rider_air_trick(Rider *r, RiderMoveWork *w) {
         }
         return;
     }
-    if (t[TRICK_PORT_AIR] != 0 || !(w->hit & KEY_AIR) || (w->keys & KEY_SNOW) || WOBBLE != 0 || RAIL != 0 ||
-        SPIN != 0 || FLIP != 0 || TILT != 0 || r->spinAngle != 0 || r->flipAngle != 0) {
+    if (p->windKind == 0 || p->wind <= 0 || t[TRICK_PORT_AIR] != 0 || WOBBLE != 0 || RAIL != 0) {
+        p->windKind = 0;
         return;
     }
-    if (w->keys & KEY_DOWN) {
-        p->air = PORT_RODEO;
-    } else if (w->keys & (KEY_LEFT | KEY_RIGHT)) {
-        p->air = PORT_CORK;
-    } else {
-        return;
-    }
+    p->air = p->windKind;
+    p->windKind = 0;
     p->airFrame = 0;
-    p->airMore = 0;
+    p->airMore = p->wind >= AIR_WIND_2 ? 2 : p->wind >= AIR_WIND_1 ? 1 : 0; /* held longer: more turns */
     p->airGrabs = 0;
     p->airSpin = 0;
     p->airFlip = 0;
-    p->airSide = w->keys & KEY_LEFT ? -1 : 1;
+    p->airSide = p->windSide;
     p->airBack = SWITCH != 0 ? 1 : -1;
     if (HEARD) {
         SAY(g_SpinVoices[rand() % 3], w->voice);
     }
+}
+
+/* In the crouch, with X held: Circle too prepares a Rodeo (Down, with Left or Right for the side) or a Cork (Left or
+ * Right) instead of the game's spin or flip. As with those, it winds only while he rides fast enough, and the longer it
+ * is held the more he turns. Returns 0 without Circle: the game's spins and flips */
+static s32 _rider_air_wind(Rider *r, RiderMoveWork *w) {
+    PortSnow *p = SNOW_OF(r);
+    s32 kind;
+
+    if (p == NULL || !(w->keys & KEY_SNOW)) {
+        if (p != NULL) {
+            p->windKind = 0;
+        }
+        return 0;
+    }
+    SPIN = 0;
+    FLIP = 0;
+    kind = w->keys & KEY_DOWN ? PORT_RODEO : w->keys & (KEY_LEFT | KEY_RIGHT) ? PORT_CORK : 0;
+    if (kind != p->windKind) {
+        p->wind = 0;
+        p->windSide = 1;
+    }
+    p->windKind = kind;
+    if (kind != 0) {
+        if (w->keys & (KEY_LEFT | KEY_RIGHT)) {
+            p->windSide = w->keys & KEY_LEFT ? -1 : 1;
+        }
+        if (r->speeds.fast < w->speed && p->wind < 0x7FFF) {
+            p->wind++;
+        }
+    }
+    return -1;
 }
 
 /* A Rodeo or Cork is still turning him */
@@ -1345,7 +1372,11 @@ s32 Rider_Move(Rider *r, s32 pad, s32 scale) {
     }
     COLLIDE(r);
     Rider_WindSpins(r, 0);
-    if (JUMPING == 2 && (w->keys & KEY_JUMP)) {
+    if (JUMPING == 2 && (w->keys & KEY_JUMP)
+#ifdef SNOW_TRICKS
+        && !_rider_air_wind(r, w) /* with Circle: a Rodeo or Cork */
+#endif
+    ) {
         _rider_wind(r, w, KEY_RIGHT, &SPIN, 1);
         _rider_wind(r, w, KEY_LEFT, &SPIN, -1);
         _rider_wind(r, w, KEY_UP, &FLIP, 1);

@@ -24,11 +24,11 @@ int new_grab_base(int k, int fakie);   /* the game's movement it is made from; k
  * another, so he does the base grab. The result has the layout of the files; NULL if alloc gives no memory */
 uint8_t *new_grab_make(const uint8_t *base, int moved, int n, void *(*alloc)(size_t));
 
-/* Big air tricks with Triangle, started in the air: the whole rider turns over on an axis of its own while the grabs
- * go on. The Rodeo is a flip backwards with one and a half turns, so he lands the other way round; the Cork two turns
+/* Big air tricks, prepared in the crouch with X and Circle held: the whole rider turns over on an axis of its own while
+ * the grabs go on. The Rodeo is a flip backwards with one and a half turns, so he lands the other way round; the Cork two turns
  * on an axis leaned over by 45 degrees. 1 and 2 in the jump's record (TRICK_PORT_AIR in src/ovl/rider.h) */
 enum { NEW_AIR_RODEO = 1, NEW_AIR_CORK, NEW_AIRS = NEW_AIR_CORK };
-/* Triangle again while it turns adds a turn of 360 degrees, up to NEW_AIR_MORE; grabs held while it turns multiply its
+/* Held longer in the crouch, it turns 360 degrees more, up to NEW_AIR_MORE times; grabs held while it turns multiply its
  * points: 1.5 times with one, twice with two. The record's byte: the trick, + 4 x the turns added, + 16 x the grabs */
 enum { NEW_AIR_MORE = 2, NEW_AIR_TURN_POINTS = 300 };
 const char *new_air_name(int v);      /* "Rodeo 900"; "" if none */

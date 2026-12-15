@@ -48,23 +48,24 @@ static const Part parts[] = {
         {L"Wind up", L"Turns you half as much again. Hold X and one side, tap the other side, press the first side again and "
                      L"let go of X at once. Here for a spin to the right", L"X + Right Left Right", {TRICK_JUMP, 0, 0, 3, 0}},
         {L"Corkscrew", L"A Misty with a wind up. 100 points extra instead of 50", NULL, {TRICK_JUMP, 0, 0, 3, 1}}}},
-    {L"Big air tricks", L"Started in the air with Triangle, not prepared on the snow like the spins and flips. Take off without a spin or "
-                       L"flip of the game's own (no X + direction held), then press Triangle with a direction while you fly. One a "
-                       L"jump. New: not in the PS1 game. Not in the half pipe", {
-        {L"Rodeo 540", L"Hold Down and press Triangle in the air. You flip over backwards, fully upside down with the board over "
-                       L"your head, while you turn one and a half times, and land riding the other way (fakie). Hold Left or Right "
-                       L"with Down to choose the side; Down alone turns to the right. 450 points", L"Triangle + Down",
+    {L"Big air tricks", L"Prepared on the snow like the Misty: crouch with X and hold Circle too, with a direction. Let go of X to "
+                       L"jump and the trick starts as you take off. As with the spins and flips, it only winds up while you ride "
+                       L"fast enough, and the longer you hold, the more you turn. With Circle held the game's own spin or flip is "
+                       L"not prepared. One a jump. New: not in the PS1 game. Not in the half pipe", {
+        {L"Rodeo 540", L"Hold X, Circle and Down (with Left or Right for the side; Down alone turns to the right), then let go of "
+                       L"X. You flip over backwards, fully upside down with the board over your head, while you turn one and a "
+                       L"half times, and land riding the other way (fakie). 450 points", L"X + Circle + Down",
          {TRICK_JUMP, 0, 0, 3, -1}},
-        {L"Cork 720", L"Hold Left or Right and press Triangle in the air. You turn twice to that side while you lean over, your "
+        {L"Cork 720", L"Hold X, Circle and Left or Right, then let go of X. You turn twice to that side while you lean over, your "
                       L"head below your feet halfway, then come back upright to see the landing, in the stance you took off in. "
-                      L"400 points", L"Triangle + Left/Right", {TRICK_JUMP, 0, 0, 4, 0}},
-        {L"More turns", L"While a Rodeo or Cork still turns, press Triangle again: another 360 degrees and 300 points. Twice at "
-                        L"most: Rodeo 900 and 1260, Cork 1080 and 1440. Each turn makes it last longer (a quarter of a second "
-                        L"for the Rodeo, a fifth for the Cork), so start it early and on a big jump", L"Triangle",
+                      L"400 points", L"X + Circle + Left/Right", {TRICK_JUMP, 0, 0, 4, 0}},
+        {L"More turns", L"Hold the buttons longer in the crouch: half a second for another 360 degrees, a second for two. Each "
+                        L"gives 300 points: Rodeo 900 and 1260, Cork 1080 and 1440. Each turn also makes it last longer (a "
+                        L"quarter of a second for the Rodeo, a fifth for the Cork), so it needs a big jump", NULL,
          {TRICK_JUMP, 0, 0, 4, 0}},
-        {L"Grabs multiply", L"Hold any grab while it turns and its points are 1.5 times; change to a second, different grab "
-                            L"while it still turns and they are doubled. The grabs' own points are added on top. Example: a "
-                            L"Rodeo 1260 with two grabs is (450 + 300 + 300) x 2 = 2100 points", NULL,
+        {L"Grabs multiply", L"While it turns, grab as usual. Hold any grab while it turns and its points are 1.5 times; change "
+                            L"to a second, different grab while it still turns and they are doubled. The grabs' own points are "
+                            L"added on top. Example: a Rodeo 1260 with two grabs is (450 + 300 + 300) x 2 = 2100 points", NULL,
          {TRICK_JUMP, ROCKET_AIR, 0, 3, -1}},
         {L"Landing", L"A Rodeo or Cork takes 0.4 seconds, more with turns added. Land before it is over, or still holding a "
                      L"grab, and you fall and lose the points. In the Big Air contest its points are under SPIN", NULL,

@@ -60,8 +60,8 @@ static const struct {
     int degrees, points, frames, more; /* more: the frames of each turn added */
     const wchar_t *keys;
 } airs[NEW_AIRS] = {
-    {"Rodeo", 540, 450, 12, 8, L"Triangle + Down"},
-    {"Cork", 720, 400, 12, 6, L"Triangle + Left/Right"},
+    {"Rodeo", 540, 450, 12, 8, L"X + Circle + Down"},
+    {"Cork", 720, 400, 12, 6, L"X + Circle + Left/Right"},
 };
 #define AIR_OF(v) ((v) & 3)
 #define MORE_OF(v) ((v) >> 2 & 3)

@@ -60,6 +60,9 @@ typedef struct {
     s16 airGrab;         /* the first of them */
     s16 airFlip;         /* how far over: 0 to 0x1000 */
     s32 airSpin;         /* how far round */
+    s16 wind;            /* frames X and Circle were held with the direction in the crouch: more turns */
+    s16 windKind;        /* the trick they prepare: PORT_RODEO or PORT_CORK, 0 = none */
+    s16 windSide;        /* 1 = to the right, -1 to the left */
 } PortSnow;
 /* Big air tricks with Triangle (port/new_grabs.c): the one of the jump is in a byte the game does not use */
 #define TRICK_PORT_AIR 0x9 /* [u8] 0 = none; + 4 x turns added, + 16 x grabs held */
