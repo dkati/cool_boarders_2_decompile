@@ -84,7 +84,7 @@ int shot_make(uint32_t *out, int what, int other, int random);
 
 /* rider.c: a rider who does a trick, from the game's own files. The grabs are the numbers of their movements */
 enum { SHIFTY = 0x17, SHUFFLE_GRAB, MUTE, INDY, METHOD, LIEN, STALEFISH, STIFFIE, NOSEBONE, TWEAK, MELANCHOLY, NOSE_GRAB, TAIL_GRAB };
-enum { JAPAN_AIR = 101, ROCKET_AIR, ROAST_BEEF, CRAIL, NOSE_PRESS, TAIL_PRESS }; /* the new grabs and presses (port/new_grabs.c) */
+enum { JAPAN_AIR = 101, ROCKET_AIR, ROAST_BEEF, CRAIL, NOSE_PRESS, TAIL_PRESS, BUTTER_SPIN }; /* the new grabs and presses (port/new_grabs.c) */
 enum { TRICK_NONE, TRICK_JUMP, TRICK_BACKSIDE, TRICK_ROUND, TRICK_RAIL, /* backside: to the left when fakie */
        TRICK_SNOW, /* on the snow: a press (grab), the butter turns round once (spin 2 or -2) */
        TRICK_PIPE, TRICK_PIPE_LEFT, TRICK_PIPE_RIGHT };                  /* in the half pipe, on both walls or on one */

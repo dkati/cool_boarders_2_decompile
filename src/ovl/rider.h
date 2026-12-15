@@ -36,9 +36,9 @@
 #define PORT_GRAB_MOVE 101
 #define GAME_GRABS 13
 #define IS_PORT_GRAB(move) ((u32)((move) - PORT_GRAB_MOVE) < PORT_GRABS)
-/* Tricks on the snow, with Circle: Nose Press and Tail Press (movements 105 and 106), Butter 360 */
+/* Tricks on the snow, with Circle: Nose Press, Tail Press, Butter 360 (movements 105 to 107) */
 #define PORT_SNOW 4             /* the first, after the grabs */
-#define PORT_MOVES 6            /* the new movements */
+#define PORT_MOVES 7            /* the new movements */
 #define IS_PORT_MOVE(move) ((u32)((move) - PORT_GRAB_MOVE) < PORT_MOVES)
 /* The run keeps one trick for each jump of the course (Rider.tricks, 6 of them), so a trick on the snow has none of
    its own: its points go to the jump before it, or wait for the first jump */

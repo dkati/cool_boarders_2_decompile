@@ -44,7 +44,13 @@ static const struct {
 } snow[NEW_TRICKS - NEW_PRESS] = {
     {"Nose Press", 60, L"Circle + Up", 190, -80, 1},
     {"Tail Press", 60, L"Circle + Down", -210, 90, 0},
-    {"Butter 360", 150, L"Circle + Left/Right", 0, 0, 1},
+    {"Butter 360", 150, L"Circle + Left/Right", 120, -40, 1},
+};
+
+/* the arms, out for the balance: their turns at the last frame, normal and fakie (made by build/snow_ik.py) */
+enum { ARMS = 4 };
+static const Turn snow_arms[NEW_TRICKS - NEW_PRESS][2][ARMS] = {
+#include "new_snow_poses.h"
 };
 
 const char *new_grab_name(int k)
@@ -100,13 +106,15 @@ static void turns_at(const uint8_t *m, int moved, int last, int turn[JOINTS][3],
 }
 
 /* A press: the first frame of riding, then frames that tip the board round the end on the snow. The board's joint
- * turns round its own place, high above the board, so it is moved as well: so that that end stays where it was */
+ * turns round its own place, high above the board, so it is moved as well: so that that end stays where it was.
+ * The arms go out, frame by frame, to the turns of snow_arms */
 static uint8_t *press_make(const uint8_t *base, int moved, int k, int fakie, void *(*alloc)(size_t))
 {
     const uint8_t *q = frame_at(base, moved, 0);
     int words = q[0] | q[1] << 8, human = 0, turn[JOINTS][3];
     turns_at(base, moved, 0, turn, &human);
-    size_t size = 8 + 4 * PRESS_FRAMES + words * 4u + (PRESS_FRAMES - 1) * (2 + 7 + 4) * 4u;
+    enum { WORDS = 2 + 7 + 4 + 4 * ARMS };
+    size_t size = 8 + 4 * PRESS_FRAMES + words * 4u + (PRESS_FRAMES - 1) * WORDS * 4u;
     uint8_t *out = alloc(size), *p = out + 8 + 4 * PRESS_FRAMES;
     if (!out)
         return NULL;
@@ -135,7 +143,7 @@ static uint8_t *press_make(const uint8_t *base, int moved, int k, int fakie, voi
         was_y = c0 * PRESS_Y - s0 * z;
         was_z = s0 * PRESS_Y + c0 * z;
         put4(out + 8 + 4 * i, (uint32_t)(p - out));
-        put4(p, (2 + 7 + 4) | 2u << 16);
+        put4(p, WORDS | (2u + ARMS) << 16);
         put4(p + 4, (uint32_t)i);
         put4(p + 8, BOARD_JOINT | MOVE_KIND << 16 | (MORE | TURN | PLACE) << 20 | 7u << 24);
         put4(p + 12, (uint32_t)((a1 - a0) * 360));
@@ -148,9 +156,17 @@ static uint8_t *press_make(const uint8_t *base, int moved, int k, int fakie, voi
         put4(p + 40, (uint32_t)((b1 - b0) * 360));
         put4(p + 44, 0);
         put4(p + 48, 0);
-        p += (2 + 7 + 4) * 4;
+        for (int a = 0; a < ARMS; a++) {
+            const Turn *arm = &snow_arms[k - NEW_PRESS][fakie][a];
+            uint8_t *q4 = p + 52 + a * 16;
+            put4(q4, arm->joint | MOVE_KIND << 16 | (MORE | TURN) << 20 | 4u << 24);
+            for (int x = 0; x < 3; x++) {
+                int add = human ? arm->turn[x] - turn[arm->joint][x] : 0;
+                put4(q4 + 4 + 4 * x, (uint32_t)((add * i / (PRESS_FRAMES - 1) - add * (i - 1) / (PRESS_FRAMES - 1)) * 360));
+            }
+        }
+        p += WORDS * 4;
     }
-    (void)turn;
     return out;
 }
 

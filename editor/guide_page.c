@@ -53,7 +53,7 @@ static const Part parts[] = {
          {TRICK_SNOW, NOSE_PRESS, 0, 0, 0}},
         {L"Tail Press", L"The same on the back of the board", L"Circle + Down", {TRICK_SNOW, TAIL_PRESS, 0, 0, 0}},
         {L"Butter 360", L"Turns you round once on the front of the board: 150 points",
-         L"Circle + Left/Right", {TRICK_SNOW, NOSE_PRESS, 0, 2, 0}}}},
+         L"Circle + Left/Right", {TRICK_SNOW, BUTTER_SPIN, 0, 2, 0}}}},
     {L"More tricks", L"These can go together with the grabs, spins and flips", {
         {L"Two grabs in one jump", L"Do a second grab while you still hold the first. The second one gives half as many points again. "
                                    L"The name is then for example \"Mute Grab to Method\"", NULL, {TRICK_JUMP, MUTE, METHOD, 0, 0}},

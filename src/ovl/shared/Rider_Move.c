@@ -877,7 +877,7 @@ static void _rider_air_pose(Rider *r, RiderMoveWork *w) {
 #ifdef SNOW_TRICKS
 
 /* The trick is over: its points go to the last jump, or wait for the first. The screen shows them at once */
-static void _rider_snow_scores(Rider *r, PortSnow *p) {
+static void _rider_snow_scores(Rider *r, RiderMoveWork *w, PortSnow *p) {
     s32 points = port_grab_points(p->trick);
     u8 *t;
 
@@ -898,6 +898,11 @@ static void _rider_snow_scores(Rider *r, PortSnow *p) {
     p->shown = 1;
     r->jumpPoints = 0;
     r->jumpResult = 1;
+#ifdef TUNE_POINTS /* the announcer, as for a jump with as many points: "Good" */
+    if (HEARD) {
+        Speaker_Say(TUNE_POINTS + (points < 0x258 ? 0 : 1));
+    }
+#endif
 }
 
 /* Each frame: a trick on the snow starts, goes on, or is over. Only the riders of people do them */
@@ -931,12 +936,12 @@ static void _rider_snow_trick(Rider *r, RiderMoveWork *w) {
         if (!free) {
             p->trick = 0; /* not made */
         } else if (p->frames >= SNOW_TURN) {
-            _rider_snow_scores(r, p);
+            _rider_snow_scores(r, w, p);
             p->trick = 0;
         }
     } else if (!free || !held || !(w->keys & (p->trick == PORT_SNOW ? KEY_UP : KEY_DOWN))) {
         if (FALL_LEFT == 0 && p->frames >= SNOW_LEAST) {
-            _rider_snow_scores(r, p);
+            _rider_snow_scores(r, w, p);
         }
         p->trick = 0;
     }
@@ -952,7 +957,7 @@ static s32 _rider_snow_pose(Rider *r, RiderMoveWork *w) {
     if (p == NULL || p->trick == 0) {
         return 0;
     }
-    w->pose = PORT_GRAB_MOVE + (p->trick == PORT_SNOW + 1 ? PORT_SNOW + 1 : PORT_SNOW);
+    w->pose = PORT_GRAB_MOVE + p->trick;
     w->mode = 1;
     w->to = 0;
     return 1;
