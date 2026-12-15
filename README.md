@@ -26,7 +26,7 @@ game shows a window that opens this folder, and begins when the disc is there. [
 - ✅ High resolution, widescreen and full screen
 - ✅ Widescreen everywhere: time, speed and the other race panels at the real screen edges, and the award scenes of the ending wide too
 - ✅ Smooth textures and old television effects
-- 🟡 HD pictures, made by an AI from your own disc: menus, race screen, riders and courses ([how](#hd-pictures))
+- 🟡 HD pictures, made by an AI from your own disc: menus, race screen, riders and courses ([how](#hd-pictures), [see the picture](#pictures))
 - ✅ The original PS1 look, one key away
 - ✅ Soft snow spray and soft shadows: clouds of powder with flakes that fade away instead of white blocks, and a bigger, blurred shadow
 - ✅ Correct overlap: parts of a rider no longer show through each other, such as an arm through a jacket. The PlayStation only guesses what is in front
@@ -97,6 +97,14 @@ Left: the Clothes tab of the workshop. Right: the same jacket and pants on Snowm
 | --- | --- |
 | ![Gameplay](images/workshop_settings_gameplay.png) | ![Starting up](images/workshop_settings_starting_up.png) |
 | Units, fast forward, riders and clothes | Skip the loading times, logos and videos |
+
+**HD course pictures**
+
+![Before and after](images/hd_course_before_after.png)
+
+Top: the original course pictures. Bottom: the same moment with the HD pictures, made by an AI from your own disc.
+
+![Riding with HD course pictures](images/hd_course_ride.png)
 
 **Fixed graphics**
 
