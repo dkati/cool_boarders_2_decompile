@@ -47,7 +47,12 @@ static const Part parts[] = {
          L"X + Up/Down + Left/Right", {TRICK_JUMP, 0, 0, 2, 1}},
         {L"Wind up", L"Turns you half as much again. Hold X and one side, tap the other side, press the first side again and "
                      L"let go of X at once. Here for a spin to the right", L"X + Right Left Right", {TRICK_JUMP, 0, 0, 3, 0}},
-        {L"Corkscrew", L"A Misty with a wind up. 100 points extra instead of 50", NULL, {TRICK_JUMP, 0, 0, 3, 1}}}},
+        {L"Corkscrew", L"A Misty with a wind up. 100 points extra instead of 50", NULL, {TRICK_JUMP, 0, 0, 3, 1}},
+        {L"Rodeo 540", L"In the air, without a spin or flip: a flip backwards with one and a half turns, so you land the other way round. "
+                       L"Left or Right with it chooses the side. 450 points. Land before it is over and you fall. New: not in the PS1 game",
+         L"Triangle + Down", {TRICK_JUMP, 0, 0, 3, -1}},
+        {L"Cork 720", L"In the air: two turns on a leaned over axis, upside down halfway. 400 points. Grabs go with both. "
+                      L"New: not in the PS1 game", L"Triangle + Left/Right", {TRICK_JUMP, 0, 0, 4, 0}}}},
     {L"On the snow", L"Hold Circle and press a direction as you ride. The points go to your last jump, or to the first one. New: not in the PS1 game. Not in the half pipe", {
         {L"Nose Press", L"You ride on the front of the board, its back in the air: 30 points for every second you hold it, up to 125", L"Circle + Up",
          {TRICK_SNOW, NOSE_PRESS, 0, 0, 0}},
@@ -107,6 +112,7 @@ static const struct { const wchar_t *button; int first, second; } buttons[] = {
     {L"Right", CONTROL_right, CONTROL_right}, {L"Left/Right", CONTROL_left, CONTROL_right}, {L"Up/Down", CONTROL_up, CONTROL_down},
     {L"L1", CONTROL_l1, CONTROL_l1}, {L"R1", CONTROL_r1, CONTROL_r1}, {L"L2", CONTROL_l2, CONTROL_l2},
     {L"R2", CONTROL_r2, CONTROL_r2}, {L"X", CONTROL_cross, CONTROL_cross}, {L"Circle", CONTROL_circle, CONTROL_circle},
+    {L"Triangle", CONTROL_triangle, CONTROL_triangle},
 };
 
 static HWND win, nav, rider;

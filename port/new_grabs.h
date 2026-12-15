@@ -23,4 +23,13 @@ int new_grab_base(int k, int fakie);   /* the game's movement it is made from; k
  * the number of frames and their places from its start, or, moved: their places in the memory). Snowman's body is
  * another, so he does the base grab. The result has the layout of the files; NULL if alloc gives no memory */
 uint8_t *new_grab_make(const uint8_t *base, int moved, int n, void *(*alloc)(size_t));
+
+/* Big air tricks with Triangle, started in the air: the whole rider turns over on an axis of its own while the grabs
+ * go on. The Rodeo is a flip backwards with one and a half turns, so he lands the other way round; the Cork two turns
+ * on an axis leaned over by 45 degrees. 1 and 2 in the jump's record (TRICK_PORT_AIR in src/ovl/rider.h) */
+enum { NEW_AIR_RODEO = 1, NEW_AIR_CORK, NEW_AIRS = NEW_AIR_CORK };
+const char *new_air_name(int k);      /* k: 1 to NEW_AIRS; "" else */
+int new_air_points(int k);
+const wchar_t *new_air_keys(int k);
+int new_air_frames(int k);            /* how long it turns: frames of 1/30 s */
 #endif

@@ -4,6 +4,8 @@ s32 Trick_AddUp(ShTrick *s) {
     return s->speed + s->fakie + s->backside + s->grabs[0] + s->grabs[1] + s->hold + s->landing +
 #ifdef OVL_HP
            s->alleyoop +
+#elif defined(PORT) /* a Rodeo or Cork (port/new_grabs.c) */
+           port_air_points(s->pad9) +
 #endif
            s->spin + s->flip + s->both + s->length;
 }

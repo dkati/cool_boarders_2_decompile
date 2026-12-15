@@ -51,7 +51,18 @@ typedef struct {
     s16 move;   /* that movement */
     s32 waiting;
     u8 sign[TRICK_SIZE]; /* what the screen shows: only the points */
+    s16 air;             /* a big air trick turning him now: PORT_RODEO or PORT_CORK, 0 = none */
+    s16 airFrame;        /* how far */
+    s16 airSide;         /* 1 = to the right, -1 to the left */
+    s16 airBack;         /* the sign of a flip backwards: the other way when he rides fakie */
 } PortSnow;
+/* Big air tricks with Triangle (port/new_grabs.c): the one of the jump is in a byte the game does not use */
+#define TRICK_PORT_AIR 0x9 /* [u8] 0 = none */
+#define PORT_RODEO 1
+#define PORT_CORK 2
+const char *port_air_name(s32 k);
+s32 port_air_points(s32 k);
+s32 port_air_frames(s32 k);
 PortSnow *port_snow(const void *rider, s32 size);
 void *port_grab_commands(const void *rider, s32 size); /* room for their button sequences, by rider */
 s32 *port_grab_move(s32 **lists, s32 move);             /* the movement for a figure with these lists */

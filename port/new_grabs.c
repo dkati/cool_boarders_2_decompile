@@ -54,6 +54,19 @@ static const Turn snow_arms[NEW_TRICKS - NEW_PRESS][2][ARMS] = {
 #include "new_snow_poses.h"
 };
 
+static const struct {
+    const char *name;
+    int points, frames;
+    const wchar_t *keys;
+} airs[NEW_AIRS] = {
+    {"Rodeo 540", 450, 12, L"Triangle + Down"},
+    {"Cork 720", 400, 12, L"Triangle + Left/Right"},
+};
+const char *new_air_name(int k) { return k >= 1 && k <= NEW_AIRS ? airs[k - 1].name : ""; }
+int new_air_points(int k) { return k >= 1 && k <= NEW_AIRS ? airs[k - 1].points : 0; }
+const wchar_t *new_air_keys(int k) { return k >= 1 && k <= NEW_AIRS ? airs[k - 1].keys : L""; }
+int new_air_frames(int k) { return k >= 1 && k <= NEW_AIRS ? airs[k - 1].frames : 1; }
+
 const char *new_grab_name(int k)
 {
     return k >= 0 && k < NEW_GRABS ? grabs[k].name : k >= NEW_PRESS && k < NEW_TRICKS ? snow[k - NEW_PRESS].name : "";

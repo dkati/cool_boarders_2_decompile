@@ -87,4 +87,7 @@ void *port_snow(const void *rider, s32 size)
 }
 
 const char *port_grab_name(s32 k) { return new_grab_name(k); }
+const char *port_air_name(s32 k) { return new_air_name(k); }
+s32 port_air_points(s32 k) { return new_air_points(k); }
+s32 port_air_frames(s32 k) { return new_air_frames(k); }
 s32 port_grab_points(s32 k) { return new_grab_points(k); }

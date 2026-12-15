@@ -23,7 +23,7 @@ static const struct { const wchar_t *name, *hint; } lines[CONTROLS] = {
     {L"Cross", L"Jump. Choose in menus"},
     {L"Circle", L"With Triangle: change the view. Go back in menus"},
     {L"Square", L"Sharp turns"},
-    {L"Triangle", L"With Circle: change the view. Go back in menus"},
+    {L"Triangle", L"In the air: Rodeo and Cork. With Circle: change the view. Go back in menus"},
     {L"L1", L"Grabs, ride fakie, get off a rail"},
     {L"R1", L"Grabs, ride fakie, get off a rail"},
     {L"L2", L"Grabs"},
