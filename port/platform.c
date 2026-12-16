@@ -26,8 +26,8 @@ void sound_init(int silent); /* sound.c */
 void gpu_display(u32 *out, int *w, int *h);
 void gpu_present(const u32 *out, int w, int h);
 void setting_changed(const int *value); /* settings.c: into cb2.ini */
-extern int opt_high_quality;            /* the same: smooth textures and edges, HD pictures, smooth moves */
-void settings_quality(void);            /* the same: those four as opt_high_quality */
+extern int opt_high_quality;            /* the same: smooth textures and edges, HD pictures, smooth moves, half turn */
+void settings_quality(void);            /* the same: those five as opt_high_quality */
 extern u16 rt_pad_buttons[2]; /* overrides.c */
 extern int rt_pad2;
 

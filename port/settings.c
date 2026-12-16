@@ -72,7 +72,7 @@ int opt_metres = 1;                                         /* units.c */
 int opt_smooth_moves = 1;                                    /* smooth_moves.c */
 int opt_half_turn = 1;                                      /* smooth_moves.c: R1 and L1 turn the rider half round */
 int opt_sixty = 1;                                          /* between.c: 60 pictures a second in races */
-int opt_high_quality = 1; /* smooth textures and edges, HD pictures and smooth moves together (settings_quality) */
+int opt_high_quality = 1; /* smooth textures and edges, HD pictures, smooth moves and the half turn (settings_quality) */
 int opt_snow_spray;                                         /* 0 = the game's burst, 1 = smaller, 2 = a thin trail */
 int port_snow_spray(void) { return opt_snow_spray; }        /* for src/ovl/shared/SnowSpray_Draw.c */
 int skip_loading = 1;                                       /* cdrom.c: 1 = do not wait for the drive */
@@ -107,7 +107,6 @@ Setting settings[] = {
     {"fullscreen", &opt_fullscreen, yes_no, 0, 0},
     {"snow_spray", &opt_snow_spray, "burst,smaller,trail", 0, 0},
     {"sixty_fps", &opt_sixty, yes_no, 0, 0},
-    {"half_turn", &opt_half_turn, yes_no, 0, 0},
     {"save_pictures", &opt_save_pictures, yes_no, 0, 0},
     {"fast_forward", &opt_fast_forward, "2,3,4,5,6", 0, 0},
     {"playlist", &opt_playlist, yes_no, 0, 0},
@@ -245,10 +244,10 @@ void setting_changed(const int *value)
     change_line(value);
 }
 
-/* The four that high_quality sets: smooth textures, smooth edges, the HD pictures and smooth moves */
+/* What high_quality sets: smooth textures, smooth edges, the HD pictures, smooth moves and the half turn */
 void settings_quality(void)
 {
-    opt_smooth = opt_smooth_edges = opt_hd_pictures = opt_smooth_moves = opt_high_quality;
+    opt_smooth = opt_smooth_edges = opt_hd_pictures = opt_smooth_moves = opt_half_turn = opt_high_quality;
 }
 
 /* Add the settings that are not in the file, so that the player can see what can be set */

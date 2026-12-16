@@ -25,9 +25,9 @@ game shows a window that opens this folder, and begins when the disc is there. [
 
 - ✅ High resolution, widescreen and full screen
 - ✅ Widescreen everywhere: time, speed and the other race panels at the real screen edges, and the award scenes of the ending wide too
-- ✅ High quality (smooth textures and edges, HD pictures, smooth moves) and old television effects
+- ✅ High quality (smooth textures and edges, HD pictures, smooth moves, half turn) and old television effects
 - ✅ 60 FPS in races, with the same speed, physics and records as the PS1
-- 🟡 HD pictures, made by an AI from your own disc: menus, race screen, riders and courses ([how](#hd-pictures), [see the picture](#pictures))
+- ✅ HD pictures, made by an AI from your own disc: menus, race screen, riders and courses ([how](#hd-pictures), [see the picture](#pictures))
 - ✅ The original PS1 look, one key away
 - ✅ Soft snow spray and soft shadows: clouds of powder with flakes that fade away instead of white blocks, and a bigger, blurred shadow
 - ✅ Correct overlap: parts of a rider no longer show through each other, such as an arm through a jacket. The PlayStation only guesses what is in front
@@ -47,15 +47,15 @@ game shows a window that opens this folder, and begins when the disc is there. [
 - ✅ Your own music, next to the game's songs
 - ✅ [The workshop](#the-workshop): one program for boards, clothes, music and settings
 - ✅ List of the tricks you made in the half pipe (Green text on latest one. Judges hurt your score for 2 same tricks in the row)
-- 🟡 Spins in the half pipe's list are FS (frontside) or BS (backside), two different tricks
+- ✅ Spins in the half pipe's list are FS (frontside) or BS (backside), two different tricks
 - ✅ The FAKIE sign in every camera view, at the right side of the screen (the PS1 only had it through the eyes of the rider)
-- 🟡 Four new grabs for every rider, in races, big air and the half pipe: Japan Air (Up L1), Rocket Air (Up L2), Roast Beef (Down L1) and Crail (Up Up R2). The workshop's Guide shows them
-- 🟡 Tricks on the snow with Circle: Nose Press (Circle + Up), Tail Press (Circle + Down) and Butter 360 (Circle + Left/Right). Not in the half pipe
+- ✅ Four new grabs for every rider, in races, big air and the half pipe: Japan Air (Up L1), Rocket Air (Up L2), Roast Beef (Down L1) and Crail (Up Up R2). The workshop's Guide shows them
+- ✅ Tricks on the snow with Circle: Nose Press (Circle + Up), Tail Press (Circle + Down) and Butter 360 (Circle + Left/Right). Not in the half pipe
 - ✅ Big air tricks prepared in the crouch like the Misty: Rodeo 540 (X + Circle + Down) and Cork 720 (X + Circle + Left/Right). As with the game's flips, the crouch sets how fast they turn and you must land upright: Double and Triple Rodeo, Cork 540 to Double Cork; grabs while turning multiply the points. 🟡 Now in the half pipe too ([see the picture](#pictures))
 - ✅ Feet and miles, or metres and kilometres, for courses and speed
 - 🟡 Jicchi, Nick and Kelly as riders: win the competition in hard mode to unlock them
 - ✅ Trick contest: a new kind of competition on the same slopes, without the big airs, won by the most trick points. The computer riders grab, spin and flip in the air too, every trick shows "Good" and its points in the middle of the screen, and a list on the screen shows all eight riders by their points
-- 🟡 COMPETITION has two rows, TIME and TRICK, each with NEW and LOAD: a race for time and a trick contest are saved apart, one does not write over the other
+- ✅ COMPETITION has two rows, TIME and TRICK, each with NEW and LOAD: a race for time and a trick contest are saved apart, one does not write over the other
 - ✅ All Riders/boards/outfits at all ride types (Competition,free ride,halfpipe,big air). Master is still Yaggi only
 - ✅ Boards, music and sounds of the American, Japanese and European versions, all combined in one build
 
