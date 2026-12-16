@@ -206,6 +206,110 @@ void port_half_turn(const void *who, s32 turning, s32 pose, s32 step, s32 steps,
     ((s32 *)root)[-1] = 0; /* its Coord2's flag */
 }
 
+/* The turn on a rail: R1 or L1 on a rail turns the board between along it and across it, or off it. The game points the
+   rider the new way at once, plays the twisting movement, and at its end points him once more: he jumps, the board
+   swings out and back, he jumps again. Here, only for drawing, the rider keeps the pose he slid in while the game turns
+   him, and whenever the way he faces jumps near a rail he turns there smoothly, round the way the button turns him.
+   After port_half_turn, which it leaves the snow to */
+enum { RAIL_TURN = 10 /* frames of 1/60 s for a jump of the way he faces (more than 0x280 in a frame) */, RAIL_NEAR = 30 /* frames after a rail */ };
+static struct {
+    const void *who;
+    int n, had[PARTS], held, valid, blending, way;
+    unsigned at, start, rail_at;
+    double shown, from, game; /* the way he was drawn facing, and the game's, in its units: 4096 a whole turn */
+    MATRIX m[PARTS];
+} rail_ride[RIDERS_KEPT];
+static int rail_next;
+
+static double yaw_of(const MATRIX *m) { return atan2(m->m[0][2], m->m[2][2]) * 2048 / M_PI; }
+
+static double wrapped(double a) /* to -2048..2048 */
+{
+    a = fmod(a, 4096);
+    return a > 2048 ? a - 4096 : a <= -2048 ? a + 4096 : a;
+}
+
+/* rail and turning are the rider's (3 = on a rail, 1 and 2 = turning off it); n parts, root as for port_half_turn */
+void port_rail_turn(const void *who, s32 rail, s32 turning, s32 n, MATRIX **part, MATRIX *root)
+{
+    int k = 0;
+    if (!opt_half_turn || n <= 0 || n > PARTS)
+        return;
+    while (k < RIDERS_KEPT && rail_ride[k].who != who)
+        k++;
+    if (k == RIDERS_KEPT) {
+        k = rail_next;
+        rail_next = (rail_next + 1) % RIDERS_KEPT;
+        memset(&rail_ride[k], 0, sizeof rail_ride[k]);
+        rail_ride[k].who = who;
+    }
+    unsigned now = port_frames() - (port_redraw ? 1 : 0); /* the picture between is shown a refresh before this one */
+    double game = yaw_of(root);
+    int near = rail != 0 || (rail_ride[k].valid && now - rail_ride[k].rail_at < RAIL_NEAR);
+    if (!port_redraw) {
+        if (rail_ride[k].valid && now - rail_ride[k].at > 6) /* not drawn for a while: start afresh */
+            rail_ride[k].valid = rail_ride[k].blending = 0;
+        if (rail == 3 && turning == 0) { /* sliding: the pose to keep while the game turns him */
+            for (int i = 0; i < n; i++)
+                if ((rail_ride[k].had[i] = part[i] != NULL) != 0)
+                    rail_ride[k].m[i] = *part[i];
+            rail_ride[k].n = n;
+            rail_ride[k].held = 1;
+        } else if (rail == 0) {
+            rail_ride[k].held = 0;
+        }
+        if (turning != 0)
+            rail_ride[k].way = turning;
+        if (rail != 0)
+            rail_ride[k].rail_at = now;
+        if (rail_ride[k].valid && near && fabs(wrapped(game - rail_ride[k].game)) > 0x280) { /* the game's jumped */
+            rail_ride[k].from = rail_ride[k].shown; /* from where he was drawn, also in the middle of a turn */
+            rail_ride[k].start = rail_ride[k].at;
+            rail_ride[k].blending = 1;
+        }
+    }
+    double drawn = game;
+    if (rail_ride[k].blending) {
+        double t = (double)(int)(now - rail_ride[k].start) / RAIL_TURN, d = wrapped(game - rail_ride[k].from);
+        int way = rail_ride[k].way, sign = way == 1 || way == 3 ? 1 : -1;
+        if (fabs(d) > 0x600 && (d > 0) != (sign > 0)) /* turned round: the way the button turns him */
+            d += sign * 4096;
+        if (t >= 1) {
+            if (!port_redraw)
+                rail_ride[k].blending = 0;
+            t = 1;
+        }
+        t = t < 0 ? 0 : t;
+        t = t * t * (3 - 2 * t);
+        drawn = rail_ride[k].from + d * t;
+    }
+    if (!port_redraw) {
+        rail_ride[k].shown = wrapped(drawn);
+        rail_ride[k].game = game;
+        rail_ride[k].at = now;
+        rail_ride[k].valid = 1;
+    }
+    if (!near && !rail_ride[k].blending)
+        return;
+    if ((rail == 1 || rail == 2) && rail_ride[k].held && rail_ride[k].n == n) { /* not the twisting movement */
+        for (int i = 0; i < n; i++)
+            if (part[i] && rail_ride[k].had[i]) {
+                saved[saved_n] = *part[i];
+                saved_at[saved_n++] = part[i];
+                *part[i] = rail_ride[k].m[i];
+            }
+    }
+    double a = wrapped(drawn - game) * M_PI / 2048, c = cos(a), s = sin(a);
+    if (fabs(a) < 1e-6)
+        return;
+    for (int j = 0; j < 3; j++) { /* root = the turn round the world's up x root, as the game's RotMatrixY */
+        double x = root->m[0][j], z = root->m[2][j];
+        root->m[0][j] = (s16)lround(x * c + z * s);
+        root->m[2][j] = (s16)lround(-x * s + z * c);
+    }
+    ((s32 *)root)[-1] = 0; /* its Coord2's flag */
+}
+
 /* Before a rider is drawn: who is the rider, pose its movement, part[i] the matrix of each of its n parts (NULL: none).
    The matrices are the drawn ones until port_moves_done */
 void port_moves_draw(const void *who, s32 pose, s32 n, MATRIX **part)
