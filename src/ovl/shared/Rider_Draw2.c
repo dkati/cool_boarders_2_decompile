@@ -18,6 +18,7 @@ extern void GsSetLsMatrix();
 extern void GsSortObject3();
 #ifdef PORT
 void port_moves_draw(const void *who, s32 pose, s32 n, MATRIX **part); /* port/smooth_moves.c */
+void port_half_turn(const void *who, s32 turning, s32 pose, s32 step, s32 steps, s32 n, MATRIX **part, MATRIX *root);
 void port_moves_done(void);
 extern void port_sort_rider(void *part, void *ot, s32 shift, s32 n); /* port/libgs.c */
 #endif
@@ -60,6 +61,9 @@ void Rider_Draw2(DrawTable *ot, Rider *r, s32 size) {
         MATRIX *part[48];
         for (i = 0; i < n && i < 48; i++)
             part[i] = parts[i].id != -1 && parts[i].coord != 0 ? &FROM32(Coord2 *, parts[i].coord)->coord : NULL;
+        i = r->figure.pose >= 0 && r->figure.pose < 101 ? r->figure.pose : 0; /* the new grabs are not turns */
+        port_half_turn(r, r->rail == 0 ? r->turning : -1, r->figure.pose, r->figure.frame - r->figure.start[i], r->figure.count[i],
+                       n, part, &r->coord.coord);
         port_moves_draw(r, r->figure.pose, n, part);
     }
 #endif

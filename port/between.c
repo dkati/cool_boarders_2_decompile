@@ -105,6 +105,15 @@ void port_between_done(void)
     old_one = !old_one;
 }
 
+/* For src/ovl/shared/Race_DrawFrame.c: two drawing tables (0x800 words) of its own; NULL if there is no room */
+u32 *port_between_table(s32 which)
+{
+    static u32 *table[2];
+    if (!table[which & 1])
+        table[which & 1] = malloc(0x800 * 4);
+    return table[which & 1];
+}
+
 /* No picture between this time (paused, a menu over the race): the next one starts again */
 void port_between_forget(void)
 {

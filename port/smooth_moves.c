@@ -8,7 +8,8 @@
 #include <math.h>
 #include <string.h>
 
-extern int opt_smooth_moves; /* settings.c */
+extern int opt_smooth_moves, opt_half_turn; /* settings.c */
+extern s32 port_redraw;                       /* between.c: the picture between two moments of the game */
 unsigned port_frames(void); /* platform.c: 60 a second, in the game's time */
 
 typedef struct { /* the PS1 library's MATRIX: 4096 = 1 */
@@ -128,15 +129,72 @@ void port_mix_matrix(void *out, const void *a, const void *b, s32 k)
     Pose pa, pb, p;
     to_pose(a, &pa);
     to_pose(b, &pb);
+    if (fabs(dot(pa.q, pb.q)) < 0.7) { /* turned round more than a quarter at once (the board turned round): no way between */
+        *(MATRIX *)out = *(const MATRIX *)b;
+        return;
+    }
     mix(&pa, &pb, k / 4096.0, &p);
     to_matrix(&p, out);
+}
+
+/* The half turn: R1 or L1 turns the board round. The game plays a movement in which the body twists round, and when it
+   is over turns the rider round by half at once: it looks like a whole turn. Here, only for drawing, the rider keeps the
+   pose he rode in and turns half round smoothly in the frames of that movement; then the game turns him round */
+static struct {
+    const void *who;
+    int n, had[PARTS];
+    MATRIX m[PARTS];
+} ride[RIDERS_KEPT];
+static int ride_next;
+
+/* Before port_moves_draw: turning 1 = L1, 2 = R1, 0 = not, -1 = on a rail (not this turn); pose is the movement, step
+   of steps how far it is; root the rider's matrix, which is put back after the drawing */
+void port_half_turn(const void *who, s32 turning, s32 pose, s32 step, s32 steps, s32 n, MATRIX **part, MATRIX *root)
+{
+    int k = 0, turn = turning >= 0 && turning <= 2 && (pose == 0x14 || pose == 0x15 || pose == 0x3E || pose == 0x3F) && steps > 0;
+    if (!opt_half_turn || n <= 0 || n > PARTS || turning < 0)
+        return;
+    while (k < RIDERS_KEPT && ride[k].who != who)
+        k++;
+    if (k == RIDERS_KEPT) {
+        k = ride_next;
+        ride_next = (ride_next + 1) % RIDERS_KEPT;
+        ride[k].who = who;
+        ride[k].n = 0;
+    }
+    if (!turn) { /* the pose he rides in, for when he turns */
+        if (!port_redraw) {
+            for (int i = 0; i < n; i++)
+                if ((ride[k].had[i] = part[i] != NULL) != 0)
+                    ride[k].m[i] = *part[i];
+            ride[k].n = n;
+        }
+        return;
+    }
+    if (ride[k].n != n)
+        return;
+    for (int i = 0; i < n; i++)
+        if (part[i] && ride[k].had[i]) {
+            saved[saved_n] = *part[i];
+            saved_at[saved_n++] = part[i];
+            *part[i] = ride[k].m[i];
+        }
+    double t = (step - (port_redraw ? 0.5 : 0)) / steps;
+    t = turning == 0 || t > 1 ? 1 : t < 0 ? 0 : t; /* 0: the game ended the turn, his matrix turns round the next frame */
+    t = t * t * (3 - 2 * t);
+    double a = t * M_PI * (turning == 1 ? 1 : -1), c = cos(a), s = sin(a);
+    for (int i = 0; i < 3; i++) { /* root = root x the turn round its up */
+        double x = root->m[i][0], z = root->m[i][2];
+        root->m[i][0] = (s16)lround(x * c - z * s);
+        root->m[i][2] = (s16)lround(x * s + z * c);
+    }
+    ((s32 *)root)[-1] = 0; /* its Coord2's flag */
 }
 
 /* Before a rider is drawn: who is the rider, pose its movement, part[i] the matrix of each of its n parts (NULL: none).
    The matrices are the drawn ones until port_moves_done */
 void port_moves_draw(const void *who, s32 pose, s32 n, MATRIX **part)
 {
-    saved_n = 0;
     if (!opt_smooth_moves || n <= 0 || n > PARTS)
         return;
     Kept *k = find(who, n);

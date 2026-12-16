@@ -51,6 +51,8 @@ static const struct { const char *name; int group; const wchar_t *text, *choices
      L"The powder that flies up behind the board"},
     {"sixty_fps", PICTURE, L"60 pictures a second", NULL,
      L"Races are drawn twice as often, so riding looks smoother. The speed and the records stay as on the PS1"},
+    {"half_turn", PICTURE, L"Half turn", NULL,
+     L"R1 and L1 turn the rider smoothly half round, instead of the game's twist that looks like a whole turn"},
     {"smooth_moves", PICTURE, L"Smooth moves", NULL,
      L"The rider goes from one movement into the next, instead of jumping into it, as when you start to carve"},
     {"save_pictures", PICTURE, L"Save the game's pictures", NULL,

@@ -70,6 +70,7 @@ int opt_menu_music = 1, opt_race_music = 3, opt_ks_voices = 1, opt_ks_loading = 
 int opt_title;                                              /* the same: the disc that the title screen is from */
 int opt_metres = 1;                                         /* units.c */
 int opt_smooth_moves = 1;                                    /* smooth_moves.c */
+int opt_half_turn = 1;                                      /* smooth_moves.c: R1 and L1 turn the rider half round */
 int opt_sixty = 1;                                          /* between.c: 60 pictures a second in races */
 int opt_snow_spray;                                         /* 0 = the game's burst, 1 = smaller, 2 = a thin trail */
 int port_snow_spray(void) { return opt_snow_spray; }        /* for src/ovl/shared/SnowSpray_Draw.c */
@@ -108,6 +109,7 @@ Setting settings[] = {
     {"snow_spray", &opt_snow_spray, "burst,smaller,trail", 0, 0},
     {"smooth_moves", &opt_smooth_moves, yes_no, 0, 0},
     {"sixty_fps", &opt_sixty, yes_no, 0, 0},
+    {"half_turn", &opt_half_turn, yes_no, 0, 0},
     {"save_pictures", &opt_save_pictures, yes_no, 0, 0},
     {"fast_forward", &opt_fast_forward, "2,3,4,5,6", 0, 0},
     {"playlist", &opt_playlist, yes_no, 0, 0},

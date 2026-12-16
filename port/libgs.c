@@ -632,6 +632,8 @@ static void sort_faces(u32 group, u32 corners, u32 ot, u32 shift, int second, in
     } while (--count > 0);
 }
 
+extern s32 port_redraw; /* between.c: the picture between two moments of a race is made, the other packets are free */
+
 void pc_GsSortObject3(u32 object, u32 ot, u32 shift) /* object handler, ordering table, shift */
 {
     u32 attributes = MEM_LW(object), list = MEM_LW(object + 12), n;
@@ -640,7 +642,7 @@ void pc_GsSortObject3(u32 object, u32 ot, u32 shift) /* object handler, ordering
     n = MEM_LW(list);
     for (u32 i = 1; i <= n; i++) {
         u32 group = MEM_LW(object + 8) + (MEM_LW(list + 4 * i) & ~3u);
-        sort_faces(group, MEM_LW(object + 16), MEM_LW(ot + OT_ORG), shift, (MEM_LH(GS_ACTIVE) & 0xFFFF) != 0,
+        sort_faces(group, MEM_LW(object + 16), MEM_LW(ot + OT_ORG), shift, ((MEM_LH(GS_ACTIVE) & 0xFFFF) != 0) ^ (port_redraw != 0),
                    (MEM_LH(group + 2) & 0x20) || (attributes & 0x100));
     }
 }

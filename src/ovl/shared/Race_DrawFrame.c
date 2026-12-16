@@ -30,14 +30,23 @@ extern void port_between_skip(void);
 extern void port_between_wait(void);
 extern void port_mix_matrix(void *out, const void *a, const void *b, s32 k); /* port/smooth_moves.c */
 extern s32 port_redraw;
-extern DrawTable g_DrawTables[VIEWS][2];
+extern void *port_packets(s32 buf); /* port/vars.c */
+extern void GsSetWorkBase();
+/* port/between.c, 0x800 words each: the drawing table as the race left it for Race_DrawFrame (what it drew before: the
+   speed, the white of a fall), which the picture between has too; and the table of this moment while that is made */
+extern u32 *port_between_table(s32 which);
+#define Between_Before port_between_table(0)
+#define Between_Table port_between_table(1)
+#define TABLE_SIZE (0x800 * 4)
 
-/* Halfway between the old matrix (of the moment before) and this one */
+/* Halfway between the old matrix (of the moment before) and this one. It is a Coord2's: what was worked out from it
+   (and from the ones it hangs on) is worked out again */
 static void Between_Matrix(MATRIX *m) {
     MATRIX *o = (MATRIX *)port_between_old(m);
     if (o != NULL) {
         port_mix_matrix(m, o, m, 0x800);
     }
+    ((s32 *)m)[-1] = 0;
 }
 
 /* The riders, their bodies and the cameras halfway between the moment before and this one */
@@ -112,17 +121,22 @@ static void Race_DrawBetween(s32 paused, s32 mode, s32 draw) {
     s32 view;
     u32 *hud;
 
+    if (Between_Table == NULL) {
+        return;
+    }
     Between_Mix();
-    g_DrawTable[0] = &g_DrawTables[0][buf ^ 1];
-    ClearOTagR(g_DrawTable[0]->org, 0x800);
-    port_redraw = 1;
+    memcpy(Between_Table, g_DrawTable[0]->org, TABLE_SIZE);
+    memcpy(g_DrawTable[0]->org, Between_Before, TABLE_SIZE);
+    GsSetWorkBase(port_packets(buf ^ 1)); /* what it draws goes where the picture shown before was made */
+    port_redraw = 1; /* port/libgs.c: the models' faces into their other packets, those of the picture shown before */
     hud = g_NextPrim;
     Hud_DrawSigns(g_DrawTable[0], g_Riders[0], paused, mode);
     port_hud_wide(hud, g_NextPrim);
     view = Rider_DrawView(g_DrawTable[0], 0, paused, mode, draw);
-    port_redraw = 0;
     Race_ShowTable(view);
+    port_redraw = 0; /* after its drawing: port/gte.c keeps its points apart */
     port_between_done();
+    memcpy(g_DrawTable[0]->org, Between_Table, TABLE_SIZE);
     VSync(0);
 }
 #endif
@@ -135,6 +149,9 @@ void Race_DrawFrame(s32 paused, s32 mode, s32 draw) {
 
 #ifdef PORT
     u32 *hud = g_NextPrim;
+
+    if (Between_Before != NULL)
+        memcpy(Between_Before, g_DrawTable[0]->org, TABLE_SIZE);
 #endif
     Hud_DrawSigns(g_DrawTable[0], g_Riders[0], paused, mode);
 #ifdef PORT
@@ -191,3 +208,6 @@ INCLUDE_ASM(OVL_ASM_DIR, Race_DrawFrame);
 #endif
 #undef SKY_COLOURS
 #undef SLOW_REPLAY
+#undef Between_Before
+#undef Between_Table
+#undef TABLE_SIZE

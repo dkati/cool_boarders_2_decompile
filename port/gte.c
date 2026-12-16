@@ -229,7 +229,9 @@ typedef struct {
     float dist;          /* distance (SZ), more than 0 */
     u32 seqs;            /* how many projections of it there were */
     u32 seq[EXACT_SEQS]; /* the last ones' numbers: the how-manieth projection */
+    u32 between;         /* made for the picture between two moments of a race (between.c) */
 } Exact;
+extern s32 port_redraw; /* between.c: 1 while that picture is made and drawn: its points are not the moment's */
 static Exact *exacts;
 static u32 exact_frame = 1, exact_seq;
 
@@ -245,7 +247,8 @@ static void keep_exact(u32 xy, double x, double y, double dist)
     exact_seq++;
     for (int i = 0; i < EXACT_TRIES; i++) {
         Exact *e = &exacts[(at + (u32)i) & (EXACT - 1)];
-        if (e->frame == exact_frame && e->key == key && e->x == fx && e->y == fy && e->dist == fd) {
+        if (e->frame == exact_frame && e->key == key && e->x == fx && e->y == fy && e->dist == fd &&
+            e->between == (u32)port_redraw) {
             e->seq[e->seqs++ % EXACT_SEQS] = exact_seq; /* the same point again */
             return;
         }
@@ -253,7 +256,7 @@ static void keep_exact(u32 xy, double x, double y, double dist)
             free_place = e;
     }
     if (free_place) {
-        *free_place = (Exact){key, exact_frame, fx, fy, fd, 1, {exact_seq}};
+        *free_place = (Exact){key, exact_frame, fx, fy, fd, 1, {exact_seq}, (u32)port_redraw};
     }
 }
 
@@ -280,7 +283,7 @@ int gte_exact_polygon(int n, const u32 *xy, float *x, float *y, float *dist)
         int found = 0;
         for (int i = 0; i < EXACT_TRIES && found < EXACT_CHOICES; i++) {
             const Exact *e = &exacts[(at + (u32)i) & (EXACT - 1)];
-            if (e->frame && e->key == key && e->frame + 1 >= exact_frame) {
+            if (e->frame && e->key == key && e->frame + 1 >= exact_frame && e->between == (u32)port_redraw) {
                 u32 seqs = e->seqs < EXACT_SEQS ? e->seqs : EXACT_SEQS;
                 for (u32 j = 0; j < seqs; j++)
                     all[count++] = (ExactChoice){e->seq[j], k, e};
