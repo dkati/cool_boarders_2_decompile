@@ -5,6 +5,7 @@ extern void SetTransMatrix();
 #ifdef PORT
 extern void port_soft(void *prim, int what, int n); /* port/gpu.c: drawn soft */
 extern int port_soft_on(void);                       /* port/gpu.c: the modern picture */
+extern int port_snow_spray(void);                    /* port/settings.c: 0 = burst, 1 = smaller, 2 = a thin trail */
 #endif
 
 #ifdef OVL_VS
@@ -83,6 +84,13 @@ void SnowSpray_Draw(DrawTable *ot, SnowSpray *tr, void *coord) {
         if (port_soft_on()) {
             ww = ww * (38 + (a * 5 + 3) % 11) / 32;
             hh = hh * (38 + (a * 7 + 1) % 11) / 32;
+        }
+        if (port_snow_spray() == 1) { /* 30 % smaller */
+            ww = ww * 7 / 10;
+            hh = hh * 7 / 10;
+        } else if (port_snow_spray() == 2) { /* a thin stream of powder: narrow, so no cloud round the board */
+            ww = ww * 28 / 100;
+            hh = hh * 85 / 100;
         }
 #endif
         x = sxy[0] - ww / 2;
