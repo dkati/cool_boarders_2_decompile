@@ -2315,10 +2315,20 @@ s32 ChampSave_Write(ShContest *t) {
         if (fd == 0) {
             fd = Save_OpenFile(g_ChampSaveFile, buf);
             if (fd >= 0) {
-                *(s32 *)(head + 0x10) = 0x9B4;
-                ChampSave_Pack((ContestSave *)body, t);
-                *(u32 *)(head + 0x18) = Card_Checksum(body, 0xC4);
-                *(u32 *)(head + 8) = Card_Checksum(head + 0xC, 0x10);
+#ifdef PORT /* a trick contest has its own place in the file (CHAMP_TRICK_AT): the race for time stays */
+                if (g_Setup->trickContest != 0) {
+                    body = buf + CHAMP_TRICK_AT;
+                    *(u32 *)body = CHAMP_TRICK_MARK;
+                    ChampSave_Pack((ContestSave *)(body + 8), t);
+                    *(u32 *)(body + 4) = Card_Checksum(body + 8, 0xC4);
+                } else
+#endif
+                {
+                    *(s32 *)(head + 0x10) = 0x9B4;
+                    ChampSave_Pack((ContestSave *)body, t);
+                    *(u32 *)(head + 0x18) = Card_Checksum(body, 0xC4);
+                    *(u32 *)(head + 8) = Card_Checksum(head + 0xC, 0x10);
+                }
                 lseek(fd, 0, 0);
                 write(fd, buf, 0x2000);
                 res = Card_WaitEvent(events) > 0 ? -6 : 0;

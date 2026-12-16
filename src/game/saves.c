@@ -5,7 +5,7 @@
    File "SAVE0", 0x2000 bytes: 0x000 title and icon for the PS1's own card screen (Card_MakeHeader),
    0x200 header: "CB2ASAVE", checksum of the 0x10 bytes at 0x20C, 0x20C where the settings and records are
    (0x1C from the header, 0 = none), 0x210 where the championship is (0x9B4), 0x214 and 0x218
-   their checksums. */
+   their checksums. PC: a trick contest at 0x1000 (CHAMP_TRICK_AT in include/game.h). */
 
 void Card_Init(void) {
     InitCARD(1);
@@ -760,6 +760,23 @@ s32 ChampSave_Load(void) {
         r = Card_CheckFormat(events);
         if (r == 0) {
             fd = open((char *)g_MainSaveFile3, 1);
+#ifdef PORT /* the trick contest's own place: the mark, the checksum, the championship */
+            if (fd >= 0 && g_SetupBlock.trickContest != 0) {
+                lseek(fd, CHAMP_TRICK_AT, 0);
+                if (read(fd, buf, 8 + 0xC4) == 8 + 0xC4) {
+                    result = -4;
+                    if (*(u32 *)buf == CHAMP_TRICK_MARK) {
+                        *(u32 *)(buf + 0x200 + 0x18) = *(u32 *)(buf + 4); /* where ChampSave_Unpack wants it */
+                        result = ChampSave_Unpack(buf + 0x200, buf + 8) == 0;
+                        g_SetupBlock.trickContest = 1;
+                    }
+                } else {
+                    result = -6;
+                }
+                close(fd);
+                fd = -1;
+            }
+#endif
             if (fd >= 0) {
                 lseek(fd, 0x200, 0);
                 if (read(fd, buf, 0xA80) == 0xA80) {

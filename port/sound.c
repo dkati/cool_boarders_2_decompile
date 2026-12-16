@@ -13,6 +13,7 @@
 #include <stdlib.h>
 #include "music.h"
 #include "killing_session.h"
+#include "big_buffer.h"
 
 enum { RATE = 44100, VOICES = 24, MEMORY = 0x80000, RAW = 2352, PER_SECTOR = RAW / 4 };
 
@@ -46,7 +47,8 @@ typedef struct {
     int last;                  /* 1 = stop after this block */
 } Voice;
 
-static u8 memory[MEMORY];
+static u8 *memory; /* MEMORY bytes, from the start: big_buffer.h */
+__attribute__((constructor)) static void sound_memory(void) { memory = big_buffer(MEMORY); }
 static u32 write_at;
 static Voice voices[VOICES];
 static s16 curve[512]; /* weights of 4 neighbouring samples */

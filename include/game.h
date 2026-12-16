@@ -143,6 +143,12 @@ typedef struct {
     VsCounts vsResults2[2];
 } GameSetup; /* 0xF5C */
 extern GameSetup g_SetupBlock;
+#ifdef PORT
+/* PC: a trick contest is saved apart from the race for time, in the same file "SAVE0": at 0x1000 this mark, the
+   checksum of the championship (0xC4 bytes, ContestSave of src/ovl/sbc2.c) and the championship */
+#define CHAMP_TRICK_AT 0x1000
+#define CHAMP_TRICK_MARK 0x314B5254 /* "TRK1" */
+#endif
 #define g_Setup (&g_SetupBlock)
 
 /* Sound data in the sound memory: [0] = effects, [1] = voices */

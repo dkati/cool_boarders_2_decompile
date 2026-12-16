@@ -177,38 +177,139 @@ static s32 _linked(void) {
 #endif
 
 #ifdef PORT
-/* PC: what a new competition is won by (port/trick_contest.c), asked in small letters on a dark box over the menu.
-   Returns 0 the time, as in the game, 1 trick points (no big airs), -1 back to the menu */
-static s32 _contest_kind(DrawTable *ot, s16 item) {
-    static char *line[2] = {"RACE FOR TIME", "TRICK CONTEST"};
-    s32 sel = g_Setup->trickContest != 0;
-    s32 i;
-    TILE *t;
+/* PC: COMPETITION has two rows, TIME and TRICK (a trick contest, trick_contest.h), each with NEW and LOAD: | 0x40
+   is the row of TRICK. The words TIME and TRICK are put together from the menu's own yellow letters as they are in
+   the video memory (CONTEST, MASTER and the 1 of 1P; K is R's stem and leg with the leg turned up as its arm), and
+   put where the menu's pictures leave room, under each other, in the palette that all those words share */
+#define COMP_TRICK 0x40
+#define MENU_WORDS_X 0x380 /* where they are put */
+#define MENU_WORDS_Y 0x120
+#define MENU_WORD_W 64
+#define MENU_WORD_H 20
+#define MENU_WORDS_CLUT_Y (MENU_WORDS_Y + 2 * MENU_WORD_H) /* their own colours, at MENU_WORDS_X under them: */
+#define MENU_WORDS_CLUT_X 0x310 /* those of the yellow words, made blue */
+#define MENU_WORDS_CLUT_Y0 0x1C8
+typedef struct {
+    s16 x, y;       /* the word's place in the video memory: in 16 bit words, the first row */
+    u8 w;           /* in points */
+} MenuWordFrom;
+static const MenuWordFrom s_word_from[3] = {
+    {0x280 + 0xB8 / 4, 0x90, 72},   /* CONTEST */
+    {0x200 + 0xA8 / 4, 0x1D0, 72},  /* MASTER */
+    {0x240 + 0xD0 / 4, 0x130, 24},  /* 1P */
+};
+typedef struct {
+    u8 from, y0, y1, x0, x1; /* rows and columns of the word, both ends in */
+    s8 dy;                   /* moved down by */
+    u8 up;                   /* turned upside down, in the colours of the top half */
+} MenuLetterPiece;
+static const MenuLetterPiece s_pieces[] = {
+    {0, 0, 4, 58, 70, 0, 0}, {0, 5, 16, 61, 68, 0, 0}, /* 0, 1: T */
+    {2, 0, 16, 0, 7, 0, 0},                           /* 2: I, the 1 */
+    {1, 0, 16, 0, 15, 0, 0},                          /* 3: M */
+    {0, 0, 16, 42, 51, 0, 0},                         /* 4: E */
+    {1, 0, 16, 53, 64, 0, 0},                         /* 5: R */
+    {0, 0, 16, 0, 12, 0, 0},                          /* 6: C */
+    {1, 0, 16, 53, 58, 0, 0}, {1, 9, 16, 57, 64, 0, 0}, {1, 9, 16, 57, 64, -9, 1}, /* 7, 8, 9: K */
+};
+/* each letter: its first piece and how many */
+static const u8 s_letters[2][6][2] = {
+    {{0, 2}, {2, 1}, {3, 1}, {4, 1}},            /* TIME */
+    {{0, 2}, {5, 1}, {2, 1}, {6, 1}, {7, 3}},    /* TRICK */
+};
+static const u8 s_letter_count[2] = {4, 5};
 
-    for (;;) {
-        g_NextPrim = MainMenu_DrawBar(ot, g_NextPrim, item, 0);
-        g_NextPrim = MainMenu_DrawItems(ot, g_NextPrim, item);
-        for (i = 0; i < 2; i++) {
-            g_NextPrim = MainMenu_DrawText(ot, g_NextPrim, i == sel ? ">" : " ", 0x68, 0x6C + i * 0x10);
-            g_NextPrim = MainMenu_DrawText(ot, g_NextPrim, line[i], 0x74, 0x6C + i * 0x10);
+static void _menu_words(void) {
+    static u16 from[3][17][18];
+    static u16 want[2 * MENU_WORD_H + 1][MENU_WORD_W / 4], now[2 * MENU_WORD_H + 1][MENU_WORD_W / 4]; /* + colours */
+    static u8 out[MENU_WORD_H][MENU_WORD_W];
+    static const u8 up[16] = {0, 1, 2, 3, 4, 5, 6, 1, 3, 3, 7, 11, 12, 14, 14, 15}; /* bottom colours to top ones */
+    static s32 made;
+    const MenuLetterPiece *q;
+    RECT r;
+    s32 n, k, i, x, y, left, right, c, at;
+
+    r.w = MENU_WORD_W / 4;
+    r.h = MENU_WORD_H * 2 + 1;
+    r.x = MENU_WORDS_X;
+    r.y = MENU_WORDS_Y;
+    if (!made) {
+        RECT f;
+        f.x = MENU_WORDS_CLUT_X, f.y = MENU_WORDS_CLUT_Y0, f.w = 16, f.h = 1;
+        StoreImage(&f, (u_long *)want[2 * MENU_WORD_H]);
+        DrawSync(0);
+        for (i = 0; i < 16; i++) { /* yellow to blue: red and blue change places, less green */
+            u16 c = want[2 * MENU_WORD_H][i];
+            s32 red = c & 31, green = c >> 5 & 31, blue = c >> 10 & 31;
+            if (c & 0x7FFF) {
+                want[2 * MENU_WORD_H][i] = (c & 0x8000) | (red << 10) | (green * 3 / 4 << 5) | (blue * 2 / 3);
+            }
         }
-        t = (TILE *)g_NextPrim; /* behind the letters */
-        setlen(t, 3);
-        setcode(t, 0x60);
-        t->r0 = 0x10, t->g0 = 0x18, t->b0 = 0x30;
-        t->x0 = 0x5C - 0xA0, t->y0 = 0x64 - 0x78, t->w = 0x88, t->h = 0x2C;
-        addPrim(&ot[GsGetActiveBuff()].org[2], t);
-        g_NextPrim = (u32 *)(t + 1);
-        MainMenu_EndFrame(ot);
-        if (g_Pad1Pressed & 0x5000) { /* up, down */
-            sel ^= 1;
-            Sound_PlayEffect(0, 0x7F);
-        } else if (g_Pad1Pressed & 0x840) {
-            Sound_PlayEffect(4, 0x7F);
-            return sel;
-        } else if (g_Pad1Pressed & 0x30) {
-            Sound_PlayEffect(5, 0x7F);
-            return -1;
+        for (i = 0; i < 3; i++) { /* rows of 18 words, however wide the word is */
+            static u16 rows[17 * 18];
+            RECT f;
+            f.x = s_word_from[i].x, f.y = s_word_from[i].y, f.w = s_word_from[i].w / 4, f.h = 17;
+            StoreImage(&f, (u_long *)rows);
+            DrawSync(0);
+            for (y = 0; y < 17; y++) {
+                for (x = 0; x < f.w; x++) {
+                    from[i][y][x] = rows[y * f.w + x];
+                }
+            }
+        }
+        for (n = 0; n < 2; n++) {
+            for (y = 0; y < MENU_WORD_H; y++) {
+                for (x = 0; x < MENU_WORD_W; x++) {
+                    out[y][x] = 15; /* nothing */
+                }
+            }
+            at = 1;
+            for (k = 0; k < s_letter_count[n]; k++) {
+                q = &s_pieces[s_letters[n][k][0]];
+                left = q->x0;
+                right = 0;
+                for (i = 0; i < s_letters[n][k][1]; i++) {
+                    left = q[i].x0 < left ? q[i].x0 : left;
+                }
+                for (i = 0; i < s_letters[n][k][1]; i++, q++) {
+                    for (y = q->y0; y <= q->y1; y++) {
+                        for (x = q->x0; x <= q->x1; x++) {
+                            s32 sy = q->up ? q->y1 - (y - q->y0) : y;
+                            c = from[q->from][sy][x / 4] >> (x % 4 * 4) & 15;
+                            if (c != 15 && at + x - left < MENU_WORD_W) {
+                                out[y + q->dy][at + x - left] = q->up ? up[c] : c;
+                            }
+                        }
+                    }
+                    right = q->x1 - left > right ? q->x1 - left : right;
+                }
+                at += right; /* the next one begins on its last column: the edges are shared */
+            }
+            for (y = 0; y < MENU_WORD_H; y++) { /* into 4 bits a point, with a dark edge where a cut left a letter open */
+                for (x = 0; x < MENU_WORD_W; x++) {
+                    c = out[y][x];
+                    if (c == 15 && ((y > 0 && out[y - 1][x] < 15 && out[y - 1][x] != 11)
+                                    || (y < MENU_WORD_H - 1 && out[y + 1][x] < 15 && out[y + 1][x] != 11)
+                                    || (x > 0 && out[y][x - 1] < 15 && out[y][x - 1] != 11)
+                                    || (x < MENU_WORD_W - 1 && out[y][x + 1] < 15 && out[y][x + 1] != 11))) {
+                        c = 11;
+                    }
+                    want[n * MENU_WORD_H + y][x / 4] &= ~(15 << (x % 4 * 4));
+                    want[n * MENU_WORD_H + y][x / 4] |= c << (x % 4 * 4);
+                }
+            }
+        }
+        made = 1;
+    }
+    StoreImage(&r, (u_long *)now);
+    DrawSync(0);
+    for (y = 0; y < 2 * MENU_WORD_H + 1; y++) {
+        for (x = 0; x < MENU_WORD_W / 4; x++) {
+            if (now[y][x] != want[y][x]) {
+                LoadImage(&r, (u_long *)want);
+                DrawSync(0);
+                return;
+            }
         }
     }
 }
@@ -361,16 +462,12 @@ s16 ovl_mode_sel_entry(GameState *state) {
             Cheat_FreeStyleSquare(item);
             if (item & 0x8000) {
 #ifdef PORT
-                if ((item & 0xFF) == 0x10) { /* a new competition: for time or for trick points */
-                    r = _contest_kind(ot, item);
-                    if (r < 0) {
-                        item &= 0x7FFF;
-                        continue;
-                    }
-                    g_Setup->trickContest = r;
+                if ((item & 0xF) == 0 && (item & 0x30)) { /* the competition: for time or for trick points */
+                    g_Setup->trickContest = (item & COMP_TRICK) != 0; /* the bit stays: after an auto save this is
+                                                                        passed again */
                 }
 #endif
-                if ((item & 0xFF) == 0x20) { /* go on with the saved competition */
+                if ((item & 0xBF) == 0x20) { /* go on with the saved competition */
                     card = 5;
                     item &= 0xF;
                     continue;
@@ -429,7 +526,7 @@ s16 ovl_mode_sel_entry(GameState *state) {
         State_GoRace(state, 2);
         r = 3;
     } else {
-        MainMenu_SetMode(item & 0xF, (item & 0xF0) >> 4);
+        MainMenu_SetMode(item & 0xF, (item & 0x30) >> 4);
         if (g_Setup->mode == 0 && g_Setup->stage == 0) {
             Movie_PlayNumber(1); /* a new competition */
         } else {
@@ -512,6 +609,13 @@ s16 MainMenu_Input(s16 state) {
         state = state & 0xF0 ? state & 0xF : state | 0x4000;
         Sound_PlayEffect(5, 0x7F);
     } else if (press & 0x5000) {
+#ifdef PORT
+        if ((state & 0xF) == 0 && (state & 0x30) && !port_other_menus()) { /* the competition: the other row (the
+                                                                             other disc's menu has only one) */
+            state ^= COMP_TRICK;
+            Sound_PlayEffect(3, 0x7F);
+        }
+#endif
         if (state < 6) {
             state = press & 0x1000 ? up[state] : down[state];
             Sound_PlayEffect(0, 0x7F);
@@ -522,14 +626,20 @@ s16 MainMenu_Input(s16 state) {
             Sound_PlayEffect(0, 0x7F);
         }
     } else {
+#ifdef PORT /* the competition's row stays */
+#define KEEP 0x4F
+#else
+#define KEEP 0xF
+#endif
         if (press & 0x8000) {
-            state = (state & 0xF) | (state & 0x10 ? 0x20 : 0x10);
+            state = (state & KEEP) | (state & 0x10 ? 0x20 : 0x10);
             Sound_PlayEffect(3, 0x7F);
         }
         if (press & 0x2000) {
-            state = (state & 0xF) | (state & 0x10 ? 0x20 : 0x10);
+            state = (state & KEEP) | (state & 0x10 ? 0x20 : 0x10);
             Sound_PlayEffect(3, 0x7F);
         }
+#undef KEEP
     }
     return state;
 }
@@ -1046,6 +1156,58 @@ static void *_other_item(DrawTable *ot, void *p, const ModePic *t, s32 item, s32
 #endif
 #endif
 
+#ifdef PORT
+/* PC: the competition with its two rows, TIME above and TRICK where NEW and LOAD were, each with the word before
+   NEW and LOAD (t: the name, NEW, LOAD) */
+#define COMP_NEW 0x49  /* where NEW and LOAD begin, both 7/8 of their size */
+#define COMP_LOAD 0x70
+#define COMP_UP 0x16    /* the row of TIME higher, */
+#define COMP_DOWN 2     /* TRICK a little lower */
+static void *_competition_rows(DrawTable *ot, void *p, const ModePic *t, s32 state) {
+    s32 on = (state & 0xF) == 0;
+    s32 open = on && (state & 0x30);
+    s32 row = (state & COMP_TRICK) != 0;
+    s32 was = g_CompetitionLast;
+    s32 i, n, bit, grow, lit, dy;
+    ModePic c;
+
+    _menu_words();
+    if (((was ^ state) & COMP_TRICK) && (was & 0x30)) { /* another row: as if from the other word, so it jumps */
+        was = (was & ~0x70) | ((state & 0x30) ^ 0x30);
+    }
+    grow = _jump_item(on, (g_CompetitionLast & 0xF) == 0, &g_CompetitionStep);
+    p = _pic(ot, p, &t[0], 0, 0, grow, on ? 0x7F : _dark(state), !on, !on ? 13 : 10);
+    for (n = 0; n < 2; n++) { /* TIME, TRICK */
+        dy = n == 0 ? -COMP_UP : COMP_DOWN;
+        c.deep = 0, c.abr = 0, c.px = MENU_WORDS_X, c.py = MENU_WORDS_Y & 0x100, c.cx = MENU_WORDS_X, c.cy = MENU_WORDS_CLUT_Y;
+        c.u0 = 0, c.u1 = MENU_WORD_W - 1;
+        c.v0 = (MENU_WORDS_Y & 0xFF) + n * MENU_WORD_H, c.v1 = c.v0 + MENU_WORD_H - 1;
+        c.x0 = 0x1E, c.x1 = c.x0 + MENU_WORD_W * 3 / 4, c.y0 = -0x58 + dy, c.y1 = c.y0 + MENU_WORD_H * 3 / 4; /* smaller */
+        lit = open && row == n;
+        if (on) {
+            p = _pic(ot, p, &c, 0, 0, 0, lit ? 0x7F : 0x3F, 0, !open ? 11 : lit ? 7 : 8);
+        } else {
+            p = _pic(ot, p, &c, 0, 0, 0, _dark(state), 1, 12);
+        }
+        for (i = 0; i < 2; i++) {
+            bit = 0x10 << i;
+            c = t[1 + i];
+            c.x0 = i ? COMP_LOAD : COMP_NEW, c.x1 = c.x0 + (t[1 + i].x1 - t[1 + i].x0) * 7 / 8;
+            c.y0 += dy + 1, c.y1 = c.y0 + (t[1 + i].y1 - t[1 + i].y0) * 7 / 8;
+            grow = row == n ? _jump_word(g_CompetitionStep, state, was, bit, &g_CompetitionWordSteps[i]) : 0;
+            if (on) {
+                p = _pic(ot, p, &c, 0, 0, grow, lit && (state & bit) ? 0x7F : 0x3F, 0,
+                         !open ? 11 : lit && (state & bit) ? 7 : 8);
+            } else {
+                p = _pic(ot, p, &c, 0, 0, 0, _dark(state), 1, 12);
+            }
+        }
+    }
+    g_CompetitionLast = state;
+    return p;
+}
+#endif
+
 #ifdef NON_MATCHING
 /* Item 0, competition: from the start or from the memory card */
 void *MainMenu_DrawCompetition(DrawTable *ot, void *p, s16 state) {
@@ -1067,7 +1229,11 @@ void *MainMenu_DrawCompetition(DrawTable *ot, void *p, s16 state) {
     }
 #endif
 
+#ifdef PORT
+    return _competition_rows(ot, p, t, state);
+#else
     return _word_item(ot, p, t, 0, state, &g_CompetitionLast, &g_CompetitionStep, &g_CompetitionWordSteps[0], &g_CompetitionWordSteps[1]);
+#endif
 }
 #else
 INCLUDE_ASM(OVL_ASM_DIR, MainMenu_DrawCompetition);

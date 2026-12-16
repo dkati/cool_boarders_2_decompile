@@ -69,16 +69,28 @@ int pc_rand(void) /* the BIOS formula */
 }
 void pc_srand(u32 seed) { rng_state = seed; }
 
+/* A closed event's place is used again (cls 0): each use of the memory card opens and closes 8 */
 u32 pc_OpenEvent(u32 cls, u32 spec)
 {
-    if (n_events == MAX_EVENTS)
+    int i;
+    for (i = 0; i < n_events && events[i].cls != 0; i++)
+        ;
+    if (i == MAX_EVENTS)
         rt_fatal(rt_cpu, "too many events");
-    events[n_events].cls = cls;
-    events[n_events].spec = spec;
-    events[n_events].pending = 0;
-    return 0xF1000000u + n_events++;
+    events[i].cls = cls;
+    events[i].spec = spec;
+    events[i].pending = 0;
+    if (i == n_events)
+        n_events++;
+    return 0xF1000000u + (u32)i;
 }
-int pc_CloseEvent(void) { return 1; }
+int pc_CloseEvent(u32 event)
+{
+    u32 i = event - 0xF1000000u;
+    if (i < (u32)n_events)
+        events[i].cls = 0;
+    return 1;
+}
 int pc_EnableEvent(void) { return 1; }
 int pc_TestEvent(u32 event)
 {
