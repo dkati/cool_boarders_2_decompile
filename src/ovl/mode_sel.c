@@ -176,6 +176,44 @@ static s32 _linked(void) {
 }
 #endif
 
+#ifdef PORT
+/* PC: what a new competition is won by (port/trick_contest.c), asked in small letters on a dark box over the menu.
+   Returns 0 the time, as in the game, 1 trick points (no big airs), -1 back to the menu */
+static s32 _contest_kind(DrawTable *ot, s16 item) {
+    static char *line[2] = {"RACE FOR TIME", "TRICK CONTEST"};
+    s32 sel = g_Setup->trickContest != 0;
+    s32 i;
+    TILE *t;
+
+    for (;;) {
+        g_NextPrim = MainMenu_DrawBar(ot, g_NextPrim, item, 0);
+        g_NextPrim = MainMenu_DrawItems(ot, g_NextPrim, item);
+        for (i = 0; i < 2; i++) {
+            g_NextPrim = MainMenu_DrawText(ot, g_NextPrim, i == sel ? ">" : " ", 0x68, 0x6C + i * 0x10);
+            g_NextPrim = MainMenu_DrawText(ot, g_NextPrim, line[i], 0x74, 0x6C + i * 0x10);
+        }
+        t = (TILE *)g_NextPrim; /* behind the letters */
+        setlen(t, 3);
+        setcode(t, 0x60);
+        t->r0 = 0x10, t->g0 = 0x18, t->b0 = 0x30;
+        t->x0 = 0x5C - 0xA0, t->y0 = 0x64 - 0x78, t->w = 0x88, t->h = 0x2C;
+        addPrim(&ot[GsGetActiveBuff()].org[2], t);
+        g_NextPrim = (u32 *)(t + 1);
+        MainMenu_EndFrame(ot);
+        if (g_Pad1Pressed & 0x5000) { /* up, down */
+            sel ^= 1;
+            Sound_PlayEffect(0, 0x7F);
+        } else if (g_Pad1Pressed & 0x840) {
+            Sound_PlayEffect(4, 0x7F);
+            return sel;
+        } else if (g_Pad1Pressed & 0x30) {
+            Sound_PlayEffect(5, 0x7F);
+            return -1;
+        }
+    }
+}
+#endif
+
 #ifdef NON_MATCHING
 /* state: file the moving pictures, files[0] the menu's pictures, files[1] those with
    the link cable, files[3], files[4] sounds. Returns the next part of the game */
@@ -221,6 +259,7 @@ s16 ovl_mode_sel_entry(GameState *state) {
     g_Setup->mirrorMode = 0;
     g_Setup->noRecords = 0;
 #ifdef PORT
+    g_Setup->trickContest = 0;
     if (port_extra_clothes()) { /* cb2.ini */
         g_Setup->extraClothes = 1;
     }
@@ -321,6 +360,16 @@ s16 ovl_mode_sel_entry(GameState *state) {
             Cheat_ExtraClothes(0);
             Cheat_FreeStyleSquare(item);
             if (item & 0x8000) {
+#ifdef PORT
+                if ((item & 0xFF) == 0x10) { /* a new competition: for time or for trick points */
+                    r = _contest_kind(ot, item);
+                    if (r < 0) {
+                        item &= 0x7FFF;
+                        continue;
+                    }
+                    g_Setup->trickContest = r;
+                }
+#endif
                 if ((item & 0xFF) == 0x20) { /* go on with the saved competition */
                     card = 5;
                     item &= 0xF;

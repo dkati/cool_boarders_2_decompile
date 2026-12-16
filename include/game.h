@@ -114,7 +114,8 @@ typedef struct {
     s16 showTrickDebug;
     s16 ownBoardStyle; /* 0x04A the board from the board editor, -1 = none */
     s16 ownBoardType;
-    s16 pad4E;
+    s16 trickContest; /* 0x04E PC: the competition is won by trick points, without the big airs
+                         (port/trick_contest.c); kept in the upper half of the saved hardMode */
     s32 stage;        /* 0x050 of the competition */
     s32 run;          /* of the contest */
     s32 place;        /* 0x058 in the competition, 0 = first */

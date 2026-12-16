@@ -1302,6 +1302,11 @@ void Champ_Rank(RankList *places, RankList *points, ShContest *t, s32 me) {
 
     for (i = 0; i < 8; i++) {
         v[i] = t->e[i].sum > 0 ? t->e[i].sum : 999998;
+#ifdef PORT /* the trick contest (shared/trick_contest.h): the most points first, but only having reached the end */
+        if (g_Setup->trickContest != 0 && t->e[i].sum > 0) {
+            v[i] = 999997 - t->e[i].points;
+        }
+#endif
         in[i] = 1;
     }
     for (n = 0; n < 8; n++) {
@@ -1932,6 +1937,15 @@ void *Champ_DrawResults(u32 *ot, void *p, s32 press, Results *r, RankList *place
     sy = y + 0x3D;
     n = mode == 0 ? 5 : 2;
     for (i = 0; i < n; i++) {
+#ifdef PORT /* a trick contest: SCORE in place of TIME, in the letters of the text */
+        if (i == 2 && g_Setup->trickContest != 0) {
+            rgb[0] = rgb[1] = rgb[2] = shade;
+            rgb[3] = g_ResultsFontColour[3]; /* the first letter of the font */
+            p = Draw_Text(ot, p, &g_ResultsFont, g_ResultsHeadings[3 + i].clut, sx + g_ResultsHeadingPlaces[i] - 4, sy + 1,
+                          "SCORE", rgb, 0);
+            continue;
+        }
+#endif
         p = _res_cell(ot, p, sx + g_ResultsHeadingPlaces[i], sy, &g_ResultsHeadings[3 + i], shade);
     }
     p = _res_cell(ot, p, sx + g_ResultsHeadingPlaces[4] + hx, sy, &g_ResultsHeadings[7], shade);
@@ -2035,6 +2049,15 @@ void *Champ_DrawRow(u32 *ot, void *p, s32 x, s32 y, s32 place, s32 rank, s32 who
     p = Draw_TexturePage(ot, p, g_ResultsPtMark.tpage);
 
     if (mode == 0) {
+#ifdef PORT /* the trick contest: the points of the race in place of the time */
+        if (g_Setup->trickContest != 0 && e->sum > 0) {
+            _res_shade(rgb, g_ResultsColours[0], shade);
+            p = Number_DrawRight(ot, p, &g_ResultsDigits, 0x733E, x + 0x84 - 3 * g_ResultsDigits.w, y, e->points, 4, rgb);
+            _res_shade(rgb, g_ResultsColours[2], shade);
+            p = Draw_SpriteRgb(ot, p, x + 0x85 + g_ResultsDigits.w, y, &g_ResultsPtMark, rgb, 0);
+            p = Draw_TexturePage(ot, p, g_ResultsPtMark.tpage);
+        } else
+#endif
         p = Champ_DrawTime(ot, p, &g_ResultsTimeDigits, 0x7376, x + 0x62, y, e->sum, shade);
         n = e->board % 4;
         _res_shade(rgb, g_ResultsFontColour, shade);
@@ -2328,6 +2351,7 @@ void ChampSave_Pack(ContestSave *out, ShContest *t) {
 #ifdef PORT /* a rival: in the upper half of the rider */
     out->sel[0] |= port_rival(0) << 8;
     out->sel[4] |= port_other_board(0) << 8; /* and a board of the other disc */
+    out->hardMode |= (g_Setup->trickContest != 0) << 8; /* a trick contest: in the upper half of the hard mode */
 #endif
     for (i = 0; i < 8; i++) {
         out->board[i] = t->e[i].board;

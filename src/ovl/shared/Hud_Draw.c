@@ -62,6 +62,31 @@ extern void Hud_DrawJumpPoints();
 #ifdef OVL_SBC2
 extern s32 g_PlaceNeeded;
 extern s32 Racers_PlayersPlace();
+#ifdef PORT
+extern ShContest *g_Contest;
+#ifdef OVL_SBC2
+extern void Hud_DrawPoints(DrawTable *w, s32 x, s32 y, s32 val, s32 mode);
+extern RiderStart g_Racers[8];
+
+/* A trick contest: whether rider a is before rider b by points, the same by who is ahead on the slope */
+static s32 Hud_ContestBefore(s32 a, s32 b) {
+    s32 pa = g_Contest->e[a].points, pb = g_Contest->e[b].points, i, at[2] = {0, 0};
+
+    if (pa != pb) {
+        return pa > pb;
+    }
+    for (i = 0; i < 8; i++) {
+        if (g_Racers[i].who == a) {
+            at[0] = g_Racers[i].place;
+        }
+        if (g_Racers[i].who == b) {
+            at[1] = g_Racers[i].place;
+        }
+    }
+    return at[0] < at[1];
+}
+#endif
+#endif
 extern void Hud_DrawPlace();
 #endif
 
@@ -212,6 +237,13 @@ void Hud_Draw(DrawTable *ot, void *p, s32 paused, s32 mode) {
     }
 #elif defined(OVL_TM)
     SCORE(ot, r->record.splits, r->checkpoint, (u8 *)r->tricks, r->trickCount, 0, -8, 5, k);
+#elif defined(PORT) && defined(OVL_SBC2)
+    if (g_SetupBlock.trickContest != 0) { /* a trick contest (trick_contest.h): the points so far, top right, in place of the
+                                             times and the record */
+        Hud_DrawPoints(ot, 0x44, -0x6C, g_Contest->e[r->start->who].points, -1);
+    } else {
+        SCORE(ot, r->record.splits, r->checkpoint, (u8 *)r->tricks, r->trickCount, 0, 0, 0, k);
+    }
 #elif defined(OVL_FREE) || defined(OVL_SBC2)
     SCORE(ot, r->record.splits, r->checkpoint, (u8 *)r->tricks, r->trickCount, 0, 0, 0, k);
 #else
@@ -243,7 +275,21 @@ void Hud_Draw(DrawTable *ot, void *p, s32 paused, s32 mode) {
 #ifdef OVL_COMB
     Hud_DrawPlace(ot, r->place, 1, 0, 0);
 #endif
-#ifdef OVL_SBC2
+#if defined(PORT) && defined(OVL_SBC2)
+    if (g_SetupBlock.trickContest != 0) { /* a trick contest: the place by points, the same: who is ahead (as the list,
+                                             Hud_DrawSigns__sbc2.c) */
+        s32 i, place = 1;
+
+        for (i = 0; i < 8; i++) {
+            if (i != r->start->who && Hud_ContestBefore(i, r->start->who)) {
+                place++;
+            }
+        }
+        Hud_DrawPlace(ot, place, g_PlaceNeeded + 1, 0, 0);
+    } else {
+        Hud_DrawPlace(ot, Racers_PlayersPlace(), g_PlaceNeeded + 1, 0, 0);
+    }
+#elif defined(OVL_SBC2)
     Hud_DrawPlace(ot, Racers_PlayersPlace(), g_PlaceNeeded + 1, 0, 0);
 #endif
 }

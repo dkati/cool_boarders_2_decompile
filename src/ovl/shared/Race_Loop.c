@@ -182,6 +182,9 @@ extern s32 g_BoardSurface;
 #if defined(OVL_SBC1) || defined(OVL_SBC2)
 #include "ovl/shared/to_snow_ruins.h"
 #endif
+#ifdef OVL_SBC2
+#include "ovl/shared/trick_contest.h"
+#endif
 #else
 #define PAUSE_LINES g_PauseLines
 #define PAUSE_COUNT 6
@@ -482,6 +485,11 @@ s32 Race_Loop(s32 mode, s32 time) {
                 o->now.keys = Computer_PressButtons(rank, o->last.piece, o->last.pos[0], o->last.pos[2], o->snowNow, ang,
                                                o->speed, o->speeds.topSpeed, o->now.air, good, o->wobble,
                                                *(s16 *)&g_Mirrored);
+#ifdef PORT
+                if (CONTEST_ON) { /* the trick contest: grabs in the air */
+                    o->now.keys = _contest_keys(o, i, o->now.keys);
+                }
+#endif
 #else
                 o->now.keys = o->record.active != 0 ? (u32)recorded : (u32)pad;
 #endif
@@ -693,6 +701,11 @@ s32 Race_Loop(s32 mode, s32 time) {
         _race_distances();
 #ifdef OVL_SBC2
         Racers_Move(-(state != resume), 0);
+#ifdef PORT
+        if (state == resume) {
+            _contest_frame();
+        }
+#endif
 #endif
 
         switch (g_RaceStage) {

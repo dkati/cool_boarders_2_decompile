@@ -61,6 +61,25 @@ static s32 Clothes_File(s32 player, s32 rider, s32 jacket, s32 trousers) {
 }
 #endif
 
+#ifdef PORT
+/* A trick contest has no big air before the race. Its files bring what the race needs too: the pictures of the
+   race's loading screen and of its panels, and the movements of the eight riders. Here they are loaded the same way
+   (state.c) */
+static void RaceFiles_LoadingPictures(s32 stage, s32 rider) {
+    u_long *head = FROM32(u_long *, 0x80195394 - 0xF000);
+
+    Image_LoadFile(g_EffectFile);
+    Image_LoadFile(g_EffectFileS1);
+    File_Read(g_GoofyRiders[rider] * 4 + 0xE8, FROM32(void *, 0x80195394), NULL, 1);
+
+    File_LoadTo(g_ChampRaceLoadFiles.p[stage], head);
+    Image_LoadTim((u16 *)(head + head[3]));
+    DrawSync(0);
+    Image_LoadTim((u16 *)(head + head[4]));
+    DrawSync(0);
+}
+#endif
+
 /* Queue the files for a race: course, board textures (patched into VRAM through a
    temporary copy), and the mode's extra files. mode 0/1/2 */
 void RaceFiles_LoadChamp(RaceFiles *rf, s16 *setup, s32 stage, s32 mode) {

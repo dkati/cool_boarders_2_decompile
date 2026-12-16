@@ -175,6 +175,47 @@ extern void RaceFiles_LoadTwo();
 extern void RaceFiles_Load();
 extern s32 GhostRun_UseSetup();
 extern s16 Demo_LoadNext();
+#ifdef PORT
+static void RaceFiles_LoadingPictures(s32 stage, s32 rider);
+
+/* A trick contest has no big air, whose results set who starts when (sum, in ms). As there, each starts 2 to 4
+   seconds after the one before: in the first round the player 4th, the others in their order; then by the points
+   of the competition so far, the most first, the same: by the place in the last race */
+static void State_ContestStarts(GameSetup *g) {
+    s32 order[8], have[8], i, j, n, k, gap = 0, me = g->sel[0].v[0];
+
+    for (i = 0; i < 8; i++) {
+        have[i] = 0;
+        for (k = 0; k < g->stage; k++) {
+            if (g->rec[i].places[k] >= 0) {
+                have[i] += g_PlacePoints[g->rec[i].places[k]] * 16 + (8 - g->rec[i].places[k]);
+            }
+        }
+    }
+    if (g->stage == 0) {
+        for (i = 0, n = 0; i < 8; i++) {
+            if (i == 3) {
+                order[i] = me;
+                continue;
+            }
+            n += n == me;
+            order[i] = n++;
+        }
+    } else {
+        for (i = 0; i < 8; i++) {
+            n = i;
+            for (j = i; j > 0 && have[order[j - 1]] < have[n]; j--) {
+                order[j] = order[j - 1];
+            }
+            order[j] = n;
+        }
+    }
+    for (i = 0; i < 8; i++) {
+        g->rec[order[i]].sum = gap * 10;
+        gap += 200 + rand() % 201;
+    }
+}
+#endif
 
 typedef struct {
     s16 v[10];
@@ -230,6 +271,16 @@ s32 State_SetUpRace(GameState *state, s32 arg1) {
                     }
                 }
             }
+#ifdef PORT
+            if (g_SetupBlock.trickContest != 0) { /* a trick contest (trick_contest.h): no big air, the race at once,
+                                                     with the pictures of its loading screen that the big air loads */
+                RaceFiles_LoadingPictures(g->stage, g->sel[0].v[0]);
+                State_ContestStarts(g);
+                g->mode = 1;
+                arg1 = 2;
+                goto race;
+            }
+#endif
             v = tbl.v[g->stage] + 10;
             if (g->stage == 1) {
                 g->course = 16;
@@ -245,6 +296,9 @@ s32 State_SetUpRace(GameState *state, s32 arg1) {
             state->memory = 0x6BA70;
             break;
         case 1:
+#ifdef PORT
+        race:
+#endif
             ret = 7;
             g->course = g->stage;
             RaceFiles_LoadChamp(state, g, g->stage, arg1);

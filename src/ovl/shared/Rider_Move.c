@@ -593,6 +593,9 @@ static void _rider_lands(Rider *r, RiderMoveWork *w, s32 off, s32 way) {
     *(s16 *)(TRACK + TRICK_LIP) = g_PipeWall;
 #endif
     *(s32 *)(TRACK + TRICK_TOTAL) = POINTS(r, TRACK);
+#if defined(PORT) && defined(OVL_SBC2) /* the trick contest (trick_contest.h): every rider's jumps with a trick */
+    _contest_scored(r, TRACK, FALL_LEFT != 0);
+#endif
     if (WAITING != 0) {
         _rider_scores(r, w);
     }
@@ -903,6 +906,11 @@ static void _rider_snow_scores(Rider *r, RiderMoveWork *w, PortSnow *p) {
     if (points > SNOW_MOST) {
         points = SNOW_MOST;
     }
+#ifdef OVL_SBC2 /* a trick contest (trick_contest.h): they count at once */
+    if (CONTEST_ON && g_RaceStage < 6 && r->start != NULL) {
+        _contest_add(r->start->who, points);
+    }
+#endif
     if (r->trickCount > 0 && r->tricks != 0) {
         t = (u8 *)r->tricks + (r->trickCount - 1) * TRICK_SIZE;
         *(s32 *)(t + TRICK_TOTAL) += points;

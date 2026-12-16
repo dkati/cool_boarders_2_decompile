@@ -834,6 +834,10 @@ s32 ChampSave_Unpack(u8 *data, u8 *body) {
     base = &g_SetupBlock.stage;
     *base = *(s16 *)(body + 4);
     g_SetupBlock.hardMode = *(u16 *)(body + 0x10);
+#ifdef PORT /* a trick contest (port/trick_contest.c): in the upper half */
+    g_SetupBlock.trickContest = g_SetupBlock.hardMode >> 8 & 1;
+    g_SetupBlock.hardMode &= 0xFF;
+#endif
     g_SetupBlock.mirrorMode = *(u16 *)(body + 0x12);
     g_SetupBlock.sel[0].v[0] = *(u16 *)(body + 6);
 #ifdef PORT /* a rival (port/rivals.c): in the upper half */

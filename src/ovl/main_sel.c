@@ -2597,6 +2597,11 @@ void CourseSelect_Load(u32 *file) {
     case 0: /* competition: the race and the big air of this round */
         g_FirstCourse = g_Setup->course;
         g_CoursesOpen = n = 2;
+#ifdef PORT /* a trick contest has no big air (shared/trick_contest.h): only the race */
+        if (g_Setup->trickContest != 0) {
+            g_CoursesOpen = 1;
+        }
+#endif
         break;
     case 2:
     case 3:
