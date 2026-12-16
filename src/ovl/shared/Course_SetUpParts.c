@@ -13,6 +13,10 @@ extern void Course_Mirror();
 #endif
 extern u8 *PARTS_FILE;
 
+#ifdef PORT
+void port_smooth_joints(u8 *tmd, const u8 *pieces, s32 n); /* port/smooth_joints.c: no light lines where pieces meet */
+#endif
+
 #ifdef NON_MATCHING
 /* Set up the moving course parts: n coordinate systems at their places, the
    models of file `tmd` linked to them. On a mirrored course the course data
@@ -34,6 +38,9 @@ void Course_SetUpParts(u8 *tmd, CoursePiece *parts, s32 n) {
         p->walls += TO32(p);
         p->lines += TO32(p);
     }
+#ifdef PORT
+    port_smooth_joints(tmd, (const u8 *)parts, n);
+#endif
     GsMapModelingData(tmd + 4);
     count = *(s32 *)(tmd + 8);
     for (i = 0; i < count; i++) {
