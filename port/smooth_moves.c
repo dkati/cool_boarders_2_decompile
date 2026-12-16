@@ -122,6 +122,16 @@ static Kept *find(const void *who, int n)
     return k;
 }
 
+/* For src/ovl/shared/Race_DrawFrame.c: out = a mixed with b, k of 4096 of the way to b */
+void port_mix_matrix(void *out, const void *a, const void *b, s32 k)
+{
+    Pose pa, pb, p;
+    to_pose(a, &pa);
+    to_pose(b, &pb);
+    mix(&pa, &pb, k / 4096.0, &p);
+    to_matrix(&p, out);
+}
+
 /* Before a rider is drawn: who is the rider, pose its movement, part[i] the matrix of each of its n parts (NULL: none).
    The matrices are the drawn ones until port_moves_done */
 void port_moves_draw(const void *who, s32 pose, s32 n, MATRIX **part)

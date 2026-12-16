@@ -136,6 +136,7 @@ int logo_message(MSG *m);                /* 1 = it was a key for that window */
 /* settings_page.c */
 HWND settings_page(HWND parent);
 void settings_page_show(void);           /* with what is in cb2.ini now */
+int settings_message(MSG *m);            /* 1 = the wheel over a setting, which scrolls the page */
 
 /* controls_page.c; a control is a CONTROL_ of port/controls.h */
 HWND controls_page(HWND parent);

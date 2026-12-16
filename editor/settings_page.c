@@ -49,6 +49,8 @@ static const struct { const char *name; int group; const wchar_t *text, *choices
      L"Sharper menus, race screen, riders and courses, from the folder textures next to the game. Make them with tools/hd/make_hd.py"},
     {"snow_spray", PICTURE, L"Snow spray", L"Big burst, as in the game|30% smaller|A thin trail",
      L"The powder that flies up behind the board"},
+    {"sixty_fps", PICTURE, L"60 pictures a second", NULL,
+     L"Races are drawn twice as often, so riding looks smoother. The speed and the records stay as on the PS1"},
     {"smooth_moves", PICTURE, L"Smooth moves", NULL,
      L"The rider goes from one movement into the next, instead of jumping into it, as when you start to carve"},
     {"save_pictures", PICTURE, L"Save the game's pictures", NULL,
@@ -103,6 +105,7 @@ static const char *const elsewhere[] = {"playlist", "playlist_in_menus", "playli
 static HWND win, playlist; /* music_window.c */
 static HFONT font, bold, large;
 static int dpi = 96, now;
+static int scroll, scroll_most; /* how far the group is scrolled down, and how far it can be (pixels) */
 static int group_of[MOST], second, europe; /* the other versions' discs are there */
 
 /* The lines of the group that is shown: a setting, one of the three discs, or the player's name */
@@ -229,13 +232,13 @@ static void paint(HDC to)
     if (!canvas_begin(&c, to, all))
         return;
     FillRect(c.dc, &all, GetSysColorBrush(COLOR_BTNFACE));
-    r = (RECT){card.left, px(18), card.right, px(48)};
+    r = (RECT){card.left, px(18) - scroll, card.right, px(48) - scroll};
     words(&c, groups[now].name, r, large, GetSysColor(COLOR_WINDOWTEXT), DT_SINGLELINE);
     if (now == LOOKS && !second && !europe)
         about = L"Not available: this needs your disc image of another version. See Game discs";
     else if ((now == SOUND || now == LOOKS) && (!second || !europe))
         about = L"There is more to choose with your disc images of the other versions. See Game discs";
-    r = (RECT){card.left, px(48), card.right, px(70)};
+    r = (RECT){card.left, px(48) - scroll, card.right, px(70) - scroll};
     words(&c, about, r, font, quiet(), DT_SINGLELINE | DT_END_ELLIPSIS);
 
     box(&c, card.left, card.top, card.right, card.bottom, px(8), line_colour());
@@ -282,6 +285,10 @@ static void paint(HDC to)
         words(&c, opt_playlist && opt_playlist_menus ? L"Plays in races and in the menus" : opt_playlist ? L"Plays in races" : L"Plays in the menus",
               r, font, quiet(), DT_SINGLELINE);
     }
+    r = (RECT){card.left - px(8), all.bottom - px(50), all.right, all.bottom}; /* what is scrolled goes under it */
+    FillRect(c.dc, &r, GetSysColorBrush(COLOR_BTNFACE));
+    if (scroll_most)
+        box(&c, card.left, r.top, card.right, r.top + 1, 0, line_colour());
     r = (RECT){card.left, all.bottom - px(38), card.right - px(170), all.bottom - px(12)};
     words(&c, L"Saved at once. The game uses changes the next time it starts", r, font, quiet(), DT_SINGLELINE | DT_VCENTER | DT_END_ELLIPSIS);
     canvas_end(&c);
@@ -391,13 +398,27 @@ static void find_rows(void) /* of the group that is shown */
         }
 }
 
+/* A control is shown only where all of it is above the bottom line of the page */
+static void show_in_view(HWND w, int shown, RECT r)
+{
+    RECT at;
+    GetWindowRect(w, &at);
+    MapWindowPoints(NULL, win, (POINT *)&at, 2);
+    ShowWindow(w, shown && at.top >= 0 && at.bottom <= r.bottom - px(50) ? SW_SHOWNA : SW_HIDE);
+}
+
 static void layout(void)
 {
     RECT r;
+    static int depth, was = -1;
+    if (depth > 1) /* the scroll bar came or went: once more with the new width */
+        return;
+    depth++;
     HDC dc = GetDC(win);
-    static int was = -1;
     GetClientRect(win, &r);
-    int left = px(232), right = r.right - px(24), y = px(80);
+    if (now != was)
+        scroll = 0;
+    int left = px(232), right = r.right - px(24), y = px(80) - scroll;
     if (right > left + px(860))
         right = left + px(860);
     MoveWindow(item(NAV), px(16), px(18), px(192), r.bottom - px(36), TRUE);
@@ -407,7 +428,7 @@ static void layout(void)
     if (now == LOOKS && now != was)
         find_shots();
     was = now;
-    int with_shots = 0, room = r.bottom - px(50) - y;
+    int with_shots = 0, room = r.bottom - px(50) - px(80);
     for (int i = 0; i < row_count; i++) {
         RECT t = {0, 0, right - left - px(256), 0};
         DrawTextW(dc, rows[i].hint, -1, &t, DT_CALCRECT | DT_NOPREFIX | (rows[i].path ? DT_SINGLELINE : DT_WORDBREAK));
@@ -444,18 +465,38 @@ static void layout(void)
     }
     card.bottom = y;
     ReleaseDC(win, dc);
+    /* the page scrolls when the group is taller than the window */
+    int view = r.bottom - px(50), whole = card.bottom + scroll + (now == DISCS ? px(50) : px(12));
+    scroll_most = whole > view && !playlist_shown() ? whole - view : 0;
+    if (scroll > scroll_most) {
+        scroll = scroll_most;
+        depth--;
+        layout();
+        return;
+    }
+    SCROLLINFO bar = {.cbSize = sizeof bar, .fMask = SIF_RANGE | SIF_PAGE | SIF_POS, .nMax = scroll_most ? whole - 1 : 0,
+                      .nPage = scroll_most ? (UINT)view : 0, .nPos = scroll};
+    SetScrollInfo(win, SB_VERT, &bar, TRUE);
+    RECT now_size;
+    GetClientRect(win, &now_size);
+    if (now_size.right != r.right) {
+        layout();
+        depth--;
+        return;
+    }
     MoveWindow(item(STANDARD), right - px(150), r.bottom - px(40), px(150), px(28), TRUE);
     for (int i = 0; i < setting_count && i < MOST; i++)
         if (group_of[i] >= 0)
-            ShowWindow(item(FIRST + i), group_of[i] == now ? SW_SHOWNA : SW_HIDE);
+            show_in_view(item(FIRST + i), group_of[i] == now, r);
     MoveWindow(playlist, left, card.bottom + px(42), right - left, r.bottom - px(50) - card.bottom - px(42), TRUE);
     ShowWindow(playlist, playlist_shown() ? SW_SHOWNA : SW_HIDE);
     music_page_show(playlist_shown());
-    ShowWindow(item(DISC_PICK), now == DISCS ? SW_SHOWNA : SW_HIDE);
-    ShowWindow(item(NAME_BOX), now == GAME ? SW_SHOWNA : SW_HIDE);
+    show_in_view(item(DISC_PICK), now == DISCS, r);
+    show_in_view(item(NAME_BOX), now == GAME, r);
     MoveWindow(item(DISC_CHECK), left, card.bottom + px(14), px(110), px(28), TRUE);
-    ShowWindow(item(DISC_CHECK), now == DISCS ? SW_SHOWNA : SW_HIDE);
+    show_in_view(item(DISC_CHECK), now == DISCS, r);
     InvalidateRect(win, NULL, FALSE);
+    depth--;
 }
 
 static void show_choices(int i) /* only what the discs that are there have */
@@ -568,6 +609,29 @@ static void standard(void)
     layout(); /* the playlist goes */
 }
 
+/* Scroll the page by this many pixels (down when more than 0) */
+static void settings_scroll(int by)
+{
+    int to = scroll + by;
+    to = to > scroll_most ? scroll_most : to < 0 ? 0 : to;
+    if (to != scroll) {
+        scroll = to;
+        layout();
+    }
+}
+
+/* The wheel over a setting's box or slider scrolls the page and does not change the setting */
+int settings_message(MSG *m)
+{
+    if (m->message != WM_MOUSEWHEEL || !win || !IsWindowVisible(win) || GetParent(m->hwnd) != win || m->hwnd == item(NAV) ||
+        m->hwnd == playlist)
+        return 0;
+    if (GetDlgCtrlID(m->hwnd) >= FIRST && GetDlgCtrlID(m->hwnd) < FIRST + MOST && SendMessageW(m->hwnd, CB_GETDROPPEDSTATE, 0, 0))
+        return 0;
+    SendMessageW(win, WM_MOUSEWHEEL, m->wParam, m->lParam);
+    return 1;
+}
+
 static LRESULT CALLBACK proc(HWND w, UINT m, WPARAM wp, LPARAM lp)
 {
     int id = LOWORD(wp), i = id - FIRST, new_value;
@@ -578,6 +642,31 @@ static LRESULT CALLBACK proc(HWND w, UINT m, WPARAM wp, LPARAM lp)
         return 0;
     case WM_SIZE:
         layout();
+        return 0;
+    case WM_VSCROLL: { /* the page's own scroll bar */
+        RECT r;
+        int to = scroll, line = px(48);
+        GetClientRect(w, &r);
+        switch (LOWORD(wp)) {
+        case SB_LINEUP: to -= line; break;
+        case SB_LINEDOWN: to += line; break;
+        case SB_PAGEUP: to -= r.bottom - px(50) - line; break;
+        case SB_PAGEDOWN: to += r.bottom - px(50) - line; break;
+        case SB_TOP: to = 0; break;
+        case SB_BOTTOM: to = scroll_most; break;
+        case SB_THUMBTRACK:
+        case SB_THUMBPOSITION: {
+            SCROLLINFO bar = {.cbSize = sizeof bar, .fMask = SIF_TRACKPOS};
+            GetScrollInfo(w, SB_VERT, &bar);
+            to = bar.nTrackPos;
+            break;
+        }
+        }
+        settings_scroll(to - scroll);
+        return 0;
+    }
+    case WM_MOUSEWHEEL:
+        settings_scroll(-GET_WHEEL_DELTA_WPARAM(wp) * px(48) * 3 / WHEEL_DELTA);
         return 0;
     case WM_ERASEBKGND:
         return 1;
@@ -628,7 +717,9 @@ static LRESULT CALLBACK proc(HWND w, UINT m, WPARAM wp, LPARAM lp)
         for (int k = 0; k < row_count; k++) {
             POINT at = {GET_X_LPARAM(lp), GET_Y_LPARAM(lp)};
             int s = rows[k].setting;
-            if (s >= 0 && is_switch(s) && usable(s) && PtInRect(&rows[k].at, at)) {
+            RECT r;
+            GetClientRect(w, &r);
+            if (s >= 0 && at.y < r.bottom - px(50) && IsWindowVisible(item(FIRST + s)) && is_switch(s) && usable(s) && PtInRect(&rows[k].at, at)) {
                 SetFocus(item(FIRST + s));
                 SendMessageW(item(FIRST + s), BM_CLICK, 0, 0);
             }
@@ -697,6 +788,6 @@ HWND settings_page(HWND parent)
     c.hInstance = GetModuleHandleW(NULL);
     c.hCursor = LoadCursorW(NULL, IDC_ARROW);
     RegisterClassW(&c);
-    return CreateWindowExW(WS_EX_CONTROLPARENT, L"cb2_settings", L"", WS_CHILD | WS_CLIPCHILDREN, 0, 0, 10, 10, parent, NULL,
+    return CreateWindowExW(WS_EX_CONTROLPARENT, L"cb2_settings", L"", WS_CHILD | WS_CLIPCHILDREN | WS_VSCROLL, 0, 0, 10, 10, parent, NULL,
                            c.hInstance, NULL);
 }

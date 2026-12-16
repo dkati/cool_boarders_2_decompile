@@ -17,6 +17,10 @@ extern void Sky_Draw();
 extern void Snowfall_Draw();
 extern void VIEW_NEXT();
 extern s32 Camera_Move(Rider *r, s32 hold);
+#ifdef PORT
+extern s32 port_redraw; /* port/between.c: the picture between two moments, only drawn (Race_DrawFrame.c) */
+extern void GsSetRefView2L();
+#endif
 extern void Camera_SetView();
 extern void SnowSpray_Draw(DrawTable *ot, SnowSpray *tr, void *coord);
 extern void Hud_Draw(DrawTable *ot, void *p, s32 a2, s32 a3);
@@ -75,6 +79,11 @@ s32 Rider_DrawView(DrawTable *ot, s32 who, s32 paused, s32 mode, s32 draw) {
 #else
     Hud_Draw(ot, r, paused, mode);
 #endif
+#ifdef PORT
+    if (port_redraw) {
+        frozen = -1;
+    } else
+#endif
     if (paused == mode && mode != 3) {
         if (r->rail != 0) {
             if (r->lastRail == 0) {
@@ -121,6 +130,11 @@ s32 Rider_DrawView(DrawTable *ot, s32 who, s32 paused, s32 mode, s32 draw) {
         Camera_SetView(r, view); /* how far away it is depends on the way the screen is split */
 #endif
     }
+#ifdef PORT
+    if (port_redraw) { /* the camera as it is, halfway between two moments */
+        GsSetRefView2L(cam->from);
+    } else
+#endif
     Camera_Move(r, frozen);
 #ifdef OVL_TM
     Course_Draw(r, ot, b->pos, VIEW_SKY, cam->piece);
@@ -137,7 +151,7 @@ s32 Rider_DrawView(DrawTable *ot, s32 who, s32 paused, s32 mode, s32 draw) {
             Snowfall_Draw(ot, r->last.pos[0] - r->last2.pos[0],
                             r->last.pos[1] - r->last2.pos[1],
                             r->last.pos[2] - r->last2.pos[2],
-                            1, (u8 *)0x1F800000 + g_ScratchUsed * 4, paused != mode);
+                            1, (u8 *)0x1F800000 + g_ScratchUsed * 4, paused != mode || frozen);
         } else {
             Snowfall_Draw(ot, 0, 0, 0, 1, (u8 *)0x1F800000 + g_ScratchUsed * 4, 0);
         }

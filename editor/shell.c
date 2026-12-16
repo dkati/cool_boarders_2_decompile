@@ -128,6 +128,8 @@ int workshop_message(MSG *m)
         return 0;
     if (now == CONTROLS_PAGE && controls_message(m))
         return 1;
+    if (now == SETTINGS_PAGE && settings_message(m))
+        return 1;
     if (m->message == WM_KEYDOWN && m->wParam == VK_TAB && GetKeyState(VK_CONTROL) < 0) {
         workshop_page((now + (GetKeyState(VK_SHIFT) < 0 ? PAGES - 1 : 1)) % PAGES);
         return 1;
