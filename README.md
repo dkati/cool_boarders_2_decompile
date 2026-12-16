@@ -26,7 +26,7 @@ game shows a window that opens this folder, and begins when the disc is there. [
 - ✅ High resolution, widescreen and full screen
 - ✅ Widescreen everywhere: time, speed and the other race panels at the real screen edges, and the award scenes of the ending wide too
 - ✅ High quality (smooth textures and edges, HD pictures, smooth moves) and old television effects
-- ✅ 60 pictures a second in races, with the same speed, physics and records as the PS1
+- ✅ 60 FPS in races, with the same speed, physics and records as the PS1
 - 🟡 HD pictures, made by an AI from your own disc: menus, race screen, riders and courses ([how](#hd-pictures), [see the picture](#pictures))
 - ✅ The original PS1 look, one key away
 - ✅ Soft snow spray and soft shadows: clouds of powder with flakes that fade away instead of white blocks, and a bigger, blurred shadow

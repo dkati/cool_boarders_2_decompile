@@ -46,7 +46,7 @@ static const struct { const char *name; int group; const wchar_t *text, *choices
     {"fullscreen", PICTURE, L"Full screen", NULL, L"The game fills the whole screen when it starts. Key: F11"},
     {"snow_spray", PICTURE, L"Snow spray", L"Big burst, as in the game|30% smaller|A thin trail",
      L"The powder that flies up behind the board"},
-    {"sixty_fps", PICTURE, L"60 pictures a second", NULL,
+    {"sixty_fps", PICTURE, L"60 FPS", NULL,
      L"Races are drawn twice as often, so riding looks smoother. The speed and the records stay as on the PS1"},
     {"half_turn", PICTURE, L"Half turn", NULL,
      L"R1 and L1 turn the rider smoothly half round, instead of the game's twist that looks like a whole turn"},
