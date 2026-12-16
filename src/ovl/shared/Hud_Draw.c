@@ -65,6 +65,43 @@ extern s32 Racers_PlayersPlace();
 extern void Hud_DrawPlace();
 #endif
 
+#ifdef PORT
+extern s32 port_redraw; /* port/between.c: the picture between two moments is drawn */
+#endif
+#if defined(PORT) && defined(ARROW)
+extern s32 port_arrow_between[3]; /* port/between.c */
+extern void *port_between_old(const void *p);
+extern void port_between_blank(u32 *p);
+static u32 *Hud_ArrowFrom, *Hud_ArrowTo; /* the arrow's packets of this moment, and whose */
+static Rider *Hud_ArrowOf;
+
+/* The picture between two moments: the arrow turns 30 times a second, a big step each time; here it is drawn halfway
+   between the last two, in place of the one of this moment (which the picture's drawing table has) */
+static void Hud_ArrowBetween(DrawTable *ot, Rider *r) {
+    Rider *o = port_between_old(r);
+    u32 *p;
+    s32 i, d, g, grow = 1;
+
+    if (Hud_ArrowOf != r || o == NULL) {
+        return;
+    }
+    for (p = Hud_ArrowFrom, i = 0; p < Hud_ArrowTo && i < 256; i++) { /* this moment's arrow: left out, put back after */
+        d = *p >> 24;
+        port_between_blank(p);
+        p += d + 1;
+    }
+    d = ((r->arrowDir - o->arrowDir) << 20) >> 20;
+    g = r->arrowGrow - o->arrowGrow; /* this moment drew with o's, the moment before with one step less */
+    g = g >= -1 && g <= 1 ? o->arrowGrow * 2 - g : o->arrowGrow * 2;
+    g = g <= 0 ? 0 : g * 0x160 / 2;
+    port_arrow_between[0] = 1;
+    port_arrow_between[1] = ((o->arrowDir + d / 2) << 20) >> 20;
+    port_arrow_between[2] = g > 0x1000 ? 0x1000 : g;
+    ARROW(ot, &grow, 1, r, r->arrow, r->arrowDir, 0, 3);
+    port_arrow_between[0] = 0;
+}
+#endif
+
 #ifdef NON_MATCHING
 /* Per-frame panels for rider r, each overlay with those it needs: speed,
    time, place, the last trick, the turn counter, the arrow to the rider
@@ -85,6 +122,17 @@ void Hud_Draw(DrawTable *ot, void *p, s32 paused, s32 mode) {
     if (last < 0) {
         last = 0;
     }
+#ifdef PORT
+    if (port_redraw) { /* the picture between two moments: it has the panels of this one, but for the arrow */
+#ifdef ARROW
+        Hud_ArrowBetween(ot, r);
+#endif
+        return;
+    }
+#ifdef ARROW
+    Hud_ArrowOf = NULL;
+#endif
+#endif
 #ifdef PORT /* in every view, not only through the rider's eyes; 3 and 5 are those of the start and the end */
     if (course == 1 || g_Race->mode == 6 || (mode != 3 && course != 3 && course != 5)) {
 #else
@@ -139,7 +187,14 @@ void Hud_Draw(DrawTable *ot, void *p, s32 paused, s32 mode) {
                 }
             }
         }
+#ifdef PORT
+        Hud_ArrowFrom = g_NextPrim;
+#endif
         r->arrowDir = ARROW(ot, &r->arrowGrow, on, r, r->arrow, r->arrowDir, dir, 3);
+#ifdef PORT
+        Hud_ArrowTo = g_NextPrim;
+        Hud_ArrowOf = r;
+#endif
     }
 #endif
 #if defined(OVL_COMB) || defined(OVL_VS)

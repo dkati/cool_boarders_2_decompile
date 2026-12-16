@@ -32,10 +32,12 @@ extern void port_mix_matrix(void *out, const void *a, const void *b, s32 k); /* 
 extern s32 port_redraw;
 extern void *port_packets(s32 buf); /* port/vars.c */
 extern void GsSetWorkBase();
-/* port/between.c, 0x800 words each: the drawing table as the race left it for Race_DrawFrame (what it drew before: the
-   speed, the white of a fall), which the picture between has too; and the table of this moment while that is made */
+/* port/between.c, 0x800 words each: the drawing table of this moment with what the race drew before Race_DrawFrame
+   (the speed, the white of a fall) and the panels and words of Hud_DrawSigns, which the picture between shows as they
+   are: drawing them moves their animations on, so drawn again they would be a step ahead and the words would shake;
+   and the whole table of this moment while the picture between is made */
 extern u32 *port_between_table(s32 which);
-#define Between_Before port_between_table(0)
+#define Between_Hud port_between_table(0)
 #define Between_Table port_between_table(1)
 #define TABLE_SIZE (0x800 * 4)
 
@@ -119,19 +121,15 @@ static void Race_ShowTable(s32 view) {
 static void Race_DrawBetween(s32 paused, s32 mode, s32 draw) {
     s32 buf = GsGetActiveBuff();
     s32 view;
-    u32 *hud;
 
-    if (Between_Table == NULL) {
+    if (Between_Table == NULL || Between_Hud == NULL) {
         return;
     }
     Between_Mix();
     memcpy(Between_Table, g_DrawTable[0]->org, TABLE_SIZE);
-    memcpy(g_DrawTable[0]->org, Between_Before, TABLE_SIZE);
+    memcpy(g_DrawTable[0]->org, Between_Hud, TABLE_SIZE);
     GsSetWorkBase(port_packets(buf ^ 1)); /* what it draws goes where the picture shown before was made */
     port_redraw = 1; /* port/libgs.c: the models' faces into their other packets, those of the picture shown before */
-    hud = g_NextPrim;
-    Hud_DrawSigns(g_DrawTable[0], g_Riders[0], paused, mode);
-    port_hud_wide(hud, g_NextPrim);
     view = Rider_DrawView(g_DrawTable[0], 0, paused, mode, draw);
     Race_ShowTable(view);
     port_redraw = 0; /* after its drawing: port/gte.c keeps its points apart */
@@ -150,12 +148,12 @@ void Race_DrawFrame(s32 paused, s32 mode, s32 draw) {
 #ifdef PORT
     u32 *hud = g_NextPrim;
 
-    if (Between_Before != NULL)
-        memcpy(Between_Before, g_DrawTable[0]->org, TABLE_SIZE);
 #endif
     Hud_DrawSigns(g_DrawTable[0], g_Riders[0], paused, mode);
 #ifdef PORT
     port_hud_wide(hud, g_NextPrim);
+    if (Between_Hud != NULL)
+        memcpy(Between_Hud, g_DrawTable[0]->org, TABLE_SIZE);
 #endif
     view = Rider_DrawView(g_DrawTable[0], 0, paused, mode, draw);
 #ifndef OVL_BP
@@ -208,6 +206,6 @@ INCLUDE_ASM(OVL_ASM_DIR, Race_DrawFrame);
 #endif
 #undef SKY_COLOURS
 #undef SLOW_REPLAY
-#undef Between_Before
+#undef Between_Hud
 #undef Between_Table
 #undef TABLE_SIZE

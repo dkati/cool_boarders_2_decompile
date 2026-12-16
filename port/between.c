@@ -57,6 +57,8 @@ static void put(const Memory *m)
 
 void port_between_forget(void);
 
+static void unblank(void); /* below */
+
 /* After a moment is drawn: keep the memory. 1 = the moment before is there too, so a picture between can be drawn */
 s32 port_between_keep(void)
 {
@@ -96,6 +98,7 @@ void port_between_done(void)
         {0x80058F70u, 0x80058F78u}, /* GS_CLIP */
         {0x8005AB38u, 0x8005AB48u}, /* GS_FRAME, GS_ACTIVE, GS_GPU_OFFSET */
     };
+    unblank();
     u8 keep_gs[0x80 + 8 + 0x10], *k = keep_gs;
     for (int i = 0; i < 3; i++)
         memcpy(k, (void *)(uptr)MAIN_VAR(gs[i][0]), gs[i][1] - gs[i][0]), k += gs[i][1] - gs[i][0];
@@ -106,13 +109,47 @@ void port_between_done(void)
     old_one = !old_one;
 }
 
-/* For src/ovl/shared/Race_DrawFrame.c: two drawing tables (0x800 words) of its own; NULL if there is no room */
+/* For src/ovl/shared/Race_DrawFrame.c: three drawing tables (0x800 words) of its own; NULL if there is no room */
 u32 *port_between_table(s32 which)
 {
-    static u32 *table[2];
-    if (!table[which & 1])
-        table[which & 1] = malloc(0x800 * 4);
-    return table[which & 1];
+    static u32 *table[3];
+    which = which < 0 || which > 2 ? 0 : which;
+    if (!table[which])
+        table[which] = malloc(0x800 * 4);
+    return table[which];
+}
+
+/* For src/ovl/shared/Hud_Draw.c and Rider_DrawArrow(2).c: the arrow down the course in the picture between, at the angle
+   and the size halfway between the two moments: [0] on, [1] the angle, [2] the size */
+s32 port_arrow_between[3];
+
+/* Packets of this moment left out of the picture between (their length 0: still linked, not drawn), put back after it */
+static struct { u32 *at, was; } blanked[256];
+static int blanks;
+
+void port_between_blank(u32 *p)
+{
+    if (blanks < (int)(sizeof blanked / sizeof *blanked)) {
+        blanked[blanks].at = p;
+        blanked[blanks++].was = *p;
+        *p &= 0xFFFFFF;
+    }
+}
+
+static void unblank(void)
+{
+    while (blanks > 0) {
+        blanks--;
+        *blanked[blanks].at = blanked[blanks].was;
+    }
+}
+
+/* For src/ovl/shared/Rider_DrawView.c: the drawing table once the panels and words of the moment are in it */
+void port_between_hud(void *org)
+{
+    u32 *t = port_between_table(0);
+    if (t)
+        memcpy(t, org, 0x800 * 4);
 }
 
 /* No picture between this time (paused, a menu over the race): the next one starts again */

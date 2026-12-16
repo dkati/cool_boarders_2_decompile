@@ -7,6 +7,9 @@ extern void GsGetLs();
 extern void GsSetLightMatrix();
 extern void GsSetLsMatrix();
 extern MATRIX *ScaleMatrix();
+#ifdef PORT
+extern s32 port_arrow_between[3]; /* port/between.c */
+#endif
 
 #ifdef OVL_VS
 #define VIEW_DIST 0x249
@@ -78,6 +81,11 @@ s32 Rider_DrawArrow(u_long *ot, s32 *grow, s32 hold, Rider *r, SceneObject *obj,
         a = prev - 0x5B;
     }
     a = (a << 20) >> 20;
+#ifdef PORT
+    if (port_arrow_between[0]) { /* the picture between two moments (Hud_Draw.c): the angle halfway */
+        a = port_arrow_between[1];
+    }
+#endif
     c = FROM32(Coord2 *, obj->coord);
     c->coord = g_IdentityMatrix;
     RotMatrixZ(a, &c->coord);
@@ -95,6 +103,11 @@ s32 Rider_DrawArrow(u_long *ot, s32 *grow, s32 hold, Rider *r, SceneObject *obj,
         *grow = 0;
         sz = 0;
     }
+#ifdef PORT
+    if (port_arrow_between[0]) { /* the picture between two moments (Hud_Draw.c): its size, the angle is above */
+        sz = port_arrow_between[2];
+    }
+#endif
     sc.vx = sz;
     sc.vy = sz;
     sc.vz = sz;

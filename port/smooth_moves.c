@@ -144,15 +144,18 @@ static struct {
     const void *who;
     int n, had[PARTS];
     MATRIX m[PARTS];
+    int rail; /* the turn began on a rail: the game turns him round at its start, so it is the game's own */
+    int last; /* the turning of the frame before: 1 or 2 a half turn, 3 or 4 one taken back by the other button */
 } ride[RIDERS_KEPT];
 static int ride_next;
 
-/* Before port_moves_draw: turning 1 = L1, 2 = R1, 0 = not, -1 = on a rail (not this turn); pose is the movement, step
-   of steps how far it is; root the rider's matrix, which is put back after the drawing */
+/* Before port_moves_draw: turning 1 = L1, 2 = R1, 3 and 4 = the other button took that back (the movement goes back to
+   its start, and he is not turned round), 0 = not, -1 = on a rail; pose is the movement, step of steps how far it is;
+   root the rider's matrix, which is put back after the drawing */
 void port_half_turn(const void *who, s32 turning, s32 pose, s32 step, s32 steps, s32 n, MATRIX **part, MATRIX *root)
 {
-    int k = 0, turn = turning >= 0 && turning <= 2 && (pose == 0x14 || pose == 0x15 || pose == 0x3E || pose == 0x3F) && steps > 0;
-    if (!opt_half_turn || n <= 0 || n > PARTS || turning < 0)
+    int k = 0, turn_pose = (pose == 0x14 || pose == 0x15 || pose == 0x3E || pose == 0x3F) && steps > 0;
+    if (!opt_half_turn || n <= 0 || n > PARTS)
         return;
     while (k < RIDERS_KEPT && ride[k].who != who)
         k++;
@@ -161,18 +164,28 @@ void port_half_turn(const void *who, s32 turning, s32 pose, s32 step, s32 steps,
         ride_next = (ride_next + 1) % RIDERS_KEPT;
         ride[k].who = who;
         ride[k].n = 0;
+        ride[k].rail = ride[k].last = 0;
     }
-    if (!turn) { /* the pose he rides in, for when he turns */
-        if (!port_redraw) {
+    if (turning < 0) {
+        if (!port_redraw)
+            ride[k].rail = 1, ride[k].last = 0;
+        return;
+    }
+    if (!turn_pose || turning > 4 || (turning == 0 && ride[k].last == 0)) { /* the pose he rides in, for when he turns */
+        if (!port_redraw && turning == 0 && !turn_pose) {
             for (int i = 0; i < n; i++)
                 if ((ride[k].had[i] = part[i] != NULL) != 0)
                     ride[k].m[i] = *part[i];
             ride[k].n = n;
+            ride[k].rail = ride[k].last = 0;
         }
         return;
     }
-    if (ride[k].n != n)
+    if (ride[k].rail || ride[k].n != n)
         return;
+    int way = turning ? turning : ride[k].last;
+    if (!port_redraw && turning)
+        ride[k].last = turning;
     for (int i = 0; i < n; i++)
         if (part[i] && ride[k].had[i]) {
             saved[saved_n] = *part[i];
@@ -180,9 +193,11 @@ void port_half_turn(const void *who, s32 turning, s32 pose, s32 step, s32 steps,
             *part[i] = ride[k].m[i];
         }
     double t = (step - (port_redraw ? 0.5 : 0)) / steps;
-    t = turning == 0 || t > 1 ? 1 : t < 0 ? 0 : t; /* 0: the game ended the turn, his matrix turns round the next frame */
+    t = t > 1 ? 1 : t < 0 ? 0 : t;
+    if (turning == 0) /* the game ended the turn: a half turn's matrix turns round the next frame, one taken back not */
+        t = way <= 2 ? 1 : 0;
     t = t * t * (3 - 2 * t);
-    double a = t * M_PI * (turning == 1 ? 1 : -1), c = cos(a), s = sin(a);
+    double a = t * M_PI * (way == 1 || way == 3 ? 1 : -1), c = cos(a), s = sin(a);
     for (int i = 0; i < 3; i++) { /* root = root x the turn round its up */
         double x = root->m[i][0], z = root->m[i][2];
         root->m[i][0] = (s16)lround(x * c - z * s);

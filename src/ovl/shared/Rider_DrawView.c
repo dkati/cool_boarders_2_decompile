@@ -19,6 +19,7 @@ extern void VIEW_NEXT();
 extern s32 Camera_Move(Rider *r, s32 hold);
 #ifdef PORT
 extern s32 port_redraw; /* port/between.c: the picture between two moments, only drawn (Race_DrawFrame.c) */
+extern void port_between_hud(void *org); /* port/between.c: the drawing table with the panels and words, kept for it */
 extern void GsSetRefView2L();
 #endif
 extern void Camera_SetView();
@@ -73,9 +74,16 @@ s32 Rider_DrawView(DrawTable *ot, s32 who, s32 paused, s32 mode, s32 draw) {
 #endif
 
 #if defined(PORT) && !defined(OVL_VS)
-    u32 *hud = g_NextPrim;
-    Hud_Draw(ot, r, paused, mode);
-    port_hud_wide(hud, g_NextPrim);
+    /* The picture between two moments shows the panels and words of this moment as they are: drawing them moves their
+       animations on, so drawn again they would be a step ahead, and words that come in would shake */
+    if (!port_redraw) {
+        u32 *hud = g_NextPrim;
+        Hud_Draw(ot, r, paused, mode);
+        port_hud_wide(hud, g_NextPrim);
+        port_between_hud(ot->org);
+    } else {
+        Hud_Draw(ot, r, paused, mode); /* only the arrow, halfway */
+    }
 #else
     Hud_Draw(ot, r, paused, mode);
 #endif
