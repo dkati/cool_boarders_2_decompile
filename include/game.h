@@ -82,6 +82,9 @@ typedef struct {
     s16 range;
 } TwistCal;
 
+/* PC: a bit of ridersOpen. The trick contest won in mirror mode: every rider has gold clothes (port/own_clothes.c) */
+#define GOLD_WON 0x100
+
 /* Game setup block at g_SetupBlock */
 typedef struct {
     Sel5 sel[2];      /* 0x000 rider, board type (4 * style + type), jacket, trousers, board:
@@ -103,7 +106,7 @@ typedef struct {
     s16 trickNamesWon; /* the debug display and the names of the tricks */
     s16 coursesOpen;  /* 0x034 how many, */
     s16 mirrorCoursesOpen; /* and in mirror mode */
-    s16 ridersOpen;   /* 0x038 one bit each; PC: 0x80 the three rivals (port/rivals.c) */
+    s16 ridersOpen;   /* 0x038 one bit each; PC: 0x80 the three rivals (port/rivals.c), GOLD_WON */
     s16 signBoards;   /* boards with a sign that have been won, one bit each style */
     s16 mirrorWon;    /* 0x03C the modes that may be chosen */
     s16 hardWon;

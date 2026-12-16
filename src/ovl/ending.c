@@ -677,9 +677,20 @@ extern char g_EndTextSaving[];      /* "Now saving!" */
 extern char g_EndTextSaved[];      /* "Save Successful!" */
 
 #ifdef NON_MATCHING
+#ifdef PORT /* prize 4: the trick contest won in mirror mode (GOLD_WON) */
+static char s_TextGold[] = "YOU WON GOLD CLOTHES";
+static char s_TextGoldAll[] = "FOR EVERY RIDER";
+#endif
 static void _prize(DrawTable *ot, s32 what, char *below) {
     u_long *org = (u_long *)&ot[GsGetActiveBuff()].org[1];
 
+#ifdef PORT
+    if (what == 4) {
+        g_NextPrim = SmallText_Draw(org, g_NextPrim, g_TextNiceShredding, 0x3C, 0x60);
+        g_NextPrim = SmallText_Draw(org, g_NextPrim, s_TextGold, 0x50, 0x78);
+        g_NextPrim = SmallText_Draw(org, g_NextPrim, s_TextGoldAll, 0x64, 0x88);
+    } else
+#endif
     if (what != 2) {
         g_NextPrim = SmallText_Draw(org, g_NextPrim, g_TextNiceShredding, 0x3C, 0x60);
         g_NextPrim = SmallText_Draw(org, g_NextPrim, g_TextNextLevel, 0x3C, 0x70);
@@ -695,10 +706,18 @@ static void _prize(DrawTable *ot, s32 what, char *below) {
 
 #ifdef NON_MATCHING
 /* What the place has won: 0 (after mirror mode) hard mode, 1 mirror mode and all
-   courses, 2 nothing new to show, only to save */
+   courses, 2 nothing new to show, only to save; PC: 4 gold clothes */
 void End_ShowPrize(DrawTable *ot) {
     s32 what = 0;
     s32 i;
+#ifdef PORT /* the trick contest won in mirror mode: gold clothes for every rider (port/own_clothes.c) */
+    s32 gold = g_Setup->place == 0 && g_Setup->mirrorMode != 0 && g_Setup->trickContest != 0 &&
+               !(g_Setup->ridersOpen & GOLD_WON);
+
+    if (gold) {
+        g_Setup->ridersOpen |= GOLD_WON;
+    }
+#endif
 
     if (g_Setup->place == 0) {
         if (g_Setup->mirrorMode != 0) {
@@ -732,6 +751,15 @@ void End_ShowPrize(DrawTable *ot) {
             what = what == 3 ? 2 : -1;
         }
     }
+#ifdef PORT
+    if (gold && what < 0) { /* only the gold: it is shown while it is saved */
+        what = 4;
+    } else if (gold) { /* first the gold, then the other prize */
+        for (i = 0; i < 90; i++) {
+            _prize(ot, 4, NULL);
+        }
+    }
+#endif
     if (what >= 0) {
         for (i = 0; i < 90; i++) {
             _prize(ot, what, i > 60 && g_AutoSave != 0 ? g_EndTextSaving : NULL);

@@ -20,6 +20,23 @@ typedef struct { Clothes c; wchar_t name[OWN_NAME + 16]; } One;
 static One *all[KINDS];
 static int count[KINDS];
 static struct { int rider, worn[KINDS]; Clothes c[KINDS]; int own[KINDS]; } race[2]; /* what the players wear in the race */
+static int gold; /* the trick contest won in mirror mode (GOLD_WON): gold clothes for every rider, after their own */
+
+void port_own_clothes_gold(s32 won)
+{
+    gold = won != 0;
+}
+
+/* Gold clothes: bright at the top, deeper below, with dark gold edges, as if of metal */
+static void gold_clothes(Clothes *c, int kind, int rider)
+{
+    static const int colours[KINDS][OWN_COLOURS] = {{0xFFE27A, 0xB8860B, 0, 0xFFE27A, 0x7A5A10, 0xFFF4C0},
+                                                    {0xF0C840, 0x9A7008, 0, 0xFFF0A0, 0x6A4C0C, 0xF0C840}};
+    clothes_new(c, kind, rider);
+    c->pattern = FADE;
+    memcpy(c->colour, colours[kind], sizeof c->colour);
+    c->has = kind == JACKET ? 6 : 3; /* jacket: collar and cuffs, zip; trousers: stripe, belt */
+}
 
 static int in_order(const void *a, const void *b)
 {
@@ -80,6 +97,11 @@ void port_own_clothes_find(s16 *sel)
             FindClose(h);
         }
         qsort(all[kind], (size_t)count[kind], sizeof(One), in_order);
+        for (int r = 0; gold && r < OWN_RIDERS && count[kind] < MOST; r++) { /* after each rider's own */
+            One *q = &all[kind][count[kind]++];
+            gold_clothes(&q->c, kind, r);
+            wcscpy(q->name, L"*gold*");
+        }
         for (int p = 0; p < 2; p++) {
             s16 *v = &sel[p * 5 + 2 + kind];
             int n = OWN, now = 0;
