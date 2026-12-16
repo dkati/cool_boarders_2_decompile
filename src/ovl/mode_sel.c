@@ -472,6 +472,13 @@ s16 ovl_mode_sel_entry(GameState *state) {
                     continue;
                 }
                 if ((item & 0xF) == 5) {
+#ifdef PORT /* RANKING: straight into the records, which are all that the options had on the PC */
+                    g_OptionsOpen = 1;
+                    RecordsMenu_Run(ot);
+                    g_OptionsOpen = 0;
+                    item &= 0xF;
+                    continue;
+#endif
                     r = Options_Run(ot);
                     how = r == 1 ? 0 : r == 2 ? 3 : r;
                     item &= 0xF;
@@ -991,7 +998,11 @@ extern s16 g_RunningNameX;         /* place of the running name */
 /* The words, the screen and the running name of the item. state 6: dark, 7: none
    chosen */
 void *MainMenu_DrawItems(DrawTable *ot, void *p, s16 state) {
+#ifdef PORT /* the options are the records now: see MainMenu_DrawOptions */
+    static const char *const name[6] = {"COMPETITION", "BIG AIR", "HALF PIPE", "FREE STYLE", "BOARD PARK", "RANKING"};
+#else
     static const char *const name[6] = {"COMPETITION", "BIG AIR", "HALF PIPE", "FREE STYLE", "BOARD PARK", "OPTIONS"};
+#endif
     SVECTOR turn;
     s32 item = state & 0xF;
     s32 n = 0;
@@ -1269,11 +1280,16 @@ INCLUDE_ASM(OVL_ASM_DIR, MainMenu_DrawBoardPark);
 #endif
 
 #ifdef NON_MATCHING
-/* Item 5, options: the sign and the word, which jumps */
+/* Item 5, options: the sign and the word, which jumps. On the PC the options are only the records, so the sign says
+   RANKING: the title of the records, which is in picture memory with the menu, at 7/8 of its size (as wide as OPTIONS) */
 void *MainMenu_DrawOptions(DrawTable *ot, void *p, s16 state, s16 *at) {
     static const ModePic t[2] = {
         {0, 0, 0x280, 0x100, 0x3A0, 0x1C8, 0xC0, 0x50, 0xFF, 0x8F, 0x49, 0x19, 0x89, 0x59},
+#ifdef PORT
+        {0, 0, 0x280, 0, 0x330, 0x1C9, 0xB8, 0x60, 0xFF, 0x77, 0x51, 0x27, 0x91, 0x3C},
+#else
         {0, 0, 0x280, 0x100, 0x3B0, 0x1C8, 0x68, 0x70, 0xA7, 0x8F, 0x51, 0x21, 0x91, 0x41},
+#endif
     };
     s32 x = at ? at[0] : 0;
     s32 y = at ? at[1] : 0;

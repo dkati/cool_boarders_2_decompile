@@ -56,6 +56,7 @@ game shows a window that opens this folder, and begins when the disc is there. [
 - 🟡 Jicchi, Nick and Kelly as riders: win the competition in hard mode to unlock them
 - ✅ Trick contest: a new kind of competition on the same slopes, without the big airs, won by the most trick points. The computer riders grab, spin and flip in the air too, every trick shows "Good" and its points in the middle of the screen, and a list on the screen shows all eight riders by their points
 - ✅ COMPETITION has two rows, TIME and TRICK, each with NEW and LOAD: a race for time and a trick contest are saved apart, one does not write over the other
+- 🟡 The OPTIONS sign of the main menu is RANKING: it opens the records at once
 - ✅ All Riders/boards/outfits at all ride types (Competition,free ride,halfpipe,big air). Master is still Yaggi only
 - ✅ Boards, music and sounds of the American, Japanese and European versions, all combined in one build
 
