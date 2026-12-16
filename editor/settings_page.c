@@ -49,6 +49,8 @@ static const struct { const char *name; int group; const wchar_t *text, *choices
      L"Sharper menus, race screen, riders and courses, from the folder textures next to the game. Make them with tools/hd/make_hd.py"},
     {"snow_spray", PICTURE, L"Snow spray", L"Big burst, as in the game|30% smaller|A thin trail",
      L"The powder that flies up behind the board"},
+    {"smooth_moves", PICTURE, L"Smooth moves", NULL,
+     L"The rider goes from one movement into the next, instead of jumping into it, as when you start to carve"},
     {"save_pictures", PICTURE, L"Save the game's pictures", NULL,
      L"Each menu and race screen picture the game shows goes into textures\\dump, to make HD versions from"},
     {"units", GAME, L"Units", L"Feet and miles per hour|Metres and km/h", L"For the length of a course and your speed in a race"},

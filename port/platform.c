@@ -29,6 +29,7 @@ extern u16 rt_pad_buttons[2]; /* overrides.c */
 extern int rt_pad2;
 
 static volatile unsigned frames;
+unsigned port_frames(void) { return frames; } /* for smooth_moves.c */
 static int headless, fast;
 extern int opt_fast_forward;   /* settings.c: how many times faster, less 2 */
 volatile int game_speed = 1;   /* fast forward while its button is held; also for sound.c */

@@ -1,0 +1,187 @@
+/* Smooth moves: when a rider's movement changes at once (riding on, then Square to carve, a landing, a fall), the game
+ * puts the body in the new pose in one frame. Here each part of the body goes from where it was shown to the new pose
+ * over a fifth of a second, only for drawing: src/ovl/shared/Rider_Draw.c and Rider_Draw2.c give us each part's matrix
+ * (its turn, size and place against the part it hangs on) before they draw, and we put the game's own back after.
+ * What the game works with stays as it is, so riding, records and save states do not change. A change is a new
+ * movement (Figure.pose), or a part that turns further in one frame than a movement does. */
+#include "runtime.h"
+#include <math.h>
+#include <string.h>
+
+extern int opt_smooth_moves; /* settings.c */
+unsigned port_frames(void); /* platform.c: 60 a second, in the game's time */
+
+typedef struct { /* the PS1 library's MATRIX: 4096 = 1 */
+    s16 m[3][3];
+    s32 t[3];
+} MATRIX;
+
+enum { RIDERS_KEPT = 4, PARTS = 48, BLEND = 12 /* frames of 1/60 s */ };
+#define JUMP 0.866 /* the cos of half the turn of a part in one frame that counts as a change: 60 degrees */
+
+typedef struct {
+    double q[4], s[3], t[3]; /* turn, size of each column, place */
+} Pose;
+typedef struct {
+    const void *who;
+    int parts, pose, blending;
+    unsigned frame, start;
+    int had[PARTS];
+    Pose game[PARTS], shown[PARTS], from[PARTS];
+} Kept;
+static Kept kept[RIDERS_KEPT];
+static MATRIX saved[PARTS], *saved_at[PARTS];
+static int saved_n;
+
+static void to_pose(const MATRIX *m, Pose *p)
+{
+    double r[3][3];
+    for (int j = 0; j < 3; j++) {
+        double l = sqrt((double)m->m[0][j] * m->m[0][j] + (double)m->m[1][j] * m->m[1][j] + (double)m->m[2][j] * m->m[2][j]);
+        p->s[j] = l;
+        for (int i = 0; i < 3; i++)
+            r[i][j] = l > 0 ? m->m[i][j] / l : i == j;
+    }
+    for (int i = 0; i < 3; i++)
+        p->t[i] = m->t[i];
+    double tr = r[0][0] + r[1][1] + r[2][2], *q = p->q;
+    if (tr > 0) {
+        double s = sqrt(tr + 1) * 2;
+        q[0] = s / 4, q[1] = (r[2][1] - r[1][2]) / s, q[2] = (r[0][2] - r[2][0]) / s, q[3] = (r[1][0] - r[0][1]) / s;
+    } else if (r[0][0] > r[1][1] && r[0][0] > r[2][2]) {
+        double s = sqrt(1 + r[0][0] - r[1][1] - r[2][2]) * 2;
+        q[0] = (r[2][1] - r[1][2]) / s, q[1] = s / 4, q[2] = (r[0][1] + r[1][0]) / s, q[3] = (r[0][2] + r[2][0]) / s;
+    } else if (r[1][1] > r[2][2]) {
+        double s = sqrt(1 + r[1][1] - r[0][0] - r[2][2]) * 2;
+        q[0] = (r[0][2] - r[2][0]) / s, q[1] = (r[0][1] + r[1][0]) / s, q[2] = s / 4, q[3] = (r[1][2] + r[2][1]) / s;
+    } else {
+        double s = sqrt(1 + r[2][2] - r[0][0] - r[1][1]) * 2;
+        q[0] = (r[1][0] - r[0][1]) / s, q[1] = (r[0][2] + r[2][0]) / s, q[2] = (r[1][2] + r[2][1]) / s, q[3] = s / 4;
+    }
+}
+
+static void to_matrix(const Pose *p, MATRIX *m)
+{
+    double w = p->q[0], x = p->q[1], y = p->q[2], z = p->q[3];
+    double r[3][3] = {{1 - 2 * (y * y + z * z), 2 * (x * y - w * z), 2 * (x * z + w * y)},
+                      {2 * (x * y + w * z), 1 - 2 * (x * x + z * z), 2 * (y * z - w * x)},
+                      {2 * (x * z - w * y), 2 * (y * z + w * x), 1 - 2 * (x * x + y * y)}};
+    for (int i = 0; i < 3; i++) {
+        for (int j = 0; j < 3; j++) {
+            double v = r[i][j] * p->s[j];
+            m->m[i][j] = (s16)lround(v < -32768 ? -32768 : v > 32767 ? 32767 : v);
+        }
+        m->t[i] = (s32)lround(p->t[i]);
+    }
+}
+
+static double dot(const double *a, const double *b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3]; }
+
+static void mix(const Pose *a, const Pose *b, double k, Pose *out)
+{
+    double d = dot(a->q, b->q), sign = d < 0 ? -1 : 1, wa, wb;
+    d *= sign;
+    if (d > 0.9995) {
+        wa = 1 - k, wb = k;
+    } else {
+        double th = acos(d), s = sin(th);
+        wa = sin((1 - k) * th) / s, wb = sin(k * th) / s;
+    }
+    double l = 0;
+    for (int i = 0; i < 4; i++)
+        out->q[i] = wa * a->q[i] + wb * sign * b->q[i], l += out->q[i] * out->q[i];
+    l = sqrt(l);
+    for (int i = 0; i < 4; i++)
+        out->q[i] /= l > 0 ? l : 1;
+    for (int i = 0; i < 3; i++) {
+        out->s[i] = a->s[i] + (b->s[i] - a->s[i]) * k;
+        out->t[i] = a->t[i] + (b->t[i] - a->t[i]) * k;
+    }
+}
+
+static Kept *find(const void *who, int n)
+{
+    Kept *k = NULL;
+    for (int i = 0; i < RIDERS_KEPT && !k; i++)
+        if (kept[i].who == who)
+            k = &kept[i];
+    if (!k) { /* a new one, in the place seen longest ago */
+        k = &kept[0];
+        for (int i = 1; i < RIDERS_KEPT; i++)
+            if (!kept[i].who || (k->who && port_frames() - kept[i].frame > port_frames() - k->frame))
+                k = &kept[i];
+        k->who = NULL;
+    }
+    if (k->who != who || k->parts != n) {
+        memset(k, 0, sizeof *k);
+        k->who = who;
+        k->parts = n;
+        k->pose = -1;
+        k->frame = port_frames() - 1000;
+    }
+    return k;
+}
+
+/* Before a rider is drawn: who is the rider, pose its movement, part[i] the matrix of each of its n parts (NULL: none).
+   The matrices are the drawn ones until port_moves_done */
+void port_moves_draw(const void *who, s32 pose, s32 n, MATRIX **part)
+{
+    saved_n = 0;
+    if (!opt_smooth_moves || n <= 0 || n > PARTS)
+        return;
+    Kept *k = find(who, n);
+    unsigned frame = port_frames();
+    if (frame != k->frame) { /* the game moved on: drawn twice in one frame (two players) it is the same */
+        int fresh = frame - k->frame > BLEND, change = !fresh && pose != k->pose;
+        for (int i = 0; i < n; i++) {
+            if (!part[i]) {
+                k->had[i] = 0;
+                continue;
+            }
+            Pose p;
+            to_pose(part[i], &p);
+            if (k->had[i] && !fresh && fabs(dot(p.q, k->game[i].q)) < JUMP)
+                change = 1;
+            if (!k->had[i] || fresh)
+                k->shown[i] = p;
+            k->game[i] = p;
+            k->had[i] = 1;
+        }
+        if (change) { /* from what was shown, also in the middle of a blend */
+            memcpy(k->from, k->shown, sizeof k->from);
+            k->start = frame;
+            k->blending = 1;
+        }
+        double t = k->blending ? (double)(frame - k->start) / BLEND : 1;
+        if (t >= 1)
+            k->blending = 0, t = 1;
+        t = t * t * (3 - 2 * t); /* slow out of the old pose and into the new */
+        for (int i = 0; i < n; i++)
+            if (k->had[i]) {
+                if (k->blending)
+                    mix(&k->from[i], &k->game[i], t, &k->shown[i]);
+                else
+                    k->shown[i] = k->game[i];
+            }
+        k->pose = pose;
+        k->frame = frame;
+    }
+    if (!k->blending)
+        return;
+    for (int i = 0; i < n; i++)
+        if (part[i] && k->had[i]) {
+            saved[saved_n] = *part[i];
+            saved_at[saved_n++] = part[i];
+            to_matrix(&k->shown[i], part[i]);
+        }
+}
+
+/* After it is drawn: the game's own matrices back */
+void port_moves_done(void)
+{
+    while (saved_n > 0) {
+        saved_n--;
+        *saved_at[saved_n] = saved[saved_n];
+        ((s32 *)saved_at[saved_n])[-1] = 0; /* its Coord2's flag: what was worked out from it, again */
+    }
+}
