@@ -742,7 +742,6 @@ static void corners(const VideoVtx *v, int n, const VideoPrim *p)
     }
     u32 flags = p->shape ? F_SHAPE : 0, edge[4] = {0, 0, 255, 255}, kind = p->texpage >> 5 & 3;
     u32 piece[4];
-    int course = 0;
     int clothes = -1, hd = -1;
     float add_u = 0, add_v = 0; /* so that mirrored ones stay above 0 */
     if (p->textured) {
@@ -777,15 +776,20 @@ static void corners(const VideoVtx *v, int n, const VideoPrim *p)
             if (clothes >= 0) { /* and how far the page is to the right of them */
                 edge[0] |= (u32)(1024 + (tx - sheets[clothes].x) * (depth ? 2 : 4)) << 16;
                 flags |= F_CLOTHES;
-            } else if (!p->soft && ((course = opt_hd_pictures && hd_any() && hd_place(p->texpage & 0x19F, depth < 2 ? p->clut : 0, edge, piece)) ||
-                                    (!p->depth && flat_picture(v, n)))) {
-                /* in a piece of a course picture: the whole piece; a flat picture as it is */
-                const u32 *at = course ? piece : edge;
-                hd = hd_for(tx, ty, depth, p->clut, at);
-                if (hd >= 0) {
+            } else if (!p->soft) {
+                /* in a piece of a course picture: the whole piece, the first of those round it that has an HD picture
+                   (courses share pictures, each cut with its own box); a flat picture as it is */
+                int from = 0, placed = 0;
+                if (opt_hd_pictures && hd_any())
+                    while (hd < 0 && hd_place(p->texpage & 0x19F, depth < 2 ? p->clut : 0, edge, piece, &from)) {
+                        placed = 1;
+                        if ((hd = hd_for(tx, ty, depth, p->clut, piece)) >= 0)
+                            memcpy(edge, piece, sizeof edge);
+                    }
+                if (!placed && !p->depth && flat_picture(v, n))
+                    hd = hd_for(tx, ty, depth, p->clut, edge);
+                if (hd >= 0)
                     flags |= F_HD;
-                    memcpy(edge, at, sizeof edge);
-                }
             }
         }
         if (shift) {

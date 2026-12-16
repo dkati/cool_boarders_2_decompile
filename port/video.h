@@ -54,7 +54,7 @@ void hd_look(void);                                  /* look into the folder aga
 int hd_any(void);                                    /* is there one at all? */
 int hd_known(u64 key);                               /* is there one for this fingerprint? */
 /* a piece of a course picture in the names (after @) that has this page, palette and edge in it: 1, and its edge */
-int hd_place(u32 page, u32 clut, const u32 *edge, u32 *piece);
+int hd_place(u32 page, u32 clut, const u32 *edge, u32 *piece, int *from);
 int hd_place_at(int i, u32 *page, u32 *clut, u32 *edge); /* piece i of them; 0 = there is none */
 u8 *hd_load(u64 key, int *w, int *h);                /* its points, RGBA premultiplied; free() them */
 void hd_dump(u64 key, const u8 *rgba, int w, int h); /* keep the game's picture */

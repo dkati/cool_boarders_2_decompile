@@ -170,7 +170,9 @@ int hd_any(void)
     return found_count > 0;
 }
 
-int hd_place(u32 page, u32 clut, const u32 *edge, u32 *piece)
+/* A piece of the page with this palette that holds edge, from the from-th on (0 = the first): courses share a picture but
+   each was cut with its own box, so the caller tries them until one has an HD picture. *from is where to go on. */
+int hd_place(u32 page, u32 clut, const u32 *edge, u32 *piece, int *from)
 {
     if (!looked)
         hd_look();
@@ -183,11 +185,12 @@ int hd_place(u32 page, u32 clut, const u32 *edge, u32 *piece)
         else
             hi = mid;
     }
-    for (; lo < place_count && places[lo].at == at; lo++) {
+    for (lo += *from; lo < place_count && places[lo].at == at; lo++, ++*from) {
         const u8 *e = places[lo].edge;
         if ((edge[0] & 0xFFFF) >= e[0] && edge[1] >= e[1] && edge[2] <= e[2] && edge[3] <= e[3]) {
             for (int i = 0; i < 4; i++)
                 piece[i] = e[i];
+            ++*from;
             return 1;
         }
     }
