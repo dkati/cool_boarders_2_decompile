@@ -83,6 +83,11 @@ game shows a window that opens this folder, and begins when the disc is there. [
 
 Held in the crouch with X + Circle + Left/Right, landed upright, with a Shifty to Mute Grab while it turned: 1072 points.
 
+| Double Rodeo 1080 | Triple Rodeo 1620 |
+| --- | --- |
+| ![A Double Rodeo 1080 with a Japan Air](images/rodeo_japan.png) | ![A Triple Rodeo 1620 with a Japan Air](images/triple_rodeo.png) |
+| A Double Rodeo with a Japan Air wins the Big Air contest on Titan's Toe: 1514 points | Then a Triple Rodeo with a Japan Air beats it: 2231 points |
+
 **The workshop**
 
 | Draw a board | Its other side |
