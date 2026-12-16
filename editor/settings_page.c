@@ -15,10 +15,11 @@
 #include "look.h"
 #include "../port/settings.h"
 #include "../port/discs.h"
+#include "../port/graphics_cards.h"
 
 extern int opt_graphics, opt_playlist, opt_playlist_menus, opt_menu_music, opt_race_music, opt_ks_menus, opt_ks_loading, opt_title; /* port/settings.c */
 
-enum { NAV = 10, FIRST = 100, DISC_PICK = 400, STANDARD, DISC_CHECK, NAME_BOX, MOST = 40 };
+enum { NAV = 10, FIRST = 100, DISC_PICK = 400, STANDARD, DISC_CHECK, NAME_BOX, CARD_BOX, MOST = 40 };
 enum { PICTURE, GAME, SOUND, VOLUME, LOOKS, START, DISCS, OTHER, GROUPS };
 static const struct { const wchar_t *name, *about; } groups[GROUPS] = {
     {L"Picture", L"How the game looks on your screen. The keys change it while you play"},
@@ -111,7 +112,7 @@ static int scroll, scroll_most; /* how far the group is scrolled down, and how f
 static int group_of[MOST], second, europe; /* the other versions' discs are there */
 
 /* The lines of the group that is shown: a setting, one of the three discs, or the player's name */
-enum { THE_NAME = -2 }; /* as a setting */
+enum { THE_NAME = -2, THE_CARD = -3 }; /* as a setting */
 typedef struct {
     int setting, disc;
     const wchar_t *text, *hint;
@@ -357,6 +358,7 @@ static void create(void)
     make(L"BUTTON", DISC_PICK, L"&Choose...", WS_TABSTOP);
     make(L"BUTTON", DISC_CHECK, L"Check &discs", WS_TABSTOP);
     name_box(win, NAME_BOX, bold);
+    make(L"COMBOBOX", CARD_BOX, L"", CBS_DROPDOWNLIST | WS_TABSTOP | WS_VSCROLL); /* show_cards fills it */
     make(L"BUTTON", STANDARD, L"&Reset all settings", WS_TABSTOP | WS_VISIBLE);
     SendMessageW(nav, LB_SETITEMHEIGHT, 0, px(38));
     for (int g = 0; g < GROUPS; g++)
@@ -386,6 +388,9 @@ static void find_rows(void) /* of the group that is shown */
         }
         return;
     }
+    if (now == PICTURE)
+        rows[row_count++] = (Row){THE_CARD, 0, L"Graphics card", L"Which card draws the game, when your computer has more than one. "
+                                  L"Automatic lets Windows choose", {0}, 0, 0};
     if (now == GAME)
         rows[row_count++] = (Row){THE_NAME, 0, L"Your name", L"The game fills it in when you set a record. Click a letter "
                                   L"to choose from all letters and signs, or type", {0}, 0, 0};
@@ -458,6 +463,8 @@ static void layout(void)
             MoveWindow(item(FIRST + s), right - px(16) - px(204), y + (high - px(30)) / 2, px(204) - px(52), px(30), TRUE);
         else if (s >= 0)
             MoveWindow(item(FIRST + s), right - px(16) - px(204), y + (high - px(24)) / 2, px(204), px(340), TRUE);
+        if (s == THE_CARD)
+            MoveWindow(item(CARD_BOX), right - px(16) - px(204), y + (high - px(24)) / 2, px(204), px(340), TRUE);
         if (s == THE_NAME)
             MoveWindow(item(NAME_BOX), right - px(16) - px(204), y + (high - px(48)) / 2, px(204), px(48), TRUE);
         if (rows[i].disc == 1)
@@ -495,6 +502,7 @@ static void layout(void)
     music_page_show(playlist_shown());
     show_in_view(item(DISC_PICK), now == DISCS, r);
     show_in_view(item(NAME_BOX), now == GAME, r);
+    show_in_view(item(CARD_BOX), now == PICTURE, r);
     MoveWindow(item(DISC_CHECK), left, card.bottom + px(14), px(110), px(28), TRUE);
     show_in_view(item(DISC_CHECK), now == DISCS, r);
     InvalidateRect(win, NULL, FALSE);
@@ -524,8 +532,48 @@ static void show_choices(int i) /* only what the discs that are there have */
     }
 }
 
+/* Automatic, then the cards that Windows has; the one in cb2.ini also when it is not there now */
+static void show_cards(void)
+{
+    HWND to = item(CARD_BOX);
+    static wchar_t names[CARDS_MOST][CARD_NAME];
+    wchar_t chosen[CARD_NAME] = L"", gone[CARD_NAME + 16];
+    int n = graphics_cards(names), at = 0;
+    MultiByteToWideChar(CP_UTF8, 0, opt_card, -1, chosen, CARD_NAME);
+    chosen[CARD_NAME - 1] = 0;
+    ComboBox_ResetContent(to);
+    ComboBox_AddString(to, L"Automatic");
+    for (int i = 0; i < n; i++)
+        if (ComboBox_AddString(to, names[i]) >= 0 && !wcscmp(names[i], chosen))
+            at = i + 1;
+    if (chosen[0] && !at) { /* the game takes the automatic one then */
+        _snwprintf(gone, CARD_NAME + 16, L"%ls (not found)", chosen);
+        gone[CARD_NAME + 15] = 0;
+        at = ComboBox_AddString(to, gone);
+    }
+    ComboBox_SetCurSel(to, at);
+}
+
+static void card_chosen(void)
+{
+    HWND from = item(CARD_BOX);
+    wchar_t name[CARD_NAME + 16];
+    char text[CARD_TEXT];
+    int at = ComboBox_GetCurSel(from);
+    if (at < 0 || ComboBox_GetLBTextLen(from, at) >= CARD_NAME + 16)
+        return;
+    ComboBox_GetLBText(from, at, name);
+    if (!at)
+        text[0] = 0;
+    else if (wcsstr(name, L" (not found)") || !WideCharToMultiByte(CP_UTF8, 0, name, -1, text, CARD_TEXT, NULL, NULL))
+        return; /* the one that is kept already */
+    if (strcmp(text, opt_card))
+        settings_card(text);
+}
+
 static void show_values(void)
 {
+    show_cards();
     for (int i = 0; i < setting_count && i < MOST; i++) {
         if (group_of[i] < 0)
             continue;
@@ -602,6 +650,8 @@ static void standard(void)
             *settings[i].value = settings[i].standard;
             setting_changed(settings[i].value);
         }
+    if (opt_card[0])
+        settings_card("");
     for (int i = 0; i < setting_count; i++)
         if (list_switch(i) && *list_switch(i)) {
             *list_switch(i) = 0;
@@ -628,7 +678,7 @@ int settings_message(MSG *m)
     if (m->message != WM_MOUSEWHEEL || !win || !IsWindowVisible(win) || GetParent(m->hwnd) != win || m->hwnd == item(NAV) ||
         m->hwnd == playlist)
         return 0;
-    if (GetDlgCtrlID(m->hwnd) >= FIRST && GetDlgCtrlID(m->hwnd) < FIRST + MOST && SendMessageW(m->hwnd, CB_GETDROPPEDSTATE, 0, 0))
+    if (((GetDlgCtrlID(m->hwnd) >= FIRST && GetDlgCtrlID(m->hwnd) < FIRST + MOST) || GetDlgCtrlID(m->hwnd) == CARD_BOX) && SendMessageW(m->hwnd, CB_GETDROPPEDSTATE, 0, 0))
         return 0;
     SendMessageW(win, WM_MOUSEWHEEL, m->wParam, m->lParam);
     return 1;
@@ -741,6 +791,8 @@ static LRESULT CALLBACK proc(HWND w, UINT m, WPARAM wp, LPARAM lp)
         }
         if (id == STANDARD)
             standard();
+        if (id == CARD_BOX && HIWORD(wp) == CBN_SELCHANGE)
+            card_chosen();
         if (i < 0 || i >= setting_count || i >= MOST)
             return 0;
         if (is_switch(i)) {

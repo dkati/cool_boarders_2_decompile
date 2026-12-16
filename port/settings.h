@@ -27,6 +27,11 @@ extern char opt_name[NAME_LETTERS + 1];
 extern const char name_letters[]; /* as in the game, which has pictures for the signs */
 void settings_name(const char *name);
 
+/* The graphics card to draw with, by its name from Windows (UTF-8); "" = Windows chooses, "auto" in the file */
+enum { CARD_TEXT = 128 * 3 };
+extern char opt_card[CARD_TEXT];
+void settings_card(const char *name);
+
 void settings_disc(const wchar_t *path); /* keep this image in the file */
 
 #define IMAGES_FOLDER L"original_rom" /* for the player's disc images (discs.c) */

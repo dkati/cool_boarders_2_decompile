@@ -23,6 +23,8 @@
 #include "video.h"
 #include "big_buffer.h"
 #include "video_shaders.h"
+#include "graphics_cards.h"
+#include "settings.h"
 
 extern u16 gpu_vram[512][1024];
 
@@ -285,9 +287,29 @@ static void start_job(void)
     s.SampleDesc.Count = 1;
     s.Windowed = TRUE;
     static const D3D_FEATURE_LEVEL level = D3D_FEATURE_LEVEL_10_0;
-    if (!create || FAILED(create(NULL, start_warp ? D3D_DRIVER_TYPE_WARP : D3D_DRIVER_TYPE_HARDWARE, NULL, 0, &level, 1,
-                                 D3D11_SDK_VERSION, &s, &chain, &dev, NULL, &ctx)))
+    /* the card of the setting graphics_card; when it is not there (any more), the one Windows chooses */
+    IDXGIAdapter *card = !create || start_warp ? NULL : graphics_card_find(opt_card);
+    if (opt_card[0] && !card && !start_warp)
+        fprintf(stderr, "video: no graphics card \"%s\", Windows chooses\n", opt_card);
+    HRESULT made = !create ? E_FAIL : create(card, card ? D3D_DRIVER_TYPE_UNKNOWN : start_warp ? D3D_DRIVER_TYPE_WARP : D3D_DRIVER_TYPE_HARDWARE,
+                                            NULL, 0, &level, 1, D3D11_SDK_VERSION, &s, &chain, &dev, NULL, &ctx);
+    if (card && FAILED(made)) /* that card cannot: as without the setting */
+        made = create(NULL, D3D_DRIVER_TYPE_HARDWARE, NULL, 0, &level, 1, D3D11_SDK_VERSION, &s, &chain, &dev, NULL, &ctx);
+    if (card)
+        IDXGIAdapter_Release(card);
+    if (FAILED(made))
         return;
+    IDXGIDevice *d;
+    IDXGIAdapter *used;
+    DXGI_ADAPTER_DESC about;
+    if (SUCCEEDED(ID3D11Device_QueryInterface(dev, &IID_IDXGIDevice, (void **)&d))) { /* which card it is, for the log */
+        if (SUCCEEDED(IDXGIDevice_GetAdapter(d, &used))) {
+            if (SUCCEEDED(IDXGIAdapter_GetDesc(used, &about)))
+                fprintf(stderr, "video: drawing with %ls\n", about.Description);
+            DROP(used);
+        }
+        DROP(d);
+    }
     IDXGIFactory *f;
     if (SUCCEEDED(IDXGISwapChain_GetParent(chain, &IID_IDXGIFactory, (void **)&f))) { /* no keys of its own */
         IDXGIFactory_MakeWindowAssociation(f, start_window, DXGI_MWA_NO_WINDOW_CHANGES | DXGI_MWA_NO_ALT_ENTER);
