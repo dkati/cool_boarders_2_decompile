@@ -72,6 +72,7 @@ int opt_metres = 1;                                         /* units.c */
 int opt_smooth_moves = 1;                                    /* smooth_moves.c */
 int opt_half_turn = 1;                                      /* smooth_moves.c: R1 and L1 turn the rider half round */
 int opt_sixty = 1;                                          /* between.c: 60 pictures a second in races */
+int opt_high_quality = 1; /* smooth textures and edges, HD pictures and smooth moves together (settings_quality) */
 int opt_snow_spray;                                         /* 0 = the game's burst, 1 = smaller, 2 = a thin trail */
 int port_snow_spray(void) { return opt_snow_spray; }        /* for src/ovl/shared/SnowSpray_Draw.c */
 int skip_loading = 1;                                       /* cdrom.c: 1 = do not wait for the drive */
@@ -100,14 +101,11 @@ const char volume_steps[] = "0,5,10,15,20,25,30,35,40,45,50,55,60,65,70,75,80,85
 Setting settings[] = {
     {"graphics", &opt_graphics, "modern,ps1", 0, 0},
     {"resolution", &opt_resolution, "auto,1,2,3,4,5,6,7,8,9,10,11,12", 0, 0},
-    {"smooth_textures", &opt_smooth, yes_no, 0, 0},
-    {"smooth_edges", &opt_smooth_edges, yes_no, 0, 0},
+    {"high_quality", &opt_high_quality, yes_no, 0, 0},
     {"screen_effect", &opt_effect, "none,scanlines,crt", 0, 0},
     {"widescreen", &opt_wide, yes_no, 0, 0},
     {"fullscreen", &opt_fullscreen, yes_no, 0, 0},
-    {"hd_pictures", &opt_hd_pictures, yes_no, 0, 0},
     {"snow_spray", &opt_snow_spray, "burst,smaller,trail", 0, 0},
-    {"smooth_moves", &opt_smooth_moves, yes_no, 0, 0},
     {"sixty_fps", &opt_sixty, yes_no, 0, 0},
     {"half_turn", &opt_half_turn, yes_no, 0, 0},
     {"save_pictures", &opt_save_pictures, yes_no, 0, 0},
@@ -247,6 +245,12 @@ void setting_changed(const int *value)
     change_line(value);
 }
 
+/* The four that high_quality sets: smooth textures, smooth edges, the HD pictures and smooth moves */
+void settings_quality(void)
+{
+    opt_smooth = opt_smooth_edges = opt_hd_pictures = opt_smooth_moves = opt_high_quality;
+}
+
 /* Add the settings that are not in the file, so that the player can see what can be set */
 static void complete_ini(int new_line)
 {
@@ -312,6 +316,7 @@ int settings_read(wchar_t *path)
     }
     if (f)
         fclose(f);
+    settings_quality();
     return found;
 }
 

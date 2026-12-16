@@ -2,7 +2,7 @@
  *
  * Keys: arrows = d-pad, Z = cross, X = circle, A = square, S = triangle,
  *       Enter = start, Space = select, Q/W = L1/R1, 1/2 = L2/R2,
- *       F2 = save state, F3 = load state, F5 = PS1 or modern graphics, F6 = smooth textures, F7 = screen effect, F8 = wide picture,
+ *       F2 = save state, F3 = load state, F5 = PS1 or modern graphics, F6 = high quality, F7 = screen effect, F8 = wide picture,
  *       F11 = full screen.
  * Environment: CB2_HEADLESS=1 (no window), CB2_FAST=1 (no 60 fps limit),
  *       CB2_FRAMES=n (stop after n frames), CB2_SHOT=n[,n...] (save frame n as
@@ -26,6 +26,8 @@ void sound_init(int silent); /* sound.c */
 void gpu_display(u32 *out, int *w, int *h);
 void gpu_present(const u32 *out, int w, int h);
 void setting_changed(const int *value); /* settings.c: into cb2.ini */
+extern int opt_high_quality;            /* the same: smooth textures and edges, HD pictures, smooth moves */
+void settings_quality(void);            /* the same: those four as opt_high_quality */
 extern u16 rt_pad_buttons[2]; /* overrides.c */
 extern int rt_pad2;
 
@@ -205,8 +207,12 @@ static LRESULT CALLBACK wndproc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
             state_wanted = 2;
         if (wp == VK_F5 && direct3d)
             next_choice(&opt_graphics, 2);
-        if (wp == VK_F6 && direct3d)
-            next_choice(&opt_smooth, 2);
+        if (wp == VK_F6 && direct3d) {
+            opt_high_quality = !opt_high_quality;
+            settings_quality();
+            setting_changed(&opt_high_quality);
+            video_options();
+        }
         if (wp == VK_F7 && direct3d)
             next_choice(&opt_effect, 3);
         if (wp == VK_F8 && direct3d)

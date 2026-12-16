@@ -37,25 +37,19 @@ static const struct { const char *name; int group; const wchar_t *text, *choices
      L"Modern is sharp and smooth, the other has the big pixels of 1997. Key: F5"},
     {"resolution", PICTURE, L"Resolution", L"As large as the window|1 x PS1|2 x|3 x|4 x|5 x|6 x|7 x|8 x|9 x|10 x|11 x|12 x",
      L"More is sharper, but also more work for your graphics card"},
-    {"smooth_textures", PICTURE, L"Smooth textures", NULL,
-     L"Softens the square pixels on the snow, the riders and the boards. Key: F6"},
-    {"smooth_edges", PICTURE, L"Smooth edges", NULL,
-     L"No stair steps on the edges of riders, boards, rails and trees. Menus and words stay sharp"},
+    {"high_quality", PICTURE, L"High quality", NULL,
+     L"Smooth textures and edges, the HD pictures from the folder textures, and smooth moves of the rider. Key: F6"},
     {"widescreen", PICTURE, L"Widescreen", NULL,
      L"Shows more of the course at the left and the right in a race. Key: F8"},
     {"screen_effect", PICTURE, L"Old television effect", L"Off|Dark lines|Dark lines and bent glass",
      L"Makes the picture look like on a television of the nineties. Key: F7"},
     {"fullscreen", PICTURE, L"Full screen", NULL, L"The game fills the whole screen when it starts. Key: F11"},
-    {"hd_pictures", PICTURE, L"HD pictures", NULL,
-     L"Sharper menus, race screen, riders and courses, from the folder textures next to the game. Make them with tools/hd/make_hd.py"},
     {"snow_spray", PICTURE, L"Snow spray", L"Big burst, as in the game|30% smaller|A thin trail",
      L"The powder that flies up behind the board"},
     {"sixty_fps", PICTURE, L"60 pictures a second", NULL,
      L"Races are drawn twice as often, so riding looks smoother. The speed and the records stay as on the PS1"},
     {"half_turn", PICTURE, L"Half turn", NULL,
      L"R1 and L1 turn the rider smoothly half round, instead of the game's twist that looks like a whole turn"},
-    {"smooth_moves", PICTURE, L"Smooth moves", NULL,
-     L"The rider goes from one movement into the next, instead of jumping into it, as when you start to carve"},
     {"save_pictures", PICTURE, L"Save the game's pictures", NULL,
      L"Each menu and race screen picture the game shows goes into textures\\dump, to make HD versions from"},
     {"units", GAME, L"Units", L"Feet and miles per hour|Metres and km/h", L"For the length of a course and your speed in a race"},
@@ -154,9 +148,7 @@ static int usable(int i) /* can this setting do anything now? */
         return second;
     if (!strcmp(name, "title_screen"))
         return second || europe;
-    if (!strcmp(name, "resolution") || !strcmp(name, "smooth_textures") || !strcmp(name, "smooth_edges") || !strcmp(name, "widescreen") ||
-        !strcmp(name, "hd_pictures") ||
-        !strcmp(name, "save_pictures"))
+    if (!strcmp(name, "resolution") || !strcmp(name, "widescreen") || !strcmp(name, "save_pictures"))
         return !opt_graphics;
     return 1;
 }

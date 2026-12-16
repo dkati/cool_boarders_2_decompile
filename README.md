@@ -25,7 +25,7 @@ game shows a window that opens this folder, and begins when the disc is there. [
 
 - ✅ High resolution, widescreen and full screen
 - ✅ Widescreen everywhere: time, speed and the other race panels at the real screen edges, and the award scenes of the ending wide too
-- ✅ Smooth textures and old television effects
+- ✅ High quality (smooth textures and edges, HD pictures, smooth moves) and old television effects
 - ✅ 60 pictures a second in races, with the same speed, physics and records as the PS1
 - 🟡 HD pictures, made by an AI from your own disc: menus, race screen, riders and courses ([how](#hd-pictures), [see the picture](#pictures))
 - ✅ The original PS1 look, one key away
@@ -153,7 +153,7 @@ Top: boots and legs no longer show through the board. Bottom: no more white line
 | F2 | Save state (while a race is paused) |
 | F3 | Load state |
 | F5 | Modern or PS1 graphics |
-| F6 | Smooth textures |
+| F6 | High quality |
 | F7 | Screen effect |
 | F8 | Widescreen |
 | F9 | In the competition: straight to the finish line of Snow Ruins (for testing; the workshop can switch it off, under Controls) |
@@ -205,7 +205,7 @@ screen of each version is under **Menus and videos**.
 <details>
 <summary><b>HD pictures</b></summary>
 
-The game uses finer versions of its pictures when they are in the folder `textures` next to it (setting **HD pictures**
+The game uses finer versions of its pictures when they are in the folder `textures` next to it (setting **High quality**
 in the workshop). They are made from your own disc, so they are not in the download: with
 [Python](https://www.python.org/) and the disc images in `original_rom`, run in the repo's folder
 

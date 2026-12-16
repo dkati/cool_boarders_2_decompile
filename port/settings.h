@@ -20,6 +20,8 @@ void find_folder(void);            /* go to the folder with the player's files *
 int settings_read(wchar_t *disc);  /* PATH_LONG characters; 1 = cb2.ini names a disc image */
 void settings_complete(void);      /* add to the file what is missing in it */
 void setting_changed(const int *value);
+extern int opt_high_quality;       /* sets the four below with settings_quality */
+void settings_quality(void);       /* smooth textures, smooth edges, HD pictures, smooth moves = opt_high_quality */
 /* The player's name for the records: 4 of the game's letters, '?' = no letter there. "" = not chosen here yet, then
  * the one on the memory card is taken; "-" = no name */
 enum { NAME_LETTERS = 4 };

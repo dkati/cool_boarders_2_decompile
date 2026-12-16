@@ -209,7 +209,7 @@ lines like `cross 2` set them. A crash writes `crash_log.txt` there.
 
 ## HD pictures
 
-The game draws finer versions of its pictures when they are in `textures/` next to it (setting `hd_pictures`, on by
+The game draws finer versions of its pictures when they are in `textures/` next to it (setting `high_quality`, on by
 default). They are made from the player's own discs by an AI, [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN), so
 they are game data: **never commit them or put them into a release**. Only the tool that makes them is in the repository.
 

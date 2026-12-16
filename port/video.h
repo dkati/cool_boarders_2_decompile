@@ -47,7 +47,7 @@ int video_has_clothes(void); /* can they be shown? */
 void video_clothes(int x, int y, int deep, const u8 *rgba);
 
 /* HD pictures (hd_pictures.c): finer versions of the game's flat pictures (menus, the race screen), each known by a
-   fingerprint of the colours it shows. cb2.ini: hd_pictures (use them), save_pictures (keep the game's in textures\dump) */
+   fingerprint of the colours it shows. cb2.ini: high_quality (use them, with three others), save_pictures (keep the game's in textures\dump) */
 extern int opt_hd_pictures, opt_save_pictures;
 enum { VIDEO_KEY_DIGITS = 16 };
 void hd_look(void);                                  /* look into the folder again */
