@@ -540,7 +540,9 @@ static int hd_for(int tx, int ty, int depth, u32 clut, const u32 *edge)
     int shift = depth == 0 ? 2 : depth == 1 ? 1 : 0;
     u32 page = (u32)tx | (u32)ty << 10 | (u32)depth << 20, c = depth < 2 ? clut : 0;
     u32 rect = edge[0] | edge[1] << 8 | edge[2] << 16 | edge[3] << 24;
-    u32 at = (page * 2654435761u ^ rect * 40503u ^ c * 2246822519u) % MEMOS;
+    u32 at = page * 2654435761u ^ rect * 40503u ^ c * 2246822519u;
+    at ^= at >> 16; /* the box's right and bottom too: pieces of one picture often differ only there */
+    at = (at * 0x45D9F3Bu ^ at >> 13) % MEMOS;
     if (!memos) {
         memos = big_buffer(MEMOS * sizeof *memos);
         points = big_buffer(MOST_POINTS * 4);

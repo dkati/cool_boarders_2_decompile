@@ -39,29 +39,57 @@ static uint32_t stick(int x, int y) /* -100 to 100, y down */
     return (uint32_t)((x < -50 ? 1 << 7 : 0) | (x > 50 ? 1 << 5 : 0) | (y < -50 ? 1 << 4 : 0) | (y > 50 ? 1 << 6 : 0)) << 16;
 }
 
+/* Asking Windows for a pad that is not there is slow (40 ms a time): the game stood still every two seconds. So a
+   thread of its own looks for new pads (looker), and the game only reads those that are there */
+typedef struct { DWORD packet; WORD buttons; BYTE lt, rt; SHORT lx, ly, rx, ry; } XState;
+static DWORD (WINAPI *xinput_get)(DWORD, XState *);
+static volatile LONG xinput_here;  /* bit i: Xbox pad i is there */
+static volatile LONG winmm_usable; /* bit i: winmm's pad i is a pad (not a keyboard or a mouse, not a PlayStation one) */
+static volatile LONG winmm_pov;    /* bit i: it has a cross of buttons (POV) */
+#define SONY 0x054C
+
+static DWORD WINAPI looker(LPVOID arg)
+{
+    (void)arg;
+    for (;;) {
+        XState st;
+        for (DWORD i = 0; i < 4; i++)
+            if (xinput_get && !(xinput_here >> i & 1) && xinput_get(i, &st) == 0)
+                InterlockedOr(&xinput_here, 1 << i);
+        LONG usable = 0, pov = 0;
+        for (UINT i = 0; i < 16; i++) {
+            JOYINFOEX j;
+            JOYCAPSA c;
+            memset(&j, 0, sizeof j);
+            memset(&c, 0, sizeof c);
+            j.dwSize = sizeof j;
+            j.dwFlags = JOY_RETURNBUTTONS;
+            /* some keyboards and mice also show up here, without buttons */
+            if (joyGetPosEx(i, &j) == JOYERR_NOERROR && joyGetDevCapsA(i, &c, sizeof c) == JOYERR_NOERROR &&
+                c.wNumButtons >= 8 && c.wNumAxes >= 2 && c.wMid != SONY) {
+                usable |= 1 << i;
+                pov |= (c.wCaps & JOYCAPS_HASPOV) ? 1 << i : 0;
+            }
+        }
+        winmm_pov = pov;
+        winmm_usable = usable;
+        Sleep(2000);
+    }
+    return 0;
+}
+
 /* Xbox pad number i */
 static uint32_t read_xinput(DWORD i, int *found)
 {
-    typedef struct { DWORD packet; WORD buttons; BYTE lt, rt; SHORT lx, ly, rx, ry; } State;
-    static DWORD (WINAPI *get)(DWORD, State *);
-    static int init, wait[4];
     /* PS1 bit of each XInput button: up down left right start back L3 R3 LB RB - - A B X Y */
     static const signed char bit[16] = {4, 6, 7, 5, 3, 0, 1, 2, 10, 11, -1, -1, 14, 13, 15, 12};
-    State st;
+    XState st;
     uint32_t b = 0;
-    if (!init) {
-        HMODULE m = LoadLibraryA("xinput1_4.dll");
-        if (!m)
-            m = LoadLibraryA("xinput9_1_0.dll");
-        if (m)
-            get = (DWORD (WINAPI *)(DWORD, State *))(void *)GetProcAddress(m, "XInputGetState");
-        init = 1;
-    }
     *found = 0;
-    if (!get || (wait[i] > 0 && wait[i]--))
+    if (!xinput_get || !(xinput_here >> i & 1))
         return 0;
-    if (get(i, &st) != 0) {
-        wait[i] = 120 + 15 * (int)i; /* asking for a missing pad is slow: again in two seconds */
+    if (xinput_get(i, &st) != 0) {
+        InterlockedAnd(&xinput_here, ~(1 << i)); /* unplugged */
         return 0;
     }
     *found = 1;
@@ -76,7 +104,6 @@ static uint32_t read_xinput(DWORD i, int *found)
 }
 
 /* ---- PlayStation 4 and 5 pads ---------------------------------------------- */
-#define SONY 0x054C
 #define SONYS 2 /* pads at once, a thread for each */
 #define TOUCHPAD 0x10000 /* pressed; no button of the PS1's */
 #define R3 (1 << 2)
@@ -196,42 +223,29 @@ typedef struct {
     DWORD shown;
 } Other;
 
-/* Looks for a pad that is not in use */
+/* Takes a pad that the looker found and is not in use */
 static void find_winmm(Other *pad, int used)
 {
-    JOYINFOEX j;
-    JOYCAPSA c;
-    for (UINT i = 0; i < 16; i++) {
-        memset(&j, 0, sizeof j);
-        memset(&c, 0, sizeof c);
-        j.dwSize = sizeof j;
-        j.dwFlags = JOY_RETURNBUTTONS;
-        /* some keyboards and mice also show up here, without buttons */
-        if ((int)i + 1 != used && joyGetPosEx(i, &j) == JOYERR_NOERROR &&
-            joyGetDevCapsA(i, &c, sizeof c) == JOYERR_NOERROR && c.wNumButtons >= 8 && c.wNumAxes >= 2 &&
-            c.wMid != SONY) {
-            pad->id = (int)i + 1;
-            pad->has_pov = (c.wCaps & JOYCAPS_HASPOV) != 0;
+    LONG usable = winmm_usable;
+    for (int i = 0; i < 16; i++)
+        if (i + 1 != used && (usable >> i & 1)) {
+            pad->id = i + 1;
+            pad->has_pov = (int)(winmm_pov >> i & 1);
             pad->centred = 0;
             pad->shown = 0;
             return;
         }
-    }
 }
 
 static uint32_t read_winmm(int slot, int *found, int show)
 {
     static Other pads[OTHERS];
-    static int wait[OTHERS];
     Other *pad = &pads[slot];
     JOYINFOEX j;
     uint32_t b = 0;
     int x, y;
     *found = 0;
     if (!pad->id) {
-        if (wait[slot] > 0 && wait[slot]--)
-            return 0;
-        wait[slot] = 120 + 60 * slot;
         find_winmm(pad, pads[!slot].id);
         if (!pad->id)
             return 0;
@@ -240,7 +254,8 @@ static uint32_t read_winmm(int slot, int *found, int show)
     j.dwSize = sizeof j;
     j.dwFlags = JOY_RETURNBUTTONS | JOY_RETURNPOV | JOY_RETURNX | JOY_RETURNY;
     if (joyGetPosEx((UINT)pad->id - 1, &j) != JOYERR_NOERROR) {
-        pad->id = 0; /* unplugged */
+        InterlockedAnd(&winmm_usable, ~(1 << (pad->id - 1))); /* unplugged */
+        pad->id = 0;
         return 0;
     }
     *found = 1;
@@ -286,6 +301,12 @@ void read_controllers(uint32_t buttons[PAD_SLOTS], const char *names[PAD_SLOTS])
         InitializeCriticalSection(&sony_lock);
         for (int i = 0; i < SONYS; i++)
             CreateThread(NULL, 0, sony_thread, (LPVOID)(INT_PTR)i, 0, NULL);
+        HMODULE m = LoadLibraryA("xinput1_4.dll");
+        if (!m)
+            m = LoadLibraryA("xinput9_1_0.dll");
+        if (m)
+            xinput_get = (DWORD (WINAPI *)(DWORD, XState *))(void *)GetProcAddress(m, "XInputGetState");
+        CreateThread(NULL, 0, looker, NULL, 0, NULL);
         init = 1;
     }
     for (int i = 0; i < SONYS; i++, n++) {

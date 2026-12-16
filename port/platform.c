@@ -10,6 +10,7 @@
  *       16:9 window), CB2_ENDING=1 (to the ending at once), CB2_WAV=file (sound.c). */
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
+#include <mmsystem.h>
 #include "vars.h"
 #include "video.h"
 #include "big_buffer.h"
@@ -255,6 +256,7 @@ static int unseen, unseen_w = 1280, unseen_h = 960; /* CB2_WIDE: 1280 x 720 */
 void plat_init(void)
 {
     pixels = big_buffer(640 * 480 * sizeof *pixels);
+    timeBeginPeriod(1); /* or Windows wakes plat_frame's Sleep up to 15 ms late: uneven pictures */
     headless = getenv("CB2_HEADLESS") != NULL;
     fast = getenv("CB2_FAST") != NULL || headless;
     if (!getenv("CB2_NO_WATCHDOG"))   /* for long tests inside one frame */
