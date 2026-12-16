@@ -15,6 +15,10 @@ extern s32 Rider_HitCourseEdge();
 extern s32 WALK_HITS();
 extern void WALK_REC();
 extern void Rider_Bounce();
+#if defined(PORT) && !defined(OVL_HP)
+extern void port_wall_forget(void); /* port/wall_slide.c: off a wall */
+extern void port_wall_step_off(s32 *pos, s32 dx, s32 dz);
+#endif
 #ifdef OVL_TM
 extern s16 g_ParkPart;           /* part of the course the rider is in */
 extern s16 g_ParkPartModel[];         /* which course model each part uses */
@@ -76,6 +80,9 @@ s32 Rider_MoveOnGround2(Rider *r, s32 fast) {
     r->push[0] = 0;
     r->push[1] = 0;
     r->push[2] = 0;
+#if defined(PORT) && !defined(OVL_HP)
+    port_wall_forget();
+#endif
     if (r->last.slope == 0) {
         oldgnd = Ground_Height((VECTOR *)&op, r->last.piece, q, 0);
     }
@@ -95,6 +102,9 @@ s32 Rider_MoveOnGround2(Rider *r, s32 fast) {
     if (nq->piece < 0) { /* off the course */
         Rider_HitCourseEdge(r, &op, &np, r->last.piece, 0);
         *nq = *q;
+#if defined(PORT) && !defined(OVL_HP)
+        port_wall_step_off(nq->pos, d.x, d.z);
+#endif
         goto end;
     }
     if (gnd < np.y) { /* below the ground: lift him onto it */
@@ -131,6 +141,9 @@ s32 Rider_MoveOnGround2(Rider *r, s32 fast) {
     }
     if (flag == -2 || Rider_CheckGround2(r, q, nq) != 0) {
         *nq = *q;
+#if defined(PORT) && !defined(OVL_HP)
+        port_wall_step_off(nq->pos, d.x, d.z);
+#endif
         goto end;
     }
 #ifndef OVL_TM
@@ -140,6 +153,9 @@ s32 Rider_MoveOnGround2(Rider *r, s32 fast) {
     if (Rider_CrossesWall2(r, q, nq, q->piece, gnd) != 0 ||
         Rider_CrossesWall2(r, q, nq, nq->piece, gnd) != 0) {
         *nq = *q;
+#if defined(PORT) && !defined(OVL_HP)
+        port_wall_step_off(nq->pos, d.x, d.z);
+#endif
         goto end;
     }
 #endif
