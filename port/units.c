@@ -10,7 +10,6 @@
 int cd_read_file(const char *name, u8 *out, u32 max);    /* cdrom.c: size, or -1 */
 void gpu_load(int x, int y, int w, int h, const u16 *p); /* gpu.c */
 void gpu_store(int x, int y, int w, int h, u16 *p);
-s32 port_other_menus(void);
 
 typedef struct { int x, y, w, h; } Area; /* in words of the video memory, each 4 points */
 static const Area race_labels = {0x180, 0, 0x1A, 70}, pipe_labels = {0x1B0, 4, 4, 122}, speed_unit = {0x16A, 0x190, 6, 16};
@@ -63,7 +62,7 @@ void port_unit_labels(void)
     enum { MAX = 0xB0100 };
     static const char name[] = "\\TITLE\\MAIN_SEL.FBD;1";
     static u8 *file;
-    if (opt_metres == port_other_menus())
+    if (!opt_metres)
         return;
     if (opt_metres && !ks_there()) {
         static const u8 pipe_lines[4] = {4, 51, 75, 101};
@@ -74,7 +73,7 @@ void port_unit_labels(void)
     }
     if (!file)
         file = big_buffer(MAX);
-    int size = opt_metres ? cd_read_second(name, file, MAX) : cd_read_file(name, file, MAX);
+    int size = cd_read_second(name, file, MAX); /* the Japanese disc's: in metres */
     if (size > 20) {
         load_part(file, size, &race_labels);
         load_part(file, size, &pipe_labels);

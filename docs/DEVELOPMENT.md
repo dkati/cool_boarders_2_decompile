@@ -109,9 +109,8 @@ Static recompilation, with hand-written C replacing it over time:
    - **Library functions** listed in `port/native.txt` (`LoadImage`, `DrawOTag`, `CdRead`, `VSync`, `strlen`, ...):
      ordinary C functions that use the pieces above.
    - **Other discs:** Killing Session's sectors come after those of the game's disc, and `ks_name` says which files
-     are read from it. Its menu pictures have their titles at other places; their tables are next to the game's own
-     in `mode_sel.c` and `main_sel.c` (`port_other_menus`). The European disc gives its songs (the game's tunes 26 to
-     40) and its title screen. Both are in `port/killing_session.c`.
+     are read from it. Its graffiti menu pictures are not used: their main menu has no room for the competition's
+     two rows. The European disc gives its songs (the game's tunes 26 to 40) and its title screen. Both are in `port/killing_session.c`.
 3. **Swap-in:** every function in `src/`, including those inside `#ifdef NON_MATCHING`, replaces its recompiled
    version. All of the game is C now, so no converted PS1 code is in the program; the recompiler still makes the
    tables of the functions. The PS1's board editor (`src/ovl/bdedit.c`) is only in the PS1 build: `editor/` replaces it.

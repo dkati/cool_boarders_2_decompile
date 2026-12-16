@@ -113,7 +113,6 @@ void HalfPipeRecords_Browse(s32 mark);
 void *HalfPipeRecords_DrawBrowse(u_long *ot, void *p, s32 hit, s32 *st, s32 x, s32 y);
 
 #ifdef PORT
-s32 port_other_menus(void); /* port/killing_session.c */
 void port_title_picture(u8 *image, s32 link);
 #endif
 
@@ -610,8 +609,7 @@ s16 MainMenu_Input(s16 state) {
         Sound_PlayEffect(5, 0x7F);
     } else if (press & 0x5000) {
 #ifdef PORT
-        if ((state & 0xF) == 0 && (state & 0x30) && !port_other_menus()) { /* the competition: the other row (the
-                                                                             other disc's menu has only one) */
+        if ((state & 0xF) == 0 && (state & 0x30)) { /* the competition: the other row */
             state ^= COMP_TRICK;
             Sound_PlayEffect(3, 0x7F);
         }
@@ -993,15 +991,7 @@ extern s16 g_RunningNameX;         /* place of the running name */
 /* The words, the screen and the running name of the item. state 6: dark, 7: none
    chosen */
 void *MainMenu_DrawItems(DrawTable *ot, void *p, s16 state) {
-#ifdef PORT
-    static const char *const names[2][6] = {
-        {"COMPETITION", "BIG AIR", "HALF PIPE", "FREE STYLE", "BOARD PARK", "OPTIONS"},
-        {"SNOWBOARDING COMBINED", "ONE MAKE JUMP", "HALF PIPE", "FREE RIDE", "BOARD PARK", "OPTION"},
-    };
-    const char *const *name = names[port_other_menus()];
-#else
     static const char *const name[6] = {"COMPETITION", "BIG AIR", "HALF PIPE", "FREE STYLE", "BOARD PARK", "OPTIONS"};
-#endif
     SVECTOR turn;
     s32 item = state & 0xF;
     s32 n = 0;
@@ -1093,11 +1083,6 @@ static s32 _jump_word(s32 item_step, s32 state, s32 was, s32 bit, s16 *step) {
 }
 
 static s32 _dark(s32 state) {
-#ifdef PORT
-    if (port_other_menus()) {
-        return (state & 0xF) == 6 ? 0x26 : 0x4C;
-    }
-#endif
     return (state & 0xF) == 6 ? 0x13 : 0x3F;
 }
 
@@ -1125,35 +1110,6 @@ static void *_word_item(DrawTable *ot, void *p, const ModePic *t, s32 item, s32 
     return p;
 }
 
-#ifdef PORT
-/* The same with the pictures of the other disc: t its name, the two words and what they stand
-   on; a star for each of them (free style), or one balloon for both */
-static void *_other_item(DrawTable *ot, void *p, const ModePic *t, s32 item, s32 state, s16 *was, s16 *step, s16 *left,
-                         s16 *right) {
-    s32 on = (state & 0xF) == item;
-    s32 stars = item == 3;
-    s32 i, word, n, grow[2], both;
-
-    n = _jump_item(on, (*was & 0xF) == item, step);
-    p = _pic(ot, p, &t[0], 0, 0, n, on ? 0x7F : _dark(state), !on, !on ? 13 : stars && *step != 6 ? 6 : 10);
-    grow[0] = _jump_word(*step, state, *was, 0x10, left);
-    grow[1] = _jump_word(*step, state, *was, 0x20, right);
-    if (!stars) {
-        both = grow[0] != grow[1] || ((*was & 0xF0) && (state & 0xF0) && grow[0] == 0) ? 8 : grow[0];
-        p = _pic(ot, p, &t[3], 0, 0, on ? both : 0, on ? 0x7F : _dark(state), !on, !on ? 13 : state & 0xF0 ? 9 : 12);
-    }
-    for (i = 0; i < 2; i++) {
-        word = on && (state & 0x10 << i);
-        n = !on ? 12 : !(state & 0xF0) ? 11 : word ? 7 - stars : 8;
-        if (stars) {
-            p = _pic(ot, p, &t[3 + i], 0, 0, on ? grow[i] : 0, word ? 0x7F : _dark(state), !on, n + 1);
-        }
-        p = _pic(ot, p, &t[1 + i], 0, 0, on ? grow[i] : 0, word ? 0x7F : _dark(state), !on, n);
-    }
-    *was = state;
-    return p;
-}
-#endif
 #endif
 
 #ifdef PORT
@@ -1216,18 +1172,6 @@ void *MainMenu_DrawCompetition(DrawTable *ot, void *p, s16 state) {
         {0, 0, 0x200, 0x100, 0x310, 0x1C8, 0x70, 0xD0, 0xA7, 0xEF, 0x20, -0x5B, 0x58, -0x3B},
         {0, 0, 0x280, 0x100, 0x320, 0x1C8, 0x30, 0x70, 0x67, 0x8F, 0x51, -0x5B, 0x89, -0x3B},
     };
-#ifdef PORT
-    static const ModePic other[4] = {
-        {1, 0, 0x280, 0x0, 0x300, 0x1C1, 0x0, 0x0, 0x7F, 0x5F, -160, -115, -32, -19},
-        {0, 0, 0x200, 0x100, 0x310, 0x1C8, 0x70, 0xD0, 0xA7, 0xEF, -45, -110, 11, -78},
-        {0, 0, 0x280, 0x100, 0x320, 0x1C8, 0x30, 0x70, 0x67, 0x8F, -38, -89, 18, -57},
-        {0, 0, 0x280, 0x0, 0x300, 0x1C8, 0xA0, 0xB8, 0xF7, 0xF7, -64, -117, 24, -53},
-    };
-
-    if (port_other_menus()) {
-        return _other_item(ot, p, other, 0, state, &g_CompetitionLast, &g_CompetitionStep, &g_CompetitionWordSteps[0], &g_CompetitionWordSteps[1]);
-    }
-#endif
 
 #ifdef PORT
     return _competition_rows(ot, p, t, state);
@@ -1247,18 +1191,6 @@ void *MainMenu_DrawBigAir(DrawTable *ot, void *p, s16 state) {
         {0, 0, 0x280, 0, 0x340, 0x1C8, 0xB8, 0x90, 0xFF, 0xA7, -0xA, -0x1F, 0x3E, -7},
         {0, 0, 0x200, 0x100, 0x350, 0x1C8, 0xA8, 0xD0, 0xEF, 0xE7, 0x44, -0x1F, 0x8C, -7},
     };
-#ifdef PORT
-    static const ModePic other[4] = {
-        {1, 0, 0x240, 0x100, 0x300, 0x1C2, 0x0, 0x60, 0x77, 0x9F, 24, -113, 144, -49},
-        {0, 0, 0x280, 0x0, 0x340, 0x1C8, 0xB8, 0x90, 0xF7, 0xAF, 41, -79, 105, -47},
-        {0, 0, 0x200, 0x100, 0x350, 0x1C8, 0xA8, 0xD0, 0xE7, 0xEF, 60, -57, 124, -25},
-        {0, 0, 0x280, 0x0, 0x330, 0x1C8, 0x0, 0x60, 0x4F, 0x9F, 39, -83, 119, -19},
-    };
-
-    if (port_other_menus()) {
-        return _other_item(ot, p, other, 1, state, &g_BigAirLast, &g_BigAirStep, &g_BigAirWordSteps[0], &g_BigAirWordSteps[1]);
-    }
-#endif
 
     return _word_item(ot, p, t, 1, state, &g_BigAirLast, &g_BigAirStep, &g_BigAirWordSteps[0], &g_BigAirWordSteps[1]);
 }
@@ -1274,13 +1206,6 @@ void *MainMenu_DrawHalfPipe(DrawTable *ot, void *p, s16 state) {
     s32 grow = _jump_item(on, g_HalfPipeLast == 2, &g_HalfPipeStep);
 
     g_HalfPipeLast = state;
-#ifdef PORT
-    if (port_other_menus()) {
-        static const ModePic other = {1, 0, 0x200, 0x0, 0x300, 0x1C4, 0x0, 0xB0, 0x7F, 0xFF, -152, -36, -24, 44};
-
-        return _pic(ot, p, &other, 0, 0, grow, on ? 0x7F : _dark(state), !on, !on ? 13 : g_HalfPipeStep != 6 ? 6 : 10);
-    }
-#endif
     return _pic(ot, p, &t, 0, 0, grow, on ? 0x7F : _dark(state), !on, on ? 6 : 13);
 }
 #else
@@ -1295,19 +1220,6 @@ void *MainMenu_DrawFreeStyle(DrawTable *ot, void *p, s16 state) {
         {0, 0, 0x240, 0x100, 0x380, 0x1C8, 0xD0, 0x30, 0xE7, 0x41, 0x21, -0x3D, 0x39, -0x2B},
         {0, 0, 0x280, 0x100, 0x390, 0x1C8, 0, 0x70, 0x17, 0x81, 0x3B, -0x3D, 0x53, -0x2B},
     };
-#ifdef PORT
-    static const ModePic other[5] = {
-        {1, 0, 0x200, 0x100, 0x300, 0x1C3, 0x0, 0x0, 0x97, 0x5F, -34, -64, 118, 32},
-        {0, 0, 0x240, 0x100, 0x380, 0x1C8, 0xD0, 0x30, 0xFF, 0x4F, 104, -26, 152, 6},
-        {0, 0, 0x280, 0x100, 0x390, 0x1C8, 0x0, 0x70, 0x2F, 0x8F, 106, 6, 154, 38},
-        {0, 0, 0x240, 0x100, 0x360, 0x1C8, 0xD0, 0x0, 0xFF, 0x2F, 103, -36, 151, 12},
-        {0, 0, 0x200, 0x100, 0x370, 0x1C8, 0x0, 0xD0, 0x3F, 0xFF, 97, -3, 161, 45},
-    };
-
-    if (port_other_menus()) {
-        return _other_item(ot, p, other, 3, state, &g_FreeStyleLast, &g_FreeStyleSteps[0], &g_FreeStyleSteps[1], &g_FreeStyleRightStep);
-    }
-#endif
 
     return _word_item(ot, p, t, 3, state, &g_FreeStyleLast, &g_FreeStyleSteps[0], &g_FreeStyleSteps[1], &g_FreeStyleRightStep);
 }

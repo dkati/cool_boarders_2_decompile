@@ -40,7 +40,7 @@ game shows a window that opens this folder, and begins when the disc is there. [
 - ✅ Keyboard, PlayStation, Xbox and other controllers
 - ✅ Fast forward
 - ✅ Save state and load state in the pause menu
-- ✅ Customizable UI (Europe/USA titles or Japanese graffiti)
+- ✅ Choice of title screen: American, Japanese or European
 - ✅ No loading times (optional)
 - ✅ Your own boards, up to 12 on screen for each style. Boards are sharable with other players!
 - ✅ Your own jackets and pants for ALL RIDERS, also with your own pictures and logos, made in the workshop. They are sharable too ([see the picture](#pictures))
