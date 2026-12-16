@@ -33,6 +33,12 @@ void *Draw_TurnedCell(u32 *ot, POLY_FT4 *p, s32 x, s32 y, TexCell *t, s32 scale,
         p->v2--;
         p->v3--;
     }
+#ifdef PORT
+    if (t->v + t->h > 0xFF) { /* to the bottom of the page: one byte, 256 would be 0 (the trick contest's words,
+                                 trick_contest.h; no picture of the game's own goes there) */
+        p->v2 = p->v3 = 0xFF;
+    }
+#endif
     p->r0 = p->g0 = p->b0 = 0x80;
     p->tpage = t->tpage;
     p->clut = t->clut;

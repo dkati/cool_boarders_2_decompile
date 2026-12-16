@@ -60,6 +60,10 @@ extern void Rider_PutAtStart();
 #ifdef NON_MATCHING
 /* Set up a race, SBC2's version: eight riders, three of them drawn as full
    models, with the results of the races so far deciding who is how fast */
+#ifdef PORT
+static void _contest_words(void);
+#endif
+
 void Race_SetUp(s32 mode, s32 back, s16 trickNames, s32 snow, s32 play) {
     s16 boards[0xA0];
     s32 i, n;
@@ -163,6 +167,11 @@ void Race_SetUp(s32 mode, s32 back, s16 trickNames, s32 snow, s32 play) {
     for (i = 4; i >= 0; i--) {
         g_LeaderTimes[i] = 0;
     }
+#ifdef PORT
+    if (g_SetupBlock.trickContest != 0) {
+        _contest_words(); /* the free ride's words of the points of a jump (trick_contest.h) */
+    }
+#endif
 }
 #else
 INCLUDE_ASM(OVL_ASM_DIR, Race_SetUp);

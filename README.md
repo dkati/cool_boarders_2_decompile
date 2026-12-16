@@ -54,7 +54,7 @@ game shows a window that opens this folder, and begins when the disc is there. [
 - ✅ Big air tricks prepared in the crouch like the Misty: Rodeo 540 (X + Circle + Down) and Cork 720 (X + Circle + Left/Right). As with the game's flips, the crouch sets how fast they turn and you must land upright: Double and Triple Rodeo, Cork 540 to Double Cork; grabs while turning multiply the points. 🟡 Now in the half pipe too ([see the picture](#pictures))
 - ✅ Feet and miles, or metres and kilometres, for courses and speed
 - 🟡 Jicchi, Nick and Kelly as riders: win the competition in hard mode to unlock them
-- ✅ Trick contest: a new kind of competition on the same slopes, without the big airs, won by the most trick points. The computer riders grab in the air too, and a list on the screen shows all eight riders by their points
+- ✅ Trick contest: a new kind of competition on the same slopes, without the big airs, won by the most trick points. The computer riders grab, spin and flip in the air too, every trick shows "Good" and its points in the middle of the screen, and a list on the screen shows all eight riders by their points
 - ✅ All Riders/boards/outfits at all ride types (Competition,free ride,halfpipe,big air). Master is still Yaggi only
 - ✅ Boards, music and sounds of the American, Japanese and European versions, all combined in one build
 

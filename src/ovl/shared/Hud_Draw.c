@@ -66,6 +66,7 @@ extern s32 Racers_PlayersPlace();
 extern ShContest *g_Contest;
 #ifdef OVL_SBC2
 extern void Hud_DrawPoints(DrawTable *w, s32 x, s32 y, s32 val, s32 mode);
+extern u32 *JumpPoints_Draw(u32 *ot, u32 *p, s32 val, s32 *cnt, s32 hold);
 extern RiderStart g_Racers[8];
 
 /* A trick contest: whether rider a is before rider b by points, the same by who is ahead on the slope */
@@ -241,6 +242,11 @@ void Hud_Draw(DrawTable *ot, void *p, s32 paused, s32 mode) {
     if (g_SetupBlock.trickContest != 0) { /* a trick contest (trick_contest.h): the points so far, top right, in place of the
                                              times and the record */
         Hud_DrawPoints(ot, 0x44, -0x6C, g_Contest->e[r->start->who].points, -1);
+        if (r->jumpPoints >= 0 && g_ContestWordsIn) { /* "Good" and the points of each trick, as at the course's jumps in the free ride */
+            g_NextPrim = JumpPoints_Draw(ot->org + 3, g_NextPrim,
+                                         r->jumpResult < 0 ? -g_ContestShown : r->jumpResult == 0 ? 0 : g_ContestShown,
+                                         &r->jumpPoints, on);
+        }
     } else {
         SCORE(ot, r->record.splits, r->checkpoint, (u8 *)r->tricks, r->trickCount, 0, 0, 0, k);
     }

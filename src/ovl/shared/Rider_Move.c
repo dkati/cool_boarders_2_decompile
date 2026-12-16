@@ -909,6 +909,9 @@ static void _rider_snow_scores(Rider *r, RiderMoveWork *w, PortSnow *p) {
 #ifdef OVL_SBC2 /* a trick contest (trick_contest.h): they count at once */
     if (CONTEST_ON && g_RaceStage < 6 && r->start != NULL) {
         _contest_add(r->start->who, points);
+        if (r == g_Riders[0]) {
+            g_ContestShown = points;
+        }
     }
 #endif
     if (r->trickCount > 0 && r->tricks != 0) {
