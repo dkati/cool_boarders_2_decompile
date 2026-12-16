@@ -11,7 +11,8 @@
 enum { NO_RAM = 0x10000, NO_RAM_END = 0x50000, SCRATCH = 0x400 }; /* as port/state.c: the main program's place stays */
 #define VARS_SIZE ((u32)(game_stack - main_vars))
 
-extern int opt_sixty; /* settings.c: sixty_fps */
+extern int opt_sixty;           /* settings.c: sixty_fps */
+extern volatile int game_speed; /* platform.c: more than 1 while fast forward is held */
 s32 port_redraw;      /* 1 while the picture between is drawn: src/ovl/shared/Rider_DrawView.c only draws */
 
 typedef struct {
@@ -59,7 +60,7 @@ void port_between_forget(void);
 /* After a moment is drawn: keep the memory. 1 = the moment before is there too, so a picture between can be drawn */
 s32 port_between_keep(void)
 {
-    if (!opt_sixty || !room()) {
+    if (!opt_sixty || game_speed > 1 || !room()) { /* fast forward shows only every so many pictures: none between */
         port_between_forget();
         return 0;
     }
