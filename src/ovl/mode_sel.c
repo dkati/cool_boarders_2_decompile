@@ -1309,7 +1309,26 @@ void *MainMenu_DrawOptions(DrawTable *ot, void *p, s16 state, s16 *at) {
 
     g_OptionsLast = state;
     p = _pic(ot, p, &t[0], x, y, 0, on ? 0x7F : _dark(state), !on, 8);
+#ifdef PORT
+    /* The sign leans: its face is not a rectangle on the screen. RANKING gets four corners of its own in the yellow burst,
+       following that lean (top left, top right, bottom left, bottom right, from the corner of the sign's picture). The word
+       is long and flat, so it grows less when chosen, and less up and down than sideways: it stays on the sign. */
+    {
+        static const s8 c[4][2] = {{14, 11}, {54, 13}, {11, 24}, {52, 26}};
+        POLY_FT4 *w = p;
+        s32 gx = grow / 2, gy = grow / 3;
+        s32 l = t[0].x0 + x - gx, r = t[0].x0 + x + gx, u = t[0].y0 + y - gy, d = t[0].y0 + y + gy;
+
+        p = _pic(ot, p, &t[1], x, y, grow, on ? 0x7F : _dark(state), !on, 7);
+        w->x0 = l + c[0][0], w->y0 = u + c[0][1];
+        w->x1 = r + c[1][0], w->y1 = u + c[1][1];
+        w->x2 = l + c[2][0], w->y2 = d + c[2][1];
+        w->x3 = r + c[3][0], w->y3 = d + c[3][1];
+        return p;
+    }
+#else
     return _pic(ot, p, &t[1], x, y, grow, on ? 0x7F : _dark(state), !on, 7);
+#endif
 }
 #else
 INCLUDE_ASM(OVL_ASM_DIR, MainMenu_DrawOptions);
