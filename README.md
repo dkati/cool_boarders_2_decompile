@@ -23,43 +23,22 @@ game shows a window that opens this folder, and begins when the disc is there. [
 
 **Graphics**
 
-- ✅ High resolution, widescreen and full screen
-- ✅ Widescreen everywhere: time, speed and the other race panels at the real screen edges, and the award scenes of the ending wide too
-- ✅ High quality (smooth textures and edges, HD pictures, smooth moves, half turn) and old television effects
-- ✅ 60 FPS in races, with the same speed, physics and records as the PS1
+- ✅ High resolution, full screen and widescreen everywhere: the race panels sit at the real screen edges and the award scenes are wide too
+- ✅ 60 FPS in races, with the same speed, physics and records as the PS1. High quality: smooth textures and edges, smooth moves and a smooth half turn
 - ✅ HD pictures, made by an AI from your own disc: menus, race screen, riders and courses ([how](#hd-pictures), [see the picture](#pictures))
-- ✅ The original PS1 look, one key away
-- ✅ Soft snow spray and soft shadows: clouds of powder with flakes that fade away instead of white blocks, and a bigger, blurred shadow
-- ✅ Correct overlap: parts of a rider no longer show through each other, such as an arm through a jacket. The PlayStation only guesses what is in front
-- ✅ Fix white lines spamming across sprites 
-- ✅ Fix wrong blending of boots and board when you see the board from the bottom ([see the picture](#pictures))
+- ✅ PS1 flaws fixed: rider parts overlap in the right order, no white lines across sprites, boots no longer show through the board, and soft snow spray and shadows instead of white blocks ([see the picture](#pictures))
+- ✅ The original PS1 look one key away, and an old television effect
 
 **Features**
 
-- ✅ Runs on Windows from your own disc image, no emulator
-- ✅ Keyboard, PlayStation, Xbox and other controllers
-- ✅ Fast forward
-- ✅ Save state and load state in the pause menu
-- ✅ Choice of title screen: American, Japanese or European
-- ✅ No loading times (optional)
-- ✅ Your own boards, up to 12 on screen for each style. Boards are sharable with other players!
-- ✅ Your own jackets and pants for ALL RIDERS, also with your own pictures and logos, made in the workshop. They are sharable too ([see the picture](#pictures))
-- ✅ Your own music, next to the game's songs
-- ✅ [The workshop](#the-workshop): one program for boards, clothes, music and settings
-- ✅ List of the tricks you made in the half pipe (Green text on latest one. Judges hurt your score for 2 same tricks in the row)
-- ✅ Spins in the half pipe's list are FS (frontside) or BS (backside), two different tricks
-- ✅ The FAKIE sign in every camera view, at the right side of the screen (the PS1 only had it through the eyes of the rider)
-- ✅ Four new grabs for every rider, in races, big air and the half pipe: Japan Air (Up L1), Rocket Air (Up L2), Roast Beef (Down L1) and Crail (Up Up R2). The workshop's Guide shows them
-- ✅ Tricks on the snow with Circle: Nose Press (Circle + Up), Tail Press (Circle + Down) and Butter 360 (Circle + Left/Right). Not in the half pipe
-- ✅ Big air tricks prepared in the crouch like the Misty: Rodeo 540 (X + Circle + Down) and Cork 720 (X + Circle + Left/Right). As with the game's flips, the crouch sets how fast they turn and you must land upright: Double and Triple Rodeo, Cork 540 to Double Cork; grabs while turning multiply the points. 🟡 Now in the half pipe too ([see the picture](#pictures))
-- ✅ Feet and miles, or metres and kilometres, for courses and speed
-- 🟡 Jicchi, Nick and Kelly as riders: win the competition in hard mode to unlock them
-- ✅ Trick contest: a new kind of competition on the same slopes, without the big airs, won by the most trick points. The computer riders grab, spin and flip in the air too, every trick shows "Good" and its points in the middle of the screen, and a list on the screen shows all eight riders by their points
-- ✅ COMPETITION has two rows, TIME and TRICK, each with NEW and LOAD: a race for time and a trick contest are saved apart, one does not write over the other
-- 🟡 Trick contest in mirror mode too (hold R1 on TRICK > NEW, as for the race for time). Win it in first place for gold clothes for every rider, or unlock them in the workshop
-- 🟡 The OPTIONS sign of the main menu is RANKING: it opens the records at once
-- ✅ All Riders/boards/outfits at all ride types (Competition,free ride,halfpipe,big air). Master is still Yaggi only
-- ✅ Boards, music and sounds of the American, Japanese and European versions, all combined in one build
+- ✅ Runs on Windows from your own disc image, no emulator. Keyboard, PlayStation, Xbox and other controllers, fast forward, save state in the pause menu and no loading times
+- ✅ The American, Japanese and European versions in one: their boards, music, sounds and title screens
+- ✅ ALL RIDERS, ALL BOARDS and ALL OUTFITS in every mode (competition, free ride, half pipe, big air; Master is still Yaggi only). 🟡 Jicchi, Nick and Kelly are won in the competition in hard mode
+- ✅ [The workshop](#the-workshop): your own boards (up to 12 for each style), jackets and pants for every rider with your own pictures and logos, all sharable; your own music next to the game's songs; every setting and unlockable ([see the picture](#pictures))
+- ✅ New tricks for every rider: four grabs (Japan Air, Rocket Air, Roast Beef, Crail), Nose Press, Tail Press and Butter 360 on the snow, and Rodeo and Cork spins up to Triple Rodeo and Double Cork in big air (in the half pipe too). The workshop's Guide shows them all ([see the picture](#pictures))
+- ✅ Trick contest: a new competition on the same slopes, won by the most trick points, with computer riders that grab, spin and flip. COMPETITION has TIME and TRICK, each saved apart. 🟡 In mirror mode too, won in first place for gold clothes for every rider
+- ✅ Half pipe list of your tricks (the latest in green, FS and BS spins apart, since the judges mark down a trick done twice in a row), and the FAKIE sign in every camera view
+- ✅ Feet and miles or metres and kilometres. 🟡 The main menu's OPTIONS sign is RANKING and opens the records at once
 
 **Todo list, aka upcoming changes:** [here →](docs/TODO.md)
 
