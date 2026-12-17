@@ -57,6 +57,8 @@ static const struct { const char *name; int group; const wchar_t *text, *choices
      L"Boss, Gray, Snowman, Jicchi, Nick and Kelly, without winning them in the game first"},
     {"unlock_boards", GAME, L"Unlock all boards", NULL,
      L"The special board of each style, without winning it in the game first"},
+    {"unlock_gold_clothes", GAME, L"Unlock the gold clothes", NULL,
+     L"Gold clothes for every rider, without winning the trick contest in mirror mode first"},
     {"extra_clothes", GAME, L"More clothes for Cindy and Irin", NULL,
      L"Three more suits for each of them, which needed a cheat code on the PS1"},
     {"menu_music", SOUND, L"Music in the menus", NULL, L"What plays in the main menu and the race menu"},

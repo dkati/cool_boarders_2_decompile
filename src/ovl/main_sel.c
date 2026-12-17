@@ -59,6 +59,7 @@ s32 port_own_boards_find(void);
 /* port/own_clothes.c: jackets and trousers of the player's own, 6 and more of each rider */
 void port_own_clothes_find(s16 *sel);
 void port_own_clothes_gold(s32 won);
+int port_unlock_gold(void); /* port/settings.c */
 s32 port_own_clothes_of(s32 who, s32 kind); /* 0 jackets, 1 trousers */
 void port_own_clothes_show(s32 who, s32 jacket, s32 trousers);
 void port_own_clothes_menu(s16 k, s32 suit);
@@ -337,7 +338,7 @@ s16 ovl_main_sel_entry(GameState *state) {
     g_RivalsThere = port_rival_names(0x3C0, 0x140, 0x300, 0x1D0);
     port_unit_labels();
     g_OwnBoardCourses = courses;
-    port_own_clothes_gold((g_Setup->ridersOpen & GOLD_WON) != 0);
+    port_own_clothes_gold((g_Setup->ridersOpen & GOLD_WON) != 0 || port_unlock_gold());
     port_own_clothes_find(g_Setup->sel[0].v);
     r = port_own_boards_find(); /* the files may be others than last time */
     for (i = 0; i < 2; i++) {
