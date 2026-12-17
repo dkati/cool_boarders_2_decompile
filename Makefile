@@ -16,7 +16,7 @@ ifeq ($(OS),Windows_NT)
 endif
 SH := $(or $(GIT_SH),sh)
 
-.PHONY: all game workshop help setup release test check ps1 clean distclean
+.PHONY: all game workshop help setup release publish test check ps1 clean distclean
 .NOTPARALLEL:
 
 all: game workshop
@@ -35,6 +35,7 @@ help:
 	@echo "make game       only the game: cb2.exe"
 	@echo "make workshop   only the workshop: cb2workshop.exe"
 	@echo "make release    a zip for players, in release/. Its version is in the file VERSION"
+	@echo "make publish V=1.1.0   all of a release on GitHub: version, zip, tests, tag, upload (DRY=1: no upload)"
 	@echo "make test       test without playing (needs the discs in original_rom/)"
 	@echo "make clean      delete what was built; the next build makes all of it again"
 	@echo ""
@@ -50,6 +51,9 @@ setup:
 
 release: all
 	@$(SH) tools/release.sh
+
+publish:
+	@$(SH) tools/publish.sh "$(V)" "$(DRY)"
 
 test:
 	@$(SH) tools/test.sh

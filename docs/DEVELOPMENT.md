@@ -246,9 +246,17 @@ How the game finds them (`port/hd_pictures.c`, `port/video.c`):
 
 ## Making a release
 
-1. Change the number in the file `VERSION`.
-2. Run `make release`.
-3. Upload `release/cool_boarders_2_v….zip` to a new release on GitHub.
+Close both programs, then:
+
+```
+make publish V=1.1.0
+```
+
+It checks that everything is committed and on main, writes the number into `VERSION`, builds both programs and the zip
+(`make release`), runs `make test`, writes the release notes (the commits since the last release and the list of
+features in the README), then commits "Version 1.1.0", tags it `v1.1.0`, pushes both and makes the release on GitHub
+with the zip. `make publish V=1.1.0 DRY=1` stops before the commit: the zip and the notes are in `release/` to look at.
+It needs `gh` logged in (`gh auth login`, once).
 
 The number goes into both programs (Properties, Details), the read-me and the file names. The zip has the two programs
 and empty folders for the discs. **Never put disc images or anything made from the game's files into it**: they are
