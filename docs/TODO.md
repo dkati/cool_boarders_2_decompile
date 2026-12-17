@@ -1,13 +1,3 @@
-- [ ] 3 npcs have not attractive stats. noone will get them 
-- [ ] clean up the /release folder and add icons to our exes
-- [ ] 60 fps
 - [ ] online play
-- [ ] more boards, tricks and riders
-- [ ] course builder (maybe)
-- [ ] why do i need all roms ? cant be standalone exe?
-- [ ] clean and write nice documentation for developers, and for builders only (easy builds)
-- [ ] keys mapper for keyboard and controller
-- [ ] for debug purposes: Pressing a hotkey , teleport my rider to the finish line
-- [ ] support add user's name (replicate the one from ingame OPTIONS respecting the fonts at workshop). when done, remove it from ingame options
-- [ ] i think our edits on graphics broke the replay and demo play plays
-- [ ] clothes and players editor?possible?
+- [ ] Custom tagging menu
+- [ ] manual images/textures cleanup-edit
