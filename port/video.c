@@ -878,8 +878,20 @@ static void block(int x, int y, int w, int h, u32 rgb, int sx, int sy, int copy)
     }
 }
 
+/* tests: CB2_CRACKS clears to magenta and Sky_Draw.c leaves the sky out, so that gaps between the faces of a course
+   show */
+int port_no_sky(void)
+{
+    static int cracks = -1;
+    if (cracks < 0)
+        cracks = getenv("CB2_CRACKS") != NULL;
+    return cracks;
+}
+
 void video_fill(int x, int y, int w, int h, u32 rgb)
 {
+    if (port_no_sky())
+        rgb = 0xFF00FF;
     if (video_renders)
         block(x, y, w, h, rgb, 0, 0, 0);
 }

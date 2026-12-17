@@ -7,6 +7,9 @@ extern void GsSetProjection();      /* SetGeomScreen */
 extern void PushMatrix(void);
 extern void PopMatrix(void);
 #define NO_POINT 0x7FFF7FFF
+#ifdef PORT
+int port_no_sky(void);
+#endif
 #define SKY_POINT(xy, p)               \
     gte_ldv(0, p);                     \
     gte_rtps();                        \
@@ -32,6 +35,10 @@ void Sky_Draw(DrawTable *ot, u32 *scr, s32 geom) {
     POLY_F4 *f4;
     POLY_FT4 *ft4;
 
+#ifdef PORT
+    if (port_no_sky()) /* tests: CB2_CRACKS, port/video.c */
+        return;
+#endif
     PushMatrix();
     if (geom > 0) {
         old = ReadGeomScreen();
