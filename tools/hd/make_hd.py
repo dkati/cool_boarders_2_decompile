@@ -32,7 +32,10 @@ def main():
     have = {}
     for top, _, files in os.walk('textures'):
         if os.path.basename(top) != 'dump':
-            have.update((f[:16], top) for f in files if f.lower().endswith('.png'))
+            for f in files:  # a name may have several keys: key+key+... (pieces side by side)
+                if f.lower().endswith('.png'):
+                    keys = f[:-4].split(' ')[0].split('@')[0].split('+')
+                    have.update((k[:16], top) for k in keys)
     count = {'made': 0, 'there': 0}
     start = time.time()
 

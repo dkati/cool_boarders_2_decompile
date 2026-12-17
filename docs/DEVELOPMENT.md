@@ -277,6 +277,14 @@ python tools/hd/make_hd.py [menus] [riders] [rivals] [courses] [dump]
   depth and the colours as drawn). The rest of the name is free, for your own words.
 - **Course pieces** add `@page_clut_u0_v0_u1_v1` (hex), where the piece sits on its sheet, so the whole piece is drawn
   even when a polygon uses only part of it.
+- **Pictures in pieces** that the game draws side by side can be one file: put the fingerprints of the pieces from
+  left to right with `+` between, e.g. `78c80450645911c2+5582d3619b4b90ae splash american.png`. Each piece is cut from
+  it, all the same width. The Killing Session and European title screens and the American screen with the photo are
+  made like this, two halves each.
+- **Skies:** each course's sky is one strip of 768 x 256 (on six pages from VRAM x 640, palette `0x7FF0`), laid round
+  the dome in slices (`Sky_Draw.c`). Its HD picture is the whole strip, 3 times as wide as high, named by the
+  fingerprint of the strip; `video.c` maps each slice into it. `python tools/hd/skies.py` cuts the 15 skies from the disc
+  into `textures/dump/skies`, named `KEY sky SHEET.png`, ready to make finer.
 - **Riders and clothes** have their own fingerprint, of the points and the palette in VRAM (`port/own_clothes.c`).
 - **Folders:** every folder inside `textures` is looked into, except `textures/dump`. Keep only one file for each
   fingerprint: with two, which one is used is not fixed.

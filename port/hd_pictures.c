@@ -7,7 +7,10 @@
  * them, so that the game needs nothing more to start.
  * A picture of the course (on the ground and things in 3D) is a piece of a texture page; its name says which, after an @:
  * page, palette, and the smallest and largest u and v, in hex with _ between ("@19_7a3e_0_0_7f_3f"). Its fingerprint is
- * that of the whole piece, so it fits only where the game has those pictures. */
+ * that of the whole piece, so it fits only where the game has those pictures.
+ * A picture the game draws in pieces side by side (the title screens: two halves) can be one file: its name has the
+ * fingerprints of the pieces from left to right with + between ("5171279f2e4ac396+8f08eb512a187bcf killing.png"), and
+ * each piece is cut from it, all as wide. */
 #define INITGUID
 #define COBJMACROS
 #include <windows.h>
@@ -23,7 +26,8 @@
 typedef struct {
     u64 key;
     wchar_t *path;
-    int bad; /* it could not be read */
+    int part, parts; /* of a file with the pieces side by side: which, of how many (else 0 of 1) */
+    int bad;         /* it could not be read */
 } Found;
 static Found *found;
 static int found_count, found_room, looked;
@@ -58,7 +62,7 @@ static IWICImagingFactory *factory(void)
 
 static int hex(wchar_t c) { return c >= '0' && c <= '9' ? c - '0' : c >= 'a' && c <= 'f' ? c - 'a' + 10 : c >= 'A' && c <= 'F' ? c - 'A' + 10 : -1; }
 
-static void add(u64 key, const wchar_t *path)
+static void add(u64 key, const wchar_t *path, int part, int parts)
 {
     if (found_count == found_room) {
         int room = found_room ? found_room * 2 : 256;
@@ -67,7 +71,7 @@ static void add(u64 key, const wchar_t *path)
             return;
         found = more, found_room = room;
     }
-    found[found_count++] = (Found){key, _wcsdup(path), 0};
+    found[found_count++] = (Found){key, _wcsdup(path), part, parts, 0};
 }
 
 /* A place in the name (after @), if there is one */
@@ -108,14 +112,29 @@ static void look_in(const wchar_t *dir, int depth)
         size_t n = wcslen(d.cFileName);
         if (n < VIDEO_KEY_DIGITS + 4 || _wcsicmp(d.cFileName + n - 4, L".png"))
             continue;
-        u64 key = 0;
-        int i = 0;
-        for (; i < VIDEO_KEY_DIGITS && hex(d.cFileName[i]) >= 0; i++)
-            key = key << 4 | (u64)hex(d.cFileName[i]);
-        if (i == VIDEO_KEY_DIGITS && hex(d.cFileName[i]) < 0) {
-            add(key, path);
-            add_place(d.cFileName + i);
+        enum { MOST_PARTS = 8 };
+        u64 keys[MOST_PARTS];
+        int parts = 0;
+        const wchar_t *c = d.cFileName;
+        for (;;) { /* key, or key+key+... */
+            u64 key = 0;
+            int i = 0;
+            for (; i < VIDEO_KEY_DIGITS && hex(c[i]) >= 0; i++)
+                key = key << 4 | (u64)hex(c[i]);
+            if (i < VIDEO_KEY_DIGITS || hex(c[i]) >= 0 || parts == MOST_PARTS) {
+                parts = 0;
+                break;
+            }
+            keys[parts++] = key;
+            c += i;
+            if (*c != L'+')
+                break;
+            c++;
         }
+        for (int k = 0; k < parts; k++)
+            add(keys[k], path, k, parts);
+        if (parts == 1)
+            add_place(c);
     } while (FindNextFileW(h, &d));
     FindClose(h);
 }
@@ -226,14 +245,16 @@ u8 *hd_load(u64 key, int *w, int *h)
     IWICBitmapFrameDecode *frame = NULL;
     IWICFormatConverter *colours = NULL;
     UINT pw = 0, ph = 0;
+    WICRect cut; /* this piece of the file */
     u8 *p = NULL;
     if (wic && SUCCEEDED(IWICImagingFactory_CreateDecoderFromFilename(wic, f->path, NULL, GENERIC_READ, WICDecodeMetadataCacheOnDemand, &file)) &&
         SUCCEEDED(IWICBitmapDecoder_GetFrame(file, 0, &frame)) && SUCCEEDED(IWICImagingFactory_CreateFormatConverter(wic, &colours)) &&
         SUCCEEDED(IWICFormatConverter_Initialize(colours, (IWICBitmapSource *)frame, &GUID_WICPixelFormat32bppPRGBA, WICBitmapDitherTypeNone,
                                                  NULL, 0, WICBitmapPaletteTypeCustom)) &&
         SUCCEEDED(IWICFormatConverter_GetSize(colours, &pw, &ph)) && pw && ph && pw <= 8192 && ph <= 8192 &&
-        (p = malloc((size_t)pw * ph * 4)) &&
-        FAILED(IWICBitmapSource_CopyPixels((IWICBitmapSource *)colours, NULL, pw * 4, pw * ph * 4, p))) {
+        (pw /= (UINT)f->parts) && (p = malloc((size_t)pw * ph * 4)) &&
+        (cut = (WICRect){(INT)(pw * (UINT)f->part), 0, (INT)pw, (INT)ph}, 1) &&
+        FAILED(IWICBitmapSource_CopyPixels((IWICBitmapSource *)colours, &cut, pw * 4, pw * ph * 4, p))) {
         free(p);
         p = NULL;
     }

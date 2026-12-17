@@ -84,6 +84,7 @@ static Sheet sheets[SHEETS];
    fingerprint of the colours it shows. Working it out takes a while, so it is kept (Memo) until that part of VRAM or its
    palette changes: video_touch notes when each tile last did */
 enum { MEMOS = 2048, HDS = 512, MOST_POINTS = 256 * 256 };
+enum { SKY_X = 640, SKY_W = 768, SKY_H = 256, SKY_CLUT = 0x7FF0 }; /* the sky's strip in VRAM, 8-bit (Sky_Draw.c) */
 typedef struct {
     u32 page, clut, rect, stamp; /* stamp: when it was worked out */
     u64 key;
@@ -796,11 +797,21 @@ static void corners(const VideoVtx *v, int n, const VideoPrim *p)
             need(x0, ty + (int)edge[1], x1, ty + (int)edge[3]);
             if (x1 > 1023)
                 need(0, ty + (int)edge[1], x1 - 1024, ty + (int)edge[3]);
-            clothes = clothes_for(tx, ty, depth, edge);
+            /* a slice of the sky (Sky_Draw.c): its strip of 768 x 256 is on six pages from x 640, and its HD picture is
+               the whole strip, so the slice's u goes on from where its page is in the strip */
+            int sky = depth == 1 && p->clut == SKY_CLUT && ty == 0 && tx >= SKY_X && !p->soft &&
+                      (p->shape || !flat_picture(v, n)); /* the title screen has that palette and pages too, flat */
+            static const u32 whole_sky[4] = {0, 0, SKY_W - 1, SKY_H - 1};
+            if (sky && (hd = hd_for(SKY_X, 0, 1, p->clut, whole_sky)) >= 0) {
+                memcpy(edge, whole_sky, sizeof edge);
+                add_u = (float)((tx - SKY_X) << shift);
+                flags |= F_HD;
+            }
+            clothes = sky ? -1 : clothes_for(tx, ty, depth, edge);
             if (clothes >= 0) { /* and how far the page is to the right of them */
                 edge[0] |= (u32)(1024 + (tx - sheets[clothes].x) * (depth ? 2 : 4)) << 16;
                 flags |= F_CLOTHES;
-            } else if (!p->soft) {
+            } else if (!p->soft && !sky) {
                 /* in a piece of a course picture: the whole piece, the first of those round it that has an HD picture
                    (courses share pictures, each cut with its own box); a flat picture as it is */
                 int from = 0, placed = 0;
