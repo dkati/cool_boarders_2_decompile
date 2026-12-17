@@ -27,7 +27,12 @@ s32 Ground_Height(VECTOR *pos, s32 idx, RiderStep *q, s32 layer) {
     at.vx = p.vx - part->pos[0];
     at.vy = p.vy - part->pos[1];
     at.vz = p.vz - part->pos[2];
+#if defined(PORT) && defined(OVL_SBC2) /* on a kicker of the trick contest (shared/kickers.h) the snow's plane is not
+                                          enough: look again */
+    if (idx == q->piece && !_kick_near(part, &at)) {
+#else
     if (idx == q->piece) {
+#endif
         v[3] = v[0];
         for (; i < 3; i++) {
             /* which side of the edge (the GTE's outer product, 16 bits) */
@@ -41,6 +46,11 @@ s32 Ground_Height(VECTOR *pos, s32 idx, RiderStep *q, s32 layer) {
     if (i < 3) {
         if (list != NULL) {
             r = Ground_FindFace(list, &at, q);
+#if defined(PORT) && defined(OVL_SBC2)
+            if (layer == 0 && (s16)r >= 0) {
+                r = _kick_ground(part, &at, q, r);
+            }
+#endif
             if ((s16)r < 0) {
                 idx = -1;
             }

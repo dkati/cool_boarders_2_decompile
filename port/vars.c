@@ -120,3 +120,13 @@ void *port_packets(s32 buf)
 {
     return game_packets + (buf & 1) * (GAME_PACKETS / 2);
 }
+
+/* Room left in the race's buffer that is being filled (for the kickers, src/ovl/shared/kickers.h, which the game's
+ * own drawing does not count on) */
+s32 port_packets_left(void)
+{
+    u32 at = MEM_LW(NEXT_PRIM), from = (u32)(uintptr_t)game_packets, half = GAME_PACKETS / 2;
+    if (at < from || at >= from + GAME_PACKETS)
+        return 0;
+    return (s32)(from + (at - from < half ? half : GAME_PACKETS) - at);
+}

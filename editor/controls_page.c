@@ -36,7 +36,7 @@ static const struct { const wchar_t *name, *hint; } lines[CONTROLS] = {
 
 /* the window's own keys (port/platform.c) */
 static const wchar_t fixed[] = /* \xA0: the line does not end there */
-    L"F2\xA0Save\xA0state,  F3\xA0Load\xA0state,  F5\xA0Modern\xA0or\xA0PS1\xA0graphics,  F6\xA0High\xA0quality,  "
+    L"F2\xA0Save\xA0state,  F3\xA0Load\xA0state,  F4\xA0Kicker\xA0here\xA0(trick\xA0contest),  F5\xA0Modern\xA0or\xA0PS1\xA0graphics,  F6\xA0High\xA0quality,  "
     L"F7\xA0Old\xA0television\xA0" L"effect,  F8\xA0Widescreen,  F11\xA0" L"Full\xA0screen,  Alt+F4\xA0Quit";
 
 #define SHOWN(name, vk, text) text,

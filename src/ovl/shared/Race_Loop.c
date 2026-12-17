@@ -452,6 +452,11 @@ s32 Race_Loop(s32 mode, s32 time) {
             _snow_ruins_key(r, i);
         }
 #endif
+#if defined(PORT) && defined(OVL_SBC2) /* F4 in the trick contest: a kicker here (shared/kickers.h) */
+        if (port_kicker_key() && CONTEST_ON && g_RaceStage == 2) {
+            _kick_mark(r);
+        }
+#endif
         _race_buffers();
         old_pad = pad;
         pad = RacePads_Read();

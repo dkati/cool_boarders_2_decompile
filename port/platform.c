@@ -161,6 +161,15 @@ void plat_message(const char *text)
 
 /* For src/ovl/shared/to_snow_ruins.h: was F9 pressed just now? (not a while ago in a menu) */
 static volatile DWORD snow_ruins_pressed;
+
+/* For src/ovl/shared/kickers.h: was F4 pressed just now? */
+static volatile DWORD kicker_pressed;
+s32 port_kicker_key(void)
+{
+    DWORD at = kicker_pressed;
+    kicker_pressed = 0;
+    return at != 0 && GetTickCount() - at < 300;
+}
 s32 port_snow_ruins_key(void)
 {
     DWORD at = snow_ruins_pressed;
@@ -204,6 +213,8 @@ static LRESULT CALLBACK wndproc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
             break;
         if (wp == VK_F9 && opt_f9)
             snow_ruins_pressed = GetTickCount();
+        if (wp == VK_F4)
+            kicker_pressed = GetTickCount();
         if (wp == VK_F11) {
             opt_fullscreen = !opt_fullscreen;
             setting_changed(&opt_fullscreen);

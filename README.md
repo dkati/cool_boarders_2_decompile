@@ -36,7 +36,7 @@ game shows a window that opens this folder, and begins when the disc is there. [
 - ✅ ALL RIDERS, ALL BOARDS and ALL OUTFITS in every mode (competition, free ride, half pipe, big air; Master is still Yaggi only). 🟡 Jicchi, Nick and Kelly are won in the competition in hard mode
 - ✅ [The workshop](#the-workshop): your own boards (up to 12 for each style), jackets and pants for every rider with your own pictures and logos, all sharable; your own music next to the game's songs; every setting and unlockable ([see the picture](#pictures))
 - ✅ New tricks for every rider: four grabs (Japan Air, Rocket Air, Roast Beef, Crail), Nose Press, Tail Press and Butter 360 on the snow, and Rodeo and Cork spins up to Triple Rodeo and Double Cork in big air (in the half pipe too). The workshop's Guide shows them all ([see the picture](#pictures))
-- ✅ Trick contest: a new competition on the same slopes, won by the most trick points, with computer riders that grab, spin and flip. COMPETITION has TIME and TRICK, each saved apart. 🟡 In mirror mode too, won in first place for gold clothes for every rider
+- ✅ Trick contest: a new competition on the same slopes, won by the most trick points, with computer riders that grab, spin and flip. COMPETITION has TIME and TRICK, each saved apart. 🟡 In mirror mode too, won in first place for gold clothes for every rider. ✅ Kickers of your own on its courses, painted pink as in big air: F4 in the race marks one where you are, and `kickers.txt` sets its size
 - ✅ Half pipe list of your tricks (the latest in green, FS and BS spins apart, since the judges mark down a trick done twice in a row), and the FAKIE sign in every camera view
 - ✅ Feet and miles or metres and kilometres. 🟡 The main menu's OPTIONS sign is RANKING and opens the records at once
 
@@ -133,6 +133,7 @@ Top: boots and legs no longer show through the board. Bottom: no more white line
 | Tab (hold) | Fast forward |
 | F2 | Save state (while a race is paused) |
 | F3 | Load state |
+| F4 | In the trick contest: a kicker here, facing the way you go, from the next race on (in `kickers.txt`) |
 | F5 | Modern or PS1 graphics |
 | F6 | High quality |
 | F7 | Screen effect |

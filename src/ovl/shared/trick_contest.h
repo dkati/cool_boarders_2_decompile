@@ -26,6 +26,8 @@ static s32 _contest_rand(s32 n) { /* its own: the game's random numbers stay as 
 static u8 g_ContestJumps[CONTEST_PIECES];
 static s32 g_ContestFarthest, g_ContestJumpCount; /* the farthest piece a full rider has reached; long jumps seen */
 
+#include "ovl/shared/kickers.h" /* the kickers of kickers.txt: built, drawn and ridden on */
+
 static void _contest_add(s32 who, s32 points) {
     s32 n;
 
@@ -44,7 +46,7 @@ static s32 g_ContestShown;
    the pages at x 0, 64 and 128), which nothing uses, and their colours into rows 480 and 481; g_JumpWords
    (JumpPoints_Draw.c) points there. The number under them is the same picture in both */
 extern TexCell g_JumpWords[7];
-extern s32 File_Load(char *name, void **out, s32 high);
+extern const u16 *port_contest_words(void); /* port/kickers.c: that file */
 static const struct {
     u8 u, v, w;  /* in the free ride's page */
     u8 page, at; /* here: which of the three, and where in it */
@@ -56,11 +58,10 @@ static s32 g_ContestWordsIn; /* they are there */
 
 /* Before each race: the menus between them may draw over those rows */
 static void _contest_words(void) {
-    static char name[] = "\\DATA\\EFFECT\\EFCT_FR.FBD;1";
     static TexCell before[7]; /* g_JumpWords as it was */
     static s32 kept;
-    u16 *q, *img, cell[32 * 16];
-    void *buf;
+    const u16 *q, *img;
+    u16 cell[32 * 16];
     RECT r;
     s32 i, x, y, w;
 
@@ -69,10 +70,10 @@ static void _contest_words(void) {
         kept = 1;
     }
     g_ContestWordsIn = 0;
-    if (File_Load(name, &buf, 1) < 0) {
+    q = port_contest_words(); /* not into the game's memory: the largest course (CS2) leaves too little */
+    if (q == NULL) {
         return;
     }
-    q = buf;
     if (q[2] == 768 && q[3] == 460 && q[4] == 256 && q[5] == 13 && q[6] == 320 && q[7] == 0 && q[8] == 192) {
         img = q + 10 + 256 * 13; /* after the colours: 192 wide */
         for (i = 0; i < 7; i++) {
@@ -98,11 +99,11 @@ static void _contest_words(void) {
         r.y = 480;
         r.w = 256;
         r.h = 2;
-        LoadImage(&r, (u_long *)(q + 10 + 256 * 6));
+        memcpy(cell, q + 10 + 256 * 6, sizeof(cell));
+        LoadImage(&r, (u_long *)cell);
         DrawSync(0);
         g_ContestWordsIn = 1;
     }
-    Heap_Free(buf);
 }
 
 /* A full rider has landed: the game has worked out the points of the jump t (Rider_Move.c), which it counts for
@@ -396,8 +397,8 @@ static void _contest_short_form(void) {
             if (_contest_rand(1000) >= n) {
                 continue;
             }
-        } else if (t->dx[who] == 0 && t->dz[who] == 0 && (p >= CONTEST_PIECES || !g_ContestJumps[p])) {
-            continue; /* no jump here */
+        } else if (t->dx[who] == 0 && t->dz[who] == 0 && (p >= CONTEST_PIECES || (!g_ContestJumps[p] && !g_KickerPieces[p]))) {
+            continue; /* no jump here, nor a kicker */
         }
         skill = _contest_skill(who);
         if (_contest_rand(100) >= 55 + skill * 15) {

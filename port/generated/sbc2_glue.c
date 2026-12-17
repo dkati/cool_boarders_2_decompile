@@ -159,12 +159,6 @@ uptr sbc2_c_Draw_TexturePage(uptr a0, uptr a1, uptr a2, uptr a3, uptr a4, uptr a
     rt_c_to_c(0x80012B6Cu);
     return ((CFuncN)(void *)gm_Draw_TexturePage)(a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15);
 }
-void gm_File_Load(void);
-uptr sbc2_c_File_Load(uptr a0, uptr a1, uptr a2, uptr a3, uptr a4, uptr a5, uptr a6, uptr a7, uptr a8, uptr a9, uptr a10, uptr a11, uptr a12, uptr a13, uptr a14, uptr a15)
-{
-    rt_c_to_c(0x8001E968u);
-    return ((CFuncN)(void *)gm_File_Load)(a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15);
-}
 void gm_File_LoadTo(void);
 uptr sbc2_c_File_LoadTo(uptr a0, uptr a1, uptr a2, uptr a3, uptr a4, uptr a5, uptr a6, uptr a7, uptr a8, uptr a9, uptr a10, uptr a11, uptr a12, uptr a13, uptr a14, uptr a15)
 {

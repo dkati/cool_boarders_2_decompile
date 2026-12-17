@@ -101,7 +101,6 @@
 #define Figure_Play sbc2_c_Figure_Play
 #define Figure_Start sbc2_c_Figure_Start
 #define Figure_TakeRoot sbc2_c_Figure_TakeRoot
-#define File_Load sbc2_c_File_Load
 #define File_LoadTo sbc2_c_File_LoadTo
 #define Flyer_Draw sbc2_c_Flyer_Draw
 #define Flyer_SetUp sbc2_c_Flyer_SetUp

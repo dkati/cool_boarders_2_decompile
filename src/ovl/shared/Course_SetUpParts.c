@@ -74,6 +74,9 @@ void Course_SetUpParts(u8 *tmd, CoursePiece *parts, s32 n) {
     } else {
         Rails_SetUp(g_Race->course, 0);
     }
+#if defined(PORT) && defined(OVL_SBC2) /* the trick contest's kickers (shared/kickers.h), on the course as it now is */
+    _kick_build(n);
+#endif
 }
 #else
 INCLUDE_ASM(OVL_ASM_DIR, Course_SetUpParts);

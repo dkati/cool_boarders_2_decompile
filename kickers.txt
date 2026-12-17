@@ -1,0 +1,55 @@
+# Kickers of the trick contest. F4 in its race adds one where you are, facing the way you go.
+# size: small, medium or big; height, length and width may follow to change it. # leaves a line out.
+course 0  piece 9  x 8284 y 13271 z -42716  dir 2076 -3531  mirror 0  size medium
+course 0  piece 17  x 22504 y 23327 z -82437  dir 1918 -3619  mirror 0  size medium
+course 0  piece 31  x 56023 y 41382 z -101281  dir 1707 3723  mirror 0  size medium
+course 0  piece 43  x 90512 y 58274 z -62305  dir 3242 2503  mirror 0  size medium
+course 0  piece 50  x 111390 y 67965 z -45793  dir 3331 2383  mirror 0  size medium
+course 0  piece 57  x 142883 y 77209 z -48702  dir 3902 -1247  mirror 0  size medium
+course 0  piece 80  x 211144 y 111067 z -69694  dir -2185 3464  mirror 0  size medium
+course 0  piece 85  x 211368 y 117708 z -43795  dir 116 4094  mirror 0  size medium
+course 0  piece 105  x 250046 y 142146 z -53778  dir 700 -4036  mirror 0  size medium
+course 0  piece 125  x 274020 y 167025 z -32945  dir 4021 -781  mirror 0  size medium
+course 0  piece 118  x 262954 y 156896 z -46050  dir -2513 3234  mirror 0  size medium
+course 1  piece 14  x 699 y 24139 z -57238  dir 325 -4083  mirror 0  size medium
+course 1  piece 34  x 13339 y 63142 z -152737  dir 2104 -3514  mirror 0  size medium
+course 1  piece 44  x 14196 y 72633 z -201276  dir -2943 -2849  mirror 0  size medium
+course 1  piece 77  x 73449 y 164036 z -216845  dir -2361 -3347  mirror 0  size medium
+course 1  piece 87  x 39969 y 223568 z -256176  dir -2230 -3436  mirror 0  size medium
+course 1  piece 109  x 46727 y 307753 z -316256  dir 847 4007  mirror 0  size medium
+course 2  piece 13  x -10011 y 33772 z -53914  dir -1181 -3922  mirror 0  size medium
+course 2  piece 31  x -28923 y 79699 z -133385  dir -48 -4096  mirror 0  size medium
+course 2  piece 74  x -24202 y 172179 z -308999  dir 1324 -3876  mirror 0  size medium
+course 2  piece 103  x -21571 y 230972 z -436938  dir -95 -4095  mirror 0  size medium
+course 3  piece 5  x -1333 y 9653 z -25602  dir -1400 -3849  mirror 0  size medium
+course 3  piece 21  x -31816 y 48743 z -99115  dir -2435 -3293  mirror 0  size medium
+course 3  piece 47  x 62324 y 99359 z -171937  dir 2977 -2813  mirror 0  size medium
+course 3  piece 110  x 211295 y 213158 z -261742  dir 3150 -2618  mirror 0  size medium
+course 3  piece 139  x 259182 y 274875 z -321556  dir 325 -4083  mirror 0  size medium
+course 4  piece 53  x -135655 y 125367 z -75218  dir -3362 -2340  mirror 0  size medium
+course 4  piece 79  x -231522 y 185081 z -110156  dir -3865 -1357  mirror 0  size medium
+course 5  piece 57  x 4495 y 130591 z -203625  dir -3361 -2341  mirror 0  size medium
+course 5  piece 79  x -23845 y 158747 z -250383  dir -3383 -2310  mirror 0  size medium
+course 5  piece 112  x -40709 y 229426 z -365844  dir -3822 -1473  mirror 0  size medium
+course 5  piece 149  x -46218 y 311723 z -433046  dir -4083 322  mirror 0  size medium width 900
+course 5  piece 164  x -87644 y 353367 z -389302  dir -4064 510  mirror 0  size medium
+course 6  piece 6  x -3940 y 13510 z -19284  dir -1102 -3945  mirror 0  size medium height 620 width 720 side 680
+course 6  piece 37  x -14715 y 87201 z -104273  dir -999 -3972  mirror 0  size medium height 620 width 960 side 620
+course 6  piece 75  x -98962 y 186596 z -95337  dir -3862 1364  mirror 0  size medium width 1100 side 530
+course 6  piece 99  x -119813 y 213619 z -126809  dir 1035 -3963  mirror 0  size medium
+course 6  piece 127  x -143305 y 287354 z -202730  dir -414 -4075  mirror 0  size medium
+course 6  piece 180  x -80036 y 415328 z -188553  dir 2742 -3042  mirror 0  size medium height 620 width 900 side 840
+course 6  piece 185  x -68826 y 427481 z -200884  dir 3986 -944  mirror 0  size medium width 900
+course 7  piece 4  x 2434 y 8993 z -18410  dir 2723 -3060  mirror 0  size big height 620 length 1400 width 1200
+course 7  piece 38  x -20704 y 69552 z -63923  dir -3168 2596  mirror 0  size big height 700 width 1200
+course 7  piece 60  x -46435 y 109961 z -31703  dir -4095 -111  mirror 0  size medium
+course 7  piece 73  x -61913 y 130444 z -65372  dir -70 -4095  mirror 0  size medium
+course 7  piece 109  x -105462 y 189053 z -162205  dir -2697 -3083  mirror 0  size big height 620 length 1700 width 1200
+course 8  piece 19  x -1383 y 52948 z -58440  dir 3207 -2548  mirror 0  size medium
+course 8  piece 29  x 22000 y 82118 z -94204  dir 1775 -3692  mirror 0  size medium
+course 8  piece 43  x -6743 y 133079 z -97473  dir -4095 108  mirror 0  size medium
+course 8  piece 131  x 3135 y 259808 z -163507  dir -3517 2100  mirror 0  size medium
+course 8  piece 150  x -43135 y 319027 z -157592  dir -3439 -2224  mirror 0  size medium
+course 8  piece 163  x -59334 y 350750 z -166259  dir -2803 2987  mirror 0  size medium
+course 8  piece 188  x -99757 y 391631 z -196508  dir -4072 -442  mirror 0  size medium
+course 8  piece 209  x -182239 y 422488 z -153472  dir -3936 1133  mirror 0  size medium
