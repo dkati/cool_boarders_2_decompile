@@ -1,7 +1,7 @@
 # Development
 
-How to build the PC game, where things are, how to test, and how to decompile and name functions.
-Run every command from the repository's main folder.
+How to build the PC game, where things are, how to test, how to make a release, and how to decompile and name
+functions. Run every command from the repository's main folder.
 
 **Contents**
 
@@ -12,7 +12,7 @@ Run every command from the repository's main folder.
 5. [Rules for the code](#rules-for-the-code)
 6. [Tests](#tests)
 7. [HD pictures](#hd-pictures)
-8. [Making a release](#making-a-release)
+8. [Releases and test copies](#releases-and-test-copies)
 9. [Setup for the decompilation](#setup-for-the-decompilation) (PS1 files, only if you decompile)
 10. [Decompiling a function](#decompiling-a-function)
 11. [Giving things real names](#giving-things-real-names)
@@ -20,27 +20,28 @@ Run every command from the repository's main folder.
 
 ## Quick start
 
-You need Windows, [Git](https://git-scm.com/download/win) (for its shell) and `make` (`choco install make`). In PowerShell
-or Git Bash:
+**You need:** Windows, [Git](https://git-scm.com/download/win) (for its shell) and `make` (`choco install make`).
+No Linux, no PS1 tools and no disc are needed to build.
+
+In PowerShell or Git Bash:
 
 ```
 make setup
 make
 ```
 
-- `make setup` gets the compiler, once (see [The compiler](#the-compiler)).
-- `make` builds the game and the workshop and puts `cb2.exe` and `cb2workshop.exe` into the main folder.
+- `make setup` gets the compiler, once ([The compiler](#the-compiler)).
+- `make` builds the game and the workshop and puts `cb2.exe` and `cb2workshop.exe` into the main folder. It stops with
+  "... is running" if one of them is open: close it and try again.
+- Without `make`, the same is done by `sh tools/port/get_gcc.sh`, `sh port/build.sh` and `sh editor/build.sh`. The
+  programs are then in `build/`.
 
-No Linux, no PS1 tools and no disc are needed to build. To **play**, the game needs your own disc image of the US
-version (`.cue` with `.bin` files of 2352 bytes a sector):
+**To play**, the game needs your own disc image of the US version: a `.cue` with `.bin` files of 2352 bytes a sector.
 
-- `port/discs.c` finds the discs of all three versions by the program on them: anywhere in `original_rom/`, or beside
-  the game and in the folders there.
+- `port/discs.c` finds the discs of all three versions (US, Japanese, European) by the program on them: anywhere in
+  `original_rom/`, or beside the game and in the folders there.
 - Without one, `port/first_start.c` asks for it. You can also drop the image on the exe; that one is kept in `cb2.ini`.
 - The settings in `cb2.ini` are explained in the workshop's Settings tab.
-
-Without `make`, the same is done by `sh tools/port/get_gcc.sh`, `sh port/build.sh` and `sh editor/build.sh`; the
-programs are then in `build/`.
 
 ## Make commands
 
@@ -52,25 +53,27 @@ programs are then in `build/`.
 | `make` | Build the game and the workshop |
 | `make game` / `make workshop` | Only `cb2.exe` / only `cb2workshop.exe` |
 | `make test` | Test without playing (needs the discs in `original_rom/`) |
-| `make release` | A zip for players, in `release/` |
-| `make clean` | Delete what was built |
-| `make ps1` | Build the PS1 files and compare them with the disc (WSL) |
 | `make check` | Everything: both compilers, the PS1 files, all tests |
+| `make release` | A zip for players, in `release/`. Only on your PC ([below](#releases-and-test-copies)) |
+| `make publish V=1.1.0` | A new version on GitHub, for everyone ([below](#releases-and-test-copies)) |
+| `make clean` | Delete what was built |
 | `make distclean` | `make clean`, plus the PS1 build and the split assembly |
+| `make ps1` | Build the PS1 files and compare them with the disc (WSL) |
 
 ## Where things are
 
 | Folder | What is in it |
 | --- | --- |
-| `src/` | The game, decompiled to C. `src/game.c` and `src/game/` the main program, `src/ovl/` the overlays, `src/ovl/shared/` the race code (one file per function) |
+| `src/` | The game, decompiled to C: `src/game.c` and `src/game/` the main program, `src/ovl/` the overlays, `src/ovl/shared/` the race code (one file per function) |
 | `include/` | Headers shared by the PS1 and PC builds (`common.h`) |
 | `port/` | The PC side: Windows, graphics, sound, discs, and the new features |
 | `port/generated/` | Generated C: function addresses and variable sizes ([below](#the-generated-code)) |
 | `editor/` | The workshop (`cb2workshop.exe`): boards, clothes, settings, controls, guide |
-| `tools/` | Build scripts, the recompiler (`tools/recomp/`), tests (`tools/port/`), the HD picture tool (`tools/hd/`), decompilation helpers |
-| `asm/`, `assets/`, `build/` | Made by the build and by splat; not in git |
-| `original_rom/`, `disc/` | Your disc images and their files; never in git |
-| `textures/` | HD pictures made from your discs ([below](#hd-pictures)); never in git |
+| `tools/` | Build scripts, the recompiler (`tools/recomp/`), tests (`tools/port/`), the HD picture tool (`tools/hd/`), release scripts, decompilation helpers |
+| `asm/`, `assets/`, `build/` | Made by the build and by splat. Not in git |
+| `release/` | What `make release` makes. Not in git |
+| `original_rom/`, `disc/` | Your disc images and their files. Never in git |
+| `textures/` | HD pictures made from your discs ([below](#hd-pictures)). Never in git |
 
 The main files of `port/`:
 
@@ -94,65 +97,83 @@ The main files of `port/`:
 
 ## How the port works
 
-Static recompilation, with hand-written C replacing it over time:
+The port is a static recompilation, with hand-written C replacing it over time. It has three parts.
 
-1. **Recompiler** (`tools/recomp/`) turns every MIPS function of the game (main program and overlays) into plain C.
-   That C is ugly and register-based (`r.a0 = r.s1 + 0x10;`), but a PC compiler builds it. Delay slots, overlays,
-   jump tables and GTE instructions are handled.
-2. **Runtime** (`port/`) is the PS1 hardware the game talks to, written for the PC:
-   - **Memory:** 2 MB of RAM at the PS1's addresses, for what the game loads and allocates, and the scratchpad. The
-     game's variables are not in it: the main program and every overlay have a block of their own
-     (`tools/port/gen_vars.py`), filled from the disc when they start (`port/vars.c`).
-   - **GTE** (3D maths) and **GPU** (polygons, sprites): in software; `video.c` draws the same with Direct3D.
-   - **Disc:** files, music and movies are read straight from the disc image.
-   - **Controllers, window, sound output:** Windows functions. Sound is mixed in `port/sound.c`.
-   - **Library functions** listed in `port/native.txt` (`LoadImage`, `DrawOTag`, `CdRead`, `VSync`, `strlen`, ...):
-     ordinary C functions that use the pieces above.
-   - **Other discs:** Killing Session's sectors come after those of the game's disc, and `ks_name` says which files
-     are read from it. Its graffiti menu pictures are not used: their main menu has no room for the competition's
-     two rows. The European disc gives its songs (the game's tunes 26 to 40) and its title screen. Both are in `port/killing_session.c`.
-3. **Swap-in:** every function in `src/`, including those inside `#ifdef NON_MATCHING`, replaces its recompiled
-   version. All of the game is C now, so no converted PS1 code is in the program; the recompiler still makes the
-   tables of the functions. The PS1's board editor (`src/ovl/bdedit.c`) is only in the PS1 build: `editor/` replaces it.
+**1. The recompiler** (`tools/recomp/`) turns every MIPS function of the game (main program and overlays) into plain C.
+That C is ugly and register-based (`r.a0 = r.s1 + 0x10;`), but a PC compiler builds it. Delay slots, overlays, jump
+tables and GTE instructions are handled.
 
-The program is 64-bit, but it keeps all the game's memory below 4 GB, because files, some of the game's data and the
-GPU's lists hold addresses in 4 bytes. Variables with pointers in them are larger than on the PS1 and get places of
-their own (`tools/port/ptrvars.py`, `gen_vars.py`, `port/vars.c`), so give arrays of pointers their length in the C
-declaration.
+**2. The runtime** (`port/`) is the PS1 hardware the game talks to, written for the PC:
+
+- **Memory:** 2 MB of RAM at the PS1's addresses, for what the game loads and allocates, and the scratchpad. The
+  game's variables are not in it: the main program and every overlay have a block of their own
+  (`tools/port/gen_vars.py`), filled from the disc when they start (`port/vars.c`).
+- **GTE** (3D maths) and **GPU** (polygons, sprites): in software. `video.c` draws the same with Direct3D.
+- **Disc:** files, music and movies are read straight from the disc image.
+- **Controllers, window, sound output:** Windows functions. Sound is mixed in `port/sound.c`.
+- **Library functions** listed in `port/native.txt` (`LoadImage`, `DrawOTag`, `CdRead`, `VSync`, `strlen`, ...):
+  ordinary C functions that use the pieces above.
+- **Other discs** (`port/killing_session.c`):
+  - Killing Session's sectors come after those of the game's disc, and `ks_name` says which files are read from it.
+    Its graffiti menu pictures are not used: their main menu has no room for the competition's two rows.
+  - The European disc gives its songs (the game's tunes 26 to 40) and its title screen.
+
+**3. Swap-in:** every function in `src/`, including those inside `#ifdef NON_MATCHING`, replaces its recompiled
+version. All of the game is C now, so no converted PS1 code is in the program; the recompiler still makes the tables
+of the functions. The PS1's board editor (`src/ovl/bdedit.c`) is only in the PS1 build: `editor/` replaces it.
+
+**64-bit:** the program is 64-bit, but it keeps all the game's memory below 4 GB, because files, some of the game's data
+and the GPU's lists hold addresses in 4 bytes. Variables with pointers in them are larger than on the PS1 and get
+places of their own (`tools/port/ptrvars.py`, `gen_vars.py`, `port/vars.c`). So give arrays of pointers their length
+in the C declaration.
 
 ### The generated code
 
-`port/generated/` holds the addresses of the PS1's functions and the sizes of its variables, no game data. You can
-change code without making it again, but **not** after you add or rename a function or a variable in `src/`, or change a
-structure with pointers. Then:
+`port/generated/` holds the addresses of the PS1's functions and the sizes of its variables, no game data.
 
-1. Do the [Setup for the decompilation](#setup-for-the-decompilation) once.
-2. Run `make ps1`, then `make`. With the PS1 files (`build/*.elf`), Python and a clang for Windows (llvm-mingw,
-   `CLANG=path`) there, the build makes these files again.
-3. Commit them with your change.
+- **Changing code** inside a function: nothing to do.
+- **Adding or renaming a function or a variable in `src/`, or changing a structure with pointers:** make these files
+  again.
+  1. Do the [Setup for the decompilation](#setup-for-the-decompilation) once.
+  2. Run `make ps1`, then `make`. With the PS1 files (`build/*.elf`), Python and a clang for Windows (llvm-mingw,
+     `CLANG=path`) there, the build makes these files again.
+  3. Commit them with your change.
 
 ### The compiler
 
-`make setup` downloads the [WinLibs](https://winlibs.com/) GCC 16 build (112 MB, checked with its SHA256) and unpacks it
-to `~/.local/share/winlibs-gcc-16.2.0` (about 1 GB; set `CB2_GCC_DIR` for another place). It is not in this repository
-because GitHub takes no files over 100 MB. Nothing is installed in Windows: to remove it, delete the folder.
-`sh port/build.sh clang` builds with clang instead (`build/portclang/`), to see whether a problem comes from the compiler.
+- `make setup` downloads the [WinLibs](https://winlibs.com/) GCC 16 build (112 MB, checked with its SHA256) and unpacks
+  it to `~/.local/share/winlibs-gcc-16.2.0` (about 1 GB). Set `CB2_GCC_DIR` for another place.
+- It is not in this repository because GitHub takes no files over 100 MB.
+- Nothing is installed in Windows: to remove it, delete the folder.
+- `sh port/build.sh clang` builds with clang instead (`build/portclang/`), to see whether a problem comes from the
+  compiler.
 
 ## Rules for the code
 
+**Compiling**
+
 - GCC builds with `-O3 -Wall -Wextra` and prints **no warnings**; keep it so. Only generated files are compiled with
   warnings off.
+- "function called through a non-compatible type" means GCC turns that call into a crash.
+
+**Memory**
+
 - `AROUND(p)` (`include/common.h`) is for code that reaches an array from its last element, or the variable before it:
   a modern compiler assumes nothing is there. Two names for the same memory are just as dangerous, so there are none.
-- "function called through a non-compatible type" means GCC turns that call into a crash.
-- The PS1 has memory at address 0, so the original sometimes goes on with a NULL pointer; the PC version must check.
-- **A new setting** goes in the table in `port/settings.c` and gets its text in `editor/settings_page.c`.
-- **Save states** (`port/state.c`) hold the PS1's memory and the game's variables when the race began and at the pause;
-  loading starts the race again and puts back the second. A state has no code addresses, so it survives new builds,
-  but not changes to the game's variables or to structures in memory (`src/`, `include/`): then old states are
-  refused, or raise `STATE_VERSION` if the sizes stay the same. A new variable of `Race_Loop` that lives longer than
-  one picture goes into its list of `STATE_VAR`; a choice that `port/` remembers about the player goes into
-  `state_start`.
+- The PS1 has memory at address 0, so the original sometimes goes on with a NULL pointer. The PC version must check.
+
+**Where new things go**
+
+- **A new setting** goes in the table in `port/settings.c` and gets its text in `editor/settings_page.c`. The game
+  reads it through a small `port_...()` function there.
+- **A new feature players can see** goes in the README's list: ✅ done, 🟡 written but not tested yet.
+- **Save states** (`port/state.c`) hold the PS1's memory and the game's variables when the race began and at the pause.
+  Loading starts the race again and puts back the second.
+  - A state has no code addresses, so it survives new builds.
+  - It does not survive changes to the game's variables or to structures in memory (`src/`, `include/`): then old
+    states are refused. Raise `STATE_VERSION` if the sizes stay the same.
+  - A new variable of `Race_Loop` that lives longer than one picture goes into its list of `STATE_VAR`.
+  - A choice that `port/` remembers about the player goes into `state_start`.
 - **Rivals:** `port/rivals.c` makes Jicchi, Nick and Kelly from the competition's files. The game has each of them as
   one of its first riders, with `port_rival(player)` for the look, name and abilities. `port/rival_clothes.h` paints
   their new clothes; `port/rival_guests.h` does the same for Boss, Gray and Snowman in the competition.
@@ -176,7 +197,7 @@ because GitHub takes no files over 100 MB. Nothing is installed in Windows: to r
 | `sh tools/port/rivaltest.sh` | The rivals as riders to choose |
 | `sh tools/port/vartest.sh` | The game's variables in the PC program |
 | `sh tools/port/windowtest.sh` | Minimizing the game's window again and again |
-| `sh tools/port/gtetest.sh 20000` | The library functions against the PS1's, with random input; `... 20000 ps1` also those that take pointers |
+| `sh tools/port/gtetest.sh 20000` | The library functions against the PS1's, with random input. `... 20000 ps1` also those that take pointers |
 
 ### Test options
 
@@ -186,8 +207,9 @@ Environment variables for running the game in tests:
 | --- | --- |
 | `CB2_HEADLESS=1` | No window, no sound, no waiting |
 | `CB2_MODERN=1` | With `CB2_HEADLESS`: draw with Direct3D in a hidden window (`CB2_WIDE=1`: 1280 x 720) |
+| `CB2_FAST=1` | No 60 fps limit |
 | `CB2_FRAMES=n` | Stop after n frames |
-| `CB2_SHOT=n,n` | Screenshots at those frames, in `build/port/` |
+| `CB2_SHOT=n,n` | Screenshots at those frames, in `build/port/shot_n.bmp` |
 | `CB2_INPUT=frame:button,...` | Scripted presses (`frame-frame:button` holds it) |
 | `CB2_POKE=frame:addr=value,...` | Write to PS1 memory (hex) |
 | `CB2_PROBE=x,y,frame` | Log what draws that pixel |
@@ -196,31 +218,46 @@ Environment variables for running the game in tests:
 | `CB2_COUNT=addr,...` | Count calls |
 | `CB2_CARD=file` | Another memory card image |
 | `CB2_STATE=file` | Another save state file |
+| `CB2_ENDING=1` | Go straight to the ending of the competition |
 | `CB2_VERBOSE=1..3`, `CB2_FASTCD=n` | More log; faster disc |
+
+For example, a picture of the main menu in the modern look: the title screen is up by frame 400, and Start opens the
+menu.
+
+```
+CB2_HEADLESS=1 CB2_MODERN=1 CB2_FAST=1 CB2_FRAMES=760 CB2_SHOT=750 CB2_INPUT="400:start" ./cb2.exe
+```
 
 ### Controllers
 
-The keys are in the [README](../README.md#keyboard). Keyboard and controllers work at the same time and can be plugged in
-while the game runs; the window title names the one pressed last. With two players each has their own
-(`share_controllers` in `port/platform.c`); with one controller player 1 has the keyboard. Programs that show one
-controller as two (a PS4 pad also as an Xbox pad) confuse this: close them. If the buttons of another kind of pad are
-mixed up, make a file `controller.txt` where you start the game: `show 1` prints the number of each button pressed, and
-lines like `cross 2` set them. A crash writes `crash_log.txt` there.
+The keys are in the [README](../README.md#keyboard).
+
+- Keyboard and controllers work at the same time and can be plugged in while the game runs. The window title names the
+  one pressed last.
+- With two players each has their own (`share_controllers` in `port/platform.c`). With one controller, player 1 has the
+  keyboard.
+- Programs that show one controller as two (a PS4 pad also as an Xbox pad) confuse this: close them.
+- If the buttons of another kind of pad are mixed up, make a file `controller.txt` where you start the game. `show 1`
+  prints the number of each button pressed, and lines like `cross 2` set them.
+- A crash writes `crash_log.txt` there.
 
 ## HD pictures
 
 The game draws finer versions of its pictures when they are in `textures/` next to it (setting `high_quality`, on by
 default). They are made from the player's own discs by an AI, [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN), so
-they are game data: **never commit them or put them into a release**. Only the tool that makes them is in the repository.
+they are game data: **never commit them or put them into a release**. Only the tool that makes them is in the
+repository.
 
 ```
 pip install -r tools/hd/requirements.txt
 python tools/hd/make_hd.py [menus] [riders] [rivals] [courses] [dump]
 ```
 
-Without a part it makes all of them. A picture that is there already is not made again, so it can be stopped and run
-again, and a hand-made picture with the same name wins. The two AI models (85 MB) go into `build/hd/models` the first
-time; the disc's files are extracted into `build/hd/<version>/disc/`.
+- Without a part it makes all of them.
+- A picture that is there already is not made again, so it can be stopped and run again.
+- A hand-made picture with the same name wins.
+- The two AI models (85 MB) go into `build/hd/models` the first time. The disc's files are extracted into
+  `build/hd/<version>/disc/`.
 
 | File | What it does |
 | --- | --- |
@@ -233,18 +270,64 @@ time; the disc's files are extracted into `build/hd/<version>/disc/`.
 | `courses.py` | Every course sheet, cut into the pieces the courses use → `ai courses` |
 | `dump.py` | The pictures the game saved in `textures/dump` → `ai dump` |
 
-How the game finds them (`port/hd_pictures.c`, `port/video.c`):
+### How the game finds them
+
+(`port/hd_pictures.c`, `port/video.c`)
 
 - **Names:** each PNG's name begins with a 16-digit fingerprint (`picture_key` in `video.c`: FNV-1a 64 of the size, the
-  depth and the colours as drawn). The rest of the name is free. A course piece adds `@page_clut_u0_v0_u1_v1` (hex),
-  where it sits on its sheet, so the whole piece is drawn even when a polygon uses only part of it.
+  depth and the colours as drawn). The rest of the name is free, for your own words.
+- **Course pieces** add `@page_clut_u0_v0_u1_v1` (hex), where the piece sits on its sheet, so the whole piece is drawn
+  even when a polygon uses only part of it.
 - **Riders and clothes** have their own fingerprint, of the points and the palette in VRAM (`port/own_clothes.c`).
-- **Anything else:** turn on `save_pictures` (the workshop's **Save the game's pictures**) and play. Each new picture the
-  game draws goes into `textures/dump` once, named by its fingerprint; `make_hd.py dump` makes the AI versions. A
-  picture the game builds while running (not from a disc file) can only be found this way.
-- A course's pieces are read while it loads, not when they first come into view, so the race does not stutter.
+- **Folders:** every folder inside `textures` is looked into, except `textures/dump`. Keep only one file for each
+  fingerprint: with two, which one is used is not fixed.
+- **When:** pictures are loaded when the game starts using them, so restart the game after changing one. A course's
+  pieces are read while it loads, not when they first come into view, so the race does not stutter.
+- **One file, several places:** the fingerprint is of the PS1 picture, so where the game shows the same picture twice,
+  the HD file is used in both places. For example the RANKING sign of the main menu and the title of the records
+  screen are one file. The code can still place it differently in each: the sign is tilted in
+  `MainMenu_DrawOptions` (`src/ovl/mode_sel.c`), with four corners of its own.
 
-## Making a release
+### textures/dump
+
+- **What it is:** with `save_pictures` on (the workshop's **Save the game's pictures**), each new picture the game draws
+  goes into `textures/dump` once, named by its fingerprint and size (`..._71x23.png`). These are the pictures at the
+  PS1's size.
+- **What it is for:** `make_hd.py dump` makes the AI versions of them, in `textures/ai dump`. A picture the game builds
+  while running (not from a disc file) can only be found this way.
+- **The game never reads it.** It is raw material: keep it to run `make_hd.py dump` again later. Delete it, if you like,
+  once `ai dump` is finished. Leave it out of any copy you give someone.
+- **To find a picture to edit:** look in `textures/dump` for it at the PS1's size, then take the file with the same
+  fingerprint from the `ai ...` folders.
+
+## Releases and test copies
+
+There are two commands. `make release` only makes a zip on your PC; `make publish` puts out a new version on GitHub,
+and runs `make release` as one of its steps.
+
+| | `make release` | `make publish V=1.1.0` |
+| --- | --- | --- |
+| **What for** | A zip to look at or to give someone | An official version that everyone can download |
+| **Leaves your PC** | No | Yes: a commit, a tag and a GitHub release |
+| **Needs everything committed** | No: it builds the folder as it is | Yes, on `main` and up to date with GitHub |
+| **Runs the tests** | No | Yes, `make test` |
+| **Can run again** | As often as you like | Once for each version number |
+
+### make release
+
+Close both programs, then run `make release`. It:
+
+1. builds both programs;
+2. fills `release/Cool Boarders 2 vX/` with `cb2.exe`, `cb2workshop.exe`, the read-me and empty folders for the discs
+   (`original_rom/`);
+3. zips it as `release/cool_boarders_2_vX.zip`.
+
+The number `X` is the one in `VERSION`. It goes into both programs (Properties, Details), the read-me and the file
+names.
+
+**Never put disc images or anything made from the game's files into a release**: they are not ours to give away.
+
+### make publish
 
 Close both programs, then:
 
@@ -252,20 +335,40 @@ Close both programs, then:
 make publish V=1.1.0
 ```
 
-It checks that everything is committed and on main, writes the number into `VERSION`, builds both programs and the zip
-(`make release`), runs `make test`, writes the release notes (the commits since the last release and the list of
-features in the README), then commits "Version 1.1.0", tags it `v1.1.0`, pushes both and makes the release on GitHub
-with the zip. `make publish V=1.1.0 DRY=1` stops before the commit: the zip and the notes are in `release/` to look at.
-It needs `gh` logged in (`gh auth login`, once).
+It does these steps in order, and stops at the first that fails:
 
-The number goes into both programs (Properties, Details), the read-me and the file names. The zip has the two programs
-and empty folders for the discs. **Never put disc images or anything made from the game's files into it**: they are
-not ours to give away.
+1. **Checks:** you are on `main`; nothing is uncommitted except `docs/TODO.md`; GitHub has nothing newer; the tag
+   `v1.1.0` is new; `gh` is logged in (`gh auth login`, once).
+2. **Builds:** writes the number into `VERSION`, then runs `make release` and `make test`.
+3. **Writes the release notes** into `release/notes_1.1.0.md`: the commits since the last release and the list of
+   features in the README.
+4. **Publishes:** commits "Version 1.1.0", tags it `v1.1.0`, pushes both, and makes the release on GitHub with the zip.
+
+`make publish V=1.1.0 DRY=1` stops after step 3: the zip and the notes are in `release/` to look at, and nothing is
+committed or pushed. If it stops early, `VERSION` is put back as it was.
+
+### A test copy with the HD pictures
+
+To let a friend try the game with the HD pictures, privately (never on GitHub):
+
+1. Close both programs and run `make release`. It builds what is in your folder now, committed or not.
+2. Copy `textures/` into the release folder, without `textures/dump` (about 430 MB):
+   ```
+   robocopy textures "release\Cool Boarders 2 v1.0.0\textures" /E /XD dump
+   ```
+3. Zip that folder and send it through a file sharing service. It is too big for email:
+   ```
+   Compress-Archive -Path "release\Cool Boarders 2 v1.0.0" -DestinationPath release\cb2_for_friend.zip -Force
+   ```
+
+Your friend unzips it anywhere, puts their own disc image (the `.cue` and all `.bin` files) into `original_rom/` and
+starts `cb2.exe`. Never send your disc images. If the game crashes, `crash_log.txt` next to it says where.
 
 ## Setup for the decompilation
 
-Only for work on the PS1 files; the PC game does not need it. Requirements: WSL Ubuntu (or Linux),
-`binutils-mips-linux-gnu`, `make`, Python 3.
+Only for work on the PS1 files; the PC game does not need it.
+
+**You need:** WSL Ubuntu (or Linux), `binutils-mips-linux-gnu`, `make`, Python 3.
 
 1. Put your disc image in `original_rom/usa/` (the BIN/CUE set; Track 01 is the data track).
 2. Extract the disc:
@@ -298,16 +401,16 @@ Only for work on the PS1 files; the PC game does not need it. Requirements: WSL 
 
 ## Decompiling a function
 
-Inside WSL, from the repository's folder (the tools need `third_party/m2c` and `third_party/asm-differ`):
+Inside WSL, from the repository's folder. The tools need `third_party/m2c` and `third_party/asm-differ`.
 
-1. `sh tools/m2c.sh func_XXXXXXXX` makes a first draft in C from the function's assembly
-   (for an overlay: `OVL=init sh tools/m2c.sh func_XXXXXXXX`).
-2. Replace its `INCLUDE_ASM(...)` line in `src/game.c` (or `src/ovl/<name>.c`) with the cleaned-up C.
-3. `make -f ps1.mk`, then `python3 tools/check_funcs.py` (or `python3 tools/check_funcs.py ovl/init`) lists every
-   function that does not match. `python3 tools/diff_func.py [--ovl init] NAME` compares one function even when later
-   code has moved.
-4. `~/.venvs/cb2/bin/python third_party/asm-differ/diff.py --format plain func_XXXXXXXX` shows the original and ours side
-   by side.
+1. **First draft:** `sh tools/m2c.sh func_XXXXXXXX` makes C from the function's assembly. For an overlay:
+   `OVL=init sh tools/m2c.sh func_XXXXXXXX`.
+2. **Put it in:** replace its `INCLUDE_ASM(...)` line in `src/game.c` (or `src/ovl/<name>.c`) with the cleaned-up C.
+3. **Check:** `make -f ps1.mk`, then `python3 tools/check_funcs.py` (or `python3 tools/check_funcs.py ovl/init`) lists
+   every function that does not match. `python3 tools/diff_func.py [--ovl init] NAME` compares one function even when
+   later code has moved.
+4. **Compare:** `~/.venvs/cb2/bin/python third_party/asm-differ/diff.py --format plain func_XXXXXXXX` shows the
+   original and ours side by side.
 
 A function that works but does not match yet goes inside `#ifdef NON_MATCHING`; the PC build uses it all the same.
 
@@ -319,11 +422,14 @@ Names like `func_80015E18` or `D_80057FBA` are addresses. To rename:
    lists and the assembly at once.
 2. Run `make ps1` before `make`, because the PC build takes the addresses from the matching build.
 
-Overlays are loaded over each other, so the same address is something else in each of them: a line `OLD NEW OVERLAY`
-(for example `func_8005B6C8 RaceMenu_Input main_sel`) renames it in that overlay only.
+Overlays are loaded over each other, so the same address is something else in each of them. A line
+`OLD NEW OVERLAY` (for example `func_8005B6C8 RaceMenu_Input main_sel`) renames it in that overlay only.
 
-Functions are named `Topic_Action`, variables `g_Name`. If it is not clear what something does, it keeps its address
-name. A number or `2` at the end of a name means the same thing for another overlay.
+**How to name:**
+
+- Functions are `Topic_Action`, variables `g_Name`.
+- If it is not clear what something does, it keeps its address name.
+- A number or `2` at the end of a name means the same thing for another overlay.
 
 ## Name guide
 
@@ -369,11 +475,11 @@ Where to look for what, by name prefix.
 | `TrackCamera_` | The cameras beside the course |
 | `NearModel_` | Models that reach past the edges of the view |
 
-A rider's data is laid out a little differently in some overlays, so many of these functions exist twice:
-`Rider_Grind2` is `Rider_Grind` for the other layouts. `src/ovl/rider.h` names the places in that data (`RIDER_SPEED`,
-`RIDER_FALL`, ...) and in a `ShTrick` (`TRICK_SPIN`, ..., named after the game's own debug display). They are right for
-every layout, so use them instead of numbers.
+**Two layouts of a rider:** a rider's data is laid out a little differently in some overlays, so many of these
+functions exist twice: `Rider_Grind2` is `Rider_Grind` for the other layouts. `src/ovl/rider.h` names the places in
+that data (`RIDER_SPEED`, `RIDER_FALL`, ...) and in a `ShTrick` (`TRICK_SPIN`, ..., named after the game's own debug
+display). They are right for every layout, so use them instead of numbers.
 
-**Library variables:** `g_Gs...` belong to the graphics library (screen settings, the camera's matrix, a model's options),
-`g_Mdec...` to its movie decoder. Nine variables in the race and menu code keep their address names: they are only set
-and never used.
+**Library variables:** `g_Gs...` belong to the graphics library (screen settings, the camera's matrix, a model's
+options), `g_Mdec...` to its movie decoder. Nine variables in the race and menu code keep their address names: they
+are only set and never used.
