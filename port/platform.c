@@ -26,12 +26,20 @@ void sound_init(int silent); /* sound.c */
 void gpu_display(u32 *out, int *w, int *h);
 void gpu_present(const u32 *out, int w, int h);
 void setting_changed(const int *value); /* settings.c: into cb2.ini */
+/* Set by the game (port_hold) while it draws a picture only to copy it (the main menu before it breaks apart): the
+   window keeps the last one */
+static s32 port_hold_picture;
 extern int opt_high_quality;            /* the same: smooth textures and edges, HD pictures, smooth moves, half turn */
 void settings_quality(void);            /* the same: those five as opt_high_quality */
 extern u16 rt_pad_buttons[2]; /* overrides.c */
 extern int rt_pad2;
 
 static volatile unsigned frames;
+
+void port_hold(s32 on)
+{
+    port_hold_picture = on;
+}
 unsigned port_frames(void) { return frames; } /* for smooth_moves.c */
 static int headless, fast;
 extern int opt_fast_forward;   /* settings.c: how many times faster, less 2 */
@@ -490,7 +498,7 @@ void plat_frame(void)
         }
     }
 
-    if (unseen)
+    if (unseen && !port_hold_picture)
         gpu_present(pixels, pic_w, pic_h);
     const char *shots = getenv("CB2_SHOT");
     if (shots) {
@@ -522,7 +530,7 @@ void plat_frame(void)
             RECT rc;
             GetClientRect(wnd, &rc);
             video_resize(rc.right, rc.bottom);
-            if (!skipping && !pass) {
+            if (!skipping && !pass && !port_hold_picture) {
                 fast_forward_sign();
                 gpu_present(pixels, pic_w, pic_h);
             }

@@ -655,6 +655,9 @@ INCLUDE_ASM(OVL_ASM_DIR, MainMenu_Input);
 #ifdef NON_MATCHING
 /* The end of the menu: its picture breaks into pieces that fall off the loading
    picture, the bar with the last two items drops out below */
+#ifdef PORT
+void port_hold(s32 on); /* port/platform.c */
+#endif
 void MainMenu_BreakApart(DrawTable *ot) {
     s16 at[4] = {0, 0, 0, 0};
     s16 cx[9][7], cy[9][7];       /* the corners of the pieces */
@@ -668,6 +671,9 @@ void MainMenu_BreakApart(DrawTable *ot) {
     area.y = buf ? 0x100 : 0;
     area.w = 0x140;
     area.h = 0x100;
+#ifdef PORT /* the menu without its bar, drawn only to be cut into pieces, is not shown for a frame */
+    port_hold(1);
+#endif
     GsClearOt(0, 0, &ot[buf]);
     GsSetWorkBase(g_MenuPackets[buf]);
     g_NextPrim = MainMenu_DrawItems(ot, g_NextPrim, 7);
@@ -723,6 +729,11 @@ void MainMenu_BreakApart(DrawTable *ot) {
         g_NextPrim = MainMenu_DrawBar(ot, g_NextPrim, 7, at);
         g_NextPrim = Title_DrawBackground(ot, g_NextPrim);
         MainMenu_EndFrame(ot);
+#ifdef PORT /* the first swap shows the buffer with the copy, before the pieces are in it */
+        if (t == 2) {
+            port_hold(0);
+        }
+#endif
         at[1] += 4;
         if (at[1] == 0x78) {
             return;
