@@ -1,6 +1,6 @@
 # Development
 
-How to build the PC game, where things are, how to test, how to make a release, and how to decompile and name
+How to build the PC game, where things are, how to test, how to make an internal release, and how to decompile and name
 functions. Run every command from the repository's main folder.
 
 **Contents**
@@ -12,7 +12,7 @@ functions. Run every command from the repository's main folder.
 5. [Rules for the code](#rules-for-the-code)
 6. [Tests](#tests)
 7. [HD pictures](#hd-pictures)
-8. [Releases and test copies](#releases-and-test-copies)
+8. [Internal releases](#internal-releases)
 9. [Setup for the decompilation](#setup-for-the-decompilation) (PS1 files, only if you decompile)
 10. [Decompiling a function](#decompiling-a-function)
 11. [Giving things real names](#giving-things-real-names)
@@ -54,8 +54,7 @@ make
 | `make game` / `make workshop` | Only `cb2.exe` / only `cb2workshop.exe` |
 | `make test` | Test without playing (needs the discs in `original_rom/`) |
 | `make check` | Everything: both compilers, the PS1 files, all tests |
-| `make release` | A zip for players, in `release/`. Only on your PC ([below](#releases-and-test-copies)) |
-| `make publish V=1.1.0` | A new version on GitHub, for everyone ([below](#releases-and-test-copies)) |
+| `make release` | An internal release in `release/`, with the HD pictures ([below](#internal-releases)) |
 | `make clean` | Delete what was built |
 | `make distclean` | `make clean`, plus the PS1 build and the split assembly |
 | `make ps1` | Build the PS1 files and compare them with the disc (WSL) |
@@ -71,7 +70,7 @@ make
 | `editor/` | The workshop (`cb2workshop.exe`): boards, clothes, settings, controls, guide |
 | `tools/` | Build scripts, the recompiler (`tools/recomp/`), tests (`tools/port/`), the HD picture tool (`tools/hd/`), release scripts, decompilation helpers |
 | `asm/`, `assets/`, `build/` | Made by the build and by splat. Not in git |
-| `release/` | What `make release` makes. Not in git |
+| `release/` | What `make release` makes, ready to play. Not in git |
 | `original_rom/`, `disc/` | Your disc images and their files. Never in git |
 | `textures/` | HD pictures made from your discs ([below](#hd-pictures)). Never in git |
 
@@ -245,7 +244,7 @@ The keys are in the [README](../README.md#keyboard).
 
 The game draws finer versions of its pictures when they are in `textures/` next to it (setting `high_quality`, on by
 default). They are made from the player's own discs by an AI, [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN), so
-they are game data: **never commit them or put them into a release**. Only the tool that makes them is in the
+they are game data: **never commit them or put them on GitHub**. Only the tool that makes them is in the
 repository.
 
 ```
@@ -300,69 +299,36 @@ python tools/hd/make_hd.py [menus] [riders] [rivals] [courses] [dump]
 - **To find a picture to edit:** look in `textures/dump` for it at the PS1's size, then take the file with the same
   fingerprint from the `ai ...` folders.
 
-## Releases and test copies
-
-There are two commands. `make release` only makes a zip on your PC; `make publish` puts out a new version on GitHub,
-and runs `make release` as one of its steps.
-
-| | `make release` | `make publish V=1.1.0` |
-| --- | --- | --- |
-| **What for** | A zip to look at or to give someone | An official version that everyone can download |
-| **Leaves your PC** | No | Yes: a commit, a tag and a GitHub release |
-| **Needs everything committed** | No: it builds the folder as it is | Yes, on `main` and up to date with GitHub |
-| **Runs the tests** | No | Yes, `make test` |
-| **Can run again** | As often as you like | Once for each version number |
-
-### make release
-
-Close both programs, then run `make release`. It:
-
-1. builds both programs;
-2. fills `release/Cool Boarders 2 vX/` with `cb2.exe`, `cb2workshop.exe`, the read-me and empty folders for the discs
-   (`original_rom/`);
-3. zips it as `release/cool_boarders_2_vX.zip`.
-
-The number `X` is the one in `VERSION`. It goes into both programs (Properties, Details), the read-me and the file
-names.
-
-**Never put disc images or anything made from the game's files into a release**: they are not ours to give away.
-
-### make publish
+## Internal releases
 
 Close both programs, then:
 
 ```
-make publish V=1.1.0
+make release
 ```
 
-It does these steps in order, and stops at the first that fails:
+It builds both programs, then makes the folder `release/` if it is not there and puts in it all the game needs to run:
 
-1. **Checks:** you are on `main`; nothing is uncommitted except `docs/TODO.md`; GitHub has nothing newer; the tag
-   `v1.1.0` is new; `gh` is logged in (`gh auth login`, once).
-2. **Builds:** writes the number into `VERSION`, then runs `make release` and `make test`.
-3. **Writes the release notes** into `release/notes_1.1.0.md`: the commits since the last release and the list of
-   features in the README.
-4. **Publishes:** commits "Version 1.1.0", tags it `v1.1.0`, pushes both, and makes the release on GitHub with the zip.
+| In `release/` | What it is |
+| --- | --- |
+| `cb2.exe`, `cb2workshop.exe` | The two programs, without what only a debugger reads (much smaller). The ones in the main folder stay |
+| `README.txt` | For players: how to put in the discs, the keys, where to report a crash (`tools/release_readme.txt`) |
+| `original_rom/` | Empty, with `put your discs here.txt`. Disc images are never copied in |
+| `textures/` | The HD pictures: the same as `textures/` without `textures/dump`, which the game never reads (about 430 MB) |
 
-`make publish V=1.1.0 DRY=1` stops after step 3: the zip and the notes are in `release/` to look at, and nothing is
-committed or pushed. If it stops early, `VERSION` is put back as it was.
+- **Running it again** copies the new programs, and only the pictures that changed; a picture deleted from `textures/`
+  goes from `release/textures/` too.
+- **Anything else in `release/` is left alone:** saves, `cb2.ini`, discs you put in to try it.
+- **Not needed in it:** `saves/`, `boards/` and `clothes/`. The game and the workshop make them when they need them.
+- **The version** in the read-me is the one in the file `VERSION`.
+- **It builds what is in your folder now**, committed or not.
 
-### A test copy with the HD pictures
+**To give it to someone:** zip `release/` without your discs, saves or `cb2.ini`, and send it through a file sharing
+service; it is too big for email. They unzip it anywhere, put their own disc image (the `.cue` and all `.bin` files)
+into `original_rom/` and start `cb2.exe`. If the game crashes, `crash_log.txt` next to it says where.
 
-To let a friend try the game with the HD pictures, privately (never on GitHub):
-
-1. Close both programs and run `make release`. It builds what is in your folder now, committed or not.
-2. Copy `textures/` into the release folder, without `textures/dump` (about 430 MB):
-   ```
-   robocopy textures "release\Cool Boarders 2 v1.0.0\textures" /E /XD dump
-   ```
-3. Zip that folder and send it through a file sharing service. It is too big for email:
-   ```
-   Compress-Archive -Path "release\Cool Boarders 2 v1.0.0" -DestinationPath release\cb2_for_friend.zip -Force
-   ```
-
-Your friend unzips it anywhere, puts their own disc image (the `.cue` and all `.bin` files) into `original_rom/` and
-starts `cb2.exe`. Never send your disc images. If the game crashes, `crash_log.txt` next to it says where.
+**Only for people you know, never on GitHub:** the HD pictures are made from the game's files, so they are not ours to
+give away, and neither are disc images. Never send your disc images.
 
 ## Setup for the decompilation
 

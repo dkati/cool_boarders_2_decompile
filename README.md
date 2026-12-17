@@ -1,4 +1,4 @@
-# Cool Boarders 2 decompilation
+# Cool Boarders 2 Remastered
 
 **Cool Boarders 2** (PlayStation, 1997, UEP Systems; US release **SCUS-94358**) as a Windows program, made from
 C source code that was written from the original game by decompiling it.
