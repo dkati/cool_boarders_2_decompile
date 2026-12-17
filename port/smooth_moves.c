@@ -3,7 +3,8 @@
  * over a fifth of a second, only for drawing: src/ovl/shared/Rider_Draw.c and Rider_Draw2.c give us each part's matrix
  * (its turn, size and place against the part it hangs on) before they draw, and we put the game's own back after.
  * What the game works with stays as it is, so riding, records and save states do not change. A change is a new
- * movement (Figure.pose), or a part that turns further in one frame than a movement does. */
+ * movement (Figure.pose), or a part that turns further in one frame than a movement does, or a part that turns much
+ * further in one frame than in the one before (a jump inside a movement, as when getting up after a fall). */
 #include "runtime.h"
 #include <math.h>
 #include <string.h>
@@ -19,6 +20,7 @@ typedef struct { /* the PS1 library's MATRIX: 4096 = 1 */
 
 enum { RIDERS_KEPT = 4, PARTS = 48, BLEND = 12 /* frames of 1/60 s */ };
 #define JUMP 0.866 /* the cos of half the turn of a part in one frame that counts as a change: 60 degrees */
+#define SUDDEN 25.0 /* degrees: a turn this large in one frame, more than three times that of the frame before, is a change */
 
 typedef struct {
     double q[4], s[3], t[3]; /* turn, size of each column, place */
@@ -28,6 +30,7 @@ typedef struct {
     int parts, pose, blending;
     unsigned frame, start;
     int had[PARTS];
+    double turned[PARTS]; /* degrees, in the game's last frame */
     Pose game[PARTS], shown[PARTS], from[PARTS];
 } Kept;
 static Kept kept[RIDERS_KEPT];
@@ -327,8 +330,11 @@ void port_moves_draw(const void *who, s32 pose, s32 n, MATRIX **part)
             }
             Pose p;
             to_pose(part[i], &p);
-            if (k->had[i] && !fresh && fabs(dot(p.q, k->game[i].q)) < JUMP)
+            double d = k->had[i] && !fresh ? fabs(dot(p.q, k->game[i].q)) : 1;
+            double turned = 2 * acos(d > 1 ? 1 : d) * 180 / M_PI;
+            if (d < JUMP || (turned > SUDDEN && turned > 3 * k->turned[i]))
                 change = 1;
+            k->turned[i] = turned;
             if (!k->had[i] || fresh)
                 k->shown[i] = p;
             k->game[i] = p;
