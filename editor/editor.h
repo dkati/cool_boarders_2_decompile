@@ -110,7 +110,7 @@ int preview_draw(const Picture *p, uint32_t *out, int w, int h, double turn, dou
 
 #ifdef _WINDEF_
 /* shell.c */
-enum { BOARDS, CLOTHES_PAGE, SETTINGS_PAGE, CONTROLS_PAGE, GUIDE, PAGES };
+enum { SETTINGS_PAGE, BOARDS, CLOTHES_PAGE, CONTROLS_PAGE, GUIDE, PAGES }; /* in the order of the tabs */
 extern HWND frame;
 HWND workshop_open(const wchar_t *file); /* a board to begin with, or NULL */
 int workshop_message(MSG *m);            /* 1 = it was a key of the window */

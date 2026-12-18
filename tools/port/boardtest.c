@@ -996,6 +996,9 @@ int main(void)
     /* the window: draw on it, undo, put a picture on it */
     HWND all = workshop_open(NULL), w = FindWindowExW(all, NULL, L"cb2_editor", NULL), canvas = GetDlgItem(w, 140);
     pump(200);
+    CHECK(IsWindowVisible(FindWindowExW(all, NULL, L"cb2_settings", NULL)) && !IsWindowVisible(w)); /* the first tab */
+    workshop_page(BOARDS);
+    pump(100);
     SendMessageW(canvas, WM_LBUTTONDOWN, 0, place_of(canvas, 0, 30, 10));
     SendMessageW(canvas, WM_MOUSEMOVE, 0, place_of(canvas, 0, 90, 20));
     SendMessageW(canvas, WM_LBUTTONUP, 0, place_of(canvas, 0, 90, 20));

@@ -7,7 +7,7 @@
 #include "editor.h"
 
 enum { TABS = 1 };
-static const wchar_t *const names[PAGES] = {L"Boards", L"Clothes", L"Settings", L"Controls", L"Guide"};
+static const wchar_t *const names[PAGES] = {L"Settings", L"Boards", L"Clothes", L"Controls", L"Guide"};
 
 HWND frame;
 static HWND tabs, pages[PAGES], focus[PAGES];
@@ -207,7 +207,7 @@ HWND workshop_open(const wchar_t *file)
             return NULL;
     layout();
     ShowWindow(frame, SW_SHOW);
-    workshop_page(BOARDS);
+    workshop_page(file ? BOARDS : SETTINGS_PAGE);
     if (file)
         board_open(file);
     return frame;
