@@ -1,7 +1,7 @@
-/* The page of the guide: how to do the tricks, and what riders and boards are won with. All of it is from the
+/* The page of the guide: how to do the tricks, and how to unlock everything. All of it is from the
  * game's code: the grabs' buttons from Rider_Init, spins and flips from Rider_Move and Rider_WindSpins, points from
  * Trick_CountPoints, names from Trick_GetName; the riders from End_ShowPrize, Run_EnterRecords and Park_Finish,
- * the boards from Run_EnterRecords */
+ * the boards from Run_EnterRecords, the courses from Champ_ShowResults, the codes from Cheat_AllCourses and Cheat_MirrorMode */
 #define UNICODE
 #include <windows.h>
 #include <windowsx.h>
@@ -100,28 +100,23 @@ static const Part parts[] = {
         {L"Alley_Oop", L"A spin of 360 degrees or more to the uphill side: left on one wall, right on the other. 30 points extra", NULL, {TRICK_PIPE, 0, 0, -2, 0}},
         {L"Freshfish", L"A Stalefish that is done backside", L"Down R2", {TRICK_PIPE_LEFT, STALEFISH, 0, 0, 0}},
         {L"Change your grabs", L"The same grab as in the jump before gives only 80 percent of the points", NULL, {TRICK_PIPE, INDY, METHOD, 0, 0}}}},
-    {L"Unlock riders", L"To have all of them at once, switch on \"Unlock all riders\" in Settings, under Gameplay", {
-        {L"Boss", L"Finish first in the competition in mirror mode", NULL, {0}},
-        {L"Gray", L"Get 376 points or more in the half pipe, or the best grade in the board park", NULL, {0}},
-        {L"Snowman", L"Finish first in the competition after you have opened hard mode. Or be first in all three records, best time, "
-                     L"best trick and best total, on all ten courses", NULL, {0}},
-        {L"Jicchi, Nick and Kelly", L"Finish first in the competition in hard mode. They are not riders to choose on the PS1", NULL, {0}},
-        {L"To open mirror mode", L"Finish the competition in the first three. Then hold R1 while you choose a new competition or free style with X",
-         L"R1 + X", {0}},
-        {L"To open hard mode", L"Finish the competition in mirror mode in the first three. Then hold L1 while you choose a new competition with X",
-         L"L1 + X", {0}},
-        {L"Where they can ride", L"Boss, Gray and Snowman are not in the big air contest, and Snowman is not in the half pipe. "
-                                    L"All of them can ride in the competition, which they cannot on the PS1", NULL, {0}}}},
-    {L"Unlock boards", L"To have all of them at once, switch on \"Unlock all boards\" in Settings, under Gameplay", {
-        {L"Special free style board", L"Be first in the list of the best tricks on five courses", NULL, {0}},
-        {L"Special all-around board", L"Be first in the list of the best totals on five courses", NULL, {0}},
-        {L"Special alpine board", L"Be first in the list of the best times on five courses", NULL, {0}},
-        {L"Where it counts", L"In free style, alone. Not in mirror mode", NULL, {0}},
-        {L"Where you find them", L"In the choice of the board, as the last type of the style, after TYPE 3", NULL, {0}},
-        {L"More courses for it", L"Three courses are open at first. The competition opens more after its third and sixth stage, "
-                                 L"and all ten when you finish in the first three", NULL, {0}},
-        {L"Boards that need no winning", L"Your own ones from the Boards tab are under CUSTOM. Those of the Japanese version come after the game's own "
-                                         L"when its disc is there, see Game discs in Settings", NULL, {0}}}},
+    {L"Unlockables", L"All riders and boards at once, or the gold clothes: switch them on in Settings, under Gameplay", {
+        {L"More courses", L"You start with three. Get through stage 3 of the competition for six, stage 6 for nine, and finish in the top three for all ten", NULL, {0}},
+        {L"Mirror mode", L"Finish the competition in the top three. Then hold R1 as you choose the competition or free style", L"R1 + X", {0}},
+        {L"Hard mode", L"Finish the competition in mirror mode in the top three. Then hold L1 as you choose the competition", L"L1 + X", {0}},
+        {L"Boss", L"Win the competition in mirror mode", NULL, {0}},
+        {L"Gray", L"Get 376 points in the half pipe, or the best grade in the board park", NULL, {0}},
+        {L"Snowman", L"Open hard mode, then win the competition, not in mirror mode. Or hold all three records on all ten courses", NULL, {0}},
+        {L"Jicchi, Nick and Kelly", L"Win the competition in hard mode", NULL, {0}},
+        {L"Special alpine board", L"Hold the best time on five courses", NULL, {0}},
+        {L"Special free style board", L"Hold the best trick on five courses", NULL, {0}},
+        {L"Special all-around board", L"Hold the best total on five courses", NULL, {0}},
+        {L"Where records count", L"In free style, alone, not in mirror mode. A special board comes after TYPE 3 of its style", NULL, {0}},
+        {L"Gold clothes", L"Win the trick contest in mirror mode. They are for every rider", NULL, {0}},
+        {L"Trick names on the screen", L"Hit five different spectators in one free style run on the third course. Then press this while you ride",
+         L"Circle + R2", {0}},
+        {L"Code: all ten courses", L"In the main menu go to Free Style. Press Down, Down, Down, Right, Down, Down, then hold L1 and press X twice. You have four seconds for all of it", NULL, {0}},
+        {L"Code: mirror mode with all courses", L"The same with Up, Up, Right, Up, Up, Up", NULL, {0}}}},
 };
 enum { PARTS = sizeof parts / sizeof parts[0], MOST = sizeof parts[0].line / sizeof parts[0].line[0] };
 

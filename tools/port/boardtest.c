@@ -1035,8 +1035,8 @@ int main(void)
     HWND guide = FindWindowExW(all, NULL, L"cb2_guide", NULL);
     workshop_page(GUIDE);
     check_rider(GetDlgItem(guide, 11));
-    CHECK(IsWindowVisible(guide) && SendMessageW(GetDlgItem(guide, 10), LB_GETCOUNT, 0, 0) == 7);
-    for (int i = 0; i < 7; i++) {
+    CHECK(IsWindowVisible(guide) && SendMessageW(GetDlgItem(guide, 10), LB_GETCOUNT, 0, 0) == 6);
+    for (int i = 0; i < 6; i++) {
         char name[40];
         SendMessageW(GetDlgItem(guide, 10), LB_SETCURSEL, (WPARAM)i, 0);
         SendMessageW(guide, WM_COMMAND, MAKEWPARAM(10, LBN_SELCHANGE), (LPARAM)GetDlgItem(guide, 10));
@@ -1044,11 +1044,15 @@ int main(void)
         CHECK(!IsWindowVisible(GetDlgItem(guide, 11)) == (i > 4));
         snprintf(name, sizeof name, "guide%d.bmp", i);
         window_picture(all, name);
+        if (i == 5) { /* the end of the longest list */
+            SendMessageW(guide, WM_VSCROLL, SB_BOTTOM, 0);
+            window_picture(all, "unlockables_end.bmp");
+        }
     }
     check_lines(all, guide);
     check_scroll(all, guide);
     SetWindowPos(all, NULL, 0, 0, 1, 1, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE); /* as small as it can be */
-    for (int i = 0; i < 7; i++) {
+    for (int i = 0; i < 6; i++) {
         char name[40];
         SendMessageW(GetDlgItem(guide, 10), LB_SETCURSEL, (WPARAM)i, 0);
         SendMessageW(guide, WM_COMMAND, MAKEWPARAM(10, LBN_SELCHANGE), (LPARAM)GetDlgItem(guide, 10));

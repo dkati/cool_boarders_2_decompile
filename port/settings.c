@@ -77,10 +77,9 @@ int opt_snow_spray;                                         /* 0 = the game's bu
 int port_snow_spray(void) { return opt_snow_spray; }        /* for src/ovl/shared/SnowSpray_Draw.c */
 int skip_loading = 1;                                       /* cdrom.c: 1 = do not wait for the drive */
 int opt_music_volume = 15, opt_voice_volume = 15, opt_effect_volume = 15; /* player_name.c: 5 percent each, so 75 % */
-static int skip_intro = 1, skip_uep_systems = 1, skip_sony_presents = 1, unlock_players, unlock_boards, unlock_gold, extra_clothes = 1;
+static int skip_intro = 1, skip_uep_systems = 1, skip_sony_presents = 1, unlock_all, unlock_gold, extra_clothes = 1;
 int port_extra_clothes(void) { return extra_clothes; }       /* for src/ovl/init.c and mode_sel.c */
-int port_unlock_players(void) { return unlock_players; }     /* for src/ovl/main_sel.c */
-int port_unlock_boards(void) { return unlock_boards; }       /* the same */
+int port_unlock_all(void) { return unlock_all; }             /* for src/ovl/main_sel.c: all riders and boards */
 int port_unlock_gold(void) { return unlock_gold; }           /* the same: the gold clothes, the mirror trick contest's prize */
 int port_skip_intro(void) { return skip_intro; }             /* for src/ovl/mode_sel.c */
 int port_skip_uep_systems(void) { return skip_uep_systems; } /* for src/ovl/init.c */
@@ -114,8 +113,7 @@ Setting settings[] = {
     {"playlist_in_menus", &opt_playlist_menus, yes_no, 0, 0},
     {"playlist_shuffle", &opt_playlist_mix, yes_no, 0, 0},
     {"extra_clothes", &extra_clothes, yes_no, 0, 0},
-    {"unlock_players", &unlock_players, yes_no, 0, 0},
-    {"unlock_boards", &unlock_boards, yes_no, 0, 0},
+    {"unlock_riders_and_boards", &unlock_all, yes_no, 0, 0},
     {"unlock_gold_clothes", &unlock_gold, yes_no, 0, 0},
     {"units", &opt_metres, "miles,metres", 0, 0},
     {"menu_music", &opt_menu_music, "cool_boarders_2,europe,both", 0, 0},
@@ -287,7 +285,7 @@ int settings_read(wchar_t *path)
     char line[PATH_LONG * 3];
     const char *v;
     FILE *f = _wfopen(INI, L"r");
-    int found = 0;
+    int found = 0, old_unlock = 0, new_unlock = 0;
     static int before;
     if (!before++)
         for (int i = 0; i < SETTINGS; i++)
@@ -307,9 +305,12 @@ int settings_read(wchar_t *path)
             take_card(v);
             card_in_ini = 1;
         }
+        if ((v = ini_value(line, "unlock_players")) || (v = ini_value(line, "unlock_boards"))) /* two settings before */
+            old_unlock |= is_true(v);
         for (int i = 0; i < SETTINGS; i++)
             if ((v = ini_value(line, settings[i].name))) {
                 settings[i].in_ini = 1;
+                new_unlock |= settings[i].value == &unlock_all;
                 int c = choice(i, v);
                 if (c >= 0)
                     *settings[i].value = c;
@@ -317,6 +318,8 @@ int settings_read(wchar_t *path)
     }
     if (f)
         fclose(f);
+    if (old_unlock && !new_unlock)
+        unlock_all = 1;
     settings_quality();
     return found;
 }

@@ -124,8 +124,7 @@ s32 port_rival_names(s32 x, s32 y, s32 cx, s32 cy);
 void port_rival_dress(s32 rival, s32 jacket, s32 trousers); /* each 0 to 3 */
 void port_guest_dress(s32 who, s32 jacket); /* port/rival_guests.h: 4 to 6; jacket of Boss: 0 his skin, 1 the skeleton of the competition */
 
-int port_unlock_players(void); /* cb2.ini */
-int port_unlock_boards(void);
+int port_unlock_all(void); /* cb2.ini: all riders and boards */
 
 static s32 g_RivalsThere;   /* the disc has their files */
 static u8 *g_RivalModel;    /* the one shown */
@@ -2003,7 +2002,7 @@ s16 RiderSelect_Next(s16 who, s16 way) {
     s16 list[10];
     s32 mode = g_Setup->mode;
     s32 all = (mode >= 2 && mode <= 5) || mode == 8 || mode == 0; /* 0: the competition has only four on the PS1 */
-    s32 open = g_Setup->ridersOpen | (port_unlock_players() ? 0xF0 : 0); /* not into the save */
+    s32 open = g_Setup->ridersOpen | (port_unlock_all() ? 0xF0 : 0); /* not into the save */
     s32 n = 0;
     s32 i;
 
@@ -3033,7 +3032,7 @@ void BoardModel_Draw(DrawTable *ot, s16 shade, s16 n, s16 player, s32 *pos, s16 
    player's own */
 static s32 _no_sign(s32 k) {
 #ifdef PORT
-    if (port_unlock_boards()) {
+    if (port_unlock_all()) {
         return 0;
     }
 #endif
