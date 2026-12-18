@@ -70,10 +70,6 @@ void MainMenu_BreakApart(DrawTable *ot);
 void MainMenu_SetMode(s16 item, s16 word);
 void *Title_DrawBackground(DrawTable *ot, void *p);
 void MainMenu_EndFrame(DrawTable *ot);
-s16 Cheat_AllCourses(s16 state);
-void Cheat_ExtraClothes(s16 reset);
-s16 Cheat_MirrorMode(s16 state);
-void Cheat_FreeStyleSquare(s16 state);
 void MainMenu_LoadPictures(u32 *file);
 void *MainMenu_DrawItems(DrawTable *ot, void *p, s16 state);
 void *MainMenu_DrawBar(DrawTable *ot, void *p, s16 state, s16 *at);
@@ -326,7 +322,7 @@ s16 ovl_mode_sel_entry(GameState *state) {
     s32 link_picture = 0;
     s16 item;
     s32 how;           /* 1 go, 2 link cable, 3 the demonstrations, -1 nobody plays */
-    s32 all, more, i, r;
+    s32 i, r;
     void *image;
 
     Sound_LoadFromMemory(FROM32(void *, state->files[3]), 2, FROM32(void *, state->files[4]), 3);
@@ -385,7 +381,6 @@ s16 ovl_mode_sel_entry(GameState *state) {
         g_NextPrim = Title_DrawBackground(ot, g_NextPrim);
         MainMenu_EndFrame(ot);
         SetDispMask(1);
-        Cheat_ExtraClothes(1);
 
         for (i = 0;;) { /* the title */
             if (_linked()) {
@@ -456,10 +451,6 @@ s16 ovl_mode_sel_entry(GameState *state) {
                 continue;
             }
             item = MainMenu_Input(item);
-            all = Cheat_AllCourses(item);
-            more = Cheat_MirrorMode(item);
-            Cheat_ExtraClothes(0);
-            Cheat_FreeStyleSquare(item);
             if (item & 0x8000) {
 #ifdef PORT
                 if ((item & 0xF) == 0 && (item & 0x30)) { /* the competition: for time or for trick points */
@@ -480,16 +471,6 @@ s16 ovl_mode_sel_entry(GameState *state) {
                         break;
                     }
                     continue;
-                }
-                if (g_Setup->coursesOpen < 10 && all && (g_Pad1Held & 0xF)) {
-                    Sound_PlayPhraseOn(0x20000, 1);
-                    g_Setup->coursesOpen = 10;
-                }
-                if (g_Setup->mirrorCoursesOpen < 10 && more && (g_Pad1Held & 0xF)) {
-                    Sound_PlayPhraseOn(0x20000, 0x10);
-                    g_Setup->mirrorCoursesOpen = 10;
-                    g_Setup->mirrorWon = 1;
-                    g_Setup->mirrorMode = 1;
                 }
                 if (g_AutoSave != 0 && !asked) { /* save first */
                     card = 2;
@@ -588,10 +569,6 @@ s16 MainMenu_Input(s16 state) {
                     heard = 1;
                 }
             } else if ((state & 0x30) && (state & 0xF) == 3) {
-                if (g_Setup->noRecords != 0) {
-                    heard = 1;
-                    Sound_PlayPhraseOn(0x20000, 1);
-                }
                 if (g_Setup->mirrorWon != 0 && (held & 8)) {
                     g_Setup->mirrorMode = 1;
                     if (!heard) {
@@ -854,133 +831,11 @@ INCLUDE_ASM(OVL_ASM_DIR, MainMenu_EndFrame);
 
 #include "ovl/shared/Menu_ReadPads.c"
 
-extern s16 g_CoursesCheatTime, g_CoursesCheatLast, g_CoursesCheatCount, g_CoursesCheatItems[8];
-extern s16 g_MirrorCheatTime, g_MirrorCheatLast, g_MirrorCheatCount, g_MirrorCheatItems[8];
-
-#ifdef NON_MATCHING
-/* Walking through the items in a certain order within 120 frames: returns the
-   frames it took, 0 = not (yet). list: the last n items, last the newest */
-static s32 _walked(s32 item, const s16 *order, s16 *time, s16 *last, s16 *n, s16 *list) {
-    s32 hit = 0;
-    s32 i;
-
-    if (item == 3 && *n < 6) { /* both orders begin there */
-        list[0] = item;
-        *n = 1;
-        *time = 0;
-    } else {
-        item &= 0xF;
-        if (*last != item) {
-            list[*n] = item;
-            if (++*n >= 8) {
-                *n = 0;
-            }
-        }
-    }
-    *last = item;
-    ++*time;
-    if (*n == 7) {
-        for (i = 0; i < 7 && list[i] == order[i]; i++) {
-        }
-        if (i == 7) {
-            hit = *time;
-        }
-    }
-    if (*time > 120) {
-        list[0] = item;
-        *n = 1;
-        *time = 0;
-        *last = item;
-        hit = 0;
-    }
-    return hit;
-}
-#endif
-
-#ifdef NON_MATCHING
-/* The walk that opens all courses */
-s16 Cheat_AllCourses(s16 state) {
-    static const s16 order[7] = {3, 1, 2, 4, 5, 0, 3};
-
-    return _walked(state, order, &g_CoursesCheatTime, &g_CoursesCheatLast, &g_CoursesCheatCount, g_CoursesCheatItems);
-}
-#else
+/* The four codes of the menu are not in the PC game; only the PS1's file has them */
 INCLUDE_ASM(OVL_ASM_DIR, Cheat_AllCourses);
-#endif
-
-extern s16 g_ClothesCheatGroup, g_ClothesCheatPress, g_ClothesCheatTime;
-
-#ifdef NON_MATCHING
-/* The buttons that open the extra clothes: six groups of two or three, each
-   within 16 frames. reset: start over */
-void Cheat_ExtraClothes(s16 reset) {
-    static const s16 want[6][3] = {{0x4000, 8, 0}, {0x1000, 8, 0}, {0x4000, 2, 0},
-                                   {0x1000, 2, 0}, {0x1000, 0x1000, 8}, {0x4000, 0x4000, 2}};
-
-    if (reset) {
-        g_ClothesCheatGroup = 0;
-        g_ClothesCheatPress = 0;
-        g_ClothesCheatTime = 0;
-    }
-    if (g_Setup->extraClothes != 0) {
-        return;
-    }
-    if (g_Pad1Pressed != 0) {
-        if (want[g_ClothesCheatGroup][g_ClothesCheatPress] & g_Pad1Pressed) {
-            g_ClothesCheatTime = 0;
-            if (++g_ClothesCheatPress == 3 || want[g_ClothesCheatGroup][g_ClothesCheatPress] == 0) {
-                g_ClothesCheatPress = 0;
-                Sound_PlayPhraseOn(0x20000, 1);
-                if (++g_ClothesCheatGroup == 6) {
-                    Sound_PlayPhraseOn(0x20000, 1);
-                    g_Setup->extraClothes = 1;
-                }
-            }
-        } else {
-            g_ClothesCheatPress = 0;
-        }
-    }
-    if (++g_ClothesCheatTime >= 16) {
-        g_ClothesCheatPress = 0;
-        g_ClothesCheatTime = 0;
-    }
-}
-#else
 INCLUDE_ASM(OVL_ASM_DIR, Cheat_ExtraClothes);
-#endif
-
-#ifdef NON_MATCHING
-/* The walk that opens mirror mode */
-s16 Cheat_MirrorMode(s16 state) {
-    static const s16 order[7] = {3, 0, 4, 5, 2, 1, 3};
-
-    return _walked(state, order, &g_MirrorCheatTime, &g_MirrorCheatLast, &g_MirrorCheatCount, g_MirrorCheatItems);
-}
-#else
 INCLUDE_ASM(OVL_ASM_DIR, Cheat_MirrorMode);
-#endif
-
-extern s16 g_SquarePresses;         /* presses so far */
-
-#ifdef NON_MATCHING
-/* Square four times in the opened free style sets noRecords, a fifth time clears it */
-void Cheat_FreeStyleSquare(s16 state) {
-    if ((state & 0xF) == 3 && (state & 0x30)) {
-        if (g_Pad1Pressed & 0x80) {
-            g_SquarePresses++;
-        }
-        if (g_SquarePresses == 4) {
-            g_Setup->noRecords = 1;
-            return;
-        }
-    } else {
-        g_SquarePresses = 0;
-    }
-    g_Setup->noRecords = 0;
-}
-#else
 INCLUDE_ASM(OVL_ASM_DIR, Cheat_FreeStyleSquare);
-#endif
 
 #ifdef NON_MATCHING
 /* Find the pictures of the six moving pictures in their file and load the first */

@@ -2701,12 +2701,6 @@ game_packets:
     .set mode_sel_c_g_BoardParkLast, mode_sel_vars+6512
     .globl mode_sel_c_g_BoardParkStep
     .set mode_sel_c_g_BoardParkStep, mode_sel_vars+6516
-    .globl mode_sel_c_g_ClothesCheatGroup
-    .set mode_sel_c_g_ClothesCheatGroup, mode_sel_vars+6364
-    .globl mode_sel_c_g_ClothesCheatPress
-    .set mode_sel_c_g_ClothesCheatPress, mode_sel_vars+6368
-    .globl mode_sel_c_g_ClothesCheatTime
-    .set mode_sel_c_g_ClothesCheatTime, mode_sel_vars+6372
     .globl mode_sel_c_g_CompetitionLast
     .set mode_sel_c_g_CompetitionLast, mode_sel_vars+6468
     .globl mode_sel_c_g_CompetitionStep
@@ -2721,14 +2715,6 @@ game_packets:
     .set mode_sel_c_g_CourseRecordsArrows, mode_sel_vars+1160
     .globl mode_sel_c_g_CourseRecordsTitle
     .set mode_sel_c_g_CourseRecordsTitle, mode_sel_vars+1136
-    .globl mode_sel_c_g_CoursesCheatCount
-    .set mode_sel_c_g_CoursesCheatCount, mode_sel_vars+6344
-    .globl mode_sel_c_g_CoursesCheatItems
-    .set mode_sel_c_g_CoursesCheatItems, mode_sel_vars+6348
-    .globl mode_sel_c_g_CoursesCheatLast
-    .set mode_sel_c_g_CoursesCheatLast, mode_sel_vars+6340
-    .globl mode_sel_c_g_CoursesCheatTime
-    .set mode_sel_c_g_CoursesCheatTime, mode_sel_vars+6336
     .globl mode_sel_c_g_DrawBuffer
     .set mode_sel_c_g_DrawBuffer, main_vars+217932
     .globl mode_sel_c_g_FileTable
@@ -2789,14 +2775,6 @@ game_packets:
     .set mode_sel_c_g_MenuTrickNameFont, mode_sel_vars+1988
     .globl mode_sel_c_g_MenuVSyncs
     .set mode_sel_c_g_MenuVSyncs, mode_sel_vars+6452
-    .globl mode_sel_c_g_MirrorCheatCount
-    .set mode_sel_c_g_MirrorCheatCount, mode_sel_vars+6384
-    .globl mode_sel_c_g_MirrorCheatItems
-    .set mode_sel_c_g_MirrorCheatItems, mode_sel_vars+6388
-    .globl mode_sel_c_g_MirrorCheatLast
-    .set mode_sel_c_g_MirrorCheatLast, mode_sel_vars+6380
-    .globl mode_sel_c_g_MirrorCheatTime
-    .set mode_sel_c_g_MirrorCheatTime, mode_sel_vars+6376
     .globl mode_sel_c_g_MovieFiles
     .set mode_sel_c_g_MovieFiles, mode_sel_vars+1112
     .globl mode_sel_c_g_MovieLengths
@@ -2897,8 +2875,6 @@ game_packets:
     .set mode_sel_c_g_SmallFont2Colour, mode_sel_vars+1492
     .globl mode_sel_c_g_SmallFontColour
     .set mode_sel_c_g_SmallFontColour, mode_sel_vars+1156
-    .globl mode_sel_c_g_SquarePresses
-    .set mode_sel_c_g_SquarePresses, mode_sel_vars+6404
     .globl mode_sel_c_g_TimesTableColumns
     .set mode_sel_c_g_TimesTableColumns, mode_sel_vars+1180
     .globl mode_sel_c_g_TimesTableHeadings

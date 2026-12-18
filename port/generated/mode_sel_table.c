@@ -10,10 +10,6 @@ const FuncEntry mode_sel_func_table[] = {
     {0x8005C5C0u, f_mode_sel_8005C5C0, "Menu_Init"},
     {0x8005C7D4u, f_mode_sel_8005C7D4, "MainMenu_EndFrame"},
     {0x8005C93Cu, f_mode_sel_8005C93C, "Menu_ReadPads"},
-    {0x8005CA78u, f_mode_sel_8005CA78, "Cheat_AllCourses"},
-    {0x8005CC60u, f_mode_sel_8005CC60, "Cheat_ExtraClothes"},
-    {0x8005CE90u, f_mode_sel_8005CE90, "Cheat_MirrorMode"},
-    {0x8005D078u, f_mode_sel_8005D078, "Cheat_FreeStyleSquare"},
     {0x8005D0FCu, f_mode_sel_8005D0FC, "MainMenu_LoadPictures"},
     {0x8005E560u, f_mode_sel_8005E560, "MainMenu_DrawItems"},
     {0x8005E7D4u, f_mode_sel_8005E7D4, "MainMenu_DrawBar"},
@@ -85,9 +81,9 @@ const FuncEntry mode_sel_func_table[] = {
     {0x8006EE30u, f_mode_sel_8006EE30, "MenuLink_Exchange"},
     {0x8006EF94u, f_mode_sel_8006EF94, "MenuLink_OtherTag"},
 };
-const int mode_sel_func_count = 83;
+const int mode_sel_func_count = 79;
 const OverlayInfo mode_sel_overlay = {
-    "mode_sel", 0x8005AB6Cu, 0x8006FB80u, mode_sel_func_table, 83,
+    "mode_sel", 0x8005AB6Cu, 0x8006FB80u, mode_sel_func_table, 79,
     {0x8005AB6Cu, 0x80065374u, 0x8006FB40u},
     {
         {120,255,189,39,116,0,181,175,33,168,128,0,2,0,5,36,132,0,191,175,128,0,190,175,124,0,183,175,120,0,182,175,112,0,180,175,108,0,179,175,104,0,178,175,100,0,177,175,96,0,176,175,24,0,164,142,28,0,166,142,3,0,7,36},

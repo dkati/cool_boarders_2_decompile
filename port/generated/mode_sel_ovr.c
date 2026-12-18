@@ -19,14 +19,6 @@ void ovr_mode_sel_MainMenu_EndFrame(CPU *c);
 void f_mode_sel_8005C7D4(CPU *c) { FN_ENTER(0x8005C7D4); ovr_mode_sel_MainMenu_EndFrame(c); }
 void ovr_mode_sel_Menu_ReadPads(CPU *c);
 void f_mode_sel_8005C93C(CPU *c) { FN_ENTER(0x8005C93C); ovr_mode_sel_Menu_ReadPads(c); }
-void ovr_mode_sel_Cheat_AllCourses(CPU *c);
-void f_mode_sel_8005CA78(CPU *c) { FN_ENTER(0x8005CA78); ovr_mode_sel_Cheat_AllCourses(c); }
-void ovr_mode_sel_Cheat_ExtraClothes(CPU *c);
-void f_mode_sel_8005CC60(CPU *c) { FN_ENTER(0x8005CC60); ovr_mode_sel_Cheat_ExtraClothes(c); }
-void ovr_mode_sel_Cheat_MirrorMode(CPU *c);
-void f_mode_sel_8005CE90(CPU *c) { FN_ENTER(0x8005CE90); ovr_mode_sel_Cheat_MirrorMode(c); }
-void ovr_mode_sel_Cheat_FreeStyleSquare(CPU *c);
-void f_mode_sel_8005D078(CPU *c) { FN_ENTER(0x8005D078); ovr_mode_sel_Cheat_FreeStyleSquare(c); }
 void ovr_mode_sel_MainMenu_LoadPictures(CPU *c);
 void f_mode_sel_8005D0FC(CPU *c) { FN_ENTER(0x8005D0FC); ovr_mode_sel_MainMenu_LoadPictures(c); }
 void ovr_mode_sel_MainMenu_DrawItems(CPU *c);

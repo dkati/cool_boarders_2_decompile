@@ -515,50 +515,6 @@ void ovr_mode_sel_BigAirRecords_DrawText(CPU *c)
     u32 r = rt_enter_c((void *)mode_sel_c_BigAirRecords_DrawText, a);
     c->r[2] = r; /* return type: void * */
 }
-void mode_sel_c_Cheat_AllCourses(void);
-void ovr_mode_sel_Cheat_AllCourses(CPU *c)
-{
-    u32 sp = c->r[29];
-    uptr a[16] = {c->r[4], c->r[5], c->r[6], c->r[7], MEM_LW(sp + 16), MEM_LW(sp + 20),
-                 MEM_LW(sp + 24), MEM_LW(sp + 28), MEM_LW(sp + 32), MEM_LW(sp + 36),
-                 MEM_LW(sp + 40), MEM_LW(sp + 44), MEM_LW(sp + 48), MEM_LW(sp + 52),
-                 MEM_LW(sp + 56), MEM_LW(sp + 60)};
-    u32 r = rt_enter_c((void *)mode_sel_c_Cheat_AllCourses, a);
-    c->r[2] = (s32)(s16)r; /* return type: s16 */
-}
-void mode_sel_c_Cheat_ExtraClothes(void);
-void ovr_mode_sel_Cheat_ExtraClothes(CPU *c)
-{
-    u32 sp = c->r[29];
-    uptr a[16] = {c->r[4], c->r[5], c->r[6], c->r[7], MEM_LW(sp + 16), MEM_LW(sp + 20),
-                 MEM_LW(sp + 24), MEM_LW(sp + 28), MEM_LW(sp + 32), MEM_LW(sp + 36),
-                 MEM_LW(sp + 40), MEM_LW(sp + 44), MEM_LW(sp + 48), MEM_LW(sp + 52),
-                 MEM_LW(sp + 56), MEM_LW(sp + 60)};
-    u32 r = rt_enter_c((void *)mode_sel_c_Cheat_ExtraClothes, a);
-    c->r[2] = r; /* return type: void */
-}
-void mode_sel_c_Cheat_FreeStyleSquare(void);
-void ovr_mode_sel_Cheat_FreeStyleSquare(CPU *c)
-{
-    u32 sp = c->r[29];
-    uptr a[16] = {c->r[4], c->r[5], c->r[6], c->r[7], MEM_LW(sp + 16), MEM_LW(sp + 20),
-                 MEM_LW(sp + 24), MEM_LW(sp + 28), MEM_LW(sp + 32), MEM_LW(sp + 36),
-                 MEM_LW(sp + 40), MEM_LW(sp + 44), MEM_LW(sp + 48), MEM_LW(sp + 52),
-                 MEM_LW(sp + 56), MEM_LW(sp + 60)};
-    u32 r = rt_enter_c((void *)mode_sel_c_Cheat_FreeStyleSquare, a);
-    c->r[2] = r; /* return type: void */
-}
-void mode_sel_c_Cheat_MirrorMode(void);
-void ovr_mode_sel_Cheat_MirrorMode(CPU *c)
-{
-    u32 sp = c->r[29];
-    uptr a[16] = {c->r[4], c->r[5], c->r[6], c->r[7], MEM_LW(sp + 16), MEM_LW(sp + 20),
-                 MEM_LW(sp + 24), MEM_LW(sp + 28), MEM_LW(sp + 32), MEM_LW(sp + 36),
-                 MEM_LW(sp + 40), MEM_LW(sp + 44), MEM_LW(sp + 48), MEM_LW(sp + 52),
-                 MEM_LW(sp + 56), MEM_LW(sp + 60)};
-    u32 r = rt_enter_c((void *)mode_sel_c_Cheat_MirrorMode, a);
-    c->r[2] = (s32)(s16)r; /* return type: s16 */
-}
 void mode_sel_c_CourseRecords_Browse(void);
 void ovr_mode_sel_CourseRecords_Browse(CPU *c)
 {

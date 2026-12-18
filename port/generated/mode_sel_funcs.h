@@ -11,10 +11,6 @@ void f_mode_sel_8005C308(CPU *c); /* Title_DrawBackground2 */
 void f_mode_sel_8005C5C0(CPU *c); /* Menu_Init */
 void f_mode_sel_8005C7D4(CPU *c); /* MainMenu_EndFrame */
 void f_mode_sel_8005C93C(CPU *c); /* Menu_ReadPads */
-void f_mode_sel_8005CA78(CPU *c); /* Cheat_AllCourses */
-void f_mode_sel_8005CC60(CPU *c); /* Cheat_ExtraClothes */
-void f_mode_sel_8005CE90(CPU *c); /* Cheat_MirrorMode */
-void f_mode_sel_8005D078(CPU *c); /* Cheat_FreeStyleSquare */
 void f_mode_sel_8005D0FC(CPU *c); /* MainMenu_LoadPictures */
 void f_mode_sel_8005E560(CPU *c); /* MainMenu_DrawItems */
 void f_mode_sel_8005E7D4(CPU *c); /* MainMenu_DrawBar */

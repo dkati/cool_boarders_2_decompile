@@ -1,7 +1,7 @@
 /* The page of the guide: how to do the tricks, and how to unlock everything. All of it is from the
  * game's code: the grabs' buttons from Rider_Init, spins and flips from Rider_Move and Rider_WindSpins, points from
  * Trick_CountPoints, names from Trick_GetName; the riders from End_ShowPrize, Run_EnterRecords and Park_Finish,
- * the boards from Run_EnterRecords, the courses from Champ_ShowResults, the codes from Cheat_AllCourses and Cheat_MirrorMode */
+ * the boards from Run_EnterRecords, the courses from Champ_ShowResults */
 #define UNICODE
 #include <windows.h>
 #include <windowsx.h>
@@ -105,18 +105,14 @@ static const Part parts[] = {
         {L"Mirror mode", L"Finish the competition in the top three. Then hold R1 as you choose the competition or free style", L"R1 + X", {0}},
         {L"Hard mode", L"Finish the competition in mirror mode in the top three. Then hold L1 as you choose the competition", L"L1 + X", {0}},
         {L"Boss", L"Win the competition in mirror mode", NULL, {0}},
-        {L"Gray", L"Get 376 points in the half pipe, or the best grade in the board park", NULL, {0}},
+        {L"Gray", L"Get 376 points in the half pipe, or the best grade in Big Air Master", NULL, {0}},
         {L"Snowman", L"Open hard mode, then win the competition, not in mirror mode. Or hold all three records on all ten courses", NULL, {0}},
         {L"Jicchi, Nick and Kelly", L"Win the competition in hard mode", NULL, {0}},
         {L"Special alpine board", L"Hold the best time on five courses", NULL, {0}},
         {L"Special free style board", L"Hold the best trick on five courses", NULL, {0}},
         {L"Special all-around board", L"Hold the best total on five courses", NULL, {0}},
         {L"Where records count", L"In free style, alone, not in mirror mode. A special board comes after TYPE 3 of its style", NULL, {0}},
-        {L"Gold clothes", L"Win the trick contest in mirror mode. They are for every rider", NULL, {0}},
-        {L"Trick names on the screen", L"Hit five different spectators in one free style run on the third course. Then press this while you ride",
-         L"Circle + R2", {0}},
-        {L"Code: all ten courses", L"In the main menu go to Free Style. Press Down, Down, Down, Right, Down, Down, then hold L1 and press X twice. You have four seconds for all of it", NULL, {0}},
-        {L"Code: mirror mode with all courses", L"The same with Up, Up, Right, Up, Up, Up", NULL, {0}}}},
+        {L"Gold clothes", L"Win the trick contest in mirror mode. They are for every rider", NULL, {0}}}},
 };
 enum { PARTS = sizeof parts / sizeof parts[0], MOST = sizeof parts[0].line / sizeof parts[0].line[0] };
 

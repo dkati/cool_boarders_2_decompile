@@ -10,10 +10,6 @@
 #define Card_Format mode_sel_c_Card_Format
 #define CdMix mode_sel_c_CdMix
 #define ChampSave_Load mode_sel_c_ChampSave_Load
-#define Cheat_AllCourses mode_sel_c_Cheat_AllCourses
-#define Cheat_ExtraClothes mode_sel_c_Cheat_ExtraClothes
-#define Cheat_FreeStyleSquare mode_sel_c_Cheat_FreeStyleSquare
-#define Cheat_MirrorMode mode_sel_c_Cheat_MirrorMode
 #define ClearImage mode_sel_c_ClearImage
 #define ClearOTag mode_sel_c_ClearOTag
 #define CourseRecords_Browse mode_sel_c_CourseRecords_Browse
@@ -168,9 +164,6 @@
 #define g_BigAirWordSteps mode_sel_c_g_BigAirWordSteps
 #define g_BoardParkLast mode_sel_c_g_BoardParkLast
 #define g_BoardParkStep mode_sel_c_g_BoardParkStep
-#define g_ClothesCheatGroup mode_sel_c_g_ClothesCheatGroup
-#define g_ClothesCheatPress mode_sel_c_g_ClothesCheatPress
-#define g_ClothesCheatTime mode_sel_c_g_ClothesCheatTime
 #define g_CompetitionLast mode_sel_c_g_CompetitionLast
 #define g_CompetitionStep mode_sel_c_g_CompetitionStep
 #define g_CompetitionWordSteps mode_sel_c_g_CompetitionWordSteps
@@ -178,10 +171,6 @@
 #define g_CourseNames mode_sel_c_g_CourseNames
 #define g_CourseRecordsArrows mode_sel_c_g_CourseRecordsArrows
 #define g_CourseRecordsTitle mode_sel_c_g_CourseRecordsTitle
-#define g_CoursesCheatCount mode_sel_c_g_CoursesCheatCount
-#define g_CoursesCheatItems mode_sel_c_g_CoursesCheatItems
-#define g_CoursesCheatLast mode_sel_c_g_CoursesCheatLast
-#define g_CoursesCheatTime mode_sel_c_g_CoursesCheatTime
 #define g_DrawBuffer mode_sel_c_g_DrawBuffer
 #define g_FileTable mode_sel_c_g_FileTable
 #define g_FrameCount mode_sel_c_g_FrameCount
@@ -212,10 +201,6 @@
 #define g_MenuTrickNameColour mode_sel_c_g_MenuTrickNameColour
 #define g_MenuTrickNameFont mode_sel_c_g_MenuTrickNameFont
 #define g_MenuVSyncs mode_sel_c_g_MenuVSyncs
-#define g_MirrorCheatCount mode_sel_c_g_MirrorCheatCount
-#define g_MirrorCheatItems mode_sel_c_g_MirrorCheatItems
-#define g_MirrorCheatLast mode_sel_c_g_MirrorCheatLast
-#define g_MirrorCheatTime mode_sel_c_g_MirrorCheatTime
 #define g_MovieFiles mode_sel_c_g_MovieFiles
 #define g_MovieLengths mode_sel_c_g_MovieLengths
 #define g_NameLetters mode_sel_c_g_NameLetters
@@ -266,7 +251,6 @@
 #define g_SmallFont2 mode_sel_c_g_SmallFont2
 #define g_SmallFont2Colour mode_sel_c_g_SmallFont2Colour
 #define g_SmallFontColour mode_sel_c_g_SmallFontColour
-#define g_SquarePresses mode_sel_c_g_SquarePresses
 #define g_TimesTableColumns mode_sel_c_g_TimesTableColumns
 #define g_TimesTableHeadings mode_sel_c_g_TimesTableHeadings
 #define g_TotalsTableColumns mode_sel_c_g_TotalsTableColumns
