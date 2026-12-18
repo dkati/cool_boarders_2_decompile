@@ -77,8 +77,9 @@ int opt_snow_spray;                                         /* 0 = the game's bu
 int port_snow_spray(void) { return opt_snow_spray; }        /* for src/ovl/shared/SnowSpray_Draw.c */
 int skip_loading = 1;                                       /* cdrom.c: 1 = do not wait for the drive */
 int opt_music_volume = 15, opt_voice_volume = 15, opt_effect_volume = 15; /* player_name.c: 5 percent each, so 75 % */
-static int skip_intro = 1, skip_uep_systems = 1, skip_sony_presents = 1, unlock_all, unlock_gold, extra_clothes = 1;
+static int skip_intro = 1, skip_uep_systems = 1, skip_sony_presents = 1, unlock_all, unlock_gold, trick_names, extra_clothes = 1;
 int port_extra_clothes(void) { return extra_clothes; }       /* for src/ovl/init.c and mode_sel.c */
+int port_trick_names(void) { return trick_names; }           /* for src/ovl/shared/Race_SetUp.c and Race_SetUp__sbc2.c */
 int port_unlock_all(void) { return unlock_all; }             /* for src/ovl/main_sel.c: all riders and boards */
 int port_unlock_gold(void) { return unlock_gold; }           /* the same: the gold clothes, the mirror trick contest's prize */
 int port_skip_intro(void) { return skip_intro; }             /* for src/ovl/mode_sel.c */
@@ -113,6 +114,7 @@ Setting settings[] = {
     {"playlist_in_menus", &opt_playlist_menus, yes_no, 0, 0},
     {"playlist_shuffle", &opt_playlist_mix, yes_no, 0, 0},
     {"extra_clothes", &extra_clothes, yes_no, 0, 0},
+    {"trick_names", &trick_names, yes_no, 0, 0},
     {"unlock_riders_and_boards", &unlock_all, yes_no, 0, 0},
     {"unlock_gold_clothes", &unlock_gold, yes_no, 0, 0},
     {"units", &opt_metres, "miles,metres", 0, 0},

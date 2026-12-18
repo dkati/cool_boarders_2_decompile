@@ -40,6 +40,8 @@ static void _contest_add(s32 who, s32 points) {
 
 /* The points of the player's last trick: the words in the middle of the screen show them (Hud_Draw.c) */
 static s32 g_ContestShown;
+/* And that trick itself, for its name: the competition has no list of them */
+static s32 g_ContestTrick[(TRICK_SIZE + 3) / 4];
 
 /* Those words ("Good", "Great" ...) are pictures of the free ride's EFCT_FR.FBD, which the competition does not load:
    its own pictures are where they would go. They are put into the 16 rows under the first screen (y 240 to 255, in
@@ -129,6 +131,10 @@ static void _contest_scored(Rider *r, u8 *t, s32 fell) {
     if (t[TRICK_GRABS] == 0 && *(s16 *)(t + TRICK_SPIN) == 0 && *(s16 *)(t + TRICK_FLIP) == 0 && air == 0 &&
         !(fell && (grab >= 0 || r->halfTurns != 0 || r->flips != 0))) { /* no trick, nor one that he fell from */
         return;
+    }
+    if (r == g_Riders[0] && !fell) {
+        memcpy(g_ContestTrick, t, TRICK_SIZE);
+        r->trickName = 0; /* it starts */
     }
     if (CONTEST_ON && g_RaceStage < 6 && r->start != NULL && points > 0) {
         _contest_add(r->start->who, points);

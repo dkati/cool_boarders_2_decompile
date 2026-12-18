@@ -53,6 +53,8 @@ static const struct { const char *name; int group; const wchar_t *text, *choices
     {"units", GAME, L"Units", L"Feet and miles per hour|Metres and km/h", L"For the length of a course and your speed in a race"},
     {"fast_forward", GAME, L"Fast forward speed", L"2 times|3 times|4 times|5 times|6 times",
      L"How fast the game runs while you hold Tab, the touchpad button or the right stick's button"},
+    {"trick_names", GAME, L"Trick names on the screen", NULL,
+     L"The name of your last trick while you ride: free style, competition, half pipe and Big Air contest"},
     {"unlock_riders_and_boards", GAME, L"Unlock all riders and boards", NULL,
      L"Boss, Gray, Snowman, Jicchi, Nick, Kelly and the three special boards, without winning them first"},
     {"unlock_gold_clothes", GAME, L"Unlock the gold clothes", NULL,

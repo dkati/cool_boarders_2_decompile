@@ -39,7 +39,7 @@ extern void Hud_DrawFalls();
 #if defined(OVL_COMB) || defined(OVL_FREE) || defined(OVL_HP)
 extern void Hud_DrawCourseSign();
 #endif
-#if !defined(OVL_BP) && !defined(OVL_SBC2) && !defined(OVL_VS)
+#if !defined(OVL_BP) && !defined(OVL_VS) && (defined(PORT) || !defined(OVL_SBC2)) /* PC: in the competition too */
 #define TRICK_NAMES
 extern s16 g_ShowTrickNames;
 extern void Hud_DrawTrickName();
@@ -188,7 +188,11 @@ void Hud_Draw(DrawTable *ot, void *p, s32 paused, s32 mode) {
 #endif
 #ifdef TRICK_NAMES
     if (g_ShowTrickNames != 0) {
+#if defined(PORT) && defined(OVL_SBC2)
+        Hud_DrawTrickName(ot, (u8 *)g_ContestTrick, &r->trickName, on, 0x78);
+#else
         Hud_DrawTrickName(ot, (u8 *)r->tricks + last * TRICK_SIZE, &r->trickName, on, 0x78);
+#endif
     }
 #endif
     if (mode == 3) {
