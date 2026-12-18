@@ -4,12 +4,17 @@
 #include "runtime.h"
 #include "video.h"
 #include "big_buffer.h"
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 
 extern int rt_verbose;
 
 u16 gpu_vram[512][1024];
+const void *gpu_packet; /* the packet that is being sent */
+static const WeatherLook *look; /* of the race's frame that is drawn; NULL = the game's own */
+static int sky_over; /* the course has begun: the sky is drawn before it */
+static int hazy; /* VIDEO_HAZY or VIDEO_SKY, of the polygon that is drawn */
 int gpu_race_list; /* what is drawn now was made by a race for this frame: the course, not the riders' models */
 
 /* ---- state ------------------------------------------------------------- */
@@ -136,7 +141,7 @@ static VideoPrim video_prim(int textured, int raw, int semi, u32 tpage, int clut
 {
     u32 window = (u32)g.tw_mask_x | (u32)g.tw_mask_y << 5 | (u32)g.tw_off_x << 10 | (u32)g.tw_off_y << 15;
     return (VideoPrim){g.area_x0, g.area_y0, g.area_x1, g.area_y1, textured != 0, raw != 0, semi != 0, tpage,
-                       (u32)(clut_x / 16) | (u32)clut_y << 6, window, 0, 0, 0, 0};
+                       (u32)(clut_x / 16) | (u32)clut_y << 6, window, 0, 0, 0, 0, 0};
 }
 
 /* Drawn between these corners, as far as the drawing area goes */
@@ -237,6 +242,22 @@ void gpu_depth_for(u32 packet) /* ~0: none */
     depth_now = notes && packet != ~0u && notes[i].at == (packet & 0xFFFFFF) ? (int)i : -1;
 }
 
+static u16 sky_haze(u16 c) /* on the PS1's picture only the sky has the weather's haze */
+{
+    int out = 0;
+    for (int i = 0; i < 3; i++)
+        out |= (int)((float)(c >> i * 5 & 31) * (1 - look->sky) + look->haze[i] * 31 * look->sky + 0.5f) << i * 5;
+    return (u16)(out | (c & 0x8000));
+}
+
+/* For Rider_DrawArrow.c: the arrow belongs to the panels, the weather leaves its colours alone (polygon) */
+void port_weather_not(u32 *p, const u32 *to)
+{
+    for (; p < to; p += (p[0] >> 24) + 1)
+        if ((p[0] >> 24) && (p[1] >> 24 & 0xE4) == 0x20)
+            p[1] |= 1u << 24;
+}
+
 static void triangle(const Vtx *a, const Vtx *b, const Vtx *c, int textured, int raw, int gouraud,
                      int semi, u32 tpage, int clut_x, int clut_y, int soft, int depth)
 {
@@ -267,6 +288,7 @@ static void triangle(const Vtx *a, const Vtx *b, const Vtx *c, int textured, int
                               (float)from[i]->u, (float)from[i]->v, from[i]->z};
         }
         p.grow = gpu_race_list;
+        p.weather = hazy;
         p.soft = soft;
         p.depth = depth;
         p.shape = a->shape;
@@ -313,14 +335,50 @@ static void triangle(const Vtx *a, const Vtx *b, const Vtx *c, int textured, int
                 if (t == 0)
                     continue;
                 col = raw ? t : modulate(t, r, gg, bb);
+                if (hazy == VIDEO_SKY)
+                    col = sky_haze(col);
                 plot(x, y, col, semi && (t & 0x8000), semi_mode);
             } else {
                 col = (u16)((r >> 3) | ((gg >> 3) << 5) | ((bb >> 3) << 10));
+                if (hazy == VIDEO_SKY)
+                    col = sky_haze(col);
                 plot(x, y, col, semi, semi_mode);
             }
         }
     }
     touched(minx, miny, maxx, maxy);
+}
+
+/* A flake of snow or a drop of rain: soft and round at its ends; on the PS1's picture a line, half see-through */
+static void flake(const Flake *f)
+{
+    float x0 = f->x0 + (float)g.off_x, y0 = f->y0 + (float)g.off_y, x1 = f->x1 + (float)g.off_x, y1 = f->y1 + (float)g.off_y;
+    float dx = x1 - x0, dy = y1 - y0, len = sqrtf(dx * dx + dy * dy);
+    if (video_renders) {
+        float h = f->half, ax = len > 0.01f ? dx / len : 0, ay = len > 0.01f ? dy / len : 1, l = len / h;
+        u32 c = (f->colour & 0xFFFFFF) | (u32)(f->alpha * 255) << 24;
+        VideoPrim p = video_prim(0, 0, 1, 0, 0, 0);
+        VideoVtx q[4];
+        for (int i = 0; i < 4; i++) {
+            float along = i & 2 ? len + h : -h, side = i & 1 ? h : -h;
+            q[i] = (VideoVtx){x0 + ax * along - ay * side, y0 + ay * along + ax * side, 1, c, along / h, side / h, 0};
+        }
+        p.window = (u32)(l < 4000 ? l * 256 : 4000 * 256);
+        p.weather = VIDEO_FLAKE;
+        video_quad(q, &p);
+    }
+    int n = (int)(fabsf(dx) > fabsf(dy) ? fabsf(dx) : fabsf(dy)) + 1, wide = f->half > 1.2f;
+    if (f->alpha < 0.25f)
+        return;
+    for (int i = 0; i < n && n < 512; i++)
+        for (int k = 0; k <= wide; k++)
+            plot((int)(x0 + dx * (float)i / (float)n) + k, (int)(y0 + dy * (float)i / (float)n), rgb24to15(f->colour), f->alpha < 0.8f, 0);
+}
+
+static int tinted(int c, int i)
+{
+    c = (int)((float)c * look->tint[i] + 0.5f);
+    return c > 255 ? 255 : c;
 }
 
 static void polygon(const u32 *w)
@@ -361,7 +419,7 @@ static void polygon(const u32 *w)
         }
     }
     float fx[4], fy[4], dist[4];
-    if (video_renders && gte_exact_polygon(n, xys, fx, fy, dist)) {
+    if ((video_renders || look) && gte_exact_polygon(n, xys, fx, fy, dist)) {
         exact = n;
         for (int i = 0; i < n; i++)
             v[i].fx = fx[i], v[i].fy = fy[i], v[i].dist = dist[i];
@@ -374,6 +432,17 @@ static void polygon(const u32 *w)
             v[i].fx = (float)v[i].x, v[i].fy = (float)v[i].y, v[i].dist = 1;
     }
     int soft = quad && textured && !gouraud ? soft_of(w) : 0;
+    int sky = textured ? clut_y == 511 && clut_x == 768 : raw && !sky_over; /* Sky_Draw.c; after it raw is the arrow's */
+    if (look && exact == n && soft >> 8 != VIDEO_SOFT_SHADOW && (textured || !raw || sky)) { /* the light of the weather */
+        sky_over |= !sky;
+        for (int i = 0; i < n; i++) {
+            if (textured && raw)
+                v[i].r = v[i].g = v[i].b = 128;
+            v[i].r = tinted(v[i].r, 0), v[i].g = tinted(v[i].g, 1), v[i].b = tinted(v[i].b, 2);
+        }
+        hazy = sky ? VIDEO_SKY : VIDEO_HAZY;
+        raw = 0;
+    }
     int depth = 1;
     for (int i = 0; i < n; i++)
         depth &= v[i].z >= 0;
@@ -382,6 +451,7 @@ static void polygon(const u32 *w)
     triangle(&v[0], &v[1], &v[2], textured, raw, gouraud, semi, tpage, clut_x, clut_y, soft, depth);
     if (quad)
         triangle(&v[1], &v[2], &v[3], textured, raw, gouraud, semi, tpage, clut_x, clut_y, soft, depth);
+    hazy = 0;
 }
 
 /* ---- lines and rectangles -------------------------------------------------- */
@@ -512,7 +582,10 @@ static void execute(const u32 *w, int n)
         video_touch(x, y, ww, hh);
         video_fill(x, y, ww, hh, w[0] | 0xFF000000u);
     } else if (op >= 0x20 && op < 0x40) {
-        polygon(w);
+        if (op == FLAKE_CODE && gpu_race_list && ((const Flake *)gpu_packet)->mark == FLAKE_MARK)
+            flake(gpu_packet);
+        else
+            polygon(w);
     } else if (op >= 0x40 && op < 0x60) { /* lines: (colour,) point pairs */
         int gouraud = op & 0x10, semi = op & 2;
         u32 c0 = w[0];
@@ -747,6 +820,7 @@ void gpu_set_display(int x, int y, int mode)
     g.disp_x = x & 0x3FE;
     g.disp_y = y & 0x1FF;
     g.disp_mode = (u32)mode;
+    look = NULL;
     video_frame_done();
 }
 
@@ -754,7 +828,10 @@ void gpu_set_display(int x, int y, int mode)
    PS1's screen, if the window is */
 void port_wide_frame(void)
 {
+    look = weather_look();
+    sky_over = 0;
     video_wide(g.area_y0);
+    video_weather(look);
 }
 
 void gpu_fill(int x, int y, int w, int h, u32 rgb)

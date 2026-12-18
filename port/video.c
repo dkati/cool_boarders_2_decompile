@@ -41,7 +41,8 @@ typedef struct {
     u32 edge[4];
 } Vtx;
 enum { F_TEXTURE = 1, F_RAW = 2, F_SEMI = 4, F_KIND = 3 /* shift */, F_COPY = 32, F_CLOTHES = 64,
-       F_SPRAY = 128, F_SHADOW = 256, F_HD = 512, F_SHAPE = 1024, F_NUMBER = 16 /* shift: of a soft one, 0-255 */ };
+       F_SPRAY = 128, F_SHADOW = 256, F_HD = 512, F_SHAPE = 1024, F_HAZY = 2048, F_SKY = 4096, F_FLAKE = 8192,
+       F_NUMBER = 16 /* shift: of a soft one, 0-255 */ };
 enum { ADD, MINUS, MINUS_TEXTURE }; /* kind 2 takes the colour away, which needs another blend state */
 enum { NO_DEPTH, DEPTH, DEPTH_SEEN }; /* a face of a rider; one that is see-through only looks at the depth */
 typedef struct {
@@ -121,7 +122,8 @@ static ID3D11RasterizerState *raster;
 static ID3D11SamplerState *sampler, *sharp_sampler;
 enum { PLAIN_W = 640, PLAIN_H = 480 };
 
-typedef struct { float size[4], from[4], look[4], texels[4]; } Consts;
+typedef struct { float size[4], from[4], look[4], texels[4], haze[4], fog[4], light[4]; } Consts;
+static WeatherLook haze = {.tint = {1, 1, 1}};
 
 static HANDLE job_there, job_done;
 static void (*job)(void);
@@ -338,7 +340,9 @@ static void draw_job(void)
     memcpy(m.pData, vtx, (size_t)vtx_count * sizeof vtx[0]);
     ID3D11DeviceContext_Unmap(ctx, (ID3D11Resource *)vbuf, 0);
     /* at the PS1's size pixels are drawn where the PS1 does: by their corner, not by their middle */
-    Consts c = {.size = {LEFT, WIDE, HIGH, scale == 1 ? 0.5f : 0}, .look = {(float)opt_smooth}};
+    Consts c = {.size = {LEFT, WIDE, HIGH, scale == 1 ? 0.5f : 0}, .look = {(float)opt_smooth},
+                .haze = {haze.haze[0], haze.haze[1], haze.haze[2], haze.sky}, .fog = {haze.start, haze.thick, haze.most},
+                .light = {haze.tint[0], haze.tint[1], haze.tint[2]}};
     set_consts(&c);
     UINT stride = sizeof vtx[0], zero = 0;
     D3D11_VIEWPORT vp = {0, 0, (float)(WIDE * scale), (float)(HIGH * scale), 0, 1};
@@ -639,6 +643,16 @@ void video_wide(int y) /* the frame that is drawn from now on, into the picture 
     wide_pic[y >= HIGH / 2 - 16] = (u8)wide_now;
 }
 
+void video_weather(const WeatherLook *l)
+{
+    static const WeatherLook none = {.tint = {1, 1, 1}};
+    l = l ? l : &none;
+    if (!memcmp(&haze, l, sizeof haze))
+        return;
+    flush(); /* what waits has the one before */
+    haze = *l;
+}
+
 static void clear_depth_job(void)
 {
     if (depth_view)
@@ -765,7 +779,8 @@ static void corners(const VideoVtx *v, int n, const VideoPrim *p)
             v = wider;
         }
     }
-    u32 flags = p->shape ? F_SHAPE : 0, edge[4] = {0, 0, 255, 255}, kind = p->texpage >> 5 & 3;
+    static const u32 weather[] = {0, F_HAZY, F_SKY, F_FLAKE};
+    u32 flags = (p->shape ? F_SHAPE : 0) | weather[p->weather], edge[4] = {0, 0, 255, 255}, kind = p->texpage >> 5 & 3;
     u32 piece[4];
     int clothes = -1, hd = -1;
     float add_u = 0, add_v = 0; /* so that mirrored ones stay above 0 */

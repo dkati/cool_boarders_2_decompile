@@ -12,6 +12,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include "music.h"
+#include "weather.h"
 #include "killing_session.h"
 #include "big_buffer.h"
 
@@ -406,6 +407,7 @@ static void mix(s16 *out, int count, int speed)
                 left += s * v->left >> 14;
                 right += s * v->right >> 14;
             }
+        weather_sound(&left, &right);
         if (sound_silent)
             left = right = 0;
         *out++ = (s16)(clamp16(left) * main_left >> 14);

@@ -21,6 +21,12 @@ extern s32 Camera_Move(Rider *r, s32 hold);
 extern s32 port_redraw; /* port/between.c: the picture between two moments, only drawn (Race_DrawFrame.c) */
 extern void port_between_hud(void *org); /* port/between.c: the drawing table with the panels and words, kept for it */
 extern void GsSetRefView2L();
+/* port/weather.c: what falls, in its own way; 0 = the weather is the course's own */
+extern s32 port_weather_view(u32 *org, s32 length, MATRIX *m, s32 h, s32 dx, s32 dy, s32 dz, s32 who, s32 how, s32 outside, u32 **next, s32 room);
+extern s32 port_packets_left(void); /* port/vars.c */
+extern void port_weather_heard(s32 who);
+extern MATRIX g_GsViewMatrix;
+extern long ReadGeomScreen(void);
 #endif
 extern void Camera_SetView();
 extern void SnowSpray_Draw(DrawTable *ot, SnowSpray *tr, void *coord);
@@ -154,6 +160,17 @@ s32 Rider_DrawView(DrawTable *ot, s32 who, s32 paused, s32 mode, s32 draw) {
     if (res == -1) {
         Sky_Draw(ot, (u8 *)0x1F800000 + g_ScratchUsed * 4, mode != 3 ? -1 : 0x96);
     }
+#ifdef PORT
+    i = port_redraw ? 2 : paused != mode;
+    if (i == 0) {
+        port_weather_heard(who);
+    }
+    o = view != 3 && view != 5 ? r : NULL; /* the camera stands still in those */
+    if (port_weather_view(ot->org, ot->length, &g_GsViewMatrix, ReadGeomScreen(), o ? r->last.pos[0] - r->last2.pos[0] : 0,
+                          o ? r->last.pos[1] - r->last2.pos[1] : 0, o ? r->last.pos[2] - r->last2.pos[2] : 0, who, i, res == -1,
+                          &g_NextPrim, port_packets_left())) {
+    } else
+#endif
     if (g_SnowFalls != 0) {
         if (view != 3 && view != 5) {
             Snowfall_Draw(ot, r->last.pos[0] - r->last2.pos[0],

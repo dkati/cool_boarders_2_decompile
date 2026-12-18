@@ -9,6 +9,9 @@ extern void PopMatrix(void);
 #define NO_POINT 0x7FFF7FFF
 #ifdef PORT
 int port_no_sky(void);
+#define SKY_MARK(p) setcode(p, getcode(p) | 1) /* port/gpu.c: this is the sky; nothing else to the GPU */
+#else
+#define SKY_MARK(p)
 #endif
 #define SKY_POINT(xy, p)               \
     gte_ldv(0, p);                     \
@@ -64,6 +67,7 @@ void Sky_Draw(DrawTable *ot, u32 *scr, s32 geom) {
             pk += sizeof(POLY_F3);
             *(u32 *)&f3->r0 = *(u32 *)g_SkyColour;
             setPolyF3(f3);
+            SKY_MARK(f3);
             *(s32 *)&f3->x0 = peak;
             *(s32 *)&f3->x1 = xy[j];
             *(s32 *)&f3->x2 = xy[i];
@@ -95,6 +99,7 @@ void Sky_Draw(DrawTable *ot, u32 *scr, s32 geom) {
                         pk += sizeof(POLY_F4);
                         *(u32 *)&f4->r0 = *(u32 *)g_SkyColour;
                         setPolyF4(f4);
+                        SKY_MARK(f4);
                         if (i < 16) {
                             *(s32 *)&f4->x0 = prev;
                             *(s32 *)&f4->x1 = cur;
@@ -147,3 +152,4 @@ INCLUDE_ASM(OVL_ASM_DIR, Sky_Draw);
 #endif
 #undef NO_POINT
 #undef SKY_POINT
+#undef SKY_MARK

@@ -8,6 +8,9 @@ LINE(cbuffer C : register(b0) {
     float4 from;     /* shown part: x0, y0, x1, y1 as 0-1 of the texture */
     float4 look;     /* x: smooth textures, y: effect, z: lines of the picture */
     float4 texels;   /* size of the shown texture, size of the place on the screen */
+    float4 haze;     /* the weather: its colour, how much of the sky it covers */
+    float4 fog;      /* from which distance, how fast, at most */
+    float4 light;    /* and what it does to the colours: gpu.c has done it, but for powder and shadows */
 };)
 LINE(Texture2D<uint> vram : register(t0);)
 LINE(Texture2D clothes : register(t2);)      /* the player's own, 128 x 256 points as vram has them, but finer */
@@ -21,12 +24,13 @@ LINE(struct V {
 LINE(struct P {
     float4 pos : SV_Position; float4 col : COLOR; float2 uv : TEXCOORD0;
     nointerpolation uint4 page : TEXCOORD1; nointerpolation uint4 edge : TEXCOORD2;
+    float dist : TEXCOORD3;
 };)
 LINE(P draw_vs(V v) {
     P o;
     float2 at = float2((v.pos.x + size.w - size.x) / size.y * 2 - 1, 1 - (v.pos.y + size.w) / size.z * 2);
     o.pos = float4(at, v.pos.w, 1) * v.pos.z;
-    o.col = v.col; o.uv = v.uv; o.page = v.page; o.edge = v.edge;
+    o.col = v.col; o.uv = v.uv; o.page = v.page; o.edge = v.edge; o.dist = v.pos.z;
     return o;
 })
 LINE(uint fetch(int2 c, P p) {
@@ -78,6 +82,13 @@ LINE(O draw_ps(P p) {
     uint flags = p.page.w;
     float3 c = p.col.rgb;
     bool semi = (flags & 4) != 0;
+    if (flags & 8192) {   /* a flake or a drop: a line with round ends, soft at its edge */
+        float r = length(float2(p.uv.x - clamp(p.uv.x, 0, p.page.z / 256.0), p.uv.y));
+        float a = p.col.a * (1 - smoothstep(0.35, 1, r));
+        o.c = float4(c * a, 0);
+        o.keep = 1 - a;
+        return o;
+    }
     float2 dx = ddx(p.uv);
     float2 dy = ddy(p.uv);
     float soft = 1, solid = 1;
@@ -140,13 +151,17 @@ LINE(O draw_ps(P p) {
             }
             flake *= saturate(1.3 - r);
             c = lerp(float3(0.58, 0.66, 0.84), 1, saturate(lum * 1.5 - 0.15));
-            c = lerp(c, 1, flake);
+            c = min(lerp(c, 1, flake) * light.rgb, 1);
             soft = saturate(m * 0.9 + flake) * (0.25 + 0.75 * life);
         } else if (flags & 256) {   /* a shadow: blurred, dark in the middle and nothing at the edge */
             float r = length((at - 0.5) * 2);
             soft = r < 1 ? (exp(-3 * r * r) - exp(-3.0)) / (1 - exp(-3.0)) : 0;
-            c = 0.68;
+            c = 0.68 * light.rgb;
         }
+    }
+    if ((flags & 6144) && !(flags & 256)) {   /* the weather's haze; light that is added gets weaker in it */
+        float f = flags & 4096 ? haze.w : fog.z * (1 - exp(-max(p.dist - fog.x, 0) * fog.y));
+        c = lerp(c, semi && !(flags & 128) && (flags & 24) ? 0 : haze.rgb, f);
     }
     if (PASS == 1 && semi) discard;
     if (PASS == 2 && !semi) discard;

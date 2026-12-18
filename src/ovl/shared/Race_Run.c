@@ -69,6 +69,15 @@ extern void RL_MUSIC();
 extern void Camera_SetView();
 #include "ovl/shared/race_calls.inc"
 
+#ifdef PORT
+extern void port_weather_start(s32 course); /* port/weather.c */
+#if defined(OVL_BP) || defined(OVL_HP) || defined(OVL_OMT) || defined(OVL_SBC1) || defined(OVL_TM)
+#define WEATHER_COURSE -1
+#else
+#define WEATHER_COURSE (n == 2 ? -1 : g_Race->course)
+#endif
+#endif
+
 #ifdef NON_MATCHING
 /* Run one course. n: 0 = the player races, < 0 = demo number -n, 2 = ending
    pictures, other > 0 = a replay. Returns what to do next (0..5).
@@ -79,6 +88,9 @@ s32 Race_Run(u8 *f, s32 n) {
     u16 saved;
     Rider *r;
 
+#ifdef PORT
+    port_weather_start(WEATHER_COURSE); /* a retry and the replay keep it */
+#endif
     SetDispMask(1);
     if (n < 0) {
         g_DemoFile = g_DemoFiles[-n - 1];
@@ -175,6 +187,9 @@ s32 Race_Run(u8 *f, s32 n) {
         }
 #endif
     }
+#ifdef PORT
+    port_weather_start(-1);
+#endif
     VSync(0);
     SpuSetKey(0, 0x7F80FF);
     RL_FREE();
@@ -202,6 +217,7 @@ s32 Race_Run(u8 *f, s32 n) {
 #else
 INCLUDE_ASM(OVL_ASM_DIR, Race_Run);
 #endif
+#undef WEATHER_COURSE
 #undef RL_LOAD
 #undef RL_TMD
 #undef RL_HEAD

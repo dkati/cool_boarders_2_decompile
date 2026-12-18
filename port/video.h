@@ -2,6 +2,7 @@
 #ifndef VIDEO_H
 #define VIDEO_H
 #include "runtime.h"
+#include "weather.h"
 
 typedef struct {
     float x, y;    /* in VRAM, with a fraction if it is known */
@@ -19,7 +20,10 @@ typedef struct {                /* how a primitive is drawn */
     int soft;                   /* VIDEO_SOFT_... << 8 | its number, or 0 (gpu.c, port_soft) */
     int depth;                  /* a face of a rider: drawn where nothing of a rider is nearer (z of the corners) */
     int shape;                  /* from the 3D maths (a course, a rider): its edges are smoothed */
+    int weather;                /* VIDEO_HAZY: the weather's haze is over it, by its distance; VIDEO_SKY; VIDEO_FLAKE: a
+                                   line with round soft ends: u along, v across in halves of its width, window its length * 256 */
 } VideoPrim;
+enum { VIDEO_HAZY = 1, VIDEO_SKY, VIDEO_FLAKE };
 enum { VIDEO_SOFT_SPRAY = 0x5A, VIDEO_SOFT_SHADOW = 0x5B }; /* a puff of snow, a rider's shadow: soft edges */
 
 extern int video_renders; /* the primitives are wanted */
@@ -60,6 +64,7 @@ u8 *hd_load(u64 key, int *w, int *h);                /* its points, RGBA premult
 void hd_dump(u64 key, const u8 *rgba, int w, int h); /* keep the game's picture */
 
 void video_wide(int y);
+void video_weather(const WeatherLook *l); /* the haze of the frame that is drawn from now on; NULL = none */
 void video_frame_done(void);
 int port_side_room(void);
 s32 port_view_shift(s32 x, s32 w);

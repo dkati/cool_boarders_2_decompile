@@ -11,6 +11,7 @@
 void gpu_gp0(u32 w);
 void gpu_depth_for(u32 packet); /* gpu.c: the depth of a rider's face that is sent now */
 extern int gpu_race_list; /* gpu.c */
+extern const void *gpu_packet;
 void gpu_reset(void);
 void gpu_show(int on);
 void gpu_set_display(int x, int y, int mode);
@@ -135,6 +136,7 @@ static void draw_list(u32 a)
         const u32 *p = link_ptr(a);
         u32 n = p[0] >> 24;
         gpu_race_list = (const u8 *)p >= game_packets && (const u8 *)p < game_packets + GAME_PACKETS;
+        gpu_packet = p;
         gpu_depth_for(a);
         for (u32 i = 1; i <= n; i++)
             gpu_gp0(p[i]);

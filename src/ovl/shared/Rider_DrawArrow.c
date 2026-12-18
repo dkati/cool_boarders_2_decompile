@@ -9,6 +9,7 @@ extern void GsSetLsMatrix();
 extern MATRIX *ScaleMatrix();
 #ifdef PORT
 extern s32 port_arrow_between[3]; /* port/between.c */
+extern void port_weather_not(u32 *p, u32 *to); /* port/gpu.c */
 #endif
 
 #ifdef OVL_VS
@@ -117,7 +118,15 @@ s32 Rider_DrawArrow(u_long *ot, s32 *grow, s32 hold, Rider *r, SceneObject *obj,
     c->flag = 0;
     GsGetLs(c, &m);
     GsSetLsMatrix(&m);
+#ifdef PORT
+    {
+        u32 *from = g_NextPrim;
+        GsSortObject4(obj, ot, shift, (u8 *)0x1F800000 + g_ScratchUsed * 4);
+        port_weather_not(from, g_NextPrim);
+    }
+#else
     GsSortObject4(obj, ot, shift, (u8 *)0x1F800000 + g_ScratchUsed * 4);
+#endif
     if (hold == 0) {
         if (dir == -1) {
             if (full == -1) {

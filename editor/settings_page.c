@@ -19,11 +19,12 @@
 
 extern int opt_graphics, opt_playlist, opt_playlist_menus, opt_menu_music, opt_race_music, opt_ks_loading, opt_title; /* port/settings.c */
 
-enum { NAV = 10, FIRST = 100, DISC_PICK = 400, STANDARD, DISC_CHECK, NAME_BOX, CARD_BOX, MOST = 40 };
-enum { PICTURE, GAME, SOUND, VOLUME, LOOKS, START, DISCS, OTHER, GROUPS };
+enum { NAV = 10, FIRST = 100, DISC_PICK = 400, STANDARD, DISC_CHECK, NAME_BOX, CARD_BOX, MOST = 50 };
+enum { PICTURE, GAME, WEATHER, SOUND, VOLUME, LOOKS, START, DISCS, OTHER, GROUPS };
 static const struct { const wchar_t *name, *about; } groups[GROUPS] = {
     {L"Graphics", L"How the game looks on your screen. The keys change it while you play"},
     {L"Gameplay", L"Riders, clothes and how the game plays"},
+    {L"Weather", L"For looks and sounds only: speed and records stay the same. Random changes it every race"},
     {L"Music and voices", L"Choose \"My playlist\" to hear your own songs"},
     {L"Volume", L"How loud the game is. On the PS1 this was in the options"},
     {L"Menus and videos", L"Pictures and videos of the other versions"},
@@ -61,6 +62,17 @@ static const struct { const char *name; int group; const wchar_t *text, *choices
      L"Gold clothes for every rider, without winning the trick contest in mirror mode first"},
     {"extra_clothes", GAME, L"More clothes for Cindy and Irin", NULL,
      L"Three more suits for each of them, which needed a cheat code on the PS1"},
+#define WEATHERS L"Random|Original|Sunny|Light snow|Heavy snow|Rain"
+    {"weather_white_resort", WEATHER, L"White Resort", WEATHERS, L""},
+    {"weather_sunset_downhill", WEATHER, L"Sunset Downhill", WEATHERS, L""},
+    {"weather_bear_in_the_forest", WEATHER, L"Bear in the Forest", WEATHERS, L""},
+    {"weather_railroad_trip", WEATHER, L"Railroad Trip", WEATHERS, L""},
+    {"weather_take_it_easy", WEATHER, L"Take It Easy", WEATHERS, L""},
+    {"weather_pipeline_canyon", WEATHER, L"Pipeline Canyon", WEATHERS, L""},
+    {"weather_freezing_point", WEATHER, L"Freezing Point", WEATHERS, L"This course is at night"},
+    {"weather_winding_river", WEATHER, L"Winding River", WEATHERS, L""},
+    {"weather_snow_ruins", WEATHER, L"Snow Ruins", WEATHERS, L""},
+    {"weather_dive_into_the_cave", WEATHER, L"Dive into the Cave", WEATHERS, L"Inside the cave it stays dry"},
     {"menu_music", SOUND, L"Music in the menus", NULL, L"What plays in the main menu and the race menu"},
     {"race_music", SOUND, L"Music in races", NULL, L"What plays while you ride"},
     {"killing_session_voices", SOUND, L"Announcer calls more tricks", NULL,
@@ -427,7 +439,7 @@ static void layout(void)
     for (int i = 0; i < row_count; i++) {
         RECT t = {0, 0, right - left - px(256), 0};
         DrawTextW(dc, rows[i].hint, -1, &t, DT_CALCRECT | DT_NOPREFIX | (rows[i].path ? DT_SINGLELINE : DT_WORDBREAK));
-        int high = px(11) + px(20) + t.bottom + px(13) + (rows[i].disc ? px(22) : 0); /* how the disc is */
+        int high = px(11) + px(20) + (rows[i].hint[0] ? t.bottom : 0) + px(13) + (rows[i].disc ? px(22) : 0); /* how the disc is */
         if (rows[i].setting == THE_NAME && high < px(72))
             high = px(72);
         rows[i].high = high;
