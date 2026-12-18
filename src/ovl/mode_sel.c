@@ -36,6 +36,7 @@ extern void AutoSave_Stop(void);
 extern void Link_Close();
 extern s32 State_GoRaceMenu(GameState *state, s16 arg1);
 extern s32 State_GoBoardEditor(GameState *state);
+s32 State_GoInit(GameState *state, s32 arg1);
 extern s32 State_GoRace(GameState *state, s32 arg1);
 extern void VsCounts_Clear(void);
 extern s32 Image_Load(u16 *img);
@@ -472,15 +473,8 @@ s16 ovl_mode_sel_entry(GameState *state) {
                     continue;
                 }
                 if ((item & 0xF) == 5) {
-#ifdef PORT /* RANKING: straight into the records, which are all that the options had on the PC */
-                    g_OptionsOpen = 1;
-                    RecordsMenu_Run(ot);
-                    g_OptionsOpen = 0;
-                    item &= 0xF;
-                    continue;
-#endif
                     r = Options_Run(ot);
-                    how = r == 1 ? 0 : r == 2 ? 3 : r;
+                    how = r == 1 ? 0 : r == 2 ? 3 : r; /* PC: 4 the memory card has been cleared */
                     item &= 0xF;
                     if (how != 0) {
                         break;
@@ -516,7 +510,11 @@ s16 ovl_mode_sel_entry(GameState *state) {
     Heap_Free(FROM32(void *, state->file));
     Heap_Free(FROM32(void *, state->files[0]));
     Heap_Free(FROM32(void *, state->files[1]));
-#ifndef PORT
+#ifdef PORT
+    if (how == 4) { /* as when the game is started: nothing won, the first records, a new save */
+        r = State_GoInit(state, 1);
+    } else
+#else
     if (how == 3) {
         r = State_GoBoardEditor(state);
     } else
@@ -1009,11 +1007,7 @@ extern s16 g_RunningNameX;         /* place of the running name */
 /* The words, the screen and the running name of the item. state 6: dark, 7: none
    chosen */
 void *MainMenu_DrawItems(DrawTable *ot, void *p, s16 state) {
-#ifdef PORT /* the options are the records now: see MainMenu_DrawOptions */
-    static const char *const name[6] = {"COMPETITION", "BIG AIR", "HALF PIPE", "FREE STYLE", "BOARD PARK", "RANKING"};
-#else
     static const char *const name[6] = {"COMPETITION", "BIG AIR", "HALF PIPE", "FREE STYLE", "BOARD PARK", "OPTIONS"};
-#endif
     SVECTOR turn;
     s32 item = state & 0xF;
     s32 n = 0;
@@ -1291,16 +1285,11 @@ INCLUDE_ASM(OVL_ASM_DIR, MainMenu_DrawBoardPark);
 #endif
 
 #ifdef NON_MATCHING
-/* Item 5, options: the sign and the word, which jumps. On the PC the options are only the records, so the sign says
-   RANKING: the title of the records, which is in picture memory with the menu, at 7/8 of its size (as wide as OPTIONS) */
+/* Item 5, options: the sign and the word, which jumps */
 void *MainMenu_DrawOptions(DrawTable *ot, void *p, s16 state, s16 *at) {
     static const ModePic t[2] = {
         {0, 0, 0x280, 0x100, 0x3A0, 0x1C8, 0xC0, 0x50, 0xFF, 0x8F, 0x49, 0x19, 0x89, 0x59},
-#ifdef PORT
-        {0, 0, 0x280, 0, 0x330, 0x1C9, 0xB8, 0x60, 0xFF, 0x77, 0x51, 0x27, 0x91, 0x3C},
-#else
         {0, 0, 0x280, 0x100, 0x3B0, 0x1C8, 0x68, 0x70, 0xA7, 0x8F, 0x51, 0x21, 0x91, 0x41},
-#endif
     };
     s32 x = at ? at[0] : 0;
     s32 y = at ? at[1] : 0;
@@ -1309,26 +1298,7 @@ void *MainMenu_DrawOptions(DrawTable *ot, void *p, s16 state, s16 *at) {
 
     g_OptionsLast = state;
     p = _pic(ot, p, &t[0], x, y, 0, on ? 0x7F : _dark(state), !on, 8);
-#ifdef PORT
-    /* The sign leans: its face is not a rectangle on the screen. RANKING gets four corners of its own in the yellow burst,
-       following that lean (top left, top right, bottom left, bottom right, from the corner of the sign's picture). The word
-       is long and flat, so it grows less when chosen, and less up and down than sideways: it stays on the sign. */
-    {
-        static const s8 c[4][2] = {{14, 11}, {54, 13}, {11, 24}, {52, 26}};
-        POLY_FT4 *w = p;
-        s32 gx = grow / 2, gy = grow / 3;
-        s32 l = t[0].x0 + x - gx, r = t[0].x0 + x + gx, u = t[0].y0 + y - gy, d = t[0].y0 + y + gy;
-
-        p = _pic(ot, p, &t[1], x, y, grow, on ? 0x7F : _dark(state), !on, 7);
-        w->x0 = l + c[0][0], w->y0 = u + c[0][1];
-        w->x1 = r + c[1][0], w->y1 = u + c[1][1];
-        w->x2 = l + c[2][0], w->y2 = d + c[2][1];
-        w->x3 = r + c[3][0], w->y3 = d + c[3][1];
-        return p;
-    }
-#else
     return _pic(ot, p, &t[1], x, y, grow, on ? 0x7F : _dark(state), !on, 7);
-#endif
 }
 #else
 INCLUDE_ASM(OVL_ASM_DIR, MainMenu_DrawOptions);
@@ -1503,11 +1473,85 @@ void MainMenu_LoadTimAt(u32 *tim, s16 x, s16 y, s16 cx, s16 cy) {
 INCLUDE_ASM(OVL_ASM_DIR, MainMenu_LoadTimAt);
 #endif
 
+#ifdef PORT
+void port_card_clear(void); /* port/memcard.c */
+
+#define OPT_CLEAR 4 /* the PC's second option, in the place of saving without asking */
+
+/* The box of the memory card's messages (SaveCard_Update), open */
+static void *_option_box(DrawTable *ot, void *p, s32 h) {
+    POLY_F4 *q = p;
+
+    setlen(q, 5);
+    setcode(q, 0x2A);
+    q->r0 = 0x85;
+    q->g0 = 0xBF;
+    q->b0 = 0xDD;
+    q->x0 = q->x2 = -0x96;
+    q->x1 = q->x3 = 0x96;
+    q->y0 = q->y1 = -h;
+    q->y2 = q->y3 = h;
+    addPrim(&ot[GsGetActiveBuff()].org[1], q);
+    return q + 1;
+}
+
+/* Options_DrawBigText with its letters closer together */
+static void *_option_words(DrawTable *ot, void *p, const char *text, s32 x, s32 y, s32 on) {
+    char one[2];
+
+    one[1] = 0;
+    for (; *text; text++, x += 12) {
+        one[0] = *text;
+        p = Options_DrawBigText(ot, p, one, x, y, on);
+    }
+    return p;
+}
+
+/* Clear the memory card? Asks first, with NO chosen. 1 = it is empty now */
+static s32 _clear_card(DrawTable *ot) {
+    s32 yes = 0, i;
+
+    for (;;) {
+        g_NextPrim = MainMenu_DrawText(ot, g_NextPrim, "Clear the memory card?", 0x48, 0x50);
+        g_NextPrim = MainMenu_DrawText(ot, g_NextPrim, "Records, saved competitions, ghosts", 0x14, 0x64);
+        g_NextPrim = MainMenu_DrawText(ot, g_NextPrim, "and all you have won will be lost.", 0x18, 0x72);
+        g_NextPrim = _option_words(ot, g_NextPrim, "NO", 0x60, 0x8C, !yes);
+        g_NextPrim = _option_words(ot, g_NextPrim, "YES", 0xB8, 0x8C, yes);
+        g_NextPrim = _option_box(ot, g_NextPrim, 0x30);
+        g_NextPrim = Menu_DrawTitleOrMark(ot, g_NextPrim);
+        MainMenu_EndFrame(ot);
+        if (g_Pad1Pressed & 0x30) {
+            Sound_PlayEffect(5, 0x7F);
+            return 0;
+        }
+        if (g_Pad1Pressed & 0x40) {
+            Sound_PlayEffect(yes ? 4 : 5, 0x7F);
+            if (!yes) {
+                return 0;
+            }
+            break;
+        }
+        if (g_Pad1Pressed & 0xA000) {
+            yes = !yes;
+            Sound_PlayEffect(0, 0x7F);
+        }
+    }
+    port_card_clear();
+    for (i = 0; i < 60; i++) {
+        g_NextPrim = MainMenu_DrawText(ot, g_NextPrim, "The memory card is empty", 0x40, 0x74);
+        g_NextPrim = _option_box(ot, g_NextPrim, 0x0F);
+        g_NextPrim = Menu_DrawTitleOrMark(ot, g_NextPrim);
+        MainMenu_EndFrame(ot);
+    }
+    return 1;
+}
+#endif
+
 #ifdef NON_MATCHING
 /* The options over the dark menu: 0 sound, 1 the board editor, 2 records, 3 name,
    4 saving without asking, 5 the demonstrations. Returns 2, 3 for 1 and 5, else 0, 1.
-   On the PC there are only the records: the volumes, the board editor and the name are in a program of their own (editor/),
-   and saving without asking is always on */
+   On the PC there are the records and clearing the memory card (returns 4 then): the volumes, the board editor and the
+   name are in a program of their own (editor/), and saving without asking is always on */
 s16 Options_Run(DrawTable *ot) {
     s16 card = 0;
 #ifdef PORT
@@ -1575,7 +1619,14 @@ s16 Options_Run(DrawTable *ot) {
         case 2:
             RecordsMenu_Run(ot);
             break;
-#ifndef PORT
+#ifdef PORT
+        case OPT_CLEAR:
+            if (_clear_card(ot)) {
+                g_OptionsOpen = 0;
+                return 4;
+            }
+            break;
+#else
         case 3:
             NameEntry_Run(ot);
             break;
@@ -1610,7 +1661,9 @@ void *Options_Draw(DrawTable *ot, void *p, s16 sel) {
     p = Options_DrawBoardEditor(ot, p, sel);
 #endif
     p = Options_DrawRecords(ot, p, sel);
-#ifndef PORT
+#ifdef PORT
+    p = _option_words(ot, p, "CLEAR MEMORY CARD", 0x26, 0x92, sel == OPT_CLEAR);
+#else
     p = Menu_DrawTopPicture(ot, p, sel);
 #endif
     return p;
@@ -1698,10 +1751,14 @@ s16 Options_Input(s16 sel) {
         Sound_PlayEffect(4, 0x7F);
         return sel | 0x8000;
     }
-#ifdef PORT /* the records are all there is: nothing to move to */
+#ifdef PORT /* two below each other */
     if (press & 0x30) {
         Sound_PlayEffect(5, 0x7F);
         return sel | 0x4000;
+    }
+    if (press & 0x5000) {
+        n = sel == 2 ? OPT_CLEAR : 2;
+        Sound_PlayEffect(0, 0x7F);
     }
     return n;
 #else

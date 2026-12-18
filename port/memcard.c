@@ -113,6 +113,14 @@ void port_card_keep_copy(void)
     }
 }
 
+/* Empty the card, for a new start (the game's options). As it was, it is kept beside it as .old */
+void port_card_clear(void)
+{
+    port_card_keep_copy();
+    format_card();
+    save_card();
+}
+
 /* ---- directory -------------------------------------------------------------- */
 static u32 rd32(const u8 *p) { return p[0] | p[1] << 8 | p[2] << 16 | (u32)p[3] << 24; }
 static void wr32(u8 *p, u32 v) { p[0] = v, p[1] = v >> 8, p[2] = v >> 16, p[3] = v >> 24; }

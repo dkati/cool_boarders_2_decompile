@@ -136,6 +136,7 @@
 #define Sound_PlayEffect mode_sel_c_Sound_PlayEffect
 #define Sound_PlayPhraseOn mode_sel_c_Sound_PlayPhraseOn
 #define Sound_SetVolumes mode_sel_c_Sound_SetVolumes
+#define State_GoInit mode_sel_c_State_GoInit
 #define State_GoRace mode_sel_c_State_GoRace
 #define State_GoRaceMenu mode_sel_c_State_GoRaceMenu
 #define StoreImage mode_sel_c_StoreImage

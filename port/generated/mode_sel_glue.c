@@ -388,6 +388,12 @@ uptr mode_sel_c_Sound_SetVolumes(uptr a0, uptr a1, uptr a2, uptr a3, uptr a4, up
     rt_c_to_c(0x80015EC8u);
     return ((CFuncN)(void *)gm_Sound_SetVolumes)(a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15);
 }
+void gm_State_GoInit(void);
+uptr mode_sel_c_State_GoInit(uptr a0, uptr a1, uptr a2, uptr a3, uptr a4, uptr a5, uptr a6, uptr a7, uptr a8, uptr a9, uptr a10, uptr a11, uptr a12, uptr a13, uptr a14, uptr a15)
+{
+    rt_c_to_c(0x8001C0F4u);
+    return ((CFuncN)(void *)gm_State_GoInit)(a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15);
+}
 void gm_State_GoRace(void);
 uptr mode_sel_c_State_GoRace(uptr a0, uptr a1, uptr a2, uptr a3, uptr a4, uptr a5, uptr a6, uptr a7, uptr a8, uptr a9, uptr a10, uptr a11, uptr a12, uptr a13, uptr a14, uptr a15)
 {

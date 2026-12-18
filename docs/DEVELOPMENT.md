@@ -291,9 +291,8 @@ python tools/hd/make_hd.py [menus] [riders] [rivals] [courses] [dump]
 - **When:** pictures are loaded when the game starts using them, so restart the game after changing one. A course's
   pieces are read while it loads, not when they first come into view, so the race does not stutter.
 - **One file, several places:** the fingerprint is of the PS1 picture, so where the game shows the same picture twice,
-  the HD file is used in both places. For example the RANKING sign of the main menu and the title of the records
-  screen are one file. The code can still place it differently in each: the sign is tilted in
-  `MainMenu_DrawOptions` (`src/ovl/mode_sel.c`), with four corners of its own.
+  the HD file is used in both places. For example RANKING in the options and the title of the records
+  screen are one file.
 
 ### textures/dump
 
